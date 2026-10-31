@@ -1,0 +1,7 @@
+{
+  "parent": "ae2:block/molecular_assembler",
+  "textures": {
+    "particle": "pigmeetech:block/pigmee_molecular_assembler",
+    "base": "pigmeetech:block/pigmee_molecular_assembler"
+  }
+}

@@ -1,0 +1,50 @@
+package com.moakiee.pigmeetech.registry;
+
+
+import com.moakiee.ae2lt.block.FumoBlock;
+import com.moakiee.ae2lt.item.FumoBlockItem;
+
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+public final class PigmeeFumos {
+    public static DeferredBlock<FumoBlock> RAINBOW_PIGMEE_FUMO;
+    public static DeferredBlock<FumoBlock> CREATIVE_PIGMEE_FUMO;
+    public static DeferredBlock<FumoBlock> HYPERDIMENSIONAL_PIGMEE_FUMO;
+    public static DeferredItem<FumoBlockItem> RAINBOW_PIGMEE_FUMO_ITEM;
+    public static DeferredItem<FumoBlockItem> CREATIVE_PIGMEE_FUMO_ITEM;
+    public static DeferredItem<FumoBlockItem> HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM;
+
+    public static void register() {
+        RAINBOW_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("rainbow_pigmee_fumo", FumoBlock::new);
+        RAINBOW_PIGMEE_FUMO_ITEM =
+                PigmeeItems.ITEMS.register(
+                        "rainbow_pigmee_fumo",
+                        () ->
+                                new FumoBlockItem(
+                                        RAINBOW_PIGMEE_FUMO.get(),
+                                        new Item.Properties().rarity(Rarity.UNCOMMON),
+                                        "tooltip.pigmeetech.rainbow_pigmee_fumo"));
+        CREATIVE_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("creative_pigmee_fumo", FumoBlock::new);
+        CREATIVE_PIGMEE_FUMO_ITEM =
+                PigmeeItems.ITEMS.register(
+                        "creative_pigmee_fumo",
+                        () ->
+                                new FumoBlockItem(
+                                        CREATIVE_PIGMEE_FUMO.get(),
+                                        new Item.Properties().rarity(Rarity.EPIC),
+                                        "tooltip.pigmeetech.creative_pigmee_fumo"));
+        HYPERDIMENSIONAL_PIGMEE_FUMO =
+                PigmeeBlocks.BLOCKS.register("hyperdimensional_pigmee_fumo", FumoBlock::new);
+        HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM =
+                PigmeeItems.ITEMS.register(
+                        "hyperdimensional_pigmee_fumo",
+                        () ->
+                                new FumoBlockItem(
+                                        HYPERDIMENSIONAL_PIGMEE_FUMO.get(),
+                                        new Item.Properties().rarity(Rarity.EPIC),
+                                        "tooltip.pigmeetech.hyperdimensional_pigmee_fumo"));
+    }
+}

@@ -1,0 +1,29 @@
+package com.moakiee.pigmeetech.registry;
+
+import com.moakiee.pigmeetech.entity.RitualHyperdimensionalPigmeeEntity;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class PigmeeEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(
+                    Registries.ENTITY_TYPE, com.moakiee.pigmeetech.PigmeeTech.MODID);
+
+    public static final DeferredHolder<
+                    EntityType<?>, EntityType<RitualHyperdimensionalPigmeeEntity>>
+            RITUAL_HYPERDIMENSIONAL_PIGMEE =
+                    ENTITY_TYPES.register(
+                            "ritual_hyperdimensional_pigmee",
+                            () ->
+                                    EntityType.Builder.<RitualHyperdimensionalPigmeeEntity>of(
+                                                    RitualHyperdimensionalPigmeeEntity::new,
+                                                    MobCategory.MISC)
+                                            .sized(0.25F, 0.25F)
+                                            .clientTrackingRange(10)
+                                            .updateInterval(10)
+                                            .build("ritual_hyperdimensional_pigmee"));
+}

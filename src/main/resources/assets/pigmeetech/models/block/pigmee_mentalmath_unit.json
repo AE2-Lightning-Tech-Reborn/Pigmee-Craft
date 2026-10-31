@@ -1,0 +1,45 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "down": "pigmeetech:block/pigmee_mentalmath_unit_bottom",
+    "up": "pigmeetech:block/pigmee_mentalmath_unit_top",
+    "north": "pigmeetech:block/pigmee_mentalmath_unit_front",
+    "south": "pigmeetech:block/pigmee_mentalmath_unit_back",
+    "west": "pigmeetech:block/pigmee_mentalmath_unit_side",
+    "east": "pigmeetech:block/pigmee_mentalmath_unit_side",
+    "particle": "pigmeetech:block/pigmee_mentalmath_unit_side"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": {
+          "texture": "#down",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#up",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#north",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#south",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#west",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [16, 0, 0, 16],
+          "texture": "#east",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "pigmeetech:block/magenta_pigmee_building_slab_bottom"
+    },
+    "type=top": {
+      "model": "pigmeetech:block/magenta_pigmee_building_slab_top"
+    },
+    "type=double": {
+      "model": "pigmeetech:block/magenta_pigmee_building_slab_double"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "pigmeetech:pigmee_building_block",
+    "#pigmeetech:pigmee_finished_building_panels"
+  ]
+}

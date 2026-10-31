@@ -1,0 +1,6 @@
+{
+  "parent": "ae2lt:block/pigmee_fumo",
+  "textures": {
+    "particle": "pigmeetech:block/hyperdimensional_pigmee_fumo"
+  }
+}

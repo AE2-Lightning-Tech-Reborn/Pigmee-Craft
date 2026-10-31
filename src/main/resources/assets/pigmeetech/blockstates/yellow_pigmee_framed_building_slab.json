@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "pigmeetech:block/yellow_pigmee_framed_building_slab_bottom"
+    },
+    "type=top": {
+      "model": "pigmeetech:block/yellow_pigmee_framed_building_slab_top"
+    },
+    "type=double": {
+      "model": "pigmeetech:block/yellow_pigmee_framed_building_slab_double"
+    }
+  }
+}

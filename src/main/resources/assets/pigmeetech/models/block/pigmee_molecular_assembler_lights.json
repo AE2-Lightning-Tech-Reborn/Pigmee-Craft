@@ -1,0 +1,6 @@
+{
+  "parent": "ae2:block/molecular_assembler_lights",
+  "textures": {
+    "all": "pigmeetech:block/pigmee_molecular_assembler_lights"
+  }
+}

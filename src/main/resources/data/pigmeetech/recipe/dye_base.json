@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:clay_ball"
+    },
+    {
+      "item": "ae2:silicon"
+    }
+  ],
+  "result": {
+    "id": "pigmeetech:dye_base",
+    "count": 4
+  }
+}

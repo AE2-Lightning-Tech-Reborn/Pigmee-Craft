@@ -1,0 +1,7 @@
+{
+  "parent": "ae2lt:block/pigmee_fumo",
+  "textures": {
+    "0": "pigmeetech:block/creative_pigmee_fumo",
+    "particle": "pigmeetech:block/creative_pigmee_fumo"
+  }
+}

@@ -1,0 +1,22 @@
+// All relocated Pigmee game regressions in an isolated world.
+allprojects {
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/*GameTests.java'])
+        if (project.hasProperty('pigmeeHarvestReload')) {
+            sourceSets.jdb.java.setIncludes(['**/CrystalHarvestReloadGameTests.java'])
+        } else {
+            sourceSets.jdb.java.exclude('**/CrystalHarvestReloadGameTests.java')
+            def cuttingBoardJar = providers.gradleProperty('pigmeeCuttingBoardJar').orNull
+            if (cuttingBoardJar == null || !file(cuttingBoardJar).isFile()) {
+                throw new GradleException('Set -PpigmeeCuttingBoardJar to a Farmer\'s Delight 1.21.1 jar.')
+            }
+            dependencies.add('runtimeOnly', files(cuttingBoardJar))
+        }
+        neoForge.runs.gameTestServer {
+            systemProperty 'neoforge.enabledGameTestNamespaces', ''
+            systemProperty 'ae2lt.pigmeeStorageRegression', 'true'
+            systemProperty 'ae2lt.pigmeeSenseWithCurios', 'true'
+            gameDirectory = project.layout.buildDirectory.dir(project.hasProperty('pigmeeHarvestReload') ? 'pigmee-harvest-gametest' : 'pigmee-regression-v2-gametest').get().asFile
+        }
+    }
+}

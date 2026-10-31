@@ -1,0 +1,107 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.140'
+}
+
+version = mod_version
+group = 'com.moakiee.pigmeetech'
+base { archivesName = 'pigmee-tech' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven { url = 'https://modmaven.dev/' }
+    maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { url = 'https://maven.theillusivec4.top/' }
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://repo.sleeping.town/'; content { includeGroup 'dev.emi' } }
+    maven { url = 'https://maven.ipn-mod.org/releases' }
+}
+
+sourceSets {
+    jdb {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + sourceSets.main.runtimeClasspath
+    }
+}
+configurations {
+    jdbImplementation.extendsFrom implementation
+    jdbCompileOnly.extendsFrom compileOnly
+    jdbRuntimeOnly.extendsFrom runtimeOnly
+}
+
+neoForge {
+    version = neo_version
+    runs {
+        client {
+            client()
+            if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+                jvmArgument '-XstartOnFirstThread'
+            }
+        }
+        server { server(); programArgument '--nogui' }
+        gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir('migration-gametest').get().asFile
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeetech'
+        }
+    }
+    mods {
+        pigmeetech {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.jdb
+        }
+    }
+}
+
+dependencies {
+    // Use the matching extraction build; the ordinary 2.1.3 LT jar still owns this content.
+    if (providers.gradleProperty('lightningTechJar').isPresent()) {
+        implementation files(providers.gradleProperty('lightningTechJar').get())
+    } else {
+        implementation "com.moakiee.ae2lt:ae2lt:${lt_version}"
+    }
+    implementation 'curse.maven:applied-energistics-2-223794:7027323'
+    runtimeOnly 'org.appliedenergistics:guideme:21.1.15'
+    if (providers.gradleProperty('thunderboltJar').isPresent()) {
+        implementation files(providers.gradleProperty('thunderboltJar').get())
+    } else {
+        implementation "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
+    }
+    compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
+    runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
+    compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
+    runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
+    compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1:api'
+    compileOnly 'curse.maven:jade-324717:6291517'
+    compileOnly 'curse.maven:ae2-jei-integration-1074338:7727898'
+    compileOnly('org.anti_ad.mc:InventoryProfilesNext-neoforge-1.21.1:2.2.5') { transitive = false }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+tasks.named('test', Test) { useJUnitPlatform() }
+tasks.named('jar', Jar) {
+    from('LICENSE') { into 'META-INF' }
+    from('THIRD_PARTY_NOTICES.md') { into 'META-INF' }
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replacements = [mod_version: project.version, lt_version: lt_version]
+    inputs.properties replacements
+    expand replacements
+    from 'src/main/templates'
+    into 'build/generated/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+publishing { publications { mavenJava(MavenPublication) { from components.java } } }
+
+// Compile focused development probes only when explicitly selected.
+if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
+    sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeetech/debug/PigmeeMigrationGameTests.java'])
+}

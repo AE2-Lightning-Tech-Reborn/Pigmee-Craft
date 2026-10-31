@@ -1,0 +1,21 @@
+{
+  "type": "pigmeetech:rainbow_pigmee_dye",
+  "category": "misc",
+  "pattern": [
+    " BB",
+    " P ",
+    "B B"
+  ],
+  "key": {
+    "P": {
+      "item": "pigmeetech:rainbow_pigmee_fumo"
+    },
+    "B": {
+      "item": "pigmeetech:dye_base"
+    }
+  },
+  "result": {
+    "id": "minecraft:orange_dye",
+    "count": 4
+  }
+}

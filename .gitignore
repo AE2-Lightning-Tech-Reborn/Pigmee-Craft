@@ -1,0 +1,13 @@
+.gradle/
+build/
+run/
+run-*/
+repo/
+.idea/
+*.iml
+.DS_Store
+
+# Runtime diagnostics
+logs/
+*.log
+__pycache__/

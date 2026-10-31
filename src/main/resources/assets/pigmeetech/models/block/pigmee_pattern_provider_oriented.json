@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "pigmeetech:block/pigmee_pattern_provider",
+    "down": "pigmeetech:block/pigmee_pattern_provider_back",
+    "up": "pigmeetech:block/pigmee_pattern_provider_front",
+    "north": "pigmeetech:block/pigmee_pattern_provider_side",
+    "south": "pigmeetech:block/pigmee_pattern_provider_side",
+    "east": "pigmeetech:block/pigmee_pattern_provider_side",
+    "west": "pigmeetech:block/pigmee_pattern_provider_side"
+  }
+}

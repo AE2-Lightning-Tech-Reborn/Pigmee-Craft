@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#pigmeetech:pigmee_building_materials"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "pigmeetech:pigmee_slabs/purple_pigmee_building_slab",
+      "pigmeetech:pigmee_slabs/purple_pigmee_building_slab_from_blocks",
+      "pigmeetech:pigmee_slabs/purple_pigmee_building_slab_from_slabs"
+    ]
+  }
+}

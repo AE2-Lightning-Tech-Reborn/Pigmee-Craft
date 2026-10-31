@@ -1,0 +1,21 @@
+{
+  "type": "pigmeetech:pigmee_building",
+  "category": "building",
+  "pattern": [
+    "CCC",
+    "CPC",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:cobblestone"
+    },
+    "P": {
+      "item": "pigmeetech:rainbow_pigmee_fumo"
+    }
+  },
+  "result": {
+    "id": "pigmeetech:pigmee_building_block",
+    "count": 8
+  }
+}

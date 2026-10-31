@@ -1,0 +1,22 @@
+{
+  "parent": "pigmeetech:main/pigmee_technology",
+  "display": {
+    "icon": { "id": "pigmeetech:hyperdimensional_pigmee_fumo" },
+    "title": { "translate": "advancements.pigmeetech.true_pigmee_technology.title" },
+    "description": { "translate": "advancements.pigmeetech.true_pigmee_technology.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "hyperdimensional_conversion": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "pigmeetech:hyperdimensional_pigmee_conversion"
+      }
+    }
+  },
+  "requirements": [ [ "hyperdimensional_conversion" ] ],
+  "sends_telemetry_event": false
+}
