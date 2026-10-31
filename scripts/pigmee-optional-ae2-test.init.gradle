@@ -28,6 +28,7 @@ allprojects {
         neoForge.runs.gameTestServer {
             gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
             systemProperty 'neoforge.enabledGameTestNamespaces', lt ? 'pigmeecraft,ae2lt_pigmee_lightning,ae2lt_collector' : 'pigmeecraft'
+            systemProperty 'pigmee.flightTestWithCurios', providers.gradleProperty('pigmeeUiMods').getOrElse('false')
             systemProperty 'ae2lt.pigmeeSenseWithCurios', providers.gradleProperty('pigmeeUiMods').getOrElse('false')
         }
     }

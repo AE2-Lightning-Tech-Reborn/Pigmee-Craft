@@ -47,7 +47,6 @@ public final class LightningTechIntegration {
     public static void registerEvents() {
         NeoForge.EVENT_BUS.register(PigmeeLightningEvents.class);
         NeoForge.EVENT_BUS.register(PigmeeAdvancementEvents.class);
-        NeoForge.EVENT_BUS.register(LightningTechPigmeeFeatures.class);
     }
     public static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),

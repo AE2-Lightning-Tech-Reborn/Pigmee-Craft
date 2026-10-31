@@ -1,8 +1,5 @@
 package com.moakiee.pigmeecraft.integration.jei;
 
-import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
-import com.moakiee.ae2lt.integration.jei.category.CrystalCatalyzerCategory;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 
@@ -35,16 +32,13 @@ public final class PigmeeJeiPlugin implements IModPlugin {
         registration.addIngredientInfo(
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
                 Component.translatable("jei.pigmeecraft.rainbow_pigmee.info"),
-                Component.translatable("jei.pigmeecraft.rainbow_pigmee.coloring"),
-                Component.translatable(com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                        ? "jei.pigmeecraft.rainbow_pigmee.acquisition.lt"
-                        : "jei.pigmeecraft.rainbow_pigmee.acquisition.unavailable"));
+                Component.translatable("jei.pigmeecraft.rainbow_pigmee.coloring"));
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) registration.addRecipeCatalyst(
-                Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.toStack(), CrystalCatalyzerCategory.TYPE);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech())
+            com.moakiee.pigmeecraft.integration.lt.LightningTechJeiIntegration.recipeCatalysts(registration);
     }
 
     @Override

@@ -35,24 +35,7 @@ public final class PigmeeEquipment {
 
     private static boolean isWearing(Player player, Predicate<ItemStack> predicate) {
         return predicate.test(player.getItemBySlot(EquipmentSlot.HEAD))
-                || (ModList.get().isLoaded("curios") && CuriosBridge.isWearing(player, predicate));
+                || (ModList.get().isLoaded("curios") && com.moakiee.pigmeecraft.integration.curios.PigmeeCuriosIntegration.isWearing(player, predicate));
     }
 
-    private static final class CuriosBridge {
-        private static boolean isWearing(Player player, Predicate<ItemStack> predicate) {
-            return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
-                    .flatMap(inventory -> inventory.getStacksHandler("head"))
-                    .map(
-                            handler -> {
-                                var stacks = handler.getStacks();
-                                for (int slot = 0; slot < stacks.getSlots(); slot++) {
-                                    if (predicate.test(stacks.getStackInSlot(slot))) {
-                                        return true;
-                                    }
-                                }
-                                return false;
-                            })
-                    .orElse(false);
-        }
-    }
 }

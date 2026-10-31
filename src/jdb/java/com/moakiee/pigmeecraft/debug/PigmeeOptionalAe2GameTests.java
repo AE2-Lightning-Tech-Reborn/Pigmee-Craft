@@ -24,15 +24,20 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class PigmeeOptionalAe2GameTests {
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
-    public static void pigmeeTooltipsAndLightningMixinFollowLightningTech(GameTestHelper h) {
+    public static void pigmeeTooltipsStayFixedAndLightningMixinFollowsLightningTech(GameTestHelper h) {
         boolean lt = PigmeeCompat.hasLightningTech();
         var plugin = new com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin();
         h.assertTrue(plugin.shouldApplyMixin("net.minecraft.client.renderer.entity.LightningBoltRenderer",
                 "com.moakiee.pigmeecraft.mixin.lt.LightningBoltRendererMixin") == lt,
                 "Lightning render integration must be disabled without LT");
-        for (var item : List.of(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
+        var items = new java.util.ArrayList<net.minecraft.world.item.Item>(List.of(
+                PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.HAKIMI_FUMO_ITEM.get(),
+                PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(),
-                PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())) {
+                PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get()));
+        if (lt) items.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
+        if (PigmeeCompat.hasAe2()) items.add(BuiltInRegistries.ITEM.get(PigmeeCraft.id("pigmee_mentalmath_unit")));
+        for (var item : items) {
             var stack = new ItemStack(item);
             var keys = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(h.getLevel()),
                     null, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
@@ -40,21 +45,13 @@ public final class PigmeeOptionalAe2GameTests {
                     .filter(net.minecraft.network.chat.contents.TranslatableContents.class::isInstance)
                     .map(net.minecraft.network.chat.contents.TranslatableContents.class::cast)
                     .map(net.minecraft.network.chat.contents.TranslatableContents::getKey)
-                    .collect(java.util.stream.Collectors.toSet());
-            h.assertTrue(keys.contains("tooltip.pigmeecraft.lt.lightning_sense") == lt,
-                    "Lightning tooltip does not match installed LT: " + item);
-            h.assertTrue(keys.contains("tooltip.pigmeecraft.lt.creative_conversion")
-                    == (lt && item == PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()),
-                    "Conversion description must be limited to Creative Pigmee with LT");
-            h.assertTrue(keys.contains("tooltip.pigmeecraft.lt.rainbow_acquisition")
-                    == (lt && (item == PigmeeFumos.PIGMEE_FUMO_ITEM.get()
-                            || item == PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())),
-                    "LT rainbow acquisition hint appeared in the wrong environment");
-            if (!lt) h.assertTrue(keys.stream().noneMatch(key -> key.startsWith("tooltip.pigmeecraft.lt.")),
-                    "Standalone Pigmee must not advertise LT features");
-            if (item == PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())
-                h.assertTrue(keys.contains("tooltip.pigmeecraft.flying_pigmee_fumo.3"),
-                        "Native flying ability must remain visible in every environment");
+                    .filter(key -> key.startsWith("tooltip.pigmeecraft."))
+                    .toList();
+            String path = BuiltInRegistries.ITEM.getKey(item).getPath();
+            int lines = path.equals("pigmee_mentalmath_unit") ? 2 : 4;
+            var expected = java.util.stream.IntStream.rangeClosed(1, lines)
+                    .mapToObj(line -> "tooltip.pigmeecraft." + path + "." + line).toList();
+            h.assertTrue(keys.equals(expected), "Pigmee tooltip must stay fixed in every environment: " + path + " " + keys);
         }
         h.succeed();
     }
