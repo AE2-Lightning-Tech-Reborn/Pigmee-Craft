@@ -14,7 +14,6 @@ import com.moakiee.pigmeecraft.block.PigmeeMentalmathUnitBlock;
 import com.moakiee.pigmeecraft.blockentity.PigmeeCrystalCatalyzerBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMentalmathUnitBlockEntity;
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
-import com.moakiee.pigmeecraft.event.PigmeeAdvancementEvents;
 import com.moakiee.pigmeecraft.event.PigmeeLightningEvents;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
@@ -46,7 +45,6 @@ public final class LightningTechIntegration {
     }
     public static void registerEvents() {
         NeoForge.EVENT_BUS.register(PigmeeLightningEvents.class);
-        NeoForge.EVENT_BUS.register(PigmeeAdvancementEvents.class);
     }
     public static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),

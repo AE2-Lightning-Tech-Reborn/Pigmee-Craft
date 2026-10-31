@@ -91,13 +91,10 @@
   ],
   "advancement_paths": [
     "main/hyperdimensional_pigmee",
-    "main/multidimensional_expansion",
-    "main/observable_black_hole",
     "main/pig_brain_overload",
     "main/pig_zip",
     "main/pigmee_technology",
     "main/reconstructed_truth",
-    "main/thunderstorm_generator",
     "main/true_pigmee_technology",
     "recipes/dye_base",
     "recipes/pigmee_building/black_pigmee_building_panel_stonecutting",

@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.entity;
 
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;
 
-import com.moakiee.ae2lt.network.NetworkHandler;
 import com.moakiee.pigmeecraft.network.RitualItemBurstPacket;
 
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The real ritual reward. It remains an ItemEntity, so normal pickup, saving and automation rules
@@ -132,7 +132,7 @@ public final class RitualHyperdimensionalPigmeeEntity extends ItemEntity {
 
     private void broadcastItemBurst(byte stage) {
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            NetworkHandler.sendToTrackingChunk(
+            PacketDistributor.sendToPlayersTrackingChunk(
                     serverLevel,
                     chunkPosition(),
                     new RitualItemBurstPacket(getId(), stage));

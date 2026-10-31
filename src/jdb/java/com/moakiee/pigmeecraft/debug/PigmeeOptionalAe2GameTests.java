@@ -79,6 +79,15 @@ public final class PigmeeOptionalAe2GameTests {
                 "dye_base_from_silicon"))
             h.assertTrue(recipes.byKey(PigmeeCraft.id(path)).isPresent() == ae, "Incorrect AE2 recipe: " + path);
         var advancements = h.getLevel().getServer().getAdvancements();
+        for (String path : List.of("thunderstorm_generator", "observable_black_hole", "multidimensional_expansion")) {
+            h.assertTrue(advancements.get(PigmeeCraft.id("main/" + path)) == null,
+                    "LT progression must not be owned by Pigmee: " + path);
+            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2lt", "main/" + path);
+            h.assertTrue((advancements.get(id) != null) == PigmeeCompat.hasLightningTech(),
+                    "LT progression availability is incorrect: " + path);
+            h.assertTrue(com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.advancementId(id).equals(id),
+                    "LT progression must not be redirected to Pigmee: " + path);
+        }
         h.assertTrue((advancements.get(PigmeeCraft.id("main/pig_brain_overload")) != null) == ae,
                 "AE2 advancement must follow integration availability");
         h.succeed();

@@ -100,14 +100,11 @@ public final class LegacyPigmeeIds {
                     "yellow_pigmee_framed_building_slab");
     private static final java.util.Set<String> ADVANCEMENT_PATHS =
             java.util.Set.of(
-                    "main/multidimensional_expansion",
                     "main/hyperdimensional_pigmee",
-                    "main/observable_black_hole",
                     "main/pig_brain_overload",
                     "main/pig_zip",
                     "main/pigmee_technology",
                     "main/reconstructed_truth",
-                    "main/thunderstorm_generator",
                     "main/true_pigmee_technology",
                     "recipes/dye_base",
                     "recipes/pigmee_building/black_pigmee_building_panel_stonecutting",
