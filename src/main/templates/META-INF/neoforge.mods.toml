@@ -9,7 +9,7 @@ enumExtensions = "META-INF/enumextensions.json"
 version = "${mod_version}"
 displayName = "Pigmee Craft / 猪咪工艺"
 authors = "MOAKIEE,CystrySU,gjmhmm8,_leng,TedXenon,MHanHanBing"
-description = '''Pigmee machines, building blocks, research and rituals, with optional Lightning Tech integration.'''
+description = '''An independent Pigmee mod with dolls, flight, building blocks and storage, plus optional AE2 and Lightning Tech integration.'''
 
 [[mixins]]
 config = "pigmeecraft.mixins.json"
@@ -37,7 +37,7 @@ side = "BOTH"
 
 [[dependencies.pigmeecraft]]
 modId = "ae2"
-type = "required"
+type = "optional"
 versionRange = "[19.2.17,19.3)"
 ordering = "AFTER"
 side = "BOTH"

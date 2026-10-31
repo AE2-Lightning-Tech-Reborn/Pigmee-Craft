@@ -1,8 +1,7 @@
 package com.moakiee.pigmeecraft.integration.emi;
 
-import appeng.integration.modules.emi.EmiUseCraftingRecipeHandler;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 
-import com.moakiee.pigmeecraft.menu.PigmeeSynthesisStationMenu;
 
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
@@ -13,11 +12,10 @@ import dev.emi.emi.api.stack.EmiStack;
 public final class PigmeeEmiPlugin implements EmiPlugin {
     @Override
     public void register(EmiRegistry registry) {
-        registry.addRecipeHandler(
-                PigmeeSynthesisStationMenu.TYPE,
-                new EmiUseCraftingRecipeHandler<>(PigmeeSynthesisStationMenu.class));
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
+            com.moakiee.pigmeecraft.integration.ae2.Ae2EmiIntegration.transferHandlers(registry);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) registry.addWorkstation(
                 com.moakiee.ae2lt.integration.emi.AE2LTEmiCategories.CRYSTAL_CATALYZER,
-                EmiStack.of(com.moakiee.pigmeecraft.registry.PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER));
+                EmiStack.of(com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER));
     }
 }

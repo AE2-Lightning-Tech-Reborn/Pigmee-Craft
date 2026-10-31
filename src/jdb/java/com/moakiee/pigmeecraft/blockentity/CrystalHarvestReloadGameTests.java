@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.blockentity;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
@@ -74,7 +75,7 @@ public final class CrystalHarvestReloadGameTests {
         originalOutput.resolveHarvest(h.getLevel());
         check(originalOutput.resolve().is(Items.QUARTZ), "harvest cache survived a loot reload");
 
-        h.setBlock(POS, PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get());
+        h.setBlock(POS, Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get());
         CrystalCatalyzerBlockEntity host = h.getBlockEntity(POS);
         var tag = new CompoundTag();
         host.saveAdditional(tag, h.getLevel().registryAccess());

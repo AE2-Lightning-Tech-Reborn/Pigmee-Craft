@@ -197,7 +197,9 @@ public final class PigmeeBankGameTests {
     public static void tankRecipeUsesBankAndSkyStoneTankAndProtectsStoredPayouts(GameTestHelper h) {
         var recipe=h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("pigmee_tank")).orElseThrow().value();
         var crafting=(net.minecraft.world.item.crafting.CraftingRecipe)recipe;
-        var sky=new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("ae2","sky_stone_tank")));
+        var sky = com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()
+                ? new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("ae2", "sky_stone_tank")))
+                : new ItemStack(Items.CAULDRON);
         var input=CraftingInput.of(2,1,List.of(new ItemStack(PigmeeBlocks.PIGMEE_BANK.get()),sky));
         h.assertTrue(crafting.matches(input,h.getLevel()) && crafting.assemble(input,h.getLevel().registryAccess()).is(PigmeeBlocks.PIGMEE_TANK.get().asItem()),"Requested recipe must craft");
         var bank=bank(h);deposit(h,bank,64);

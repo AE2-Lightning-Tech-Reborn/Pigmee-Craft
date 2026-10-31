@@ -26,5 +26,11 @@
   "result": {
     "id": "pigmeecraft:pigmee_synthesis_station",
     "count": 1
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ]
 }

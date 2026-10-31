@@ -1,4 +1,4 @@
-package com.moakiee.pigmeecraft.recipe;
+package com.moakiee.pigmeecraft.integration.lt;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -9,15 +9,15 @@ import com.moakiee.ae2lt.registry.ModItems;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-final class PigmeeConversionLogic {
+public final class PigmeeConversionLogic {
     private PigmeeConversionLogic() {
     }
 
-    static boolean canConvert(ItemStack target) {
+    public static boolean canConvert(ItemStack target) {
         return identify(target) != null;
     }
 
-    static ItemStack createResult(ItemStack target) {
+    public static ItemStack createResult(ItemStack target) {
         Conversion conversion = identify(target);
         if (conversion == null) {
             return ItemStack.EMPTY;

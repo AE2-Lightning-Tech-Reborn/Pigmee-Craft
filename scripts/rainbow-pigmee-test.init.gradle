@@ -4,6 +4,7 @@ allprojects {
         sourceSets.jdb.java.setIncludes(['**/RainbowPigmeeGameTests.java', '**/RainbowPigmeeRecolorGameTests.java', '**/PigmeeBuildingGameTests.java',
                 '**/RainbowPigmeeClientProbe.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep ->
+            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group == null || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics',
                     'de.mari_023', 'top.theillusivec4.curios', 'mezz.jei'] || dep.name == 'jei-238222')
         }

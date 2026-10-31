@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Items;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
@@ -58,8 +60,8 @@ public final class PigmeeMigrationGameTests {
     public static void nestedContainerItemsMigrate(GameTestHelper h) {
         var box = new ItemStack(Items.SHULKER_BOX);
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
-                new ItemStack(PigmeeItems.PIGMEE_STORAGE_COMPONENT.get(), 37),
-                PigmeeBlocks.PIGMEE_PATTERN_PROVIDER.toStack())));
+                new ItemStack(Ae2Items.PIGMEE_STORAGE_COMPONENT.get(), 37),
+                Ae2Blocks.PIGMEE_PATTERN_PROVIDER.toStack())));
         var loaded = ItemStack.parse(h.getLevel().registryAccess(), legacy(box.save(h.getLevel().registryAccess()))).orElseThrow();
         h.assertTrue(ItemStack.matches(box, loaded), "nested inventory was not preserved");
         h.succeed();
@@ -91,9 +93,9 @@ public final class PigmeeMigrationGameTests {
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void machineInventoryRetainsOldNestedItems(GameTestHelper h) {
-        h.setBlock(POS, PigmeeBlocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
+        h.setBlock(POS, Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
         PigmeeMolecularAssemblerBlockEntity be = h.getBlockEntity(POS);
-        var input = new ItemStack(PigmeeItems.PIGMEE_STORAGE_COMPONENT.get(), 23);
+        var input = new ItemStack(Ae2Items.PIGMEE_STORAGE_COMPONENT.get(), 23);
         be.getInternalInventory().setItemDirect(0, input);
         var tag = (CompoundTag) legacy(be.saveWithFullMetadata(h.getLevel().registryAccess()));
         var loaded = (PigmeeMolecularAssemblerBlockEntity) BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), tag, h.getLevel().registryAccess());
@@ -103,10 +105,10 @@ public final class PigmeeMigrationGameTests {
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void filledStorageCellRetainsAeKeys(GameTestHelper h) {
-        var stack = PigmeeItems.PIGMEE_STORAGE_CELL.toStack();
+        var stack = Ae2Items.PIGMEE_STORAGE_CELL.toStack();
         var storage = StorageCells.getCellInventory(stack, null);
         h.assertTrue(storage != null, "cell storage missing");
-        var key = AEItemKey.of(PigmeeItems.PIGMEE_STORAGE_COMPONENT.get());
+        var key = AEItemKey.of(Ae2Items.PIGMEE_STORAGE_COMPONENT.get());
         h.assertTrue(storage.insert(key, 67, Actionable.MODULATE, IActionSource.empty()) == 67, "fixture insertion failed");
         var loaded = ItemStack.parse(h.getLevel().registryAccess(), legacy(stack.save(h.getLevel().registryAccess()))).orElseThrow();
         var restored = StorageCells.getCellInventory(loaded, null);

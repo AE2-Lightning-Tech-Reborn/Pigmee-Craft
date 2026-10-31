@@ -3,6 +3,7 @@
 allprojects {
     afterEvaluate {
         configurations.runtimeOnly.dependencies.removeIf { dep ->
+            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group == 'com.moakiee.thunderbolt' || dep.group == 'org.appliedenergistics')
         }
         neoForge.runs.gameTestServer {

@@ -1,7 +1,5 @@
 package com.moakiee.pigmeecraft.integration;
 
-import com.moakiee.pigmeecraft.integration.lt.LightningTechIntegration;
-import net.minecraft.world.entity.LightningBolt;
 import net.neoforged.fml.ModList;
 
 /** Optional integrations are entered only after the corresponding mod is present. */
@@ -12,11 +10,11 @@ public final class PigmeeCompat {
         return ModList.get().isLoaded("create");
     }
 
-    public static boolean hasLightningTech() {
-        return ModList.get().isLoaded("ae2lt");
+    public static boolean hasAe2() {
+        return ModList.get().isLoaded("ae2");
     }
 
-    public static boolean isNaturalLightning(LightningBolt bolt) {
-        return hasLightningTech() && LightningTechIntegration.isNaturalLightning(bolt);
+    public static boolean hasLightningTech() {
+        return hasAe2() && ModList.get().isLoaded("ae2lt");
     }
 }

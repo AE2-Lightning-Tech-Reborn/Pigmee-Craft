@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.blockentity;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
@@ -75,14 +77,14 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkedBlockEnti
     private final IActionSource actionSource = new MachineSource(getMainNode()::getNode);
 
     public PigmeePatternProviderBlockEntity(BlockPos pos, BlockState state) {
-        super(PigmeeBlockEntities.PIGMEE_PATTERN_PROVIDER.get(), pos, state);
+        super(Ae2BlockEntities.PIGMEE_PATTERN_PROVIDER.get(), pos, state);
     }
 
     @Override
     protected IManagedGridNode createMainNode() {
         return super.createMainNode()
                 .setTagName("pigmee_pattern_provider")
-                .setVisualRepresentation(PigmeeBlocks.PIGMEE_PATTERN_PROVIDER.get())
+                .setVisualRepresentation(Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get())
                 .setIdlePowerUsage(1.0D)
                 .setFlags(GridFlags.REQUIRE_CHANNEL)
                 .addService(ICraftingProvider.class, this);
@@ -123,7 +125,7 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkedBlockEnti
     @Override
     public PatternContainerGroup getTerminalGroup() {
         return new PatternContainerGroup(
-                AEItemKey.of(PigmeeBlocks.PIGMEE_PATTERN_PROVIDER.get()),
+                AEItemKey.of(Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get()),
                 getDisplayName(),
                 List.of());
     }
@@ -409,6 +411,6 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkedBlockEnti
 
     @Override
     protected Item getItemFromBlockEntity() {
-        return PigmeeBlocks.PIGMEE_PATTERN_PROVIDER.get().asItem();
+        return Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get().asItem();
     }
 }

@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.blockentity;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
@@ -51,14 +53,14 @@ public final class PigmeeMentalmathUnitBlockEntity extends AENetworkedBlockEntit
     private long lastCpuDirtyTick = Long.MIN_VALUE;
 
     public PigmeeMentalmathUnitBlockEntity(BlockPos pos, BlockState state) {
-        super(PigmeeBlockEntities.PIGMEE_MENTALMATH_UNIT.get(), pos, state);
+        super(Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get(), pos, state);
     }
 
     @Override
     protected IManagedGridNode createMainNode() {
         return super.createMainNode()
                 .setTagName("pigmee_mentalmath_unit")
-                .setVisualRepresentation(PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get())
+                .setVisualRepresentation(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get())
                 .setIdlePowerUsage(1.0D)
                 .setFlags(GridFlags.REQUIRE_CHANNEL)
                 .addService(
@@ -151,6 +153,6 @@ public final class PigmeeMentalmathUnitBlockEntity extends AENetworkedBlockEntit
 
     @Override
     protected net.minecraft.world.item.Item getItemFromBlockEntity() {
-        return PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get().asItem();
+        return Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get().asItem();
     }
 }

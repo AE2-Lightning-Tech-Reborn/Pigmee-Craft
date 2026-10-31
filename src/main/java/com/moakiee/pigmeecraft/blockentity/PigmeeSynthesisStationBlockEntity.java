@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.blockentity;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
@@ -126,7 +128,7 @@ public final class PigmeeSynthesisStationBlockEntity extends AEBaseBlockEntity
     };
 
     public PigmeeSynthesisStationBlockEntity(BlockPos pos, BlockState state) {
-        super(PigmeeBlockEntities.PIGMEE_SYNTHESIS_STATION.get(), pos, state);
+        super(Ae2BlockEntities.PIGMEE_SYNTHESIS_STATION.get(), pos, state);
     }
 
     @Override
@@ -172,7 +174,7 @@ public final class PigmeeSynthesisStationBlockEntity extends AEBaseBlockEntity
 
     @Override
     public ItemStack getMainMenuIcon() {
-        return PigmeeBlocks.PIGMEE_SYNTHESIS_STATION.get().asItem().getDefaultInstance();
+        return Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get().asItem().getDefaultInstance();
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Items;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.api.config.Actionable;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.networking.crafting.CalculationStrategy;
@@ -127,12 +129,12 @@ public final class PigmeeIndependenceGameTests {
     public static void mentalmathCraftsThroughSelectedCpuBackend(GameTestHelper h) {
         var cpuPos = new BlockPos(1,2,2); var providerPos = new BlockPos(2,2,2);
         h.setBlock(new BlockPos(0,2,2),AEBlocks.CREATIVE_ENERGY_CELL.block());
-        h.setBlock(cpuPos,PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get());
-        h.setBlock(providerPos,PigmeeBlocks.PIGMEE_PATTERN_PROVIDER.get());
-        h.setBlock(new BlockPos(3,2,2),PigmeeBlocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
+        h.setBlock(cpuPos,Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get());
+        h.setBlock(providerPos,Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get());
+        h.setBlock(new BlockPos(3,2,2),Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
         h.setBlock(new BlockPos(2,2,1),AEBlocks.DRIVE.block());
         DriveBlockEntity drive = h.getBlockEntity(new BlockPos(2,2,1));
-        drive.getInternalInventory().setItemDirect(0,PigmeeItems.PIGMEE_STORAGE_CELL.toStack());
+        drive.getInternalInventory().setItemDirect(0,Ae2Items.PIGMEE_STORAGE_CELL.toStack());
         PigmeePatternProviderBlockEntity provider = h.getBlockEntity(providerPos);
         var raw = h.getLevel().getRecipeManager().byKey(ResourceLocation.withDefaultNamespace("oak_planks")).orElseThrow();
         var recipe = new RecipeHolder<CraftingRecipe>(raw.id(),(CraftingRecipe)raw.value());

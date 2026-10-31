@@ -33,6 +33,25 @@ import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
 @PrefixGameTestTemplate(false)
 public final class PigmeeLightningSenseGameTests {
     @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
+    public static void tintRequiresBothEquipmentAndNaturalOrigin(GameTestHelper h) {
+        var player = player(h);
+        var natural = bolt(h, true);
+        var artificial = bolt(h, false);
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
+        h.assertTrue(com.moakiee.pigmeecraft.integration.lt.LightningTechPigmeeFeatures.shouldTintLightning(player, natural),
+                "Equipped Pigmee must tint LT natural lightning");
+        h.assertTrue(!com.moakiee.pigmeecraft.integration.lt.LightningTechPigmeeFeatures.shouldTintLightning(player, artificial),
+                "Artificial lightning must keep its original color");
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
+        h.assertTrue(!com.moakiee.pigmeecraft.integration.lt.LightningTechPigmeeFeatures.shouldTintLightning(player, natural),
+                "Holding a Pigmee must not enable the LT effect");
+        natural.discard();
+        artificial.discard();
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
     public static void naturalOriginTravelsInTheSpawnBundle(GameTestHelper h) {
         var bolt = bolt(h, true);
         h.assertTrue(Boolean.TRUE.equals(bolt.getExistingDataOrNull(ModAttachmentTypes.NATURAL_LIGHTNING)),

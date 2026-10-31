@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.event;
 
-import com.moakiee.pigmeecraft.lightning.RainbowPigmeeTransformation;
+import com.moakiee.pigmeecraft.integration.lt.RainbowPigmeeTransformation;
 import com.moakiee.pigmeecraft.logic.research.ResearchRitualService;
 import com.moakiee.pigmeecraft.logic.world.EasterEggAudience;
 import com.moakiee.pigmeecraft.network.EasterEggPacket;

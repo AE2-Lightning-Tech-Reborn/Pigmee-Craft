@@ -41,5 +41,7 @@ public class PigmeeMentalmathUnitBlock extends AEBaseEntityBlock<PigmeeMentalmat
                 .withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("tooltip.pigmeecraft.pigmee_mentalmath_unit.2")
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
+        tooltipComponents.add(Component.translatable("tooltip.pigmeecraft.lt.mentalmath_unit")
+                .withStyle(ChatFormatting.AQUA));
     }
 }

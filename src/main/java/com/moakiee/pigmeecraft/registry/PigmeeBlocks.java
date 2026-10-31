@@ -1,14 +1,8 @@
 package com.moakiee.pigmeecraft.registry;
 
-
 import com.moakiee.pigmeecraft.block.PigmeeBuildingBlock;
 import com.moakiee.pigmeecraft.block.PigmeeBuildingPanelBlock;
 import com.moakiee.pigmeecraft.block.PigmeeBuildingSlabBlock;
-import com.moakiee.pigmeecraft.integration.lt.LightningTechIntegration;
-import com.moakiee.pigmeecraft.block.StandalonePigmeeMentalmathUnitBlock;
-import com.moakiee.pigmeecraft.block.PigmeeMolecularAssemblerBlock;
-import com.moakiee.pigmeecraft.block.PigmeePatternProviderBlock;
-import com.moakiee.pigmeecraft.block.PigmeeSynthesisStationBlock;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
@@ -51,24 +45,6 @@ public final class PigmeeBlocks {
 
     public static final Map<DyeColor, DeferredBlock<PigmeeBuildingSlabBlock>>
             PIGMEE_FRAMED_BUILDING_SLABS = registerPigmeeSlabs(true);
-
-    public static final DeferredBlock<Block> PIGMEE_CRYSTAL_CATALYZER =
-            com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                    ? registerBlock("pigmee_crystal_catalyzer", LightningTechIntegration::createCatalyzerBlock)
-                    : null;
-
-    public static final DeferredBlock<appeng.block.AEBaseEntityBlock<?>> PIGMEE_MENTALMATH_UNIT =
-            registerBlock("pigmee_mentalmath_unit", () -> com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                    ? LightningTechIntegration.createMentalmathBlock() : new StandalonePigmeeMentalmathUnitBlock());
-
-    public static final DeferredBlock<PigmeePatternProviderBlock> PIGMEE_PATTERN_PROVIDER =
-            registerBlock("pigmee_pattern_provider", PigmeePatternProviderBlock::new);
-
-    public static final DeferredBlock<PigmeeMolecularAssemblerBlock> PIGMEE_MOLECULAR_ASSEMBLER =
-            registerBlock("pigmee_molecular_assembler", PigmeeMolecularAssemblerBlock::new);
-
-    public static final DeferredBlock<PigmeeSynthesisStationBlock> PIGMEE_SYNTHESIS_STATION =
-            registerBlock("pigmee_synthesis_station", PigmeeSynthesisStationBlock::new);
 
     private static Map<DyeColor, DeferredBlock<PigmeeBuildingSlabBlock>> registerPigmeeSlabs(
             boolean framed) {

@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.recipe;
 
-import com.moakiee.pigmeecraft.recipe.PigmeeConversionLogic;
+import com.moakiee.pigmeecraft.integration.lt.PigmeeConversionLogic;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 
@@ -15,8 +15,8 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 /**
- * One Creative Pigmee transforms one known progression item, or copies any other item into a stack
- * of 64 while preserving all components. The Pigmee is returned as a catalyst and cannot copy
+ * One Creative Pigmee copies an item into a stack of 64 while preserving all components. With
+ * Lightning Tech installed, eligible progression items are converted instead. The Pigmee is returned as a catalyst and cannot copy
  * another Creative Pigmee.
  */
 public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {

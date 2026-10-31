@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.integration.lt;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.block.AEBaseEntityBlock;
 import appeng.blockentity.AEBaseBlockEntity;
 import appeng.blockentity.grid.AENetworkedBlockEntity;
@@ -45,23 +47,24 @@ public final class LightningTechIntegration {
     public static void registerEvents() {
         NeoForge.EVENT_BUS.register(PigmeeLightningEvents.class);
         NeoForge.EVENT_BUS.register(PigmeeAdvancementEvents.class);
+        NeoForge.EVENT_BUS.register(LightningTechPigmeeFeatures.class);
     }
     public static void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
                 (entity, side) -> ((CrystalCatalyzerBlockEntity) entity).getAutomationInventory());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
                 (entity, side) -> ((CrystalCatalyzerBlockEntity) entity).getFluidHandlerCapability(side));
     }
     @SuppressWarnings("unchecked")
     public static void setup() {
         MysteriousCellRewards.registerRareReward(new MysteriousCellRewards.Reward(
                 "research_note", PigmeeCommonConfig::easterEggWeight, () -> PigmeeItems.RESEARCH_NOTE.toStack()));
-        var catalyst = (PigmeeCrystalCatalyzerBlock) PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get();
-        var catalystType = (BlockEntityType<CrystalCatalyzerBlockEntity>) (BlockEntityType<?>) PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get();
+        var catalyst = (PigmeeCrystalCatalyzerBlock) Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get();
+        var catalystType = (BlockEntityType<CrystalCatalyzerBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get();
         catalyst.setBlockEntity(CrystalCatalyzerBlockEntity.class, catalystType, null, CrystalCatalyzerBlockEntity::serverTick);
         AEBaseBlockEntity.registerBlockEntityItem(catalystType, catalyst.asItem());
-        var mental = (PigmeeMentalmathUnitBlock) PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get();
-        var mentalType = (BlockEntityType<PigmeeMentalmathUnitBlockEntity>) (BlockEntityType<?>) PigmeeBlockEntities.PIGMEE_MENTALMATH_UNIT.get();
+        var mental = (PigmeeMentalmathUnitBlock) Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get();
+        var mentalType = (BlockEntityType<PigmeeMentalmathUnitBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get();
         mental.setBlockEntity(PigmeeMentalmathUnitBlockEntity.class, mentalType, null, null);
         AEBaseBlockEntity.registerBlockEntityItem(mentalType, mental.asItem());
     }

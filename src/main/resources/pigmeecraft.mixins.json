@@ -20,8 +20,9 @@
     "LegacyFumoBlockEntityMixin"
   ],
   "client": [
-    "client.LightningBoltRendererMixin",
+    "lt.LightningBoltRendererMixin",
     "client.IpnContainerClickerMixin",
     "client.PigmeeVerticalFlightSpeedMixin"
-  ]
+  ],
+  "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
 }

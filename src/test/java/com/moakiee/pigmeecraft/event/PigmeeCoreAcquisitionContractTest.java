@@ -22,7 +22,8 @@ class PigmeeCoreAcquisitionContractTest {
         assertTrue(source.contains("DamageTypes.FALLING_ANVIL"));
         assertTrue(source.contains("isAnvilLandingOnOverloadCrystal(pig)"));
         assertTrue(source.contains("LightningTechIntegration.coreFoundation()"));
-        assertTrue(source.contains("AEBlocks.FLUIX_BLOCK.block()"));
+        assertTrue(source.contains("Ae2Integration.coreFoundation()"));
+        assertTrue(source.contains("Blocks.IRON_BLOCK"));
         assertTrue(source.contains("instanceof ServerLevel level"));
         assertTrue(source.contains("new ItemStack(PigmeeItems.PIGMEE_CORE.get())"));
         assertTrue(source.contains("if (!level.addFreshEntity(drop))"));

@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.recipe;
 
 import com.moakiee.pigmeecraft.recipe.HyperdimensionalPigmeeConversionRecipe;
-import com.moakiee.pigmeecraft.recipe.PigmeeConversionLogic;
+import com.moakiee.pigmeecraft.integration.lt.PigmeeConversionLogic;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

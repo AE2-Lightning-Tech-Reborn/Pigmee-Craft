@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.core.definitions.AEBlocks;
@@ -60,9 +61,9 @@ public final class PigmeeCatalyzerClientProbe {
                         level.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.SMOOTH_STONE.defaultBlockState());
                         for (int y = 100; y <= 104; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                     }
-                    level.setBlockAndUpdate(POS, PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get().defaultBlockState());
+                    level.setBlockAndUpdate(POS, Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get().defaultBlockState());
                     level.setBlockAndUpdate(POS.east(2), ModBlocks.CRYSTAL_CATALYZER.get().defaultBlockState());
-                    level.setBlockAndUpdate(POS.west(2), PigmeeBlocks.PIGMEE_PATTERN_PROVIDER.get().defaultBlockState());
+                    level.setBlockAndUpdate(POS.west(2), Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get().defaultBlockState());
                     var items = level.getCapability(Capabilities.ItemHandler.BLOCK, POS, Direction.UP);
                     require(items != null && items.insertItem(0, AEBlocks.QUARTZ_BLOCK.stack(64), false).isEmpty(),
                             "real automation must insert 64 catalysts");

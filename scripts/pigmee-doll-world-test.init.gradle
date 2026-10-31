@@ -10,6 +10,7 @@ allprojects {
         sourceSets.jdb.java.setIncludes(['**/PigmeeDollWorldMigrationProbe.java'])
         sourceSets.jdb.resources.setSrcDirs([])
         configurations.runtimeOnly.dependencies.removeIf { dep ->
+            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['org.appliedenergistics', 'com.moakiee.thunderbolt'])
         }
         neoForge.runs.server {

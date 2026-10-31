@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.core.definitions.AEBlocks;
@@ -55,7 +56,7 @@ public final class PigmeeCatalyzerJadeClientProbe {
                             level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                         }
                     }
-                    level.setBlockAndUpdate(POS, PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get().defaultBlockState());
+                    level.setBlockAndUpdate(POS, Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get().defaultBlockState());
                     level.setBlockAndUpdate(POS.east(2), ModBlocks.CRYSTAL_CATALYZER.get().defaultBlockState());
                     var pigmee = (CrystalCatalyzerBlockEntity) level.getBlockEntity(POS);
                     pigmee.getInventory().setItemDirect(0, AEBlocks.QUARTZ_BLOCK.stack(64));

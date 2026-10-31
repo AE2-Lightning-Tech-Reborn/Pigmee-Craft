@@ -1,19 +1,25 @@
 # Pigmee Craft / 猪咪工艺
 
-Minecraft 1.21.1 / NeoForge 附属，mod ID：`pigmeecraft`。
+Minecraft 1.21.1 / NeoForge 独立模组，mod ID：`pigmeecraft`。本体不强制依赖 AE2、Lightning Tech 或 Thunderbolt。
 
-猪咪工艺是以 **AE2 19.2.17** 为前置的独立附属。普通猪咪、各种猪咪变体、设备、建筑材料、银行、储罐及首次进服赠送都由本模组提供。**Lightning Tech 可选**；不安装 LT 时也不需要 Thunderbolt。
+AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 19.2.17**；安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4-alpha.2 或更高版本**及其需要的 AE2 和 Thunderbolt，不能与仍注册猪咪内容的旧 LT 版本同时使用。
 
-安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4-alpha.2 或更高版本**及其所需的 Thunderbolt。不能与仍注册普通猪咪或其他猪咪内容的旧 LT 版本同时使用。
+| 内容 | 仅本体 | 安装 AE2 | 安装 AE2 + LT |
+| --- | --- | --- | --- |
+| 普通、装翅膀、飞天、彩虹及创造猪咪，建筑、银行、储罐 | 注册并可使用 | 注册并可使用 | 注册并可使用 |
+| 元件外壳、存储组件、存储元件、口算单元、样板供应器、装配室、合成站 | 不注册 | 注册 | 注册 |
+| 口算单元实现 | 无 | AE2 原版 CPU，256 B、基础单线程 | LT 时间轮实现 |
+| 猪咪水晶催化器、研究笔记、焦黑仪式残片、超维猪咪 | 不注册 | 不注册 | 注册 |
+| 猪咪核心获取 | 成年猪站在铁块上受到下落铁砧伤害 | 脚下使用福鲁伊克斯块 | 脚下使用过载水晶块 |
+| 创造猪咪 | 复制物品并保留数据与猪咪 | 同左 | 额外支持 LT 物品转换 |
+| 佩戴猪咪将自然闪电显示为粉色 | 不启用，无对应提示 | 不启用，无对应提示 | 启用 LT 联动 |
+| 彩虹猪咪雷击获取、研究仪式和彩蛋 | 不启用 LT 途径 | 不启用 LT 途径 | 启用 LT 联动 |
 
-| 内容 | 无 LT | 有 LT |
-| --- | --- | --- |
-| 心算单元 | AE2 原版 CPU，256 B、基础单线程，可与原版合成单元组成 CPU | LT 时间轮实现，保持原行为 |
-| 猪咪水晶催化器 | 不注册，无合成配方 | 保持原行为，不支持红石卡或红石控制 |
-| 猪咪核心 | 成年猪站在福鲁伊克斯块上受到下落铁砧伤害 | 脚下使用过载水晶块 |
-| 创造猪咪 | 仅复制物品，保留组件与催化剂 | 额外保留 LT 物品转换 |
-| 超维猪咪、研究笔记、仪式和彩蛋 | 不注册对应内容或不开启联动 | 保留 LT 联动 |
-| 普通猪咪、飞天猪咪、建筑、银行、储罐和 AE2 设备 | 正常使用 | 正常使用 |
+未加载 Create 时，不计组件及命名变体，三种环境分别注册 76、83、87 种物品（包含方块物品）。合成站继续使用 AE2 的终端实现，仅安装 AE2 时提供。日语翻译暂不提供，当前维护简体中文与英文。
+
+独立配方使用原版材料：染料基底由黏土球与石英制作；猪咪储罐由空猪咪银行与炼药锅制作。安装 AE2 时额外保留硅制作染料基底、空陨石储罐升级猪咪储罐的配方。
+
+猪咪的飞行、染色和物品复制属于本体能力。闪电感知、指定材料转换及彩虹猪咪雷击获取属于 LT 联动，相关提示仅在安装 LT 时显示；猪咪核心的获取说明按本体、AE2、LT 三种环境区分。
 
 猪咪使用独立贴图、玩偶渲染、连接纹理和成就页。首次进服赠送沿用旧领取标记，迁移后不会重复发放。
 
@@ -74,7 +80,7 @@ Minecraft 1.21.1 / NeoForge 附属，mod ID：`pigmeecraft`。
 ## 猪咪银行与猪咪储罐
 
 - **猪咪银行** `pigmeecraft:pigmee_bank`：只存一种物品，组件也必须相同，不设容量上限；账本使用大整数。界面里 Shift 点击背包直接存入，Shift 点击左侧输出槽直接取出；普通点击、右键半组和数字键取出也可用。背包满时不扣款。
-- **猪咪储罐** `pigmeecraft:pigmee_tank`：单种流体，容量 **8192 B = 8192000 mB**，按剩余本金占用容量。由 **空猪咪银行 + 空陨石储罐（`ae2:sky_stone_tank`）** 无序合成；有余款的银行不能用于合成。支持右键桶、界面容器按钮、Shift 点击背包容器及各面的 NeoForge 流体接口。桶取出须有1000 mB可取量，较小余额可通过管道提取。
+- **猪咪储罐** `pigmeecraft:pigmee_tank`：单种流体，容量 **8192 B = 8192000 mB**，按剩余本金占用容量。由 **空猪咪银行 + 炼药锅** 无序合成；安装 AE2 时也接受空陨石储罐（`ae2:sky_stone_tank`）；有余款的银行不能用于合成。支持右键桶、界面容器按钮、Shift 点击背包容器及各面的 NeoForge 流体接口。桶取出须有1000 mB可取量，较小余额可通过管道提取。
 
 存入立即收取 **50% 保管费**。新款以50%的返还比例按本金加权并入，所以已有存款的整体比例会下降。取出只扣除 `取出量 ÷ 当前返还比例` 的本金，**返还比例及后续计息进度不变**；本金中的小数会保留。例如存100件，在50%时取25件，剩50件本金，随后仍可增长到接近47.5件的返还量。
 
@@ -98,7 +104,7 @@ Minecraft 1.21.1 / NeoForge 附属，mod ID：`pigmeecraft`。
 
 ## 构建与测试
 
-使用 JDK 21。LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。开发运行默认不加载它们；添加 `-PpigmeeWithLightningTech=true` 才启动 LT 联动环境。
+使用 JDK 21。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。开发运行默认只加载本体；添加 `-PpigmeeWithAe2=true` 加载 AE2，添加 `-PpigmeeWithLightningTech=true` 加载 AE2、LT 和 Thunderbolt。`-PpigmeeUiMods=true` 添加 JEI 与 Curios。
 
 ```sh
 ./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
@@ -110,9 +116,13 @@ Minecraft 1.21.1 / NeoForge 附属，mod ID：`pigmeecraft`。
   -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
 ```
 
-`scripts/pigmee-independence-test.init.gradle` 分别使用 `build/standalone-validation` 和 `build/with-lt-validation`，验证两种环境的注册、合成 CPU 实际执行、普通猪咪迁移、首登赠送、复制、银行储罐和真实客户端显示。`-PpigmeeUiMods=true` 同时加载 JEI、EMI、Jade、Curios；`-PpigmeeCuttingBoardJar=/path/to/FarmersDelight.jar` 加入相邻储存完整回归。
+`scripts/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。
 
-本轮验证结果：40 项单元测试、41 项无 LT GameTest、120 项有 LT GameTest 全部通过。两种环境的真实客户端都验证了银行、储罐的存取和计数同步、合成站界面以及已注册方块/物品的模型；另分别加载 JEI、EMI、Jade、Curios 验证客户端启动与这些操作。以上不代表任意整合包中的所有交互均已覆盖。
+旧的 `scripts/pigmee-independence-test.init.gradle` 在额外指定 `-PpigmeeWithAe2=true` 时，分别使用 `build/standalone-validation` 和 `build/with-lt-validation`，验证两种环境的注册、合成 CPU 实际执行、普通猪咪迁移、首登赠送、复制、银行储罐和真实客户端显示。`-PpigmeeUiMods=true` 同时加载 JEI、EMI、Jade、Curios；`-PpigmeeCuttingBoardJar=/path/to/FarmersDelight.jar` 加入相邻储存完整回归。
+
+AE2 可选拆分后的验证：40 项单元测试通过；仅本体 35 项、AE2 环境 41 项、AE2 + LT 环境 46 项、仅 Create（无 AE2）环境 46 项 GameTest 通过，包含跑步轮与烟火之星回归。真实客户端分别验证了仅本体、仅本体 + JEI/EMI/Jade/Curios、AE2 环境的银行储罐交互及全部已注册模型，AE2 客户端另验证合成站界面；LT 客户端验证了自然闪电标记同步、佩戴时的粉色闪电及人工闪电保持原色。JEI 与 EMI 同装时存在重复配方 ID 日志，未影响上述操作。
+
+此前 AE2 必需版本的验证记录：40 项单元测试、41 项无 LT GameTest、120 项有 LT GameTest 全部通过。两种环境的真实客户端都验证了银行、储罐的存取和计数同步、合成站界面以及已注册方块/物品的模型；另分别加载 JEI、EMI、Jade、Curios 验证客户端启动与这些操作。以上不代表任意整合包中的所有交互均已覆盖。
 
 `scripts/pigmee-doll-world-test.init.gradle` 使用旧 Pigmee `1.0.0-alpha.2` + LT `2.1.4-alpha.1` 生成隔离存档；新版本在有、无 LT 两种环境中各加载并保存两次，五种猪咪的物品名称、已放置方块朝向、名称和旋转状态均保留。五种为普通、彩虹、创造、装翅膀和飞天猪咪。此前 81 种物品、74 种方块的全面迁移结果属于最初拆分版本，并未在本轮重新生成全套旧世界。此探针通过 `-PpigmeeFixtureBuild=build/独立目录` 隔离构建及世界，旧版本使用 `-PpigmeeWorldMode=create -PpigmeeProbeRoot=/path/to/new/Pigmee-Craft`，新版本使用默认 `verify` 模式。
 

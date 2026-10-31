@@ -29,5 +29,11 @@
   "result": {
     "count": 1,
     "id": "pigmeecraft:pigmee_molecular_assembler"
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ]
 }

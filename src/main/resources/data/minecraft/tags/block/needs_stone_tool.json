@@ -1,10 +1,22 @@
 {
   "replace": false,
   "values": [
-    "pigmeecraft:pigmee_mentalmath_unit",
-    "pigmeecraft:pigmee_pattern_provider",
-    "pigmeecraft:pigmee_molecular_assembler",
-    "pigmeecraft:pigmee_synthesis_station",
+    {
+      "id": "pigmeecraft:pigmee_mentalmath_unit",
+      "required": false
+    },
+    {
+      "id": "pigmeecraft:pigmee_pattern_provider",
+      "required": false
+    },
+    {
+      "id": "pigmeecraft:pigmee_molecular_assembler",
+      "required": false
+    },
+    {
+      "id": "pigmeecraft:pigmee_synthesis_station",
+      "required": false
+    },
     {
       "id": "pigmeecraft:pigmee_crystal_catalyzer",
       "required": false

@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.blockentity;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
@@ -91,7 +93,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     private @Nullable AssemblerAnimationStatus animationStatus;
 
     public PigmeeMolecularAssemblerBlockEntity(BlockPos pos, BlockState state) {
-        super(PigmeeBlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(), pos, state);
+        super(Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(), pos, state);
         getMainNode()
                 .setIdlePowerUsage(0.0D)
                 .addService(IGridTickable.class, this);
@@ -101,9 +103,9 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     public PatternContainerGroup getCraftingMachineInfo() {
         Component name = hasCustomName()
                 ? getCustomName()
-                : PigmeeBlocks.PIGMEE_MOLECULAR_ASSEMBLER.get().asItem().getDescription();
+                : Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get().asItem().getDescription();
         return new PatternContainerGroup(
-                AEItemKey.of(PigmeeBlocks.PIGMEE_MOLECULAR_ASSEMBLER.get()),
+                AEItemKey.of(Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get()),
                 name,
                 List.of());
     }
@@ -512,7 +514,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
 
     @Override
     protected Item getItemFromBlockEntity() {
-        return PigmeeBlocks.PIGMEE_MOLECULAR_ASSEMBLER.get().asItem();
+        return Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get().asItem();
     }
 
     private final class CraftingGridFilter implements IAEItemFilter {

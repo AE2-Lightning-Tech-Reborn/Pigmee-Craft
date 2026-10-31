@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.api.AECapabilities;
@@ -36,7 +37,7 @@ public final class PigmeeSynthesisStationGameTests {
     private static final BlockPos SOURCE = STATION.below();
 
     private static PigmeeSynthesisStationBlockEntity station(GameTestHelper helper) {
-        helper.setBlock(STATION, PigmeeBlocks.PIGMEE_SYNTHESIS_STATION.get());
+        helper.setBlock(STATION, Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get());
         return helper.getBlockEntity(STATION);
     }
 

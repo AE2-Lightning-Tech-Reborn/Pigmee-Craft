@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.blockentity;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
 import com.moakiee.ae2lt.api.machine.CrystalCatalyzerSettings;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.ae2lt.machine.crystalcatalyzer.recipe.CrystalCatalyzerLockedRecipe;
@@ -29,7 +30,7 @@ public final class PigmeeCrystalCatalyzerBlockEntity extends CrystalCatalyzerBlo
                     false);
 
     public PigmeeCrystalCatalyzerBlockEntity(BlockPos pos, BlockState state) {
-        super(PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(), pos, state);
+        super(Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(), pos, state);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.block;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.api.orientation.IOrientationStrategy;
 import appeng.api.orientation.OrientationStrategies;
 import appeng.block.crafting.CraftingUnitBlock;
@@ -24,7 +26,7 @@ public final class StandalonePigmeeMentalmathUnitBlock extends CraftingUnitBlock
             @Override public long getStorageBytes() { return 256; }
             // AE2 supplies one base execution thread without coprocessors.
             @Override public int getAcceleratorThreads() { return 0; }
-            @Override public Item getItemFromType() { return PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.asItem(); }
+            @Override public Item getItemFromType() { return Ae2Blocks.PIGMEE_MENTALMATH_UNIT.asItem(); }
         });
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
     }
@@ -33,7 +35,7 @@ public final class StandalonePigmeeMentalmathUnitBlock extends CraftingUnitBlock
 
     @SuppressWarnings("unchecked")
     public void initialize() {
-        var type = (BlockEntityType<CraftingBlockEntity>) (BlockEntityType<?>) PigmeeBlockEntities.PIGMEE_MENTALMATH_UNIT.get();
+        var type = (BlockEntityType<CraftingBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get();
         setBlockEntity(CraftingBlockEntity.class, type, null, null);
         appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(type, asItem());
     }

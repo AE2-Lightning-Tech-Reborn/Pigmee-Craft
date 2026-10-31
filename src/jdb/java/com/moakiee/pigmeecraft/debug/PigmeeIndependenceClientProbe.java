@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.blockentity.PigmeeBankBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeTankBlockEntity;
@@ -124,7 +125,10 @@ public final class PigmeeIndependenceClientProbe {
                     Screenshot.grab(mc.gameDirectory,"pigmee-tank-live.png",mc.getMainRenderTarget(),ignored->{});
                     mc.player.closeContainer();
                 }
-                case 17 -> open(mc,new BlockPos(-2,101,0));
+                case 17 -> {
+                    if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) open(mc,new BlockPos(-2,101,0));
+                    else phase = 18;
+                }
                 case 18 -> {
                     require(mc.screen instanceof com.moakiee.pigmeecraft.client.machine.PigmeeSynthesisStationScreen,
                             "Synthesis station must open without relying on LT UI classes");
@@ -134,7 +138,8 @@ public final class PigmeeIndependenceClientProbe {
                 case 19 -> {
                     report(mc,"PASS: real bank/tank screens, Shift deposit/withdraw, half-stack partial withdrawal, "
                             +"principal debit, lower weighted rate on top-up, huge fluid counter sync, bucket transfers, "
-                            +"capacity, type lock, recipes, standalone synthesis UI and all registered block/item models; "
+                            +"capacity, type lock, recipes and all registered block/item models; AE2 UI checked="
+                            +com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()+"; "
                             +"LT loaded="+com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()+"; screenshots saved.");done=true;mc.stop();
                 }
                 default -> throw new AssertionError("Unexpected phase");
@@ -154,7 +159,8 @@ public final class PigmeeIndependenceClientProbe {
         for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)level.setBlockAndUpdate(new BlockPos(x,100,z),Blocks.SMOOTH_STONE.defaultBlockState());
         level.setBlockAndUpdate(BANK,Blocks.AIR.defaultBlockState());level.setBlockAndUpdate(TANK,Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(BANK,PigmeeBlocks.PIGMEE_BANK.get().defaultBlockState());level.setBlockAndUpdate(TANK,PigmeeBlocks.PIGMEE_TANK.get().defaultBlockState());
-        level.setBlockAndUpdate(new BlockPos(-2,101,0),PigmeeBlocks.PIGMEE_SYNTHESIS_STATION.get().defaultBlockState());
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
+            level.setBlockAndUpdate(new BlockPos(-2,101,0),Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get().defaultBlockState());
         level.setBlockAndUpdate(new BlockPos(-2,101,1),Blocks.BARREL.defaultBlockState());
         ((net.minecraft.world.level.block.entity.BarrelBlockEntity)level.getBlockEntity(new BlockPos(-2,101,1))).setItem(0,new ItemStack(Items.OAK_LOG,32));
         level.setBlockAndUpdate(new BlockPos(-1,101,1),com.moakiee.pigmeecraft.registry.PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState());

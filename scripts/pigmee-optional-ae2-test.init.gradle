@@ -1,0 +1,34 @@
+allprojects {
+    def ae = providers.gradleProperty('pigmeeWithAe2').map { it.toBoolean() }.getOrElse(false)
+    def lt = providers.gradleProperty('pigmeeWithLightningTech').map { it.toBoolean() }.getOrElse(false)
+    def mode = lt ? 'lt' : ae ? 'ae2' : 'core'
+    def lightningClient = providers.gradleProperty('pigmeeLightningClientProbe').map { it.toBoolean() }.getOrElse(false)
+    if (lightningClient && !lt) throw new GradleException('The lightning renderer probe requires -PpigmeeWithLightningTech=true.')
+    layout.buildDirectory.set(file("build/optional-ae2-${mode}"))
+    afterEvaluate {
+        if (providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)) {
+            dependencies.add('runtimeOnly', 'curse.maven:jade-324717:6291517')
+            dependencies.add('runtimeOnly', 'dev.emi:emi-neoforge:1.1.24+1.21.1')
+        }
+        def tests = ['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
+                '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java',
+                '**/PigmeeIndependenceClientProbe.java', '**/PigmeeFireworkGameTests.java']
+        if (ae || lt) tests += ['**/PigmeeIndependenceGameTests.java', '**/PigmeeSynthesisStationGameTests.java']
+        if (lt) tests += ['**/PigmeeLightningSenseGameTests.java']
+        if (lightningClient) tests += ['**/PigmeeLightningClientProbe.java']
+        tests += providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)
+                ? ['**/RunningWheelGameTests.java'] : ['**/RunningWheelAbsentGameTests.java']
+        sourceSets.jdb.java.setIncludes(tests)
+        neoForge.runs.client {
+            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
+            systemProperty 'pigmee.independenceClientProbe', (!lightningClient).toString()
+            systemProperty 'ae2lt.pigmeeLightningClientProbe', lightningClient.toString()
+            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeOptionalAe2Review'
+        }
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
+            systemProperty 'neoforge.enabledGameTestNamespaces', lt ? 'pigmeecraft,ae2lt_pigmee_lightning,ae2lt_collector' : 'pigmeecraft'
+            systemProperty 'ae2lt.pigmeeSenseWithCurios', providers.gradleProperty('pigmeeUiMods').getOrElse('false')
+        }
+    }
+}

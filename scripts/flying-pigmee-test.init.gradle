@@ -4,7 +4,9 @@ allprojects {
         def withCurios = providers.gradleProperty('pigmeeFlightWithCurios').getOrElse('true').toBoolean()
         sourceSets.jdb.java.setIncludes(['**/FlyingPigmeeGameTests.java', '**/FlyingPigmeeClientProbe.java',
                 '**/PigmeeMigrationGameTests.java', '**/PigmeeWingActivationGameTests.java'])
+        if (withCurios) dependencies.add('runtimeOnly', 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1')
         configurations.runtimeOnly.dependencies.removeIf { dep ->
+            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
                     || (withCurios && dep.group == 'top.theillusivec4.curios'))
         }

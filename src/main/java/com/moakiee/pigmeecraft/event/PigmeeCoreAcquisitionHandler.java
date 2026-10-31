@@ -15,8 +15,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /**
- * Turns an adult pig standing on an Overload Crystal Block and struck by a falling anvil into the
- * reusable Pigmee crafting core.
+ * Turns an adult pig struck by a falling anvil on the active foundation block into the reusable
+ * Pigmee crafting core. The foundation is iron, AE2 fluix, or LT overload crystal.
  *
  * <p>This intercepts the incoming damage instead of waiting for normal death, so the conversion
  * has exactly one output and cannot also emit pork or Looting-scaled drops.
@@ -66,6 +66,8 @@ public final class PigmeeCoreAcquisitionHandler {
         // Once the pig is converted, the falling anvil occupies its space and lands on the same
         // supporting surface. Requiring that surface here makes the impact itself the trigger.
         return pig.getBlockStateOn().is(com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                ? LightningTechIntegration.coreFoundation() : appeng.core.definitions.AEBlocks.FLUIX_BLOCK.block());
+                ? LightningTechIntegration.coreFoundation() : com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()
+                        ? com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.coreFoundation()
+                        : net.minecraft.world.level.block.Blocks.IRON_BLOCK);
     }
 }

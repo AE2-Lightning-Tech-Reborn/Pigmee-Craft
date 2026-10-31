@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.api.stacks.AEItemKey;
@@ -66,7 +67,7 @@ public final class PigmeeIpnClientProbe {
                     chest.clearContent();
                     chest.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
                     chest.setItem(1, new ItemStack(Items.OAK_LOG, 16));
-                    level.setBlockAndUpdate(POS, PigmeeBlocks.PIGMEE_SYNTHESIS_STATION.get().defaultBlockState());
+                    level.setBlockAndUpdate(POS, Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get().defaultBlockState());
                     player.setGameMode(GameType.CREATIVE);
                     player.teleportTo(level, 0.5, 100, 3.5, Set.of(), 180, 15);
                 });

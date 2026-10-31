@@ -29,7 +29,7 @@ public final class PigmeeTankRecipe extends CustomRecipe {
         for (ItemStack stack : input.items()) {
             if (stack.isEmpty()) continue;
             if (stack.is(PigmeeBlocks.PIGMEE_BANK.get().asItem()) && !bank) bank = true;
-            else if (stack.is(BuiltInRegistries.ITEM.get(SKY_TANK)) && !tank) tank = true;
+            else if (isEmptyTankIngredient(stack) && !tank) tank = true;
             else return false;
             var tag = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
             if (!tag.getCompound("Input").isEmpty() || !tag.getCompound("tank").isEmpty()
@@ -50,7 +50,19 @@ public final class PigmeeTankRecipe extends CustomRecipe {
     @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return new ItemStack(PigmeeBlocks.PIGMEE_TANK.get()); }
     @Override public NonNullList<Ingredient> getIngredients() {
         return NonNullList.of(Ingredient.EMPTY, Ingredient.of(PigmeeBlocks.PIGMEE_BANK.get()),
-                Ingredient.of(BuiltInRegistries.ITEM.get(SKY_TANK)));
+                tankIngredient());
+    }
+    private static boolean isEmptyTankIngredient(ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.CAULDRON)
+                || (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()
+                    && stack.is(BuiltInRegistries.ITEM.get(SKY_TANK)));
+    }
+    private static Ingredient tankIngredient() {
+        var tanks = new java.util.ArrayList<ItemStack>();
+        tanks.add(new ItemStack(net.minecraft.world.item.Items.CAULDRON));
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
+            tanks.add(new ItemStack(BuiltInRegistries.ITEM.get(SKY_TANK)));
+        return Ingredient.of(tanks.stream());
     }
     @Override public boolean isSpecial() { return false; }
     @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }

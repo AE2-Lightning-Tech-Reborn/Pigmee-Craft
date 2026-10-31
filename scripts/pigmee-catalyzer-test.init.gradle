@@ -5,6 +5,7 @@ allprojects {
                 '**/PigmeeCrystalCatalyzerGameTests.java',
                 '**/PigmeeCatalyzerClientProbe.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep ->
+            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
                     || (!project.hasProperty('pigmeeHeadless')
                         && (dep.group == 'dev.emi'

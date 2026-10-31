@@ -12,7 +12,7 @@ import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.ae2lt.event.ArtificialLightningHandler;
 import com.moakiee.ae2lt.event.LightningItemTransformationHandler;
 import com.moakiee.ae2lt.lightning.ProtectedItemEntityHelper;
-import com.moakiee.pigmeecraft.lightning.RainbowPigmeeTransformation;
+import com.moakiee.pigmeecraft.integration.lt.RainbowPigmeeTransformation;
 import com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;

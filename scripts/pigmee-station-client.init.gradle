@@ -2,6 +2,7 @@
 allprojects {
     afterEvaluate {
         configurations.runtimeOnly.dependencies.removeIf { dep ->
+            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics', 'dev.emi', 'mezz.jei']
                 || dep.name in ['jei-238222', 'ae2-jei-integration-1074338'])
         }

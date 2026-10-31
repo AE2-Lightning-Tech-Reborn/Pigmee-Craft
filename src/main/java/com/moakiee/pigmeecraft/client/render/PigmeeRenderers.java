@@ -25,18 +25,16 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class PigmeeRenderers {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasCreate())
-            event.registerBlockEntityRenderer(
-                    com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ENTITY.get(),
-                    com.moakiee.pigmeecraft.integration.create.client.RunningWheelRenderer::new);
         event.registerBlockEntityRenderer(PigmeeBlockEntities.FUMO.get(), FumoBlockRenderer::new);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasCreate())
+            event.registerBlockEntityRenderer(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ENTITY.get(),
+                    com.moakiee.pigmeecraft.integration.create.client.RunningWheelRenderer::new);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) event.registerEntityRenderer(
                 PigmeeEntities.RITUAL_HYPERDIMENSIONAL_PIGMEE.get(),
                 RitualHyperdimensionalPigmeeRenderer::new);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) LightningTechClientIntegration.registerRenderers(event);
-        event.registerBlockEntityRenderer(
-                PigmeeBlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
-                PigmeeMolecularAssemblerRenderer::new);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
+            com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.renderers(event);
     }
 
     @SubscribeEvent
@@ -53,7 +51,8 @@ public final class PigmeeRenderers {
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasCreate())
             com.moakiee.pigmeecraft.integration.create.client.RunningWheelRenderer.registerModels(event);
-        event.register(PigmeeMolecularAssemblerRenderer.LIGHTS_MODEL);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
+            com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.models(event);
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
     }
 

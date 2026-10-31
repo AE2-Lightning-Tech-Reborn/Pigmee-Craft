@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.integration.lt;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.ae2lt.client.render.CrystalCatalyzerRenderer;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
@@ -11,7 +12,7 @@ public final class LightningTechClientIntegration {
     private LightningTechClientIntegration() {}
     @SuppressWarnings("unchecked")
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        var type = (BlockEntityType<CrystalCatalyzerBlockEntity>) (BlockEntityType<?>) PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get();
+        var type = (BlockEntityType<CrystalCatalyzerBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get();
         event.registerBlockEntityRenderer(type, CrystalCatalyzerRenderer::new);
     }
 }

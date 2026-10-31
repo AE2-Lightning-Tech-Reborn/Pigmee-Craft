@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.item;
 
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -11,7 +10,6 @@ import net.neoforged.fml.ModList;
 
 import java.util.function.Predicate;
 
-@net.neoforged.fml.common.EventBusSubscriber(modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID)
 public final class PigmeeEquipment {
     public static boolean matchesRainbowName(Component name) {
         return name != null && "jeb_".equals(name.getString());
@@ -54,17 +52,6 @@ public final class PigmeeEquipment {
                                 return false;
                             })
                     .orElse(false);
-        }
-    }
-
-    @net.neoforged.bus.api.SubscribeEvent
-    public static void onTooltip(
-            net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
-        if (isPigmee(event.getItemStack())) {
-            event.getToolTip()
-                    .add(
-                            Component.translatable("tooltip.pigmeecraft.pigmee_lightning_sense")
-                                    .withStyle(ChatFormatting.AQUA));
         }
     }
 }

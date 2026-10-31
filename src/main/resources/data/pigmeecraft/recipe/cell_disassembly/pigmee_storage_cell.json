@@ -10,5 +10,11 @@
       "count": 1,
       "id": "pigmeecraft:pigmee_storage_component"
     }
+  ],
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
   ]
 }

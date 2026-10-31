@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.blockentity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeCrystalCatalyzerGameTests;
 
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
@@ -64,7 +65,7 @@ public final class CrystalCatalyzerFluidGameTests {
     }
 
     private static CrystalCatalyzerBlockEntity machine(GameTestHelper h, boolean pigmee) {
-        h.setBlock(POS, pigmee ? PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get() : ModBlocks.CRYSTAL_CATALYZER.get());
+        h.setBlock(POS, pigmee ? Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get() : ModBlocks.CRYSTAL_CATALYZER.get());
         return h.getBlockEntity(POS);
     }
 

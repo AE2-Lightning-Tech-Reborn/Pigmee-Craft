@@ -1,4 +1,4 @@
-package com.moakiee.pigmeecraft.lightning;
+package com.moakiee.pigmeecraft.integration.lt;
 
 import com.moakiee.ae2lt.lightning.ProtectedItemEntityHelper;
 import com.moakiee.ae2lt.lightning.LightningTransformRules;

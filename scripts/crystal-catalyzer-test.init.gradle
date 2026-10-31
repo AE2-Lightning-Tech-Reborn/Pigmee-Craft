@@ -7,6 +7,7 @@ allprojects {
                 '**/PigmeeCrystalCatalyzerGameTests.java',
                 '**/CrystalHarvestReloadGameTests.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep ->
+            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics', 'com.lowdragmc.ldlib2'])
         }
         (project.findProperty('ae2ltJdbProbeMods') ?: '').split(File.pathSeparator)

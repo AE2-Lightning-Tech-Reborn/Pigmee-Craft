@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.recipe;
 
-import com.moakiee.pigmeecraft.recipe.PigmeeConversionLogic;
+import com.moakiee.pigmeecraft.integration.lt.PigmeeConversionLogic;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 

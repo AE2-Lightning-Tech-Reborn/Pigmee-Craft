@@ -4,8 +4,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Reusable catalyst obtained by dropping an anvil onto an adult pig standing on an Overload
- * Crystal Block.
+ * Reusable catalyst obtained by dropping an anvil onto an adult pig. The supporting block is
+ * selected by the installed integrations.
  *
  * <p>The stack-sensitive remainder API is shared by vanilla crafting, AE2 pattern decoding and
  * Thunderbolt batch dispatch. Returning the exact input stack therefore lets one core serve an

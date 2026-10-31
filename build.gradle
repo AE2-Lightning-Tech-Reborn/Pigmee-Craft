@@ -60,6 +60,9 @@ neoForge {
 
 def withLightningTech = providers.gradleProperty("pigmeeWithLightningTech").map { it.toBoolean() }.getOrElse(false)
 
+def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map { it.toBoolean() }.getOrElse(false)
+def withUiMods = providers.gradleProperty("pigmeeUiMods").map { it.toBoolean() }.getOrElse(false)
+
 dependencies {
     // Optional Create integration. Keep the development runtime opt-in as well.
     compileOnly('com.simibubi.create:create-1.21.1:6.0.1-22') { transitive = false }
@@ -84,8 +87,9 @@ dependencies {
         compileOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
         if (withLightningTech) runtimeOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
     }
-    implementation 'curse.maven:applied-energistics-2-223794:7027323'
-    runtimeOnly 'org.appliedenergistics:guideme:21.1.15'
+    compileOnly 'curse.maven:applied-energistics-2-223794:7027323'
+    if (withAe2) runtimeOnly 'curse.maven:applied-energistics-2-223794:7027323'
+    if (withAe2) runtimeOnly 'org.appliedenergistics:guideme:21.1.15'
     if (providers.gradleProperty('thunderboltJar').isPresent()) {
         compileOnly files(providers.gradleProperty('thunderboltJar').get())
         if (withLightningTech) runtimeOnly files(providers.gradleProperty('thunderboltJar').get())
@@ -94,9 +98,9 @@ dependencies {
         if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
     }
     compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
-    runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
+    if (withUiMods) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
     compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
-    runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
+    if (withUiMods) runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1:api'
     compileOnly 'curse.maven:jade-324717:6291517'
     compileOnly 'curse.maven:ae2-jei-integration-1074338:7727898'
@@ -127,4 +131,9 @@ publishing { publications { mavenJava(MavenPublication) { from components.java }
 // Compile focused development probes only when explicitly selected.
 if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
+}
+
+if (!withAe2) {
+    sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
+            '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java'])
 }

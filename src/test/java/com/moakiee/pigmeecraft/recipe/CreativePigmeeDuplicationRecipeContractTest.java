@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.recipe;
 
 import com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe;
-import com.moakiee.pigmeecraft.recipe.PigmeeConversionLogic;
+import com.moakiee.pigmeecraft.integration.lt.PigmeeConversionLogic;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,7 +35,7 @@ class CreativePigmeeDuplicationRecipeContractTest {
         String creativeSource = Files.readString(Path.of(
                 "src/main/java/com/moakiee/pigmeecraft/recipe/CreativePigmeeDuplicationRecipe.java"));
         String conversionSource = Files.readString(Path.of(
-                "src/main/java/com/moakiee/pigmeecraft/recipe/PigmeeConversionLogic.java"));
+                "src/main/java/com/moakiee/pigmeecraft/integration/lt/PigmeeConversionLogic.java"));
 
         assertTrue(conversionSource.contains("target.is(Items.LIGHTNING_ROD)"));
         assertTrue(conversionSource.contains("CellOutcome.HIGH_VOLTAGE"));

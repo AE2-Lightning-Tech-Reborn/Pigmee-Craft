@@ -13,10 +13,8 @@ public final class PigmeeNetwork {
                 PigmeeAccountSyncPacket::handle);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) registrar.playToClient(
                 EasterEggPacket.TYPE, EasterEggPacket.STREAM_CODEC, EasterEggPacket::handle);
-        registrar.playToClient(
-                PigmeeAssemblerAnimationPacket.TYPE,
-                PigmeeAssemblerAnimationPacket.STREAM_CODEC,
-                PigmeeAssemblerAnimationPacket::handle);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
+            com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.network(registrar);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) registrar.playToClient(
                 RitualItemBurstPacket.TYPE,
                 RitualItemBurstPacket.STREAM_CODEC,
