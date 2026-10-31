@@ -65,6 +65,13 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
         if (!hasPigmee() || (meal == WheelBoost.NONE && !lure)) return false;
         if (!level.isClientSide) {
             if (advanceBoost()) changedOutput();
+            if (isStriking() && meal == WheelBoost.CARROT) {
+                clearLureCycle();
+                held.consume(1, player);
+                changedOutput();
+                player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.resumed"), true);
+                return true;
+            }
             if (boost == WheelBoost.LURED || isStriking()) {
                 player.displayClientMessage(Component.translatable(isStriking()
                         ? "message.pigmeecraft.running_wheel.striking" : "message.pigmeecraft.running_wheel.lure_active",
@@ -133,10 +140,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
         long now = level.getGameTime();
         if (lureStrikeEndsAt > 0) {
             if (now >= lureStrikeEndsAt) {
-                lureWorkEndsAt = lureStrikeEndsAt = 0;
-                CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> data.remove(LURE_DATA));
-                boost = WheelBoost.NONE;
-                boostEndsAt = 0;
+                clearLureCycle();
             } else if (now >= lureWorkEndsAt) {
                 boost = WheelBoost.STRIKE;
                 boostEndsAt = lureStrikeEndsAt;
@@ -149,6 +153,13 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             boostEndsAt = 0;
         }
         return previous != boost || previousEnd != boostEndsAt;
+    }
+
+    private void clearLureCycle() {
+        lureWorkEndsAt = lureStrikeEndsAt = 0;
+        CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> data.remove(LURE_DATA));
+        boost = WheelBoost.NONE;
+        boostEndsAt = 0;
     }
 
     @Override
@@ -167,7 +178,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             previousAngle = angle;
             angle += convertToAngular(getSpeed());
             if (Math.abs(angle) > 36000) { angle %= 360; previousAngle = angle - convertToAngular(getSpeed()); }
-            if (isStriking() && level.getGameTime() % 10 == 0) {
+            if (isStriking() && level.getGameTime() % 20 == 0) {
                 for (int i = 0; i < 2; i++) {
                     // Angry-villager particles add another half block of height in their factory.
                     level.addParticle(ParticleTypes.ANGRY_VILLAGER,

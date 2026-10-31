@@ -89,11 +89,13 @@ public final class RunningWheelLureGameTests {
                         com.simibubi.create.content.kinetics.base.HorizontalKineticBlock.HORIZONTAL_FACING, Direction.EAST));
                 h.runAfterDelay(5, () -> {
                     h.assertTrue(other.isOverStressed() && other.getSpeed() == 0, "Adding a press must overload the remaining source");
-                    setCycleTimes(wheel, h.getLevel().getGameTime() - 2, h.getLevel().getGameTime() - 1);
+                    var carrot = new ItemStack(Items.CARROT);
+                    use(wheel, player, carrot);
+                    h.assertTrue(carrot.isEmpty(), "Ending the strike must consume one carrot");
                     h.runAfterDelay(5, () -> {
                         h.assertTrue(!wheel.isStriking() && wheel.calculateStressApplied() == 0
                                 && !other.isOverStressed() && other.getSpeed() == 128,
-                                "Strike expiry must remove the extra load and restore the real network");
+                                "The carrot must remove the strike load and restore the real network");
                         h.succeed();
                     });
                 });
@@ -110,10 +112,10 @@ public final class RunningWheelLureGameTests {
         h.runAfterDelay(2, () -> h.assertTrue(wheel.boost() == WheelBoost.LURED, "No early strike"));
         h.runAfterDelay(8, () -> {
             h.assertTrue(wheel.isStriking() && wheel.getSpeed() == 0, "A lone striking wheel must stop");
-            for (var item : new net.minecraft.world.item.Item[]{Items.CARROT, Items.GOLDEN_CARROT, Items.CARROT_ON_A_STICK}) {
+            for (var item : new net.minecraft.world.item.Item[]{Items.GOLDEN_CARROT, Items.CARROT_ON_A_STICK}) {
                 var stack = new ItemStack(item); use(wheel, player, stack);
                 h.assertTrue(stack.getCount() == 1 && stack.getDamageValue() == 0 && wheel.isStriking(),
-                        "Feeding during a strike must do nothing and cost nothing");
+                        "Golden carrots and rods cannot end a strike and must cost nothing");
             }
         });
         h.runAfterDelay(17, () -> {
@@ -123,6 +125,48 @@ public final class RunningWheelLureGameTests {
             h.assertTrue(!wheel.pigmeeStack().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(CYCLE),
                     "Finished cycle data must be removed");
             h.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void carrotEndsStrikeWithoutBoostAndPersistsRecovery(GameTestHelper h) {
+        var wheel = wheel(h); var player = player(h); insert(wheel, player);
+        use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
+        long now = h.getLevel().getGameTime();
+        setCycleTimes(wheel, now + 4, now + 12004);
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(wheel.isStriking() && wheel.getSpeed() == 0, "Worker must enter its scheduled strike");
+            var carrots = new ItemStack(Items.CARROT, 2);
+            use(wheel, player, carrots);
+            h.assertTrue(carrots.getCount() == 1 && wheel.boost() == WheelBoost.NONE
+                    && wheel.remainingBoostTicks() == 0 && wheel.getGeneratedSpeed() == 32
+                    && wheel.calculateStressApplied() == 0,
+                    "One carrot must restore base generation without a carrot boost or timer");
+            h.assertTrue(!wheel.pigmeeStack().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(CYCLE),
+                    "Recovery must clear the persisted strike cycle");
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(wheel.getSpeed() == 32
+                        && ((KineticBlockEntity) h.getBlockEntity(POS.east())).getSpeed() == 32,
+                        "Carrot recovery must drive the real shaft at base speed");
+                var registries = h.getLevel().registryAccess();
+                var restored = new RunningWheelBlockEntity(wheel.getBlockPos(), wheel.getBlockState());
+                restored.setLevel(h.getLevel());
+                restored.loadWithComponents(wheel.saveWithoutMetadata(registries), registries);
+                h.assertTrue(restored.boost() == WheelBoost.NONE && restored.remainingBoostTicks() == 0
+                        && restored.getGeneratedSpeed() == 32,
+                        "A fresh entity loaded from the recovered save must have no boost or pending strike");
+                var recovered = wheel.removePigmee();
+                h.runAfterDelay(2, () -> {
+                    use(wheel, player, recovered);
+                    h.runAfterDelay(5, () -> {
+                        h.assertTrue(wheel.boost() == WheelBoost.NONE && wheel.remainingBoostTicks() == 0
+                                && wheel.getSpeed() == 32
+                                && ((KineticBlockEntity) h.getBlockEntity(POS.east())).getSpeed() == 32,
+                                "Reinserting a recovered Pigmee must keep the shaft at base speed");
+                        h.succeed();
+                    });
+                });
+            });
         });
     }
 

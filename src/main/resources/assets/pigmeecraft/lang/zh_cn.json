@@ -250,11 +250,11 @@
   "message.pigmeecraft.running_wheel.stronger_food": "金胡萝卜加成仍在生效。",
   "message.pigmeecraft.running_wheel.fed": "已喂食%s，加成持续 %s 秒。",
   "tooltip.pigmeecraft.running_wheel.lure": "胡萝卜钓竿：金胡萝卜档运行 30 分钟，再罢工 10 分钟（32 SU/RPM 负载）。每次扣 1 点耐久，受耐久附魔影响。",
-  "tooltip.pigmeecraft.running_wheel.strike": "猪咪罢工中：停止供能，产生 32 SU/RPM 负载。",
+  "tooltip.pigmeecraft.running_wheel.strike": "猪咪罢工中：停止供能，产生 32 SU/RPM 负载。喂一根胡萝卜可复工（无加速）。",
   "tooltip.pigmeecraft.running_wheel.strike_remaining": "罢工剩余 %s 秒",
   "message.pigmeecraft.running_wheel.lured": "猪咪被胡萝卜钓竿吸引了！跑步 30 分钟后，将罢工 10 分钟。",
   "message.pigmeecraft.running_wheel.lure_active": "猪咪已经在追胡萝卜了；%s 秒后罢工，不能刷新。",
-  "message.pigmeecraft.running_wheel.striking": "猪咪正在罢工，还需 %s 秒；此时不能喂食。",
+  "message.pigmeecraft.running_wheel.striking": "猪咪正在罢工，还需 %s 秒；喂一根普通胡萝卜可复工。",
   "entity.productivebees.pig_bee_bee": "猪bee",
   "productivebees.pigmeecraft.pig_bee.description": "给普通蜜蜂喂食一个普通猪咪即可转化。把猪咪核心放进喂食台作为采粉物，核心不会被消耗。资源产物尚未设置。",
   "entity.productivebees.pig_bee": "猪bee",
@@ -263,5 +263,6 @@
   "tooltip.pigmeecraft.hakimi_fumo.2": "手持右键：像羊驼一样吐口水，每半秒一次。",
   "tooltip.pigmeecraft.hakimi_fumo.3": "潜行右键放置，也可以戴在头上。",
   "tooltip.pigmeecraft.hakimi_fumo.4": "哈基咪哈基咪，呸！",
-  "subtitles.pigmeecraft.hakimi_hiss": "哈基咪：愤怒地哼叫"
+  "subtitles.pigmeecraft.hakimi_hiss": "哈基咪：愤怒地哼叫",
+  "message.pigmeecraft.running_wheel.resumed": "猪咪收下了胡萝卜，恢复普通跑步；本次不提供加速。"
 }

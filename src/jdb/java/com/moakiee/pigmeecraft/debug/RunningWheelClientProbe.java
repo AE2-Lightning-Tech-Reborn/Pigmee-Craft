@@ -152,7 +152,7 @@ public final class RunningWheelClientProbe {
                 }
                 case 17 -> {
                     require(wheel(mc).isStriking() && mc.player.getInventory().getItem(2).getCount() == 1,
-                            "Food cannot cancel strike or be consumed");
+                            "Golden carrots cannot cancel strike or be consumed");
                     mc.options.keyShift.setDown(true);
                 }
                 case 18 -> use(mc, 8);
@@ -173,16 +173,14 @@ public final class RunningWheelClientProbe {
                 case 21 -> {
                     require(wheel(mc).isStriking() && wheel(mc).getSpeed() == 0,
                             "Reinserted worker must still be on strike on the client");
-                    server(() -> {
-                        var be = (RunningWheelBlockEntity) mc.getSingleplayerServer().overworld().getBlockEntity(WHEEL);
-                        long now = be.getLevel().getGameTime();
-                        RunningWheelLureGameTests.setCycleTimes(be, now - 20, now + 20);
-                    });
+                    use(mc, 1);
                 }
                 case 22 -> { }
                 case 23 -> {
                     require(wheel(mc).boost() == WheelBoost.NONE && wheel(mc).getSpeed() == 32
-                            && wheel(mc).calculateStressApplied() == 0, "Recovery must synchronize and restore generation");
+                            && wheel(mc).calculateStressApplied() == 0 && wheel(mc).remainingBoostTicks() == 0
+                            && mc.player.getInventory().getItem(1).isEmpty(),
+                            "One carrot must restore base output with no boost or timer on the client");
                     use(mc, 7);
                 }
                 case 24 -> {
@@ -193,8 +191,8 @@ public final class RunningWheelClientProbe {
                             "The final durability must still start the lure");
                     report(mc, "PASS: real insertion/feeding/removal packets; 32/64/128 RPM and 5/10 minute boosts; "
                             + "weaker-food rejection; expiry; inventory counts; shaft synchronization; wheel/Pigmee part models and animated renderer; "
-                            + "30-minute lure and one-durability rod; no refresh; strike state/load/tooltips; no feeding bypass; "
-                            + "retrieval/reinsertion persistence and recovery; exhausted rod disappears without replacement.");
+                            + "30-minute lure and one-durability rod; no refresh; strike state/load/tooltips; golden-carrot rejection; "
+                            + "retrieval/reinsertion persistence; one-carrot recovery with no boost or timer; exhausted rod disappears without replacement.");
                     done = true; mc.stop();
                 }
                 default -> throw new AssertionError("Unexpected phase");

@@ -250,11 +250,11 @@
   "message.pigmeecraft.running_wheel.stronger_food": "The Golden Carrot boost is still active.",
   "message.pigmeecraft.running_wheel.fed": "Fed %s. Boost lasts %s seconds.",
   "tooltip.pigmeecraft.running_wheel.lure": "Carrot on a Stick: golden-carrot output for 30 min, then a 10 min strike (32 SU/RPM load). Costs 1 durability, affected by Unbreaking.",
-  "tooltip.pigmeecraft.running_wheel.strike": "Pigmee on strike: no generation, 32 SU/RPM load.",
+  "tooltip.pigmeecraft.running_wheel.strike": "Pigmee on strike: no generation, 32 SU/RPM load. Feed one carrot to resume (no boost).",
   "tooltip.pigmeecraft.running_wheel.strike_remaining": "Strike: %s seconds remaining",
   "message.pigmeecraft.running_wheel.lured": "The Pigmee follows the carrot! 30 minutes of running, then a 10-minute strike.",
   "message.pigmeecraft.running_wheel.lure_active": "Already following the carrot. Strike begins in %s seconds; the timer cannot be refreshed.",
-  "message.pigmeecraft.running_wheel.striking": "Pigmee on strike for %s more seconds; feeding is unavailable.",
+  "message.pigmeecraft.running_wheel.striking": "Pigmee on strike for %s more seconds; feed one regular carrot to resume.",
   "entity.productivebees.pig_bee_bee": "Pigbee",
   "productivebees.pigmeecraft.pig_bee.description": "Feed a regular bee one ordinary Pigmee to transform it. Pollinates from a Pigmee Core in a feeding slab without consuming it. Resource outputs are not configured yet.",
   "entity.productivebees.pig_bee": "Pigbee",
@@ -263,5 +263,6 @@
   "tooltip.pigmeecraft.hakimi_fumo.2": "Right-click while holding: spit like a llama, once every half second.",
   "tooltip.pigmeecraft.hakimi_fumo.3": "Sneak-right-click to place; can also be worn on your head.",
   "tooltip.pigmeecraft.hakimi_fumo.4": "Hakimi, hakimi... ptooey!",
-  "subtitles.pigmeecraft.hakimi_hiss": "Hakimi snorts angrily"
+  "subtitles.pigmeecraft.hakimi_hiss": "Hakimi snorts angrily",
+  "message.pigmeecraft.running_wheel.resumed": "The Pigmee accepts the carrot and resumes normal running, without a speed boost."
 }
