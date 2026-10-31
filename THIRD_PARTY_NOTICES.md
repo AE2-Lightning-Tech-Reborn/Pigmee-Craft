@@ -35,3 +35,11 @@ They retain the project's GNU LGPL 3.0 license and original author attribution.
 The ordinary Pigmee model credits TedXenon; its original texture is preserved.
 The standalone CTM implementation includes only the generic same-block and slab
 connection predicates, without LT machine-specific predicates.
+
+## Pigbee composite model
+
+Pigbee reuses cropped geometry and texture pixels from the ordinary Pigmee model
+credited to TedXenon above. Its abdomen, wings and stinger are adapted from
+Minecraft 1.21.1's vanilla BeeModel and bee textures; the wing motion follows the
+vanilla model. Original Minecraft assets remain the work of Mojang/Microsoft.
+The generator reads the developer's local Minecraft resources and mapped sources.

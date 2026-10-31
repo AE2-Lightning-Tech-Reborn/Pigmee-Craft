@@ -24,6 +24,20 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
         value = Dist.CLIENT)
 public final class PigmeeRenderers {
     @SubscribeEvent
+    public static void registerEntityLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("productivebees")) {
+            com.moakiee.pigmeecraft.integration.productivebees.client.PigBeeClient.registerLayerDefinitions(event);
+        }
+    }
+
+    @SubscribeEvent
+    public static void addEntityLayers(EntityRenderersEvent.AddLayers event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("productivebees")) {
+            com.moakiee.pigmeecraft.integration.productivebees.client.PigBeeClient.addLayers(event);
+        }
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(PigmeeBlockEntities.FUMO.get(), FumoBlockRenderer::new);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasCreate())

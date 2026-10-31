@@ -1,0 +1,18 @@
+{
+  "primaryColor": "#ed99b0",
+  "secondaryColor": "#e4ad32",
+  "particleColor": "#ed99b0",
+  "description": "productivebees.pigmeecraft.pig_bee.description",
+  "flowerItem": "pigmeecraft:pigmee_core",
+  "renderer": "pigmeecraft_pig_bee",
+  "beeTexture": "pigmeecraft:textures/entity/pig_bee/bee",
+  "model": "pigmeecraft:geo/entity/pig_bee.geo.json",
+  "animation": "pigmeecraft:animations/entity/pig_bee.animation.json",
+  "createComb": false,
+  "conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "productivebees"
+    }
+  ]
+}

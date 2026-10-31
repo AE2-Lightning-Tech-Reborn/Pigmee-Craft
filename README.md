@@ -81,6 +81,18 @@ AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 19.2.1
 
 飞行和激活测试：`./gradlew -I scripts/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。真实客户端探针位于 `src/jdb`，不会进入发布 jar。
 
+## 猪bee（Productive Bees 联动）
+
+安装可选前置 **Productive Bees 1.21.1-13.14.0 或更高兼容版本**后，给普通原版蜜蜂喂食 **1 个普通猪咪**即可转化为「猪bee」。猪咪消耗，蜜蜂替换为 PB 的自定义蜜蜂 `pigmeecraft:pig_bee`；创造栏也提供对应刷怪蛋。
+
+**猪咪核心是采粉物**：将核心放入 PB 的喂食台（Feeding Slab），猪bee 会从中采粉，核心不消耗。普通猪咪仅用于转化，不作为花。资源产物暂未决定，本版本不添加猪bee 蜜脾、蜂箱资源产出或离心配方。
+
+外观从已有普通猪咪模型裁剪：保留原脸、鼻子和四条短腿，将主体从 13 单位深缩为 10 单位；粉色头部占前 5 单位，完整保留两侧耳朵的原始像素。后腹、翅膀、尾针与扇翅动作取自 Minecraft 1.21.1 原版蜜蜂。猪咪脸部像素直接复用，蜂身条纹与翅膀像素直接裁自原版贴图。未装 GeckoLib 时使用原生模型；装有 GeckoLib 时使用 PB 的 Gecko 模型加载方式，GeckoLib 并非必需。不安装 PB 时不加载联动代码或转化配方，原有猪咪内容照常使用。
+
+开发验证入口为 `scripts/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。客户端探针位于 `src/jdb`，不进入发布包。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 NeoForge 开发构建生成的 sources jar。
+
+客户端探针会改造测试世界，须先在对应 `build/pig-bee-native/client/saves/PigBeeReview`、`build/pig-bee-gecko/client/saves/PigBeeReview` 或 `build/pig-bee-absent/client/saves/PigBeeReview` 准备可丢弃的隔离存档。当前验证版本为 PB `1.21.1-13.14.0`、GeckoLib `4.9.3`；未覆盖所有整合包。
+
 ## 猪咪银行与猪咪储罐
 
 - **猪咪银行** `pigmeecraft:pigmee_bank`：只存一种物品，组件也必须相同，不设容量上限；账本使用大整数。界面里 Shift 点击背包直接存入，Shift 点击左侧输出槽直接取出；普通点击、右键半组和数字键取出也可用。背包满时不扣款。

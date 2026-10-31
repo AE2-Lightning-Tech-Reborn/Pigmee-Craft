@@ -82,6 +82,9 @@ public final class PigmeeCraft {
                                                 }
                                                 if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.creativeItems(output);
                                                 output.accept(PigmeeItems.PIGMEE_CORE);
+                                                if (net.neoforged.fml.ModList.get().isLoaded("productivebees")) {
+                                                    com.moakiee.pigmeecraft.integration.productivebees.PigBeeIntegration.addCreativeItems(output);
+                                                }
                                             })
                                     .build());
 

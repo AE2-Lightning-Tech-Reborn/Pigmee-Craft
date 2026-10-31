@@ -267,5 +267,8 @@
   "tooltip.pigmeecraft.running_wheel.strike_remaining": "罢工剩余 %s 秒",
   "message.pigmeecraft.running_wheel.lured": "猪咪被胡萝卜钓竿吸引了！跑步 30 分钟后，将罢工 10 分钟。",
   "message.pigmeecraft.running_wheel.lure_active": "猪咪已经在追胡萝卜了；%s 秒后罢工，不能刷新。",
-  "message.pigmeecraft.running_wheel.striking": "猪咪正在罢工，还需 %s 秒；此时不能喂食。"
+  "message.pigmeecraft.running_wheel.striking": "猪咪正在罢工，还需 %s 秒；此时不能喂食。",
+  "entity.productivebees.pig_bee_bee": "猪bee",
+  "productivebees.pigmeecraft.pig_bee.description": "给普通蜜蜂喂食一个普通猪咪即可转化。把猪咪核心放进喂食台作为采粉物，核心不会被消耗。资源产物尚未设置。",
+  "entity.productivebees.pig_bee": "猪bee"
 }

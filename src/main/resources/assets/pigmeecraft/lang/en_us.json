@@ -267,5 +267,8 @@
   "tooltip.pigmeecraft.running_wheel.strike_remaining": "Strike: %s seconds remaining",
   "message.pigmeecraft.running_wheel.lured": "The Pigmee follows the carrot! 30 minutes of running, then a 10-minute strike.",
   "message.pigmeecraft.running_wheel.lure_active": "Already following the carrot. Strike begins in %s seconds; the timer cannot be refreshed.",
-  "message.pigmeecraft.running_wheel.striking": "Pigmee on strike for %s more seconds; feeding is unavailable."
+  "message.pigmeecraft.running_wheel.striking": "Pigmee on strike for %s more seconds; feeding is unavailable.",
+  "entity.productivebees.pig_bee_bee": "Pigbee",
+  "productivebees.pigmeecraft.pig_bee.description": "Feed a regular bee one ordinary Pigmee to transform it. Pollinates from a Pigmee Core in a feeding slab without consuming it. Resource outputs are not configured yet.",
+  "entity.productivebees.pig_bee": "Pigbee"
 }

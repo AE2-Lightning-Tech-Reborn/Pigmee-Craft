@@ -50,6 +50,13 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.pigmeecraft]]
+modId = "productivebees"
+type = "optional"
+versionRange = "[1.21.1-13.14.0,1.22)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.pigmeecraft]]
 modId = "curios"
 type = "optional"
 versionRange = "[9.5.1,)"

@@ -59,6 +59,7 @@ neoForge {
 }
 
 def withLightningTech = providers.gradleProperty("pigmeeWithLightningTech").map { it.toBoolean() }.getOrElse(false)
+def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
 
 def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty("pigmeeUiMods").map { it.toBoolean() }.getOrElse(false)
@@ -105,6 +106,11 @@ dependencies {
     compileOnly 'curse.maven:jade-324717:6291517'
     compileOnly 'curse.maven:ae2-jei-integration-1074338:7727898'
     compileOnly('org.anti_ad.mc:InventoryProfilesNext-neoforge-1.21.1:2.2.5') { transitive = false }
+    def productiveBees = providers.gradleProperty('productiveBeesJar').isPresent()
+            ? files(providers.gradleProperty('productiveBeesJar').get())
+            : 'curse.maven:productivebees-377897:8987967'
+    compileOnly productiveBees
+    if (withProductiveBees) runtimeOnly productiveBees
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

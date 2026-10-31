@@ -1,0 +1,26 @@
+// Productive Bees is optional. Select -PpigmeeWithProductiveBees=true to exercise the integration.
+allprojects {
+    def bees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
+    def gecko = providers.gradleProperty('pigBeeGeckoJar').isPresent()
+    layout.buildDirectory.set(file('build/pig-bee-' + (bees ? (gecko ? 'gecko' : 'native') : 'absent')))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(bees
+                ? ['**/PigBeeGameTests.java', '**/PigBeeClientProbe.java']
+                : ['**/PigBeeAbsentGameTests.java', '**/PigBeeAbsentClientProbe.java'])
+        configurations.runtimeOnly.dependencies.removeIf { dep ->
+            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency
+                    || dep.group == 'org.appliedenergistics'
+                    || (dep.group == 'curse.maven' && dep.name in ['productivebees-377897', 'applied-energistics-2-223794']))
+        }
+        if (gecko) dependencies.add('runtimeOnly', files(providers.gradleProperty('pigBeeGeckoJar').get()))
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
+        }
+        neoForge.runs.client {
+            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
+            systemProperty 'pigmee.pigBeeClientProbe', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'PigBeeReview'
+        }
+    }
+}
