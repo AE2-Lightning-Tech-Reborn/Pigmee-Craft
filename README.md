@@ -65,9 +65,9 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 ## 哈基咪
 
-蜂蜜瓶 + 普通猪咪无序合成一个「哈基咪」（`pigmeecraft:hakimi_fumo`），返还玻璃瓶。手持右键朝准星方向吐出原版羊驼口水，同时播放猫咪哈气音效（aunrea 的 CC0 录音，来源见 `THIRD_PARTY_NOTICES.md`），命中造成 1 点伤害（半颗心），冷却 10 游戏刻（正常 TPS 下半秒），不消耗哈基咪或额外蜂蜜。主手、副手共用冷却；潜行右键方块可摆放，摆放后沿用猪咪的右键旋转，也支持头盔槽和 Curios 头部槽。
+蜂蜜瓶 + 普通猪咪无序合成一个「哈基咪」（`pigmeecraft:hakimi_fumo`），返还玻璃瓶。手持右键朝准星方向吐出原版羊驼口水，同时播放原版猪灵愤怒音效（`minecraft:entity.piglin.angry`），命中造成 1 点伤害（半颗心），冷却 10 游戏刻（正常 TPS 下半秒），不消耗哈基咪或额外蜂蜜。主手、副手共用冷却；潜行右键方块可摆放，摆放后沿用猪咪的右键旋转，也支持头盔槽和 Curios 头部槽。
 
-哈基咪验证：`./gradlew -I scripts/hakimi-test.init.gradle runGameTestServer`（编译依赖 jar 参数同下文）。六项 GameTest 覆盖无序合成返瓶、主副手冷却、重复使用、潜行摆放及掉落、真实命中和墙体碰撞。`HakimiClientProbe` 在隔离的 `HakimiReview` 世界中检查客户端模型、实际发射/摆放数据包、哈气声音频解码和播放次数；测试代码不会进入发布 jar。
+哈基咪验证：`./gradlew -I scripts/hakimi-test.init.gradle runGameTestServer`（编译依赖 jar 参数同下文）。六项 GameTest 覆盖无序合成返瓶、主副手冷却、重复使用、潜行摆放及掉落、真实命中和墙体碰撞。`HakimiClientProbe` 在隔离的 `HakimiReview` 世界中检查客户端模型、实际发射/摆放数据包、猪灵愤怒音效的实际采样和播放次数；测试代码不会进入发布 jar。
 
 ## 飞天猪咪
 

@@ -43,20 +43,3 @@ credited to TedXenon above. Its abdomen, wings and stinger are adapted from
 Minecraft 1.21.1's vanilla BeeModel and bee textures; the wing motion follows the
 vanilla model. Original Minecraft assets remain the work of Mojang/Microsoft.
 The generator reads the developer's local Minecraft resources and mapped sources.
-
-## Hakimi cat hiss
-
-- Asset: `assets/pigmeecraft/sounds/hakimi_hiss.ogg`
-- Recording: **Cat Hissing** by **aunrea**, Freesound sound 485952, published September 22, 2019.
-- Source: https://freesound.org/people/aunrea/sounds/485952/
-- License: **CC0 1.0 Universal**, https://creativecommons.org/publicdomain/zero/1.0/
-- Source page and CC0 label checked October 31, 2026.
-- Input: the source page's public high-quality MP3 preview,
-  https://cdn.freesound.org/previews/485/485952_7932944-hq.mp3
-- Processing: +8 dB gain, 5 ms fade-in, 20 ms fade-out at 0.654 s, encoded as
-  mono 48 kHz Ogg Vorbis via libsndfile (VBR quality 0.5). No change in pitch or playback speed.
-
-The CC0 dedication applies to this recording separately from the project's LGPL license.
-
-Input MP3 SHA-256: `04ffab5b55be2da568cf3e0449326410bd06120110ac7ea61f291b4d9f051f55`.
-Packaged Ogg SHA-256: `aac08f96cb88a335693746a7986b70378bd11121d54264a3b90fc53ca9d933ef`.

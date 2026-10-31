@@ -3,8 +3,8 @@
     "subtitle": "subtitles.pigmeecraft.hakimi_hiss",
     "sounds": [
       {
-        "name": "pigmeecraft:hakimi_hiss",
-        "preload": true
+        "name": "minecraft:entity.piglin.angry",
+        "type": "event"
       }
     ]
   }

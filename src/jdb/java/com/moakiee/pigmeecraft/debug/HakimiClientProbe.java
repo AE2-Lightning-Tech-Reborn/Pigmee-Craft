@@ -31,7 +31,8 @@ public final class HakimiClientProbe {
     private static final BlockPos FLOOR = new BlockPos(0, 100, 0);
     private static final AtomicInteger SERVER_SPITS = new AtomicInteger();
     private static final AtomicInteger CLIENT_SPITS = new AtomicInteger();
-    private static final AtomicInteger HISSES = new AtomicInteger();
+    private static final AtomicInteger HAKIMI_SOUNDS = new AtomicInteger();
+    private static final AtomicInteger PIGLIN_SAMPLES = new AtomicInteger();
     private static final AtomicInteger LLAMA_SOUNDS = new AtomicInteger();
     private static int ticks, phase;
     private static boolean done;
@@ -41,7 +42,13 @@ public final class HakimiClientProbe {
     public static void soundPlayed(PlaySoundSourceEvent event) {
         if (!Boolean.getBoolean("pigmee.hakimiClientProbe")) return;
         var id = event.getSound().getLocation();
-        if (id.equals(PigmeeCraft.id("hakimi_hiss"))) HISSES.incrementAndGet();
+        if (id.equals(PigmeeCraft.id("hakimi_hiss"))) {
+            HAKIMI_SOUNDS.incrementAndGet();
+            var sample = event.getSound().getSound().getLocation();
+            if (sample.getNamespace().equals("minecraft") && sample.getPath().matches("mob/piglin/angry[1-4]")) {
+                PIGLIN_SAMPLES.incrementAndGet();
+            }
+        }
         if (id.equals(net.minecraft.sounds.SoundEvents.LLAMA_SPIT.getLocation())) LLAMA_SOUNDS.incrementAndGet();
     }
 
@@ -98,14 +105,15 @@ public final class HakimiClientProbe {
                     require(mc.level.getBlockState(FLOOR.above()).is(PigmeeFumos.HAKIMI_FUMO.get()), "Placed doll did not synchronize");
                     require(mc.level.getBlockEntity(FLOOR.above()) instanceof FumoBlockEntity, "Placed doll lost its renderer entity");
                     require(SERVER_SPITS.get() == 3, "Placement unexpectedly fired");
-                    require(HISSES.get() == 3 && LLAMA_SOUNDS.get() == 0,
-                            "Each shot must play the custom hiss once, without the llama sound; hisses=" + HISSES.get());
+                    require(HAKIMI_SOUNDS.get() == 3 && PIGLIN_SAMPLES.get() == 3 && LLAMA_SOUNDS.get() == 0,
+                            "Each shot must play one vanilla angry Piglin sample; sounds=" + HAKIMI_SOUNDS.get()
+                                    + "; Piglin samples=" + PIGLIN_SAMPLES.get());
                     require(mc.player.getMainHandItem().getCount() == 1 && mc.player.getOffhandItem().getCount() == 1,
                             "Only placement should consume one doll");
                 }
                 case 7 -> Screenshot.grab(mc.gameDirectory, "hakimi-review.png", mc.getMainRenderTarget(), ignored -> {});
                 case 8 -> finish(mc, "PASS: item/block models, honey tint, real main/offhand and block-use packets, "
-                        + "three server-only projectiles synchronized once each, three decoded CC0 hiss playbacks and no llama sound, "
+                        + "three server-only projectiles synchronized once each, three decoded vanilla angry Piglin samples and no llama sound, "
                         + "sneak placement, block entity and item counts.");
                 default -> throw new AssertionError("Unexpected phase " + phase);
             }
