@@ -9,6 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -166,6 +167,16 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             previousAngle = angle;
             angle += convertToAngular(getSpeed());
             if (Math.abs(angle) > 36000) { angle %= 360; previousAngle = angle - convertToAngular(getSpeed()); }
+            if (isStriking() && level.getGameTime() % 10 == 0) {
+                for (int i = 0; i < 2; i++) {
+                    // Angry-villager particles add another half block of height in their factory.
+                    level.addParticle(ParticleTypes.ANGRY_VILLAGER,
+                            worldPosition.getX() + .5 + (level.random.nextDouble() - .5) * .55,
+                            worldPosition.getY() + .45 + level.random.nextDouble() * .15,
+                            worldPosition.getZ() + .5 + (level.random.nextDouble() - .5) * .55,
+                            0, 0, 0);
+                }
+            }
         } else if (advanceBoost()) changedOutput();
     }
 

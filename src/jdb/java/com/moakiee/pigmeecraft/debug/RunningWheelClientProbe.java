@@ -136,7 +136,7 @@ public final class RunningWheelClientProbe {
                         RunningWheelLureGameTests.setCycleTimes(be, now + 20, now + 12020);
                     });
                 }
-                case 15 -> { }
+                case 15 -> mc.options.hideGui = true;
                 case 16 -> {
                     require(wheel(mc).isStriking() && wheel(mc).getSpeed() == 0
                             && wheel(mc).calculateAddedStressCapacity() == 0
@@ -147,6 +147,7 @@ public final class RunningWheelClientProbe {
                             Component.translatable("tooltip.pigmeecraft.running_wheel.strike").getString())),
                             "Goggles must describe the strike");
                     screenshot(mc, "pigmee-wheel-strike.png");
+                    mc.options.hideGui = false;
                     use(mc, 2);
                 }
                 case 17 -> {
