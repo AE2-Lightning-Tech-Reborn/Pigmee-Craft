@@ -4,7 +4,7 @@ allprojects {
             .getOrElse(withCreate ? 'build/wheel-validation' : 'build/wheel-absent-validation')))
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(withCreate
-                ? ['**/RunningWheelGameTests.java', '**/RunningWheelClientProbe.java']
+                ? ['**/RunningWheelGameTests.java', '**/RunningWheelLureGameTests.java', '**/RunningWheelClientProbe.java']
                 : ['**/RunningWheelAbsentGameTests.java', '**/PigmeeIndependenceClientProbe.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep -> dep.group in ['mezz.jei', 'top.theillusivec4.curios'] }
         neoForge.runs.gameTestServer {

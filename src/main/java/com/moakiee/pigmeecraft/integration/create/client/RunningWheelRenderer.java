@@ -51,7 +51,7 @@ public final class RunningWheelRenderer implements BlockEntityRenderer<RunningWh
         poses.popPose();
 
         if (wheel.hasPigmee()) {
-            boolean running = wheel.getSpeed() != 0;
+            boolean running = wheel.getSpeed() != 0 && !wheel.isStriking();
             float stride = running ? Mth.sin(angle * Mth.DEG_TO_RAD * 3) : 0;
             poses.translate(0, -.31 + Math.abs(stride) * .015, 0);
             poses.scale(.65F, .65F, .65F);

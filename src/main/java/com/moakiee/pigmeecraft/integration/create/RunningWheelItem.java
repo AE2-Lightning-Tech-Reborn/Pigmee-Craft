@@ -14,7 +14,7 @@ public final class RunningWheelItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        for (String part : List.of("insert", "base", "carrot", "golden_carrot", "remove"))
+        for (String part : List.of("insert", "base", "carrot", "golden_carrot", "lure", "remove"))
             tooltip.add(Component.translatable("tooltip.pigmeecraft.running_wheel." + part).withStyle(ChatFormatting.GRAY));
     }
 }

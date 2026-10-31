@@ -261,5 +261,11 @@
   "tooltip.pigmeecraft.running_wheel.occupied": "A Pigmee is running inside.",
   "tooltip.pigmeecraft.running_wheel.remaining": "Food boost: %s seconds remaining",
   "message.pigmeecraft.running_wheel.stronger_food": "The Golden Carrot boost is still active.",
-  "message.pigmeecraft.running_wheel.fed": "Fed %s. Boost lasts %s seconds."
+  "message.pigmeecraft.running_wheel.fed": "Fed %s. Boost lasts %s seconds.",
+  "tooltip.pigmeecraft.running_wheel.lure": "Carrot on a Stick: golden-carrot output for 30 min, then a 10 min strike (32 SU/RPM load). Costs 1 durability, affected by Unbreaking.",
+  "tooltip.pigmeecraft.running_wheel.strike": "Pigmee on strike: no generation, 32 SU/RPM load.",
+  "tooltip.pigmeecraft.running_wheel.strike_remaining": "Strike: %s seconds remaining",
+  "message.pigmeecraft.running_wheel.lured": "The Pigmee follows the carrot! 30 minutes of running, then a 10-minute strike.",
+  "message.pigmeecraft.running_wheel.lure_active": "Already following the carrot. Strike begins in %s seconds; the timer cannot be refreshed.",
+  "message.pigmeecraft.running_wheel.striking": "Pigmee on strike for %s more seconds; feeding is unavailable."
 }

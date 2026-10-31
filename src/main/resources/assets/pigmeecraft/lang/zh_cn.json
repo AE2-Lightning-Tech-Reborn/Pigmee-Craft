@@ -261,5 +261,11 @@
   "tooltip.pigmeecraft.running_wheel.occupied": "猪咪正在轮子里跑步。",
   "tooltip.pigmeecraft.running_wheel.remaining": "食物加成剩余 %s 秒",
   "message.pigmeecraft.running_wheel.stronger_food": "金胡萝卜加成仍在生效。",
-  "message.pigmeecraft.running_wheel.fed": "已喂食%s，加成持续 %s 秒。"
+  "message.pigmeecraft.running_wheel.fed": "已喂食%s，加成持续 %s 秒。",
+  "tooltip.pigmeecraft.running_wheel.lure": "胡萝卜钓竿：金胡萝卜档运行 30 分钟，再罢工 10 分钟（32 SU/RPM 负载）。每次扣 1 点耐久，受耐久附魔影响。",
+  "tooltip.pigmeecraft.running_wheel.strike": "猪咪罢工中：停止供能，产生 32 SU/RPM 负载。",
+  "tooltip.pigmeecraft.running_wheel.strike_remaining": "罢工剩余 %s 秒",
+  "message.pigmeecraft.running_wheel.lured": "猪咪被胡萝卜钓竿吸引了！跑步 30 分钟后，将罢工 10 分钟。",
+  "message.pigmeecraft.running_wheel.lure_active": "猪咪已经在追胡萝卜了；%s 秒后罢工，不能刷新。",
+  "message.pigmeecraft.running_wheel.striking": "猪咪正在罢工，还需 %s 秒；此时不能喂食。"
 }

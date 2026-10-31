@@ -8,18 +8,23 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity {
+    private static final String LURE_DATA = "pigmeecraft:running_wheel_lure";
     private ItemStack pigmee = ItemStack.EMPTY;
     private WheelBoost boost = WheelBoost.NONE;
     private long boostEndsAt;
+    private long lureWorkEndsAt, lureStrikeEndsAt;
     private float angle, previousAngle;
 
     public RunningWheelBlockEntity(BlockPos pos, BlockState state) {
@@ -29,6 +34,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
     public boolean hasPigmee() { return !pigmee.isEmpty(); }
     public ItemStack pigmeeStack() { return pigmee.copy(); }
     public WheelBoost boost() { return boost; }
+    public boolean isStriking() { return hasPigmee() && boost == WheelBoost.STRIKE; }
     public long remainingBoostTicks() {
         return level == null || boost == WheelBoost.NONE ? 0 : Math.max(0, boostEndsAt - level.getGameTime());
     }
@@ -46,15 +52,40 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             if (!level.isClientSide) {
                 pigmee = held.copyWithCount(1);
                 held.consume(1, player);
+                readLureSchedule();
+                advanceBoost();
                 changedOutput();
             }
             return true;
         }
         WheelBoost meal = held.is(Items.GOLDEN_CARROT) ? WheelBoost.GOLDEN_CARROT
                 : held.is(Items.CARROT) ? WheelBoost.CARROT : WheelBoost.NONE;
-        if (!hasPigmee() || meal == WheelBoost.NONE) return false;
+        boolean lure = held.is(Items.CARROT_ON_A_STICK);
+        if (!hasPigmee() || (meal == WheelBoost.NONE && !lure)) return false;
         if (!level.isClientSide) {
-            expireBoost();
+            if (advanceBoost()) changedOutput();
+            if (boost == WheelBoost.LURED || isStriking()) {
+                player.displayClientMessage(Component.translatable(isStriking()
+                        ? "message.pigmeecraft.running_wheel.striking" : "message.pigmeecraft.running_wheel.lure_active",
+                        (remainingBoostTicks() + 19) / 20), true);
+                return true;
+            }
+            if (lure) {
+                lureWorkEndsAt = level.getGameTime() + WheelBoost.LURED.durationTicks;
+                lureStrikeEndsAt = lureWorkEndsAt + WheelBoost.STRIKE.durationTicks;
+                var cycle = new CompoundTag();
+                cycle.putLong("WorkEndsAt", lureWorkEndsAt);
+                cycle.putLong("StrikeEndsAt", lureStrikeEndsAt);
+                CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> data.put(LURE_DATA, cycle));
+                boost = WheelBoost.LURED;
+                boostEndsAt = lureWorkEndsAt;
+                // The vanilla path honors Unbreaking, unbreakability, creative mode and break conversion.
+                player.setItemInHand(hand, held.hurtAndConvertOnBreak(1, Items.FISHING_ROD,
+                        player, LivingEntity.getSlotForHand(hand)));
+                changedOutput();
+                player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.lured"), true);
+                return true;
+            }
             if (!boost.accepts(meal)) {
                 player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.stronger_food"), true);
                 return true;
@@ -71,10 +102,12 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
     }
 
     public ItemStack removePigmee() {
+        if (level != null && !level.isClientSide) advanceBoost();
         ItemStack result = pigmee;
         pigmee = ItemStack.EMPTY;
         boost = WheelBoost.NONE;
         boostEndsAt = 0;
+        lureWorkEndsAt = lureStrikeEndsAt = 0;
         if (!result.isEmpty()) changedOutput();
         return result;
     }
@@ -84,19 +117,45 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
         if (level != null && !level.isClientSide) updateGeneratedRotation();
     }
 
-    private void expireBoost() {
-        if (boost != WheelBoost.NONE && level.getGameTime() >= boostEndsAt) {
+    /** Deadlines live on the Pigmee so retrieval, demolition and re-insertion cannot reset the cycle. */
+    private void readLureSchedule() {
+        var cycle = pigmee.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(LURE_DATA);
+        lureWorkEndsAt = cycle.getLong("WorkEndsAt");
+        lureStrikeEndsAt = cycle.getLong("StrikeEndsAt");
+        if (lureWorkEndsAt <= 0 || lureStrikeEndsAt <= lureWorkEndsAt) {
+            lureWorkEndsAt = lureStrikeEndsAt = 0;
+        }
+    }
+
+    private boolean advanceBoost() {
+        WheelBoost previous = boost;
+        long previousEnd = boostEndsAt;
+        long now = level.getGameTime();
+        if (lureStrikeEndsAt > 0) {
+            if (now >= lureStrikeEndsAt) {
+                lureWorkEndsAt = lureStrikeEndsAt = 0;
+                CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> data.remove(LURE_DATA));
+                boost = WheelBoost.NONE;
+                boostEndsAt = 0;
+            } else if (now >= lureWorkEndsAt) {
+                boost = WheelBoost.STRIKE;
+                boostEndsAt = lureStrikeEndsAt;
+            } else {
+                boost = WheelBoost.LURED;
+                boostEndsAt = lureWorkEndsAt;
+            }
+        } else if (boost != WheelBoost.NONE && now >= boostEndsAt) {
             boost = WheelBoost.NONE;
             boostEndsAt = 0;
-            changedOutput();
         }
+        return previous != boost || previousEnd != boostEndsAt;
     }
 
     @Override
     public void initialize() {
         super.initialize();
         if (!level.isClientSide) {
-            expireBoost();
+            if (advanceBoost()) setChanged();
             updateGeneratedRotation();
         }
     }
@@ -108,7 +167,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             previousAngle = angle;
             angle += convertToAngular(getSpeed());
             if (Math.abs(angle) > 36000) { angle %= 360; previousAngle = angle - convertToAngular(getSpeed()); }
-        } else expireBoost();
+        } else if (advanceBoost()) changedOutput();
     }
 
     public float renderAngle(float partialTick) { return previousAngle + (angle - previousAngle) * partialTick; }
@@ -125,7 +184,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
         return lastCapacityProvided;
     }
 
-    @Override public float calculateStressApplied() { return lastStressApplied = 0; }
+    @Override public float calculateStressApplied() { return lastStressApplied = isStriking() ? 32 : 0; }
 
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
@@ -141,14 +200,21 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
         pigmee = ItemStack.parseOptional(registries, tag.getCompound("Pigmee"));
         boost = hasPigmee() ? WheelBoost.read(tag.getString("Boost")) : WheelBoost.NONE;
         boostEndsAt = boost == WheelBoost.NONE ? 0 : tag.getLong("BoostEndsAt");
+        readLureSchedule();
+        if (lureStrikeEndsAt == 0 && (boost == WheelBoost.LURED || boost == WheelBoost.STRIKE)) {
+            boost = WheelBoost.NONE;
+            boostEndsAt = 0;
+        }
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         super.addToGoggleTooltip(tooltip, sneaking);
-        tooltip.add(Component.translatable(hasPigmee() ? "tooltip.pigmeecraft.running_wheel.occupied"
-                : "tooltip.pigmeecraft.running_wheel.insert").withStyle(ChatFormatting.GRAY));
-        if (boost != WheelBoost.NONE) tooltip.add(Component.translatable("tooltip.pigmeecraft.running_wheel.remaining",
+        tooltip.add(Component.translatable(isStriking() ? "tooltip.pigmeecraft.running_wheel.strike"
+                : hasPigmee() ? "tooltip.pigmeecraft.running_wheel.occupied" : "tooltip.pigmeecraft.running_wheel.insert")
+                .withStyle(isStriking() ? ChatFormatting.RED : ChatFormatting.GRAY));
+        if (boost != WheelBoost.NONE) tooltip.add(Component.translatable(isStriking()
+                ? "tooltip.pigmeecraft.running_wheel.strike_remaining" : "tooltip.pigmeecraft.running_wheel.remaining",
                 (remainingBoostTicks() + 19) / 20).withStyle(ChatFormatting.GOLD));
         return true;
     }

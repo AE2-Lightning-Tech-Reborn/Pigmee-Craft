@@ -112,8 +112,80 @@ public final class RunningWheelClientProbe {
                     require(mc.player.getInventory().countItem(PigmeeFumos.PIGMEE_FUMO_ITEM.get()) == 3,
                             "One Pigmee must return to inventory");
                     screenshot(mc, "pigmee-wheel-empty.png");
+                }
+                case 11 -> use(mc, 0);
+                case 12 -> {
+                    require(wheel(mc).hasPigmee(), "Reinsert worker for lure");
+                    use(mc, 3);
+                }
+                case 13 -> {
+                    require(wheel(mc).boost() == WheelBoost.LURED && wheel(mc).getSpeed() == 128
+                            && wheel(mc).calculateAddedStressCapacity() == 32
+                            && wheel(mc).remainingBoostTicks() > 35900, "Lure output and duration must synchronize");
+                    require(mc.player.getInventory().getItem(3).is(Items.CARROT_ON_A_STICK)
+                            && mc.player.getInventory().getItem(3).getDamageValue() == 1,
+                            "Client must retain the rod with one point of damage");
+                    use(mc, 3);
+                }
+                case 14 -> {
+                    require(mc.player.getInventory().getItem(3).getDamageValue() == 1
+                            && wheel(mc).remainingBoostTicks() < 35980, "Repeated lure must not charge or refresh");
+                    server(() -> {
+                        var be = (RunningWheelBlockEntity) mc.getSingleplayerServer().overworld().getBlockEntity(WHEEL);
+                        long now = be.getLevel().getGameTime();
+                        RunningWheelLureGameTests.setCycleTimes(be, now + 20, now + 12020);
+                    });
+                }
+                case 15 -> { }
+                case 16 -> {
+                    require(wheel(mc).isStriking() && wheel(mc).getSpeed() == 0
+                            && wheel(mc).calculateAddedStressCapacity() == 0
+                            && wheel(mc).calculateStressApplied() == 32, "Strike must synchronize as a stopped consumer");
+                    var tooltip = new ArrayList<Component>();
+                    wheel(mc).addToGoggleTooltip(tooltip, false);
+                    require(tooltip.stream().anyMatch(line -> line.getString().equals(
+                            Component.translatable("tooltip.pigmeecraft.running_wheel.strike").getString())),
+                            "Goggles must describe the strike");
+                    screenshot(mc, "pigmee-wheel-strike.png");
+                    use(mc, 2);
+                }
+                case 17 -> {
+                    require(wheel(mc).isStriking() && mc.player.getInventory().getItem(2).getCount() == 1,
+                            "Food cannot cancel strike or be consumed");
+                    mc.options.keyShift.setDown(true);
+                }
+                case 18 -> use(mc, 8);
+                case 19 -> {
+                    mc.options.keyShift.setDown(false);
+                    require(!wheel(mc).hasPigmee(), "Striking worker must be removable");
+                }
+                case 20 -> {
+                    int slot = -1;
+                    for (int i = 0; i < 9; i++) {
+                        var stack = mc.player.getInventory().getItem(i);
+                        if (stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
+                                && stack.has(DataComponents.CUSTOM_DATA)) slot = i;
+                    }
+                    require(slot >= 0, "Returned worker must carry cycle data");
+                    use(mc, slot);
+                }
+                case 21 -> {
+                    require(wheel(mc).isStriking() && wheel(mc).getSpeed() == 0,
+                            "Reinserted worker must still be on strike on the client");
+                    server(() -> {
+                        var be = (RunningWheelBlockEntity) mc.getSingleplayerServer().overworld().getBlockEntity(WHEEL);
+                        long now = be.getLevel().getGameTime();
+                        RunningWheelLureGameTests.setCycleTimes(be, now - 20, now + 20);
+                    });
+                }
+                case 22 -> { }
+                case 23 -> {
+                    require(wheel(mc).boost() == WheelBoost.NONE && wheel(mc).getSpeed() == 32
+                            && wheel(mc).calculateStressApplied() == 0, "Recovery must synchronize and restore generation");
                     report(mc, "PASS: real insertion/feeding/removal packets; 32/64/128 RPM and 5/10 minute boosts; "
-                            + "weaker-food rejection; expiry; inventory counts; shaft synchronization; wheel/Pigmee part models and animated renderer.");
+                            + "weaker-food rejection; expiry; inventory counts; shaft synchronization; wheel/Pigmee part models and animated renderer; "
+                            + "30-minute lure and one-durability rod; no refresh; strike state/load/tooltips; no feeding bypass; "
+                            + "retrieval/reinsertion persistence and recovery.");
                     done = true; mc.stop();
                 }
                 default -> throw new AssertionError("Unexpected phase");
@@ -150,6 +222,7 @@ public final class RunningWheelClientProbe {
         player.getInventory().setItem(0, pigmee);
         player.getInventory().setItem(1, new ItemStack(Items.CARROT, 2));
         player.getInventory().setItem(2, new ItemStack(Items.GOLDEN_CARROT, 2));
+        player.getInventory().setItem(3, new ItemStack(Items.CARROT_ON_A_STICK));
         player.setGameMode(GameType.SURVIVAL);
         player.teleportTo(level, -1.8, 101, -1.6, Set.of(), -48, 27);
     }
