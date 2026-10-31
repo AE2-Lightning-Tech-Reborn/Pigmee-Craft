@@ -1,6 +1,6 @@
 package com.moakiee.pigmeetech.mixin.client;
 
-import com.moakiee.ae2lt.registry.ModAttachmentTypes;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -26,7 +26,7 @@ public abstract class LightningBoltRendererMixin {
         var player = Minecraft.getInstance().player;
         // Check equipment once per bolt render, not once per vertex or segment.
         ae2lt$tintedLightning = player != null
-                && Boolean.TRUE.equals(bolt.getExistingDataOrNull(ModAttachmentTypes.NATURAL_LIGHTNING))
+                && com.moakiee.pigmeetech.integration.PigmeeCompat.isNaturalLightning(bolt)
                 && com.moakiee.pigmeetech.item.PigmeeEquipment.isWearingPigmee(player);
     }
 

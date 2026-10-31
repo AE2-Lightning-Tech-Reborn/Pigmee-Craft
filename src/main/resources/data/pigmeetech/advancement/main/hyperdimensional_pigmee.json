@@ -1,9 +1,15 @@
 {
   "parent": "ae2lt:main/lightning_collapse_matrix",
   "display": {
-    "icon": { "id": "pigmeetech:hyperdimensional_pigmee_fumo" },
-    "title": { "translate": "advancements.pigmeetech.hyperdimensional_pigmee.title" },
-    "description": { "translate": "advancements.pigmeetech.hyperdimensional_pigmee.description" },
+    "icon": {
+      "id": "pigmeetech:hyperdimensional_pigmee_fumo"
+    },
+    "title": {
+      "translate": "advancements.pigmeetech.hyperdimensional_pigmee.title"
+    },
+    "description": {
+      "translate": "advancements.pigmeetech.hyperdimensional_pigmee.description"
+    },
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
@@ -14,6 +20,16 @@
       "trigger": "minecraft:impossible"
     }
   },
-  "requirements": [ [ "claim_ritual_pigmee" ] ],
-  "sends_telemetry_event": false
+  "requirements": [
+    [
+      "claim_ritual_pigmee"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ]
 }

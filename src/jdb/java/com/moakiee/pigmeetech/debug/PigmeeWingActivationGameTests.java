@@ -1,10 +1,9 @@
 package com.moakiee.pigmeetech.debug;
 
-import com.moakiee.ae2lt.block.FumoBlock;
-import com.moakiee.ae2lt.blockentity.FumoBlockEntity;
-import com.moakiee.ae2lt.registry.ModFumos;
-import com.moakiee.pigmeetech.PigmeeTech;
+import com.moakiee.pigmeetech.block.FumoBlock;
+import com.moakiee.pigmeetech.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
+import com.moakiee.pigmeetech.PigmeeTech;
 import com.moakiee.pigmeetech.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 
@@ -47,7 +46,7 @@ public final class PigmeeWingActivationGameTests {
         var wings = recipe.value().assemble(input, h.getLevel().registryAccess());
         h.assertTrue(wings.is(PigmeeItems.WOODEN_PIGMEE_WINGS.get()) && wings.getCount() == 1, "Wrong wing recipe result");
         var pos = new BlockPos(2, 2, 2);
-        h.setBlock(pos, ModFumos.PIGMEE_FUMO.get().defaultBlockState()
+        h.setBlock(pos, PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState()
                 .setValue(FumoBlock.FACING, Direction.EAST).setValue(FumoBlock.WATERLOGGED, true));
         FumoBlockEntity original = h.getBlockEntity(pos);
         original.setCustomName(Component.literal("Test Pigmee"));

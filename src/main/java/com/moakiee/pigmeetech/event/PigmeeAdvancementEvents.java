@@ -7,7 +7,6 @@ import com.moakiee.pigmeetech.PigmeeTech;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = PigmeeTech.MODID)
 public final class PigmeeAdvancementEvents {
     @SubscribeEvent
     public static void inspect(MysteriousCellInspectEvent event) {

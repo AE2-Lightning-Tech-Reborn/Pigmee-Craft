@@ -3,7 +3,7 @@ allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeSlabItemClientProbe.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep ->
-            !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
+            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
         }
         neoForge.runs.client {
             jvmArguments.set(jvmArguments.get().findAll { !it.startsWith('-agentlib:jdwp=') })

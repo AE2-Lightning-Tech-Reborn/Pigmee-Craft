@@ -4,8 +4,8 @@ package com.moakiee.pigmeetech.registry;
 import com.moakiee.pigmeetech.block.PigmeeBuildingBlock;
 import com.moakiee.pigmeetech.block.PigmeeBuildingPanelBlock;
 import com.moakiee.pigmeetech.block.PigmeeBuildingSlabBlock;
-import com.moakiee.pigmeetech.block.PigmeeCrystalCatalyzerBlock;
-import com.moakiee.pigmeetech.block.PigmeeMentalmathUnitBlock;
+import com.moakiee.pigmeetech.integration.lt.LightningTechIntegration;
+import com.moakiee.pigmeetech.block.StandalonePigmeeMentalmathUnitBlock;
 import com.moakiee.pigmeetech.block.PigmeeMolecularAssemblerBlock;
 import com.moakiee.pigmeetech.block.PigmeePatternProviderBlock;
 import com.moakiee.pigmeetech.block.PigmeeSynthesisStationBlock;
@@ -52,11 +52,14 @@ public final class PigmeeBlocks {
     public static final Map<DyeColor, DeferredBlock<PigmeeBuildingSlabBlock>>
             PIGMEE_FRAMED_BUILDING_SLABS = registerPigmeeSlabs(true);
 
-    public static final DeferredBlock<PigmeeCrystalCatalyzerBlock> PIGMEE_CRYSTAL_CATALYZER =
-            registerBlock("pigmee_crystal_catalyzer", PigmeeCrystalCatalyzerBlock::new);
+    public static final DeferredBlock<Block> PIGMEE_CRYSTAL_CATALYZER =
+            com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()
+                    ? registerBlock("pigmee_crystal_catalyzer", LightningTechIntegration::createCatalyzerBlock)
+                    : null;
 
-    public static final DeferredBlock<PigmeeMentalmathUnitBlock> PIGMEE_MENTALMATH_UNIT =
-            registerBlock("pigmee_mentalmath_unit", PigmeeMentalmathUnitBlock::new);
+    public static final DeferredBlock<appeng.block.AEBaseEntityBlock<?>> PIGMEE_MENTALMATH_UNIT =
+            registerBlock("pigmee_mentalmath_unit", () -> com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()
+                    ? LightningTechIntegration.createMentalmathBlock() : new StandalonePigmeeMentalmathUnitBlock());
 
     public static final DeferredBlock<PigmeePatternProviderBlock> PIGMEE_PATTERN_PROVIDER =
             registerBlock("pigmee_pattern_provider", PigmeePatternProviderBlock::new);

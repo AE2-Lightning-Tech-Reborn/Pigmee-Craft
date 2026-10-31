@@ -1,6 +1,6 @@
 package com.moakiee.pigmeetech.client.render;
 
-import com.moakiee.ae2lt.client.render.SpinningFumoBakedModel;
+import com.moakiee.pigmeetech.client.render.SpinningFumoBakedModel;
 
 import net.minecraft.client.resources.model.BakedModel;
 

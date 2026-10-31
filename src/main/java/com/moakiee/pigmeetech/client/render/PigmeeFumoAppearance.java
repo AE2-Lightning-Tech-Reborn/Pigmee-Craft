@@ -1,7 +1,7 @@
 package com.moakiee.pigmeetech.client.render;
 
-import com.moakiee.ae2lt.block.FumoBlock;
-import com.moakiee.ae2lt.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeetech.block.FumoBlock;
+import com.moakiee.pigmeetech.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -55,7 +55,7 @@ public final class PigmeeFumoAppearance {
         ModelData modelData = ModelData.EMPTY;
         Level level = blockEntity.getLevel();
         BlockPos pos = blockEntity.getBlockPos();
-        boolean hyperdimensional = state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
+        boolean hyperdimensional = com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech() && state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
         boolean rainbow = state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get());
 
         if (rainbow) {

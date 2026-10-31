@@ -11,7 +11,7 @@
       "item": "ae2:crystal_resonance_generator"
     },
     "P": {
-      "item": "ae2lt:pigmee_fumo"
+      "item": "pigmeetech:pigmee_fumo"
     },
     "G": {
       "item": "ae2:growth_accelerator"
@@ -29,5 +29,11 @@
   "result": {
     "count": 1,
     "id": "pigmeetech:pigmee_crystal_catalyzer"
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ]
 }

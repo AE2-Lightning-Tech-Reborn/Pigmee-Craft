@@ -11,13 +11,13 @@ public final class PigmeeNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(PigmeeAccountSyncPacket.TYPE, PigmeeAccountSyncPacket.STREAM_CODEC,
                 PigmeeAccountSyncPacket::handle);
-        registrar.playToClient(
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) registrar.playToClient(
                 EasterEggPacket.TYPE, EasterEggPacket.STREAM_CODEC, EasterEggPacket::handle);
         registrar.playToClient(
                 PigmeeAssemblerAnimationPacket.TYPE,
                 PigmeeAssemblerAnimationPacket.STREAM_CODEC,
                 PigmeeAssemblerAnimationPacket::handle);
-        registrar.playToClient(
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) registrar.playToClient(
                 RitualItemBurstPacket.TYPE,
                 RitualItemBurstPacket.STREAM_CODEC,
                 RitualItemBurstPacket::handle);

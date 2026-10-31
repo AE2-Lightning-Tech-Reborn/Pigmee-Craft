@@ -5,7 +5,7 @@
     "pink": "minecraft:block/pink_concrete",
     "gold": "minecraft:block/gold_block",
     "glass": "minecraft:block/glass",
-    "pigmee": "ae2lt:block/pigmee_fumo",
+    "pigmee": "pigmeetech:block/pigmee_fumo",
     "particle": "minecraft:block/pink_concrete"
   },
   "elements": [

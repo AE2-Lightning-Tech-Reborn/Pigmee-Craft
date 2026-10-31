@@ -58,6 +58,20 @@ public final class PigmeeCrystalCatalyzerGameTests {
         if (!value) throw new net.minecraft.gametest.framework.GameTestAssertException(message);
     }
 
+    @GameTest(template = "pigmee_station_empty", timeoutTicks = 160)
+    public static void pigmeeRejectsRedstoneCardsAndKeepsWorking(GameTestHelper helper) {
+        var host = machine(helper);
+        var card = AEItems.REDSTONE_CARD.stack();
+        require(ItemStack.matches(host.getUpgrades().addItems(card.copy()), card), "Pigmee must reject redstone cards");
+        host.getRedstoneControl().setMode(appeng.api.config.RedstoneMode.HIGH_SIGNAL);
+        require(host.getRedstoneControl().isEnabled(), "no-card Pigmee must ignore the redstone mode");
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(helper.getLevel());
+        var menu = new com.moakiee.ae2lt.menu.CrystalCatalyzerMenu(1, player.getInventory(), host);
+        require(menu.getSlots(appeng.menu.SlotSemantics.UPGRADE).isEmpty(), "Pigmee UI must not offer upgrade slots");
+        supply(host, 64, 1000);
+        helper.succeedWhen(() -> require(output(host) == 1, "Pigmee must finish without a redstone signal"));
+    }
+
     @GameTest(template = "pigmee_station_empty", timeoutTicks = 100)
     public static void pigmeeCapabilitiesAndSharedRecipe(GameTestHelper helper) {
         var host = machine(helper);

@@ -5,7 +5,6 @@ import com.moakiee.pigmeetech.registry.PigmeeBlocks;
 import com.moakiee.pigmeetech.registry.PigmeeRecipeTypes;
 
 import com.moakiee.pigmeetech.recipe.PigmeeBuildingRecipe;
-import com.moakiee.ae2lt.registry.ModFumos;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -156,7 +155,7 @@ public final class PigmeeBuildingGameTests {
         helper.assertTrue(recipe.matches(input, helper.getLevel()), "existing station fixture matches");
         var remaining = recipe.getRemainingItems(input);
         for (int i = 0; i < input.size(); i++) {
-            if (input.getItem(i).is(ModFumos.PIGMEE_FUMO_ITEM.get())) {
+            if (input.getItem(i).is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())) {
                 helper.assertTrue(remaining.get(i).isEmpty(), "existing recipes still consume ordinary Pigmee");
             }
         }

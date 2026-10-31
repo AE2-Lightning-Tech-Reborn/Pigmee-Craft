@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
-  "loader": "ae2lt:connected_texture",
+  "loader": "pigmeetech:connected_texture",
   "render_type": "minecraft:solid",
-  "connection": "ae2lt:same_block",
+  "connection": "pigmeetech:same_block",
   "textures": {
     "base": "pigmeetech:block/pigmee_building/magenta_pigmee_building_panel",
     "ctm": "pigmeetech:block/pigmee_building/magenta_pigmee_building_panel_ctm",

@@ -2,9 +2,8 @@ package com.moakiee.pigmeetech.client.render;
 
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
 
-import com.moakiee.ae2lt.registry.ModFumos;
-import com.moakiee.ae2lt.blockentity.FumoBlockEntity;
-import com.moakiee.pigmeetech.lightning.RainbowPigmeeTransformation;
+import com.moakiee.pigmeetech.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeetech.item.PigmeeEquipment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.FastColor;
@@ -56,14 +55,14 @@ public final class RainbowPigmeeColors {
         event.register((state, level, pos, index) -> currentColor(), PigmeeFumos.RAINBOW_PIGMEE_FUMO.get());
         event.register((state, level, pos, index) -> level != null && pos != null
                 && level.getBlockEntity(pos) instanceof FumoBlockEntity fumo
-                && RainbowPigmeeTransformation.matchesName(fumo.getCustomName()) ? sheepColor() : -1,
-                ModFumos.PIGMEE_FUMO.get());
+                && PigmeeEquipment.matchesRainbowName(fumo.getCustomName()) ? sheepColor() : -1,
+                PigmeeFumos.PIGMEE_FUMO.get());
     }
 
     @SubscribeEvent
     public static void itemColors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, index) -> currentColor(), PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
-        event.register((stack, index) -> RainbowPigmeeTransformation.matchesName(
-                stack.get(DataComponents.CUSTOM_NAME)) ? sheepColor() : -1, ModFumos.PIGMEE_FUMO_ITEM.get());
+        event.register((stack, index) -> PigmeeEquipment.matchesRainbowName(
+                stack.get(DataComponents.CUSTOM_NAME)) ? sheepColor() : -1, PigmeeFumos.PIGMEE_FUMO_ITEM.get());
     }
 }

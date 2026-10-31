@@ -1,0 +1,19 @@
+{
+    "variants": {
+        "facing=north": {
+            "model": "pigmeetech:block/pigmee_fumo"
+        },
+        "facing=south": {
+            "model": "pigmeetech:block/pigmee_fumo",
+            "y": 180
+        },
+        "facing=west": {
+            "model": "pigmeetech:block/pigmee_fumo",
+            "y": 270
+        },
+        "facing=east": {
+            "model": "pigmeetech:block/pigmee_fumo",
+            "y": 90
+        }
+    }
+}

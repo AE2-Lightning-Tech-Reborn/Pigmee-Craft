@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:solid",
   "textures": {
-    "pigmee": "ae2lt:block/pigmee_fumo",
-    "particle": "ae2lt:block/pigmee_fumo",
+    "pigmee": "pigmeetech:block/pigmee_fumo",
+    "particle": "pigmeetech:block/pigmee_fumo",
     "gold": "minecraft:block/gold_block",
     "slot": "minecraft:block/black_concrete"
   },

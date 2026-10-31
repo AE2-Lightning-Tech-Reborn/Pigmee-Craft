@@ -1,9 +1,15 @@
 {
   "parent": "ae2lt:main/neutralization",
   "display": {
-    "icon": { "id": "pigmeetech:research_note" },
-    "title": { "translate": "advancements.pigmeetech.reconstructed_truth.title" },
-    "description": { "translate": "advancements.pigmeetech.reconstructed_truth.description" },
+    "icon": {
+      "id": "pigmeetech:research_note"
+    },
+    "title": {
+      "translate": "advancements.pigmeetech.reconstructed_truth.title"
+    },
+    "description": {
+      "translate": "advancements.pigmeetech.reconstructed_truth.description"
+    },
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
@@ -14,11 +20,23 @@
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
-          { "items": "pigmeetech:research_note" }
+          {
+            "items": "pigmeetech:research_note"
+          }
         ]
       }
     }
   },
-  "requirements": [ [ "obtain_research_note" ] ],
-  "sends_telemetry_event": false
+  "requirements": [
+    [
+      "obtain_research_note"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ]
 }

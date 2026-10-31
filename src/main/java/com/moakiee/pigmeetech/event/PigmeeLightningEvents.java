@@ -17,7 +17,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-@EventBusSubscriber(modid = com.moakiee.pigmeetech.PigmeeTech.MODID)
 public final class PigmeeLightningEvents {
     private static final ResourceLocation FUMO_BLOCK_ID =
             ResourceLocation.fromNamespaceAndPath("appliedcreate", "whichball_skin_doll");

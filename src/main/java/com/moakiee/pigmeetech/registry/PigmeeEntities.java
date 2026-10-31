@@ -16,7 +16,7 @@ public final class PigmeeEntities {
     public static final DeferredHolder<
                     EntityType<?>, EntityType<RitualHyperdimensionalPigmeeEntity>>
             RITUAL_HYPERDIMENSIONAL_PIGMEE =
-                    ENTITY_TYPES.register(
+                    com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech() ? ENTITY_TYPES.register(
                             "ritual_hyperdimensional_pigmee",
                             () ->
                                     EntityType.Builder.<RitualHyperdimensionalPigmeeEntity>of(
@@ -25,5 +25,5 @@ public final class PigmeeEntities {
                                             .sized(0.25F, 0.25F)
                                             .clientTrackingRange(10)
                                             .updateInterval(10)
-                                            .build("ritual_hyperdimensional_pigmee"));
+                                            .build("ritual_hyperdimensional_pigmee")) : null;
 }

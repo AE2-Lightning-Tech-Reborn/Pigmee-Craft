@@ -33,9 +33,9 @@ public final class PigmeeItems {
                     "pigmee_storage_cell", () -> new PigmeeStorageCellItem(new Item.Properties()));
 
     public static final DeferredItem<ResearchNoteItem> RESEARCH_NOTE =
-            ITEMS.registerItem(
-                    "research_note", ResearchNoteItem::new, new Item.Properties().stacksTo(16));
+            com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech() ? ITEMS.registerItem(
+                    "research_note", ResearchNoteItem::new, new Item.Properties().stacksTo(16)) : null;
 
     public static final DeferredItem<Item> CHARRED_RITUAL_FRAGMENT =
-            ITEMS.registerSimpleItem("charred_ritual_fragment", new Item.Properties());
+            com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech() ? ITEMS.registerSimpleItem("charred_ritual_fragment", new Item.Properties()) : null;
 }

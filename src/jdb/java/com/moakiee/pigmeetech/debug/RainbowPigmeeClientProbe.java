@@ -4,11 +4,10 @@ import com.moakiee.pigmeetech.registry.PigmeeFumos;
 import com.moakiee.pigmeetech.registry.PigmeeBlocks;
 import com.moakiee.pigmeetech.registry.PigmeeItems;
 
-import com.moakiee.ae2lt.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeetech.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeetech.client.render.RainbowPigmeeColors;
 import com.moakiee.pigmeetech.client.render.RainbowPigmeeShader;
 import com.moakiee.ae2lt.client.ctm.ConnectedTextureBakedModel;
-import com.moakiee.ae2lt.registry.ModFumos;
 import java.util.List;
 import java.util.Set;
 import mezz.jei.api.IModPlugin;
@@ -92,7 +91,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
                     require(RainbowPigmeeShader.isLoaded(), "Per-pixel rainbow shader did not load");
                     firstColor = RainbowPigmeeColors.currentColor();
                     firstSheepColor = RainbowPigmeeColors.sheepColor();
-                    require(mc.getItemColors().getColor(new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()),0) == -1,
+                    require(mc.getItemColors().getColor(new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()),0) == -1,
                             "Ordinary Pigmee must retain its original colours");
                     require(mc.getItemColors().getColor(namedPigmee(),0) == RainbowPigmeeColors.sheepColor(),
                             "Named Pigmee item must use vanilla sheep colours");
@@ -160,10 +159,10 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
                 level.setBlockAndUpdate(new BlockPos(x,100,row*2+framed),block.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.values()[row]));
             }
         }
-        level.setBlockAndUpdate(new BlockPos(1,100,9),ModFumos.PIGMEE_FUMO.get().defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(1,100,9),PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState());
         level.setBlockAndUpdate(new BlockPos(3,100,9),PigmeeFumos.RAINBOW_PIGMEE_FUMO.get().defaultBlockState());
         ((FumoBlockEntity)level.getBlockEntity(new BlockPos(3,100,9))).toggleSpinning();
-        level.setBlockAndUpdate(new BlockPos(5,100,9),ModFumos.PIGMEE_FUMO.get().defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(5,100,9),PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState());
         ((FumoBlockEntity)level.getBlockEntity(new BlockPos(5,100,9))).setCustomName(Component.literal("jeb_"));
         level.setBlockAndUpdate(new BlockPos(7,100,9),PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get().defaultBlockState());
         var slab=PigmeeBlocks.PIGMEE_FRAMED_BUILDING_SLABS.get(DyeColor.WHITE).get();
@@ -179,7 +178,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
             player.getInventory().setItem(0,namedPigmee());
             player.getInventory().setItem(1,new ItemStack(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()));
             player.getInventory().setItem(2,new ItemStack(PigmeeItems.DYE_BASE.get(),64));
-            player.getInventory().setItem(3,new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()));
+            player.getInventory().setItem(3,new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
             player.getInventory().setItem(4,new ItemStack(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()));
             player.getInventory().setItem(5,new ItemStack(Blocks.ANVIL));
             player.getInventory().setItem(6,new ItemStack(Blocks.LIGHTNING_ROD));
@@ -231,7 +230,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
 
     private static void move(double x,double y,double z,float yaw,float pitch) {var mc=Minecraft.getInstance();mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());p.teleportTo(p.serverLevel(),x,y,z,Set.of(),yaw,pitch);});}
     private static ItemStack namedPigmee() {
-        var stack = new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get());
+        var stack = new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("jeb_"));
         return stack;
     }
@@ -240,7 +239,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
         @Override public boolean isPauseScreen() { return false; }
         @Override public void render(GuiGraphics graphics, int x, int y, float partialTick) {
             graphics.fill(0,0,width,height,0xff282b34);
-            var items = List.of(new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()), namedPigmee(),
+            var items = List.of(new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()), namedPigmee(),
                     new ItemStack(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()),
                     new ItemStack(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()), new ItemStack(PigmeeItems.DYE_BASE.get()));
             String[] labels = {"Original", "jeb_", "Rainbow", "Hyper", "Dye base"};

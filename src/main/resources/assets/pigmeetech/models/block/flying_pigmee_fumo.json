@@ -1,6 +1,6 @@
 {
   "credit": "Pigmee model by TedXenon; wing geometry added for Pigmee Tech",
-  "parent": "ae2lt:block/pigmee_fumo",
+  "parent": "pigmeetech:block/pigmee_fumo",
   "textures": {
     "wing": "minecraft:block/oak_planks"
   },

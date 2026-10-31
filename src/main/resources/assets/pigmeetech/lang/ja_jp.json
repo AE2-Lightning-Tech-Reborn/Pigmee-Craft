@@ -82,5 +82,10 @@
   "pigmeetech.research_note.desc.minecraft.slime_ball.0": "弾むような飢えを残した、震える緑の球体",
   "pigmeetech.research_note.desc.minecraft.slime_ball.1": "分裂の仕方をまだ覚えている柔らかな塊",
   "item.ae2lt.mysterious_cell.research_note": "研究ノートカプセル",
-  "tooltip.ae2lt.mysterious_cell.research_note": "UR - まだ何も書かれていない研究ノート。カーソルだけが未解決状態に留まっている。"
+  "tooltip.ae2lt.mysterious_cell.research_note": "UR - まだ何も書かれていない研究ノート。カーソルだけが未解決状態に留まっている。",
+  "block.pigmeetech.pigmee_fumo": "Pigmeeふも",
+  "tooltip.pigmeetech.pigmee_fumo.1": "自分はずっと、ひとりぼっちの小さなぶただと思っていた。",
+  "tooltip.pigmeetech.pigmee_fumo.2": "でも角を曲がると、同じくらいのんびりで柔らかなもう一匹がいた。",
+  "tooltip.pigmeetech.pigmee_fumo.3": "多くを語らなくても、もうどちらも孤独を怖がることはなかった。",
+  "tooltip.pigmeetech.pigmee_fumo.4": "あなたにも、あなたのためのPigmeeと出会えますように -- MOAKIEE"
 }

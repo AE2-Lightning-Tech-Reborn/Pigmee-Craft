@@ -1,9 +1,15 @@
 {
   "parent": "pigmeetech:main/hyperdimensional_pigmee",
   "display": {
-    "icon": { "id": "ae2lt:lightning_collapse_matrix" },
-    "title": { "translate": "advancements.pigmeetech.observable_black_hole.title" },
-    "description": { "translate": "advancements.pigmeetech.observable_black_hole.description" },
+    "icon": {
+      "id": "ae2lt:lightning_collapse_matrix"
+    },
+    "title": {
+      "translate": "advancements.pigmeetech.observable_black_hole.title"
+    },
+    "description": {
+      "translate": "advancements.pigmeetech.observable_black_hole.description"
+    },
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
@@ -14,6 +20,16 @@
       "trigger": "minecraft:impossible"
     }
   },
-  "requirements": [ [ "obtain_infinite_collapse_matrix" ] ],
-  "sends_telemetry_event": false
+  "requirements": [
+    [
+      "obtain_infinite_collapse_matrix"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ]
 }

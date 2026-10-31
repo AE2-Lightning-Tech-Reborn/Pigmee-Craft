@@ -56,19 +56,25 @@ neoForge {
     }
 }
 
+def withLightningTech = providers.gradleProperty("pigmeeWithLightningTech").map { it.toBoolean() }.getOrElse(false)
+
 dependencies {
     // Use the matching extraction build; the ordinary 2.1.3 LT jar still owns this content.
     if (providers.gradleProperty('lightningTechJar').isPresent()) {
-        implementation files(providers.gradleProperty('lightningTechJar').get())
+        compileOnly files(providers.gradleProperty('lightningTechJar').get())
+        if (withLightningTech) runtimeOnly files(providers.gradleProperty('lightningTechJar').get())
     } else {
-        implementation "com.moakiee.ae2lt:ae2lt:${lt_version}"
+        compileOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
+        if (withLightningTech) runtimeOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
     }
     implementation 'curse.maven:applied-energistics-2-223794:7027323'
     runtimeOnly 'org.appliedenergistics:guideme:21.1.15'
     if (providers.gradleProperty('thunderboltJar').isPresent()) {
-        implementation files(providers.gradleProperty('thunderboltJar').get())
+        compileOnly files(providers.gradleProperty('thunderboltJar').get())
+        if (withLightningTech) runtimeOnly files(providers.gradleProperty('thunderboltJar').get())
     } else {
-        implementation "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
+        compileOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
+        if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
     }
     compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
     runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'

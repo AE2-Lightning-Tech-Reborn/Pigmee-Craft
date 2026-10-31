@@ -25,7 +25,7 @@ class HyperdimensionalPigmeeConversionRecipeContractTest {
         assertTrue(source.contains("PigmeeConversionLogic.createResult(findTarget(input))"));
         assertFalse(source.contains("copyWithCount"));
         assertTrue(source.contains("getRemainingItems(CraftingInput input)"));
-        assertTrue(source.contains("new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get())"));
+        assertTrue(source.contains("new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get())"));
     }
 
     @Test
@@ -35,7 +35,7 @@ class HyperdimensionalPigmeeConversionRecipeContractTest {
         String registry = Files.readString(Path.of(
                 "src/main/java/com/moakiee/pigmeetech/registry/PigmeeRecipeTypes.java"));
         String blockEntities = Files.readString(Path.of(
-                "src/main/java/com/moakiee/pigmeetech/PigmeeTech.java"));
+                "src/main/java/com/moakiee/pigmeetech/registry/PigmeeBlockEntities.java"));
         String creativeTab = Files.readString(Path.of(
                 "src/main/java/com/moakiee/pigmeetech/PigmeeTech.java"));
         String renderers = Files.readString(Path.of(

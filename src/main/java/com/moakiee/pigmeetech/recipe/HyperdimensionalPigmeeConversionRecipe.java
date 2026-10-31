@@ -4,7 +4,6 @@ import com.moakiee.pigmeetech.recipe.PigmeeConversionLogic;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
 import com.moakiee.pigmeetech.registry.PigmeeRecipeTypes;
 
-import com.moakiee.ae2lt.registry.ModFumos;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -49,7 +48,7 @@ public final class HyperdimensionalPigmeeConversionRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
         for (int slot = 0; slot < input.size(); slot++) {
             if (input.getItem(slot).is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())) {
-                remaining.set(slot, new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()));
+                remaining.set(slot, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
                 break;
             }
         }

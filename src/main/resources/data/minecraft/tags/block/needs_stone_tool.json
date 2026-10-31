@@ -5,6 +5,9 @@
     "pigmeetech:pigmee_pattern_provider",
     "pigmeetech:pigmee_molecular_assembler",
     "pigmeetech:pigmee_synthesis_station",
-    "pigmeetech:pigmee_crystal_catalyzer"
+    {
+      "id": "pigmeetech:pigmee_crystal_catalyzer",
+      "required": false
+    }
   ]
 }

@@ -236,5 +236,13 @@
   "gui.pigmeetech.pigmee_bank.fluid_withdraw": "装入容器",
   "gui.pigmeetech.pigmee_bank.fluid_transfer_tip": "使用光标上的容器，否则使用主手容器。也可 Shift 点击背包容器；满桶存入，空桶取出。原版桶每次需要1000 mB，细额可用流体管道取出。",
   "gui.pigmeetech.pigmee_bank.fluid_capacity": "8192 B · 单种流体 · 保管费50%",
-  "gui.pigmeetech.pigmee_bank.empty_fluid": "未存入流体"
+  "gui.pigmeetech.pigmee_bank.empty_fluid": "未存入流体",
+  "block.pigmeetech.pigmee_fumo": "猪咪",
+  "tooltip.pigmeetech.pigmee_fumo.1": "你以为你总是一个猪，",
+  "tooltip.pigmeetech.pigmee_fumo.2": "结果转角就遇见另一只同样慢、同样软的小猪。",
+  "tooltip.pigmeetech.pigmee_fumo.3": "你们没说太多，但都不再害怕孤独。",
+  "tooltip.pigmeetech.pigmee_fumo.4": "祝你遇见属于自己的猪咪 —— MOAKIEE",
+  "tooltip.pigmeetech.pigmee_mentalmath_unit.standalone": "使用 AE2 原版合成 CPU，可与原版合成单元组合。",
+  "jei.pigmeetech.pigmee_core.standalone": "在福鲁伊克斯块上用下落的铁砧砸中成年猪，获得可重复使用的猪咪核心。",
+  "advancements.pigmeetech.root.description": "和猪咪一起研究一点小科技。"
 }

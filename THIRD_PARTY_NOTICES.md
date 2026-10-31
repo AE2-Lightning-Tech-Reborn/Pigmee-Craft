@@ -26,3 +26,12 @@ The adapted implementation has been scoped to the Tianshu pattern terminal and r
 AE2 Lightning Tech's server-authoritative upload acknowledgement and target validation.
 The complete GNU LGPL 3.0 license text is distributed in `META-INF/LICENSE` inside the mod JAR
 and in the repository root `LICENSE` file.
+
+## AE2 Lightning Tech Reborn
+
+Pigmee doll block/item/rendering code, connected building textures and the ordinary
+Pigmee artwork were moved from AE2-Lightning-Tech-Reborn at `b5b6f286`.
+They retain the project's GNU LGPL 3.0 license and original author attribution.
+The ordinary Pigmee model credits TedXenon; its original texture is preserved.
+The standalone CTM implementation includes only the generic same-block and slab
+connection predicates, without LT machine-specific predicates.

@@ -15,7 +15,8 @@
     "LegacyAdvancementProgressMixin",
     "LegacyRecipeLookupMixin",
     "PigmeeFlightSpeedMixin",
-    "PigmeeTrialTeleportMixin"
+    "PigmeeTrialTeleportMixin",
+    "LegacyFumoBlockEntityMixin"
   ],
   "client": [
     "client.LightningBoltRendererMixin",

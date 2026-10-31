@@ -55,7 +55,7 @@ class PigmeeRecipeContractTest {
     void pigmeeStorageLooksLikeStorageAndTheHousingLooksLikeAHousing() throws Exception {
         JsonObject component = readRecipe("pigmee_storage_component.json");
         String componentJson = component.toString();
-        assertTrue(componentJson.contains("ae2lt:pigmee_fumo"));
+        assertTrue(componentJson.contains("pigmeetech:pigmee_fumo"));
         assertTrue(componentJson.contains("minecraft:chest"));
         assertTrue(componentJson.contains("minecraft:stone_button"));
 
@@ -64,7 +64,7 @@ class PigmeeRecipeContractTest {
         assertTrue(housingJson.contains("minecraft:pink_wool"));
         assertTrue(housingJson.contains("minecraft:glass_pane"));
         assertTrue(housingJson.contains("minecraft:iron_nugget"));
-        assertFalse(housingJson.contains("ae2lt:pigmee_fumo"));
+        assertFalse(housingJson.contains("pigmeetech:pigmee_fumo"));
     }
 
     @Test

@@ -1,0 +1,20 @@
+// Run create against Pigmee 1.0.0-alpha.2 + LT alpha.1, then verify copies with each new runtime.
+// All worlds are disposable; never point this harness at a player save.
+allprojects {
+    layout.buildDirectory.set(file(providers.gradleProperty('pigmeeFixtureBuild').getOrElse('build/doll-migration')))
+    afterEvaluate {
+        def root = file(providers.gradleProperty('pigmeeProbeRoot').getOrElse(project.projectDir.absolutePath))
+        def mode = providers.gradleProperty('pigmeeWorldMode').getOrElse('verify')
+        if (!(mode in ['create', 'verify'])) throw new GradleException('pigmeeWorldMode must be create or verify')
+        sourceSets.jdb.java.setSrcDirs([new File(root, 'src/jdb/java')])
+        sourceSets.jdb.java.setIncludes(['**/PigmeeDollWorldMigrationProbe.java'])
+        sourceSets.jdb.resources.setSrcDirs([])
+        configurations.runtimeOnly.dependencies.removeIf { dep ->
+            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['org.appliedenergistics', 'com.moakiee.thunderbolt'])
+        }
+        neoForge.runs.server {
+            gameDirectory = project.layout.buildDirectory.dir('server').get().asFile
+            systemProperty 'pigmee.dollWorldMode', mode
+        }
+    }
+}

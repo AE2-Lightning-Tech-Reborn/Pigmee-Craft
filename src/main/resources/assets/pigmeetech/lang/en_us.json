@@ -236,5 +236,13 @@
   "gui.pigmeetech.pigmee_bank.fluid_withdraw": "Fill vessel",
   "gui.pigmeetech.pigmee_bank.fluid_transfer_tip": "Uses the cursor container, otherwise your main hand. Shift-click inventory containers to transfer. Buckets require 1000 mB; pipes can extract smaller amounts.",
   "gui.pigmeetech.pigmee_bank.fluid_capacity": "8192 B · One fluid · 50% fee",
-  "gui.pigmeetech.pigmee_bank.empty_fluid": "No fluid stored"
+  "gui.pigmeetech.pigmee_bank.empty_fluid": "No fluid stored",
+  "block.pigmeetech.pigmee_fumo": "Pigmee Fumo",
+  "tooltip.pigmeetech.pigmee_fumo.1": "You thought you were always one little pig,",
+  "tooltip.pigmeetech.pigmee_fumo.2": "then around the corner was another just as slow and soft.",
+  "tooltip.pigmeetech.pigmee_fumo.3": "You did not say much, but neither of you feared being alone anymore.",
+  "tooltip.pigmeetech.pigmee_fumo.4": "May you meet the Pigmee meant for you -- MOAKIEE",
+  "tooltip.pigmeetech.pigmee_mentalmath_unit.standalone": "Uses an AE2 crafting CPU; can join ordinary crafting units.",
+  "jei.pigmeetech.pigmee_core.standalone": "Strike an adult pig on a Fluix Block with a falling anvil to obtain a reusable Pigmee Core.",
+  "advancements.pigmeetech.root.description": "A little technology with Pigmee."
 }

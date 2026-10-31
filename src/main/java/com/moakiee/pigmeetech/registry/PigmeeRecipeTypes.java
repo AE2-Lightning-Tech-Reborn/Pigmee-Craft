@@ -39,11 +39,11 @@ public final class PigmeeRecipeTypes {
     public static final DeferredHolder<
                     RecipeSerializer<?>, RecipeSerializer<HyperdimensionalPigmeeConversionRecipe>>
             HYPERDIMENSIONAL_PIGMEE_CONVERSION_SERIALIZER =
-                    RECIPE_SERIALIZERS.register(
+                    com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech() ? RECIPE_SERIALIZERS.register(
                             "hyperdimensional_pigmee_conversion",
                             () ->
                                     new SimpleCraftingRecipeSerializer<>(
-                                            HyperdimensionalPigmeeConversionRecipe::new));
+                                            HyperdimensionalPigmeeConversionRecipe::new)) : null;
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<PigmeeBuildingRecipe>>
             PIGMEE_BUILDING_SERIALIZER =

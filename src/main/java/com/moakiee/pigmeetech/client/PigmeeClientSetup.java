@@ -1,6 +1,6 @@
 package com.moakiee.pigmeetech.client;
 
-import com.moakiee.ae2lt.client.render.FumoBlockRenderer;
+import com.moakiee.pigmeetech.client.render.FumoBlockRenderer;
 import com.moakiee.pigmeetech.client.equipment.PigmeeCuriosClientBridge;
 import com.moakiee.pigmeetech.client.render.PigmeeFumoAppearance;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
@@ -25,7 +25,7 @@ public final class PigmeeClientSetup {
                         PigmeeCuriosClientBridge.registerRenderers();
                     FumoBlockRenderer.registerAppearance(
                             PigmeeFumos.RAINBOW_PIGMEE_FUMO.get(), PigmeeFumoAppearance::render);
-                    FumoBlockRenderer.registerAppearance(
+                    if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) FumoBlockRenderer.registerAppearance(
                             PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get(),
                             PigmeeFumoAppearance::render);
                     appeng.api.client.StorageCellModels.registerModel(

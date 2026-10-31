@@ -1,7 +1,7 @@
 package com.moakiee.pigmeetech.event;
 
 import com.moakiee.pigmeetech.config.PigmeeCommonConfig;
-import com.moakiee.ae2lt.registry.ModFumos;
+import com.moakiee.pigmeetech.registry.PigmeeFumos;
 
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -33,7 +33,7 @@ public final class PigmeeFumoGiftHandler {
             return;
         }
 
-        ItemStack gift = new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get());
+        ItemStack gift = new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
         insertGift(player.getInventory(), gift);
         if (!gift.isEmpty()) {
             dropOverflow(player, gift);

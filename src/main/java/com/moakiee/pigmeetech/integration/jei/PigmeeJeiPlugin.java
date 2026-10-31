@@ -29,7 +29,8 @@ public final class PigmeeJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addIngredientInfo(
                 PigmeeItems.PIGMEE_CORE.get(),
-                Component.translatable("jei.pigmeetech.pigmee_core.info"));
+                Component.translatable(com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()
+                        ? "jei.pigmeetech.pigmee_core.info" : "jei.pigmeetech.pigmee_core.standalone"));
         registration.addIngredientInfo(
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
                 Component.translatable("jei.pigmeetech.rainbow_pigmee.info"),
@@ -38,7 +39,7 @@ public final class PigmeeJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalyst(
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) registration.addRecipeCatalyst(
                 PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.toStack(), CrystalCatalyzerCategory.TYPE);
     }
 

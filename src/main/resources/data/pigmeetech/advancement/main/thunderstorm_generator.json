@@ -1,9 +1,15 @@
 {
   "parent": "pigmeetech:main/hyperdimensional_pigmee",
   "display": {
-    "icon": { "id": "ae2lt:mysterious_cell" },
-    "title": { "translate": "advancements.pigmeetech.thunderstorm_generator.title" },
-    "description": { "translate": "advancements.pigmeetech.thunderstorm_generator.description" },
+    "icon": {
+      "id": "ae2lt:mysterious_cell"
+    },
+    "title": {
+      "translate": "advancements.pigmeetech.thunderstorm_generator.title"
+    },
+    "description": {
+      "translate": "advancements.pigmeetech.thunderstorm_generator.description"
+    },
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
@@ -18,8 +24,18 @@
     }
   },
   "requirements": [
-    [ "obtain_infinite_high_voltage" ],
-    [ "obtain_infinite_extreme_high_voltage" ]
+    [
+      "obtain_infinite_high_voltage"
+    ],
+    [
+      "obtain_infinite_extreme_high_voltage"
+    ]
   ],
-  "sends_telemetry_event": false
+  "sends_telemetry_event": false,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ]
 }

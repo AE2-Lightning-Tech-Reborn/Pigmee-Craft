@@ -10,6 +10,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class LegacyPigmeeIds {
     private static final java.util.Set<String> REGISTRY_PATHS =
             java.util.Set.of(
+                    "pigmee_fumo",
                     "black_pigmee_building_panel",
                     "black_pigmee_building_slab",
                     "black_pigmee_framed_building_panel",
@@ -195,6 +196,7 @@ public final class LegacyPigmeeIds {
                     "recipes/rainbow_dye/yellow");
     private static final java.util.Set<String> RECIPE_PATHS =
             java.util.Set.of(
+                    "pigmee_fumo",
                     "black_pigmee_building_panel_stonecutting",
                     "black_pigmee_framed_building_panel_stonecutting",
                     "blue_pigmee_building_panel_stonecutting",

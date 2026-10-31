@@ -1,8 +1,10 @@
 package com.moakiee.pigmeetech.registry;
 
 
-import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
-import com.moakiee.pigmeetech.blockentity.PigmeeMentalmathUnitBlockEntity;
+import appeng.blockentity.AEBaseBlockEntity;
+import appeng.blockentity.grid.AENetworkedBlockEntity;
+import com.moakiee.pigmeetech.integration.lt.LightningTechIntegration;
+
 import com.moakiee.pigmeetech.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeetech.blockentity.PigmeePatternProviderBlockEntity;
 import com.moakiee.pigmeetech.blockentity.PigmeeSynthesisStationBlockEntity;
@@ -29,29 +31,34 @@ public final class PigmeeBlockEntities {
                     com.moakiee.pigmeetech.blockentity.PigmeeTankBlockEntity::new,
                     PigmeeBlocks.PIGMEE_TANK.get()).build(null));
 
-    public static final DeferredHolder<
-                    BlockEntityType<?>, BlockEntityType<CrystalCatalyzerBlockEntity>>
-            PIGMEE_CRYSTAL_CATALYZER =
-                    BLOCK_ENTITY_TYPES.register(
-                            "pigmee_crystal_catalyzer",
-                            () ->
-                                    BlockEntityType.Builder.<CrystalCatalyzerBlockEntity>of(
-                                                    com.moakiee.pigmeetech.blockentity
-                                                                    .PigmeeCrystalCatalyzerBlockEntity
-                                                            ::new,
-                                                    PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get())
-                                            .build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.moakiee.pigmeetech.blockentity.FumoBlockEntity>> FUMO =
+            BLOCK_ENTITY_TYPES.register("fumo", () -> {
+                var blocks = new java.util.ArrayList<net.minecraft.world.level.block.Block>();
+                blocks.add(PigmeeFumos.PIGMEE_FUMO.get());
+                blocks.add(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get());
+                blocks.add(PigmeeFumos.CREATIVE_PIGMEE_FUMO.get());
+                blocks.add(PigmeeFumos.FLYING_PIGMEE_FUMO.get());
+                blocks.add(PigmeeFumos.WINGED_PIGMEE_FUMO.get());
+                if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech())
+                    blocks.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
+                return BlockEntityType.Builder.of(com.moakiee.pigmeetech.blockentity.FumoBlockEntity::new,
+                        blocks.toArray(net.minecraft.world.level.block.Block[]::new)).build(null);
+            });
 
-    public static final DeferredHolder<
-                    BlockEntityType<?>, BlockEntityType<PigmeeMentalmathUnitBlockEntity>>
-            PIGMEE_MENTALMATH_UNIT =
-                    BLOCK_ENTITY_TYPES.register(
-                            "pigmee_mentalmath_unit",
-                            () ->
-                                    BlockEntityType.Builder.of(
-                                                    PigmeeMentalmathUnitBlockEntity::new,
-                                                    PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get())
-                                            .build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AEBaseBlockEntity>> PIGMEE_CRYSTAL_CATALYZER =
+            com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()
+                    ? BLOCK_ENTITY_TYPES.register("pigmee_crystal_catalyzer", () ->
+                            BlockEntityType.Builder.<AEBaseBlockEntity>of(LightningTechIntegration::createCatalyzerEntity,
+                                    PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get()).build(null)) : null;
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AENetworkedBlockEntity>> PIGMEE_MENTALMATH_UNIT =
+            BLOCK_ENTITY_TYPES.register("pigmee_mentalmath_unit", () ->
+                    BlockEntityType.Builder.<AENetworkedBlockEntity>of((pos, state) ->
+                            com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()
+                                    ? LightningTechIntegration.createMentalmathEntity(pos, state)
+                                    : new appeng.blockentity.crafting.CraftingBlockEntity(
+                                            PigmeeBlockEntities.PIGMEE_MENTALMATH_UNIT.get(), pos, state),
+                            PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get()).build(null));
 
     public static final DeferredHolder<
                     BlockEntityType<?>, BlockEntityType<PigmeePatternProviderBlockEntity>>

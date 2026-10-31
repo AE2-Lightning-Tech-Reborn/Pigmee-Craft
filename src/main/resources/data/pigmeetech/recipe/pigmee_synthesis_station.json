@@ -1,13 +1,30 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["DPD", "CTC", "DAD"],
+  "pattern": [
+    "DPD",
+    "CTC",
+    "DAD"
+  ],
   "key": {
-    "D": {"item": "minecraft:diamond"},
-    "A": {"item": "minecraft:anvil"},
-    "P": {"item": "ae2lt:pigmee_fumo"},
-    "C": {"item": "minecraft:chest"},
-    "T": {"item": "minecraft:crafting_table"}
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "A": {
+      "item": "minecraft:anvil"
+    },
+    "P": {
+      "item": "pigmeetech:pigmee_fumo"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "T": {
+      "item": "minecraft:crafting_table"
+    }
   },
-  "result": {"id": "pigmeetech:pigmee_synthesis_station", "count": 1}
+  "result": {
+    "id": "pigmeetech:pigmee_synthesis_station",
+    "count": 1
+  }
 }

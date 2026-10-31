@@ -38,7 +38,8 @@ public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
             return ItemStack.EMPTY;
         }
 
-        ItemStack conversion = PigmeeConversionLogic.createResult(target);
+        ItemStack conversion = com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()
+                ? PigmeeConversionLogic.createResult(target) : ItemStack.EMPTY;
         if (!conversion.isEmpty()) {
             return conversion;
         }

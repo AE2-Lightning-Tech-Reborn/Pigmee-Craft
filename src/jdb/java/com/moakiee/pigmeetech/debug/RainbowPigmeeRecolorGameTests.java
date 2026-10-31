@@ -9,7 +9,6 @@ import appeng.api.stacks.AEItemKey;
 import appeng.crafting.pattern.AECraftingPattern;
 import com.moakiee.pigmeetech.recipe.RainbowPigmeeColoring;
 import com.moakiee.pigmeetech.recipe.RainbowPigmeeColorCycleRecipe;
-import com.moakiee.ae2lt.registry.ModFumos;
 import com.moakiee.ae2lt.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -228,7 +227,7 @@ public final class RainbowPigmeeRecolorGameTests {
         h.assertTrue(accepted == 24, "Expected 8 single-item and 16 four-item layouts, got " + accepted);
         var cycle = recipe(h, "rainbow_pigmee_color_cycle").value();
         for (var wrong : List.of(Items.STONE, Items.DIAMOND_SWORD, PigmeeItems.DYE_BASE.get(),
-                PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), ModFumos.PIGMEE_FUMO_ITEM.get())) {
+                PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.PIGMEE_FUMO_ITEM.get())) {
             var input = CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(wrong)));
             h.assertTrue(!cycle.matches(input, h.getLevel()) && cycle.assemble(input, h.getLevel().registryAccess()).isEmpty(),
                     "Unsupported item accepted");

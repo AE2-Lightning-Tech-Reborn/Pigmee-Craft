@@ -2,8 +2,8 @@
   "credit": "Made with Blockbench",
   "ambientocclusion": false,
   "textures": {
-    "particle": "ae2lt:block/drive/drive_cells",
-    "cell": "ae2lt:block/drive/drive_cells"
+    "particle": "pigmeetech:block/drive/drive_cells",
+    "cell": "pigmeetech:block/drive/drive_cells"
   },
   "elements": [
     {

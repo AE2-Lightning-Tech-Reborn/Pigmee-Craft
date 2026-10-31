@@ -1,11 +1,12 @@
 package com.moakiee.pigmeetech.debug;
 
+import com.moakiee.ae2lt.registry.ModFumos;
+
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
 
 import com.moakiee.ae2lt.event.NaturalLightningTransformationHandler;
-import com.moakiee.ae2lt.item.FumoBlockItem;
+import com.moakiee.pigmeetech.item.FumoBlockItem;
 import com.moakiee.ae2lt.registry.ModAttachmentTypes;
-import com.moakiee.ae2lt.registry.ModFumos;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -69,7 +70,7 @@ public final class PigmeeLightningSenseGameTests {
     @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
     public static void allPigmeesWorkOnlyWhenWorn(GameTestHelper h) {
         var player = player(h);
-        for (var item : new net.minecraft.world.item.Item[] {ModFumos.PIGMEE_FUMO_ITEM.get(),
+        for (var item : new net.minecraft.world.item.Item[] {PigmeeFumos.PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()}) {
             player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(item));
@@ -113,12 +114,12 @@ public final class PigmeeLightningSenseGameTests {
             var head = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
                     .flatMap(inventory -> inventory.getStacksHandler("head")).orElseThrow();
             h.assertTrue(head.getSlots() > 0, "Pigmee Curios head slot must exist");
-            head.getStacks().setStackInSlot(0, new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()));
+            head.getStacks().setStackInSlot(0, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
             h.assertTrue(com.moakiee.pigmeetech.item.PigmeeEquipment.isWearingPigmee(player), "Functional Curios head slot must enable the effect");
             head.getStacks().setStackInSlot(0, ItemStack.EMPTY);
             h.assertTrue(!com.moakiee.pigmeetech.item.PigmeeEquipment.isWearingPigmee(player), "Unequipping Curios must disable the effect");
             if (head.getCosmeticStacks().getSlots() > 0) {
-                head.getCosmeticStacks().setStackInSlot(0, new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()));
+                head.getCosmeticStacks().setStackInSlot(0, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
                 h.assertTrue(!com.moakiee.pigmeetech.item.PigmeeEquipment.isWearingPigmee(player), "Cosmetic slot must not grant the effect");
             }
         }

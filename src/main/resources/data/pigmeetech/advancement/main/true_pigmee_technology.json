@@ -1,9 +1,15 @@
 {
   "parent": "pigmeetech:main/pigmee_technology",
   "display": {
-    "icon": { "id": "pigmeetech:hyperdimensional_pigmee_fumo" },
-    "title": { "translate": "advancements.pigmeetech.true_pigmee_technology.title" },
-    "description": { "translate": "advancements.pigmeetech.true_pigmee_technology.description" },
+    "icon": {
+      "id": "pigmeetech:hyperdimensional_pigmee_fumo"
+    },
+    "title": {
+      "translate": "advancements.pigmeetech.true_pigmee_technology.title"
+    },
+    "description": {
+      "translate": "advancements.pigmeetech.true_pigmee_technology.description"
+    },
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
@@ -17,6 +23,16 @@
       }
     }
   },
-  "requirements": [ [ "hyperdimensional_conversion" ] ],
-  "sends_telemetry_event": false
+  "requirements": [
+    [
+      "hyperdimensional_conversion"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ]
 }

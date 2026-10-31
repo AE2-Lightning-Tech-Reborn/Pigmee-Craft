@@ -1,7 +1,7 @@
 package com.moakiee.pigmeetech.client.render;
 
-import com.moakiee.ae2lt.client.render.CrystalCatalyzerRenderer;
-import com.moakiee.ae2lt.client.render.SpinningFumoBakedModel;
+import com.moakiee.pigmeetech.integration.lt.LightningTechClientIntegration;
+import com.moakiee.pigmeetech.client.render.SpinningFumoBakedModel;
 import com.moakiee.pigmeetech.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeetech.registry.PigmeeEntities;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
@@ -25,11 +25,11 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class PigmeeRenderers {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(
+        event.registerBlockEntityRenderer(PigmeeBlockEntities.FUMO.get(), FumoBlockRenderer::new);
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) event.registerEntityRenderer(
                 PigmeeEntities.RITUAL_HYPERDIMENSIONAL_PIGMEE.get(),
                 RitualHyperdimensionalPigmeeRenderer::new);
-        event.registerBlockEntityRenderer(
-                PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(), CrystalCatalyzerRenderer::new);
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) LightningTechClientIntegration.registerRenderers(event);
         event.registerBlockEntityRenderer(
                 PigmeeBlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
                 PigmeeMolecularAssemblerRenderer::new);
@@ -37,11 +37,12 @@ public final class PigmeeRenderers {
 
     @SubscribeEvent
     public static void wrapModels(ModelEvent.ModifyBakingResult event) {
+        wrapFumoItemModel(event, "pigmee_fumo");
         wrapFumoItemModel(event, "flying_pigmee_fumo");
         wrapFumoItemModel(event, "winged_pigmee_fumo");
         wrapFumoItemModel(event, "rainbow_pigmee_fumo");
         wrapFumoItemModel(event, "creative_pigmee_fumo");
-        wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");
     }
 
     @SubscribeEvent
@@ -52,8 +53,7 @@ public final class PigmeeRenderers {
 
     @SubscribeEvent
     public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(
-                new IClientItemExtensions() {
+        var extensions = new IClientItemExtensions() {
                     private BlockEntityWithoutLevelRenderer renderer;
 
                     @Override
@@ -67,9 +67,9 @@ public final class PigmeeRenderers {
                         }
                         return renderer;
                     }
-                },
-                PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM,
-                PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM);
+                };
+        event.registerItem(extensions, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM);
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) event.registerItem(extensions, PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM);
     }
 
     private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {

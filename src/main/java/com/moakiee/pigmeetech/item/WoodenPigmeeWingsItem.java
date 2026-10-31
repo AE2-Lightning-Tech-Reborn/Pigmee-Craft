@@ -1,8 +1,7 @@
 package com.moakiee.pigmeetech.item;
 
-import com.moakiee.ae2lt.block.FumoBlock;
-import com.moakiee.ae2lt.blockentity.FumoBlockEntity;
-import com.moakiee.ae2lt.registry.ModFumos;
+import com.moakiee.pigmeetech.block.FumoBlock;
+import com.moakiee.pigmeetech.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
 
 import java.util.List;
@@ -26,7 +25,7 @@ public final class WoodenPigmeeWingsItem extends Item {
         var pos = context.getClickedPos();
         var player = context.getPlayer();
         var state = level.getBlockState(pos);
-        if (player == null || !player.mayBuild() || !state.is(ModFumos.PIGMEE_FUMO.get())
+        if (player == null || !player.mayBuild() || !state.is(PigmeeFumos.PIGMEE_FUMO.get())
                 || !(level.getBlockEntity(pos) instanceof FumoBlockEntity old)) return InteractionResult.PASS;
         if (level.isClientSide()) return InteractionResult.SUCCESS;
 

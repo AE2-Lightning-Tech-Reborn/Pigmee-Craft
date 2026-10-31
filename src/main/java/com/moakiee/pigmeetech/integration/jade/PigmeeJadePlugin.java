@@ -6,7 +6,7 @@ import com.moakiee.pigmeetech.block.PigmeeCrystalCatalyzerBlock;
 public final class PigmeeJadePlugin implements snownee.jade.api.IWailaPlugin {
     @Override
     public void registerClient(snownee.jade.api.IWailaClientRegistration registration) {
-        registration.registerBlockComponent(
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) registration.registerBlockComponent(
                 new PigmeeCrystalCatalyzerJadeProvider(), PigmeeCrystalCatalyzerBlock.class);
     }
 }

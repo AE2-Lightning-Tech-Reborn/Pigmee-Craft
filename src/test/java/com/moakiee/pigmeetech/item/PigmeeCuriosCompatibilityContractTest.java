@@ -22,11 +22,12 @@ final class PigmeeCuriosCompatibilityContractTest {
     void addonPigmeesShareTheStandardCuriosHeadSlot() throws Exception {
         JsonObject tag = readJson("curios/tags/item/head.json");
         Set<String> values = tag.getAsJsonArray("values").asList().stream()
-                .map(element -> element.getAsString())
+                .map(element -> element.isJsonObject() ? element.getAsJsonObject().get("id").getAsString() : element.getAsString())
                 .collect(Collectors.toSet());
 
         assertFalse(tag.get("replace").getAsBoolean());
         assertEquals(Set.of(
+                "pigmeetech:pigmee_fumo",
                 "pigmeetech:hyperdimensional_pigmee_fumo",
                 "pigmeetech:creative_pigmee_fumo",
                 "pigmeetech:flying_pigmee_fumo",
@@ -55,7 +56,7 @@ final class PigmeeCuriosCompatibilityContractTest {
         assertTrue(clientSetup.contains("ModList.get().isLoaded(\"curios\")"));
         assertTrue(clientSetup.contains("PigmeeCuriosClientBridge.registerRenderers()"));
         assertEquals(6, countOccurrences(bridge, "CuriosRendererRegistry.register("));
-        assertTrue(bridge.contains("ModFumos.PIGMEE_FUMO_ITEM.get()"));
+        assertTrue(bridge.contains("PigmeeFumos.PIGMEE_FUMO_ITEM.get()"));
         assertTrue(bridge.contains("PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()"));
         assertTrue(bridge.contains("PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()"));
         assertTrue(bridge.contains("PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()"));

@@ -11,7 +11,7 @@ allprojects {
             throw new GradleException('Set -PpigmeeCuttingBoardJar to a Farmer\'s Delight 1.21.1 jar.')
         }
         configurations.runtimeOnly.dependencies.removeIf { dep ->
-            !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
+            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
         }
         dependencies.add('runtimeOnly', files(cuttingBoardJar))
         neoForge.runs.gameTestServer {

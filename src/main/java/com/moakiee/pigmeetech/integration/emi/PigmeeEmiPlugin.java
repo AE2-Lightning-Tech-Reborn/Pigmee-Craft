@@ -16,7 +16,7 @@ public final class PigmeeEmiPlugin implements EmiPlugin {
         registry.addRecipeHandler(
                 PigmeeSynthesisStationMenu.TYPE,
                 new EmiUseCraftingRecipeHandler<>(PigmeeSynthesisStationMenu.class));
-        registry.addWorkstation(
+        if (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()) registry.addWorkstation(
                 com.moakiee.ae2lt.integration.emi.AE2LTEmiCategories.CRYSTAL_CATALYZER,
                 EmiStack.of(com.moakiee.pigmeetech.registry.PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER));
     }

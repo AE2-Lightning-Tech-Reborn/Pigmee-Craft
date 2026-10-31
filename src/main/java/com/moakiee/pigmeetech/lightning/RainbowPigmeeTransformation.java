@@ -4,9 +4,8 @@ import com.moakiee.ae2lt.lightning.ProtectedItemEntityHelper;
 import com.moakiee.ae2lt.lightning.LightningTransformRules;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
 
-import com.moakiee.ae2lt.block.FumoBlock;
-import com.moakiee.ae2lt.blockentity.FumoBlockEntity;
-import com.moakiee.ae2lt.registry.ModFumos;
+import com.moakiee.pigmeetech.block.FumoBlock;
+import com.moakiee.pigmeetech.blockentity.FumoBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -38,7 +37,7 @@ public final class RainbowPigmeeTransformation {
         for (var entity : level.getEntitiesOfClass(ItemEntity.class, bounds,
                 item -> ProtectedItemEntityHelper.canParticipateInTransform(item, now))) {
             var stack = entity.getItem();
-            if (stack.is(ModFumos.PIGMEE_FUMO_ITEM.get())
+            if (stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
                     && matchesName(stack.get(DataComponents.CUSTOM_NAME))) {
                 var result = stack.transmuteCopy(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
                 // The trigger has served its purpose; show the new item's translated name.
@@ -56,7 +55,7 @@ public final class RainbowPigmeeTransformation {
             // Never load a neighbouring chunk just for the easter egg.
             if (!level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
-            if (!state.is(ModFumos.PIGMEE_FUMO.get())
+            if (!state.is(PigmeeFumos.PIGMEE_FUMO.get())
                     || !(level.getBlockEntity(pos) instanceof FumoBlockEntity old)
                     || !matchesName(old.getCustomName())) continue;
             boolean spinning = old.isSpinning();

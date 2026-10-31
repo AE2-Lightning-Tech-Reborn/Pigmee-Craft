@@ -1,7 +1,10 @@
 {
   "replace": false,
   "values": [
-    "pigmeetech:pigmee_crystal_catalyzer",
+    {
+      "id": "pigmeetech:pigmee_crystal_catalyzer",
+      "required": false
+    },
     "pigmeetech:pigmee_mentalmath_unit",
     "pigmeetech:pigmee_pattern_provider",
     "pigmeetech:pigmee_molecular_assembler",

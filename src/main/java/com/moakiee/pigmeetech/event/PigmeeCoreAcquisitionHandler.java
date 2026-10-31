@@ -2,7 +2,7 @@ package com.moakiee.pigmeetech.event;
 
 import com.moakiee.pigmeetech.registry.PigmeeItems;
 
-import com.moakiee.ae2lt.registry.ModBlocks;
+import com.moakiee.pigmeetech.integration.lt.LightningTechIntegration;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -65,6 +65,7 @@ public final class PigmeeCoreAcquisitionHandler {
     private static boolean isAnvilLandingOnOverloadCrystal(Pig pig) {
         // Once the pig is converted, the falling anvil occupies its space and lands on the same
         // supporting surface. Requiring that surface here makes the impact itself the trigger.
-        return pig.getBlockStateOn().is(ModBlocks.OVERLOAD_CRYSTAL_BLOCK.get());
+        return pig.getBlockStateOn().is(com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech()
+                ? LightningTechIntegration.coreFoundation() : appeng.core.definitions.AEBlocks.FLUIX_BLOCK.block());
     }
 }

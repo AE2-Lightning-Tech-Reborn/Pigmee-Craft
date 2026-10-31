@@ -7,14 +7,13 @@ import com.moakiee.pigmeetech.registry.PigmeeRecipeTypes;
 
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.crafting.pattern.AECraftingPattern;
-import com.moakiee.ae2lt.block.FumoBlock;
-import com.moakiee.ae2lt.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeetech.block.FumoBlock;
+import com.moakiee.pigmeetech.blockentity.FumoBlockEntity;
 import com.moakiee.ae2lt.event.ArtificialLightningHandler;
 import com.moakiee.ae2lt.event.LightningItemTransformationHandler;
 import com.moakiee.ae2lt.lightning.ProtectedItemEntityHelper;
 import com.moakiee.pigmeetech.lightning.RainbowPigmeeTransformation;
 import com.moakiee.pigmeetech.recipe.RainbowPigmeeDyeRecipe;
-import com.moakiee.ae2lt.registry.ModFumos;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -64,7 +63,7 @@ public final class RainbowPigmeeGameTests {
     }
 
     private static ItemStack named(boolean rainbow, int count, String name) {
-        var stack = new ItemStack(rainbow ? PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get() : ModFumos.PIGMEE_FUMO_ITEM.get(), count);
+        var stack = new ItemStack(rainbow ? PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get() : PigmeeFumos.PIGMEE_FUMO_ITEM.get(), count);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         stack.set(DataComponents.REPAIR_COST, 7);
         return stack;
@@ -161,7 +160,7 @@ public final class RainbowPigmeeGameTests {
         h.assertTrue(base.matches(input, h.getLevel()) && base.assemble(input, h.getLevel().registryAccess()).getCount() == 4, "Clay and silicon yield four bases");
         for (var color : DyeColor.values()) {
             var recipe = recipe(h, color).value();
-            for (var wrong : List.of(ModFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())) {
+            for (var wrong : List.of(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())) {
                 var items = new ArrayList<>(ingredients(recipe)); items.set(4, new ItemStack(wrong));
                 h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, items), h.getLevel()), "Wrong catalyst accepted");
             }
@@ -195,11 +194,11 @@ public final class RainbowPigmeeGameTests {
         h.assertTrue(valid.getItem().is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()) && valid.getItem().getCount() == 12, "Conversion changed quantity");
         h.assertTrue(valid.getItem().get(DataComponents.REPAIR_COST) == 7 && !valid.getItem().has(DataComponents.CUSTOM_NAME), "Components/default display name lost");
         h.assertTrue(ProtectedItemEntityHelper.isProtectedItem(valid), "Output is vulnerable to the same bolt");
-        for (var entity : invalid) h.assertTrue(entity.getItem().is(ModFumos.PIGMEE_FUMO_ITEM.get()), "Wrong name converted");
+        for (var entity : invalid) h.assertTrue(entity.getItem().is(PigmeeFumos.PIGMEE_FUMO_ITEM.get()), "Wrong name converted");
         h.assertTrue(creative.getItem().is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()), "Creative Pigmee converted");
         var late = drop(h, named(false, 1, "jeb_"));
         LightningItemTransformationHandler.onLightningTick(new EntityTickEvent.Pre(bolt));
-        h.assertTrue(late.getItem().is(ModFumos.PIGMEE_FUMO_ITEM.get()), "One bolt converted a late arrival twice");
+        h.assertTrue(late.getItem().is(PigmeeFumos.PIGMEE_FUMO_ITEM.get()), "One bolt converted a late arrival twice");
         h.succeed();
     }
 

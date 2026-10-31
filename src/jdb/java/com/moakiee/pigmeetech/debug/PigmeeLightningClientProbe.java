@@ -4,7 +4,6 @@ import com.moakiee.pigmeetech.registry.PigmeeFumos;
 
 import com.moakiee.ae2lt.event.NaturalLightningTransformationHandler;
 import com.moakiee.ae2lt.registry.ModAttachmentTypes;
-import com.moakiee.ae2lt.registry.ModFumos;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.nio.file.Files;
@@ -62,7 +61,7 @@ public final class PigmeeLightningClientProbe {
                 case 1 -> {
                     if (!(mc.level.getEntity(naturalId) instanceof LightningBolt natural)
                             || !(mc.level.getEntity(artificialId) instanceof LightningBolt artificial)
-                            || !mc.player.getItemBySlot(EquipmentSlot.HEAD).is(ModFumos.PIGMEE_FUMO_ITEM.get())) {
+                            || !mc.player.getItemBySlot(EquipmentSlot.HEAD).is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())) {
                         require(ticks < 1200, "Server bolts/equipment did not reach the client");
                         return;
                     }
@@ -112,7 +111,7 @@ public final class PigmeeLightningClientProbe {
             level.setBlockAndUpdate(new BlockPos(x, 100, z), Blocks.SMOOTH_STONE.defaultBlockState());
         }
         player.teleportTo(level, 0.5, 101, 25.5, Set.of(), 180, -28);
-        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()));
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
         naturalId = spawn(level, -8, true);
         artificialId = spawn(level, 8, false);
     }
@@ -135,7 +134,7 @@ public final class PigmeeLightningClientProbe {
         try {
             player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
             var baseline = render(natural, false);
-            for (var item : new net.minecraft.world.item.Item[] {ModFumos.PIGMEE_FUMO_ITEM.get(),
+            for (var item : new net.minecraft.world.item.Item[] {PigmeeFumos.PIGMEE_FUMO_ITEM.get(),
                     PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(),
                     PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()}) {
                 player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(item));
@@ -143,7 +142,7 @@ public final class PigmeeLightningClientProbe {
                 render(artificial, false);
             }
             player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()));
+            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
             render(natural, false);
             player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
             render(natural, false);
@@ -189,7 +188,7 @@ public final class PigmeeLightningClientProbe {
                     .flatMap(inventory -> inventory.getStacksHandler("head")).orElseThrow();
             var original = head.getStacks().getStackInSlot(0).copy();
             try {
-                head.getStacks().setStackInSlot(0, new ItemStack(ModFumos.PIGMEE_FUMO_ITEM.get()));
+                head.getStacks().setStackInSlot(0, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
                 render(natural, true);
                 render(artificial, false);
                 head.getStacks().setStackInSlot(0, ItemStack.EMPTY);

@@ -1,14 +1,12 @@
 package com.moakiee.pigmeetech;
 
+import com.moakiee.pigmeetech.integration.PigmeeCompat;
+import com.moakiee.pigmeetech.integration.lt.LightningTechIntegration;
 import appeng.api.AECapabilities;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.blockentity.AEBaseBlockEntity;
 
-import com.moakiee.ae2lt.api.cell.MysteriousCellRewards;
-import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
-import com.moakiee.ae2lt.registry.ModBlockEntities;
-import com.moakiee.ae2lt.registry.ModFumos;
-import com.moakiee.pigmeetech.blockentity.PigmeeMentalmathUnitBlockEntity;
+import com.moakiee.pigmeetech.registry.PigmeeFumos;
 import com.moakiee.pigmeetech.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeetech.blockentity.PigmeePatternProviderBlockEntity;
 import com.moakiee.pigmeetech.config.PigmeeCommonConfig;
@@ -16,7 +14,6 @@ import com.moakiee.pigmeetech.registry.*;
 import com.moakiee.pigmeetech.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeetech.registry.PigmeeBlocks;
 import com.moakiee.pigmeetech.registry.PigmeeEntities;
-import com.moakiee.pigmeetech.registry.PigmeeFumos;
 import com.moakiee.pigmeetech.registry.PigmeeItems;
 import com.moakiee.pigmeetech.registry.PigmeeMenuTypes;
 import com.moakiee.pigmeetech.registry.PigmeeRecipeTypes;
@@ -49,12 +46,12 @@ public final class PigmeeTech {
                                     .title(Component.translatable("itemGroup.pigmeetech"))
                                     .icon(
                                             () ->
-                                                    ModFumos.PIGMEE_FUMO_ITEM
+                                                    PigmeeFumos.PIGMEE_FUMO_ITEM
                                                             .get()
                                                             .getDefaultInstance())
                                     .displayItems(
                                             (parameters, output) -> {
-                                                output.accept(ModFumos.PIGMEE_FUMO_ITEM.get());
+                                                output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeItems.WOODEN_PIGMEE_WINGS.get());
                                                 output.accept(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get());
@@ -64,8 +61,7 @@ public final class PigmeeTech {
                                                 output.accept(
                                                         PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM
                                                                 .get());
-                                                output.accept(
-                                                        PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER);
+                                                if (PigmeeCompat.hasLightningTech()) output.accept(PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER);
                                                 output.accept(PigmeeBlocks.PIGMEE_MENTALMATH_UNIT);
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK);
@@ -119,34 +115,17 @@ public final class PigmeeTech {
         container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
         bus.addListener(this::setup);
         bus.addListener(this::capabilities);
-        bus.addListener(this::extendFumoBlocks);
-    }
-
-    private void extendFumoBlocks(BlockEntityTypeAddBlocksEvent event) {
-        event.modify(
-                ModBlockEntities.FUMO.get(),
-                PigmeeFumos.FLYING_PIGMEE_FUMO.get(),
-                PigmeeFumos.WINGED_PIGMEE_FUMO.get(),
-                PigmeeFumos.RAINBOW_PIGMEE_FUMO.get(),
-                PigmeeFumos.CREATIVE_PIGMEE_FUMO.get(),
-                PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
+        if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();
     }
 
     private void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PigmeeBlockEntities.PIGMEE_TANK.get(),
                 (blockEntity, side) -> blockEntity);
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
-                (blockEntity, side) -> blockEntity.getAutomationInventory());
+        if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.capabilities(event);
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 PigmeeBlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
                 (blockEntity, side) -> blockEntity.getExposedItemHandler(side));
-        event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
-                PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
-                (blockEntity, side) -> blockEntity.getFluidHandlerCapability(side));
         event.registerBlockEntity(
                 AECapabilities.IN_WORLD_GRID_NODE_HOST,
                 PigmeeBlockEntities.PIGMEE_MENTALMATH_UNIT.get(),
@@ -172,27 +151,9 @@ public final class PigmeeTech {
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(
                 () -> {
-                    MysteriousCellRewards.registerRareReward(
-                            new MysteriousCellRewards.Reward(
-                                    "research_note",
-                                    PigmeeCommonConfig::easterEggWeight,
-                                    () -> PigmeeItems.RESEARCH_NOTE.toStack()));
-                    var pigmeeCrystalCatalyzerBlock = PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER.get();
-                    var pigmeeCrystalCatalyzerBeType =
-                            PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get();
-                    pigmeeCrystalCatalyzerBlock.setBlockEntity(
-                            CrystalCatalyzerBlockEntity.class,
-                            pigmeeCrystalCatalyzerBeType,
-                            null,
-                            CrystalCatalyzerBlockEntity::serverTick);
-                    var pigmeeMentalmathUnitBlock = PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get();
-                    var pigmeeMentalmathUnitBeType =
-                            PigmeeBlockEntities.PIGMEE_MENTALMATH_UNIT.get();
-                    pigmeeMentalmathUnitBlock.setBlockEntity(
-                            PigmeeMentalmathUnitBlockEntity.class,
-                            pigmeeMentalmathUnitBeType,
-                            null,
-                            null);
+                    if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.setup();
+                    else ((com.moakiee.pigmeetech.block.StandalonePigmeeMentalmathUnitBlock)
+                            PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get()).initialize();
                     var pigmeePatternProviderBlock = PigmeeBlocks.PIGMEE_PATTERN_PROVIDER.get();
                     var pigmeePatternProviderBeType =
                             PigmeeBlockEntities.PIGMEE_PATTERN_PROVIDER.get();
@@ -220,13 +181,9 @@ public final class PigmeeTech {
                             null,
                             null);
                     appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                            pigmeeMentalmathUnitBeType, pigmeeMentalmathUnitBlock.asItem());
-                    appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                             pigmeePatternProviderBeType, pigmeePatternProviderBlock.asItem());
                     appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
                             pigmeeAssemblerBeType, pigmeeAssemblerBlock.asItem());
-                    appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(
-                            pigmeeCrystalCatalyzerBeType, pigmeeCrystalCatalyzerBlock.asItem());
                 });
     }
 }

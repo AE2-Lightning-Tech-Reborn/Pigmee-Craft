@@ -1,5 +1,5 @@
 {
-  "parent": "ae2lt:main/root",
+  "parent": "pigmeetech:main/root",
   "display": {
     "icon": {
       "id": "pigmeetech:flying_pigmee_fumo"

@@ -1,0 +1,37 @@
+allprojects {
+    def withLt = providers.gradleProperty('pigmeeWithLightningTech').map { it.toBoolean() }.getOrElse(false)
+    def uiMods = providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)
+    layout.buildDirectory.set(file(withLt ? 'build/with-lt-validation' : 'build/standalone-validation'))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeIndependenceGameTests.java', '**/PigmeeBankGameTests.java',
+                '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java',
+                '**/PigmeeSynthesisStationGameTests.java', '**/PigmeeAdjacentStorageGameTests.java',
+                '**/PigmeeIndependenceClientProbe.java'])
+        if (withLt) {
+            sourceSets.jdb.java.setIncludes(['**/*GameTests.java', '**/PigmeeIndependenceClientProbe.java'])
+            sourceSets.jdb.java.exclude('**/CrystalHarvestReloadGameTests.java')
+        }
+        configurations.runtimeOnly.dependencies.removeIf { dep ->
+            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['org.appliedenergistics', 'com.moakiee.thunderbolt'] || (uiMods && dep.group in ['mezz.jei', 'top.theillusivec4.curios']))
+        }
+        if (uiMods) {
+            dependencies.add('runtimeOnly', 'curse.maven:jade-324717:6291517')
+            dependencies.add('runtimeOnly', 'dev.emi:emi-neoforge:1.1.24+1.21.1')
+        }
+        if (providers.gradleProperty('pigmeeCuttingBoardJar').isPresent()) {
+            dependencies.add('runtimeOnly', files(providers.gradleProperty('pigmeeCuttingBoardJar').get()))
+        } else {
+            sourceSets.jdb.java.exclude('**/PigmeeAdjacentStorageGameTests.java')
+        }
+        neoForge.runs.gameTestServer {
+            systemProperty 'ae2lt.pigmeeStorageRegression', 'true'
+            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
+            systemProperty 'neoforge.enabledGameTestNamespaces', ''
+        }
+        neoForge.runs.client {
+            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
+            systemProperty 'pigmee.independenceClientProbe', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeIndependenceReview'
+        }
+    }
+}

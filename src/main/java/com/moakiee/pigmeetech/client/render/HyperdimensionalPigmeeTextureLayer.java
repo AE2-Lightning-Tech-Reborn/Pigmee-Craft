@@ -114,10 +114,10 @@ final class HyperdimensionalPigmeeTextureLayer {
     }
 
     private static float rotationFor(BlockState state) {
-        if (!state.hasProperty(com.moakiee.ae2lt.block.FumoBlock.FACING)) {
+        if (!state.hasProperty(com.moakiee.pigmeetech.block.FumoBlock.FACING)) {
             return 0.0F;
         }
-        Direction facing = state.getValue(com.moakiee.ae2lt.block.FumoBlock.FACING);
+        Direction facing = state.getValue(com.moakiee.pigmeetech.block.FumoBlock.FACING);
         return switch (facing) {
             // Blockstate Y rotations are baked with a negative Y-axis quaternion.
             // PoseStack rotations must therefore use the inverse-signed angle.

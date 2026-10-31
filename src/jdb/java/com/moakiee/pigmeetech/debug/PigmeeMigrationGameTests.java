@@ -6,7 +6,7 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.StorageCells;
 import com.moakiee.ae2lt.api.cell.MysteriousCellRewards;
 import com.moakiee.ae2lt.item.FixedInfiniteCellItem;
-import com.moakiee.ae2lt.registry.ModFumos;
+import com.moakiee.pigmeetech.registry.PigmeeFumos;
 import com.moakiee.pigmeetech.PigmeeTech;
 import com.moakiee.pigmeetech.migration.LegacyPigmeeIds;
 import com.moakiee.pigmeetech.blockentity.PigmeeMolecularAssemblerBlockEntity;
@@ -50,7 +50,7 @@ public final class PigmeeMigrationGameTests {
                     .equals(entry.getId().toString()), "did not write new item ID");
         }
         h.assertTrue(BuiltInRegistries.ITEM.get(ResourceLocation.parse("ae2lt:pigmee_fumo"))
-                == ModFumos.PIGMEE_FUMO_ITEM.get(), "ordinary pigmee must stay in LT");
+                == PigmeeFumos.PIGMEE_FUMO_ITEM.get(), "ordinary pigmee must migrate to Pigmee Tech");
         h.succeed();
     }
 

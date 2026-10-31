@@ -4,7 +4,7 @@ allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeBankClientProbe.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep ->
-            !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
+            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
         }
         neoForge.runs.gameTestServer {
             gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile

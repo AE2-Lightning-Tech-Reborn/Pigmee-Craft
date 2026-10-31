@@ -4,7 +4,7 @@ import com.moakiee.pigmeetech.client.render.RainbowPigmeeShader;
 
 import java.util.List;
 
-import com.moakiee.ae2lt.block.FumoBlock;
+import com.moakiee.pigmeetech.block.FumoBlock;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;

@@ -1,6 +1,5 @@
 package com.moakiee.pigmeetech.item;
 
-import com.moakiee.ae2lt.registry.ModFumos;
 import com.moakiee.pigmeetech.registry.PigmeeFumos;
 
 import net.minecraft.ChatFormatting;
@@ -14,13 +13,17 @@ import java.util.function.Predicate;
 
 @net.neoforged.fml.common.EventBusSubscriber(modid = com.moakiee.pigmeetech.PigmeeTech.MODID)
 public final class PigmeeEquipment {
+    public static boolean matchesRainbowName(Component name) {
+        return name != null && "jeb_".equals(name.getString());
+    }
+
     public static boolean isPigmee(ItemStack stack) {
-        return stack.is(ModFumos.PIGMEE_FUMO_ITEM.get())
+        return stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get())
-                || stack.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
+                || (com.moakiee.pigmeetech.integration.PigmeeCompat.hasLightningTech() && stack.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()));
     }
 
     public static boolean isWearingPigmee(Player player) {
