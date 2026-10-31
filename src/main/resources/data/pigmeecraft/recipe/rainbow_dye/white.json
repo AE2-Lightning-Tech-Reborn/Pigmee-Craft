@@ -1,0 +1,21 @@
+{
+  "type": "pigmeecraft:rainbow_pigmee_dye",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    " P ",
+    "B B"
+  ],
+  "key": {
+    "P": {
+      "item": "pigmeecraft:rainbow_pigmee_fumo"
+    },
+    "B": {
+      "item": "pigmeecraft:dye_base"
+    }
+  },
+  "result": {
+    "id": "minecraft:white_dye",
+    "count": 4
+  }
+}

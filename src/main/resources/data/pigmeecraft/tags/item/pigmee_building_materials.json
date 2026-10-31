@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "pigmeecraft:pigmee_building_block",
+    "#pigmeecraft:pigmee_finished_building_panels"
+  ]
+}

@@ -13,8 +13,8 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "src/main/resources"
-ASSETS = RES / "assets/pigmeetech"
-DATA = RES / "data/pigmeetech"
+ASSETS = RES / "assets/pigmeecraft"
+DATA = RES / "data/pigmeecraft"
 # Minecraft dye order. Muted colors remain distinct, with the same body hue in both styles.
 PALETTE = [
     ("white", "白色", "D9DEDC"), ("orange", "橙色", "C98D55"),
@@ -109,9 +109,9 @@ def unlock(recipe_name, ingredient):
             "has_material": {"trigger": "minecraft:inventory_changed", "conditions": {
                 "items": [{"items": ingredient}]}},
             "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {
-                "recipe": f"pigmeetech:{recipe_name}"}}},
+                "recipe": f"pigmeecraft:{recipe_name}"}}},
         "requirements": [["has_material", "has_the_recipe"]],
-        "rewards": {"recipes": [f"pigmeetech:{recipe_name}"]}})
+        "rewards": {"recipes": [f"pigmeecraft:{recipe_name}"]}})
 
 
 def stonecut(name, ingredient, output):
@@ -128,11 +128,11 @@ def generate():
     for color, zh, hex_value in PALETTE:
         for framed in (False, True):
             name = panel_id(color, framed)
-            identifier = f"pigmeetech:{name}"
+            identifier = f"pigmeecraft:{name}"
             all_ids.append(identifier)
-            texture_path = f"pigmeetech:block/pigmee_building/{name}"
+            texture_path = f"pigmeecraft:block/pigmee_building/{name}"
             write_json(ASSETS / f"blockstates/{name}.json", {
-                "variants": {"": {"model": f"pigmeetech:block/{name}"}}})
+                "variants": {"": {"model": f"pigmeecraft:block/{name}"}}})
             write_json(ASSETS / f"models/block/{name}.json", {
                 "parent": "minecraft:block/block", "loader": "ae2lt:connected_texture",
                 "render_type": "minecraft:solid", "connection": "ae2lt:same_block",
@@ -146,24 +146,24 @@ def generate():
             write_json(DATA / f"loot_table/blocks/{name}.json", {"type": "minecraft:block",
                 "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": identifier}],
                            "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-            stonecut(name + "_stonecutting", "#pigmeetech:pigmee_building_materials", identifier)
-            langs["en_us"][f"block.pigmeetech.{name}"] = color.replace("_", " ").title() + (
+            stonecut(name + "_stonecutting", "#pigmeecraft:pigmee_building_materials", identifier)
+            langs["en_us"][f"block.pigmeecraft.{name}"] = color.replace("_", " ").title() + (
                 " Pigmee Framed Panel" if framed else " Pigmee Plain Panel")
-            langs["zh_cn"][f"block.pigmeetech.{name}"] = zh + ("猪咪框板" if framed else "猪咪素板")
+            langs["zh_cn"][f"block.pigmeecraft.{name}"] = zh + ("猪咪框板" if framed else "猪咪素板")
     for framed in (False, True):
         tag = "pigmee_framed_building_panels" if framed else "pigmee_building_panels"
-        ids = [f"pigmeetech:{panel_id(color, framed)}" for color, _, _ in PALETTE]
+        ids = [f"pigmeecraft:{panel_id(color, framed)}" for color, _, _ in PALETTE]
         for registry in ("item", "block"):
             write_json(DATA / f"tags/{registry}/{tag}.json", {"replace": False, "values": ids})
     write_json(DATA / "tags/item/pigmee_building_materials.json", {"replace": False,
-        "values": ["pigmeetech:pigmee_building_block", "#pigmeetech:pigmee_finished_building_panels"]})
+        "values": ["pigmeecraft:pigmee_building_block", "#pigmeecraft:pigmee_finished_building_panels"]})
     write_json(DATA / "tags/item/pigmee_finished_building_panels.json", {"replace": False,
-        "values": ["#pigmeetech:pigmee_building_panels", "#pigmeetech:pigmee_framed_building_panels"]})
+        "values": ["#pigmeecraft:pigmee_building_panels", "#pigmeecraft:pigmee_framed_building_panels"]})
     restore_recipe = "pigmee_building_block_from_panels"
     write_json(DATA / f"recipe/{restore_recipe}.json", {"type": "minecraft:crafting_shapeless",
-        "category": "building", "ingredients": [{"tag": "pigmeetech:pigmee_finished_building_panels"}],
-        "result": {"id": "pigmeetech:pigmee_building_block", "count": 1}})
-    unlock(restore_recipe, "#pigmeetech:pigmee_finished_building_panels")
+        "category": "building", "ingredients": [{"tag": "pigmeecraft:pigmee_finished_building_panels"}],
+        "result": {"id": "pigmeecraft:pigmee_building_block", "count": 1}})
+    unlock(restore_recipe, "#pigmeecraft:pigmee_finished_building_panels")
     pickaxe_path = RES / "data/minecraft/tags/block/mineable/pickaxe.json"
     pickaxe = json.loads(pickaxe_path.read_text())
     for identifier in all_ids:

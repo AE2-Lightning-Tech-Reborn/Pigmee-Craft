@@ -1,0 +1,89 @@
+package com.moakiee.pigmeecraft.client.render;
+
+import com.moakiee.pigmeecraft.integration.lt.LightningTechClientIntegration;
+import com.moakiee.pigmeecraft.client.render.SpinningFumoBakedModel;
+import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
+import com.moakiee.pigmeecraft.registry.PigmeeEntities;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+
+@EventBusSubscriber(
+        modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID,
+        bus = EventBusSubscriber.Bus.MOD,
+        value = Dist.CLIENT)
+public final class PigmeeRenderers {
+    @SubscribeEvent
+    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(PigmeeBlockEntities.FUMO.get(), FumoBlockRenderer::new);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) event.registerEntityRenderer(
+                PigmeeEntities.RITUAL_HYPERDIMENSIONAL_PIGMEE.get(),
+                RitualHyperdimensionalPigmeeRenderer::new);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) LightningTechClientIntegration.registerRenderers(event);
+        event.registerBlockEntityRenderer(
+                PigmeeBlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
+                PigmeeMolecularAssemblerRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void wrapModels(ModelEvent.ModifyBakingResult event) {
+        wrapFumoItemModel(event, "pigmee_fumo");
+        wrapFumoItemModel(event, "flying_pigmee_fumo");
+        wrapFumoItemModel(event, "winged_pigmee_fumo");
+        wrapFumoItemModel(event, "rainbow_pigmee_fumo");
+        wrapFumoItemModel(event, "creative_pigmee_fumo");
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");
+    }
+
+    @SubscribeEvent
+    public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
+        event.register(PigmeeMolecularAssemblerRenderer.LIGHTS_MODEL);
+        event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
+    }
+
+    @SubscribeEvent
+    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
+        var extensions = new IClientItemExtensions() {
+                    private BlockEntityWithoutLevelRenderer renderer;
+
+                    @Override
+                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                        if (renderer == null) {
+                            Minecraft minecraft = Minecraft.getInstance();
+                            renderer =
+                                    new HyperdimensionalPigmeeItemRenderer(
+                                            minecraft.getBlockEntityRenderDispatcher(),
+                                            minecraft.getEntityModels());
+                        }
+                        return renderer;
+                    }
+                };
+        event.registerItem(extensions, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM);
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) event.registerItem(extensions, PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM);
+    }
+
+    private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {
+        ResourceLocation id =
+                ResourceLocation.fromNamespaceAndPath(
+                        com.moakiee.pigmeecraft.PigmeeCraft.MODID, itemId);
+        ModelResourceLocation modelId = ModelResourceLocation.inventory(id);
+        event.getModels()
+                .computeIfPresent(
+                        modelId,
+                        (ignored, model) ->
+                                (itemId.equals("hyperdimensional_pigmee_fumo")
+                                                || itemId.equals("rainbow_pigmee_fumo"))
+                                        ? new HyperdimensionalPigmeeBakedModel(model)
+                                        : new SpinningFumoBakedModel(model));
+    }
+}

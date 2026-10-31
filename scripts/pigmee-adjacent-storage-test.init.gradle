@@ -3,8 +3,8 @@
 allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes([
-                'com/moakiee/pigmeetech/debug/PigmeeAdjacentStorageGameTests.java',
-                'com/moakiee/pigmeetech/debug/PigmeeSynthesisStationGameTests.java'
+                'com/moakiee/pigmeecraft/debug/PigmeeAdjacentStorageGameTests.java',
+                'com/moakiee/pigmeecraft/debug/PigmeeSynthesisStationGameTests.java'
         ])
         def cuttingBoardJar = providers.gradleProperty('pigmeeCuttingBoardJar').orNull
         if (cuttingBoardJar == null || !file(cuttingBoardJar).isFile()) {

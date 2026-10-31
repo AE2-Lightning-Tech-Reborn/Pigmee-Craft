@@ -2,11 +2,11 @@
   "replace": false,
   "values": [
     {
-      "id": "pigmeetech:research_note",
+      "id": "pigmeecraft:research_note",
       "required": false
     },
     {
-      "id": "pigmeetech:charred_ritual_fragment",
+      "id": "pigmeecraft:charred_ritual_fragment",
       "required": false
     }
   ]

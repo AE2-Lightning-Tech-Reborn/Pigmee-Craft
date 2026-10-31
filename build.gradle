@@ -5,8 +5,8 @@ plugins {
 }
 
 version = mod_version
-group = 'com.moakiee.pigmeetech'
-base { archivesName = 'pigmee-tech' }
+group = 'com.moakiee.pigmeecraft'
+base { archivesName = 'pigmee-craft' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
@@ -45,11 +45,11 @@ neoForge {
         gameTestServer {
             gameDirectory = project.layout.buildDirectory.dir('migration-gametest').get().asFile
             type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeetech'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
         }
     }
     mods {
-        pigmeetech {
+        pigmeecraft {
             sourceSet sourceSets.main
             sourceSet sourceSets.jdb
         }
@@ -109,5 +109,5 @@ publishing { publications { mavenJava(MavenPublication) { from components.java }
 
 // Compile focused development probes only when explicitly selected.
 if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
-    sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeetech/debug/PigmeeMigrationGameTests.java'])
+    sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
 }

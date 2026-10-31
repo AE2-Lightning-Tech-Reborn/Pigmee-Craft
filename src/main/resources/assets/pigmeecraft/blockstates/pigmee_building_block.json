@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "pigmeecraft:block/pigmee_building_block"
+    }
+  }
+}

@@ -1,17 +1,17 @@
-// Use only disposable test worlds. Run first against old LT, then against split LT + Pigmee Tech.
-// The old LT invocation supplies -PpigmeeProbeRoot=/path/to/Pigmee-Tech.
+// Use only disposable test worlds. Run first against old LT, then against split LT + Pigmee Craft.
+// The old LT invocation supplies -PpigmeeProbeRoot=/path/to/Pigmee-Craft.
 allprojects {
     afterEvaluate {
         def probeRoot = file(providers.gradleProperty('pigmeeProbeRoot').getOrElse(project.projectDir.absolutePath))
         def mode = providers.gradleProperty('pigmeeWorldMode').getOrElse('verify')
         if (!(mode in ['create', 'verify'])) throw new GradleException('pigmeeWorldMode must be create or verify')
         sourceSets.jdb.java.setSrcDirs([new File(probeRoot, 'src/jdb/java')])
-        sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeetech/debug/PigmeeWorldMigrationProbe.java'])
+        sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeWorldMigrationProbe.java'])
         sourceSets.jdb.resources.setSrcDirs([])
         neoForge.runs.server {
             gameDirectory = project.layout.buildDirectory.dir('world-migration').get().asFile
             systemProperty 'pigmee.worldFixtureMode', mode
-            systemProperty 'pigmee.migrationManifest', new File(probeRoot, 'src/main/resources/pigmeetech-migration.json').absolutePath
+            systemProperty 'pigmee.migrationManifest', new File(probeRoot, 'src/main/resources/pigmeecraft-migration.json').absolutePath
         }
     }
 }

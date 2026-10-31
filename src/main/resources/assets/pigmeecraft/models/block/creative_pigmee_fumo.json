@@ -1,0 +1,7 @@
+{
+  "parent": "pigmeecraft:block/pigmee_fumo",
+  "textures": {
+    "0": "pigmeecraft:block/creative_pigmee_fumo",
+    "particle": "pigmeecraft:block/creative_pigmee_fumo"
+  }
+}

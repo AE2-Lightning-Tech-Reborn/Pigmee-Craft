@@ -1,0 +1,6 @@
+{
+  "parent": "pigmeecraft:block/pigmee_fumo",
+  "textures": {
+    "particle": "pigmeecraft:block/hyperdimensional_pigmee_fumo"
+  }
+}

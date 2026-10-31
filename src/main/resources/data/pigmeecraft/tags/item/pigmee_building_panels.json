@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "pigmeecraft:white_pigmee_building_panel",
+    "pigmeecraft:orange_pigmee_building_panel",
+    "pigmeecraft:magenta_pigmee_building_panel",
+    "pigmeecraft:light_blue_pigmee_building_panel",
+    "pigmeecraft:yellow_pigmee_building_panel",
+    "pigmeecraft:lime_pigmee_building_panel",
+    "pigmeecraft:pink_pigmee_building_panel",
+    "pigmeecraft:gray_pigmee_building_panel",
+    "pigmeecraft:light_gray_pigmee_building_panel",
+    "pigmeecraft:cyan_pigmee_building_panel",
+    "pigmeecraft:purple_pigmee_building_panel",
+    "pigmeecraft:blue_pigmee_building_panel",
+    "pigmeecraft:brown_pigmee_building_panel",
+    "pigmeecraft:green_pigmee_building_panel",
+    "pigmeecraft:red_pigmee_building_panel",
+    "pigmeecraft:black_pigmee_building_panel"
+  ]
+}

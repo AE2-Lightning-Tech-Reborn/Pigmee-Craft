@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "pigmeecraft:block/green_pigmee_building_slab_bottom"
+    },
+    "type=top": {
+      "model": "pigmeecraft:block/green_pigmee_building_slab_top"
+    },
+    "type=double": {
+      "model": "pigmeecraft:block/green_pigmee_building_slab_double"
+    }
+  }
+}

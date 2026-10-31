@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.moakiee.pigmeecraft.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "mixins": [
+    "RainbowPigmeeRecipeManagerMixin",
+    "PigmeeRecipeTransferStorageMixin",
+    "LegacyAdvancementProgressMixin",
+    "LegacyRecipeLookupMixin",
+    "PigmeeFlightSpeedMixin",
+    "PigmeeTrialTeleportMixin",
+    "LegacyFumoBlockEntityMixin"
+  ],
+  "client": [
+    "client.LightningBoltRendererMixin",
+    "client.IpnContainerClickerMixin",
+    "client.PigmeeVerticalFlightSpeedMixin"
+  ]
+}

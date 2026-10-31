@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "pigmeecraft:block/pigmee_mentalmath_unit"
+    },
+    "facing=east": {
+      "model": "pigmeecraft:block/pigmee_mentalmath_unit",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "pigmeecraft:block/pigmee_mentalmath_unit",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pigmeecraft:block/pigmee_mentalmath_unit",
+      "y": 270
+    }
+  }
+}

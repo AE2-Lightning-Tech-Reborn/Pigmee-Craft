@@ -1,0 +1,14 @@
+package com.moakiee.pigmeecraft.item;
+
+import net.minecraft.world.entity.player.Player;
+
+/** Scale movement only; do not rewrite abilities or their saved/networked base speed. */
+public final class PigmeeFlightSpeed {
+    private PigmeeFlightSpeed() {}
+
+    public static float scale(Player player, float speed) {
+        return player.getAbilities().flying && !player.getAbilities().mayfly
+                && !player.isCreative() && !player.isSpectator()
+                && PigmeeEquipment.isWearingFlyingPigmee(player) ? speed * 0.25F : speed;
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "tag": "pigmeecraft:pigmee_building_slabs"
+    },
+    {
+      "tag": "pigmeecraft:pigmee_building_slabs"
+    }
+  ],
+  "result": {
+    "id": "pigmeecraft:pigmee_building_block",
+    "count": 1
+  }
+}

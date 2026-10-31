@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "tag": "pigmeecraft:pigmee_building_materials"
+  },
+  "result": {
+    "id": "pigmeecraft:brown_pigmee_building_panel",
+    "count": 1
+  }
+}

@@ -6,7 +6,7 @@
   "text": {
     "dialog_title": {
       "text": {
-        "translate": "block.pigmeetech.pigmee_synthesis_station"
+        "translate": "block.pigmeecraft.pigmee_synthesis_station"
       },
       "position": {
         "left": 8,
@@ -15,7 +15,7 @@
     },
     "crafting_grid_title": {
       "text": {
-        "translate": "gui.pigmeetech.pigmee_synthesis_station.crafting_grid"
+        "translate": "gui.pigmeecraft.pigmee_synthesis_station.crafting_grid"
       },
       "position": {
         "left": 8,

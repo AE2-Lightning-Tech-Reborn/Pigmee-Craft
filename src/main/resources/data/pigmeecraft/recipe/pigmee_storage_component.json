@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "CPC",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:stone_button"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "P": {
+      "item": "pigmeecraft:pigmee_fumo"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "pigmeecraft:pigmee_storage_component"
+  }
+}

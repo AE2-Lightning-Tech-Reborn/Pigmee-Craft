@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "pigmeecraft:connected_texture",
+  "render_type": "minecraft:solid",
+  "connection": "pigmeecraft:same_block",
+  "textures": {
+    "base": "pigmeecraft:block/pigmee_building/white_pigmee_building_panel",
+    "ctm": "pigmeecraft:block/pigmee_building/white_pigmee_building_panel_ctm",
+    "particle": "pigmeecraft:block/pigmee_building/white_pigmee_building_panel"
+  },
+  "slab_type": "bottom"
+}

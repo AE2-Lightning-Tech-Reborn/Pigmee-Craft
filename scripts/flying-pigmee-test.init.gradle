@@ -10,7 +10,7 @@ allprojects {
         }
         neoForge.runs.gameTestServer {
             systemProperty 'pigmee.flightTestWithCurios', withCurios.toString()
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeetech'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
             gameDirectory = project.layout.buildDirectory.dir('flying-pigmee-gametest-' + withCurios).get().asFile
         }
         neoForge.runs.client {

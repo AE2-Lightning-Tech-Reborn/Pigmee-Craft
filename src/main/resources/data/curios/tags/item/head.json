@@ -1,14 +1,14 @@
 {
   "replace": false,
   "values": [
-    "pigmeetech:pigmee_fumo",
+    "pigmeecraft:pigmee_fumo",
     {
-      "id": "pigmeetech:hyperdimensional_pigmee_fumo",
+      "id": "pigmeecraft:hyperdimensional_pigmee_fumo",
       "required": false
     },
-    "pigmeetech:creative_pigmee_fumo",
-    "pigmeetech:rainbow_pigmee_fumo",
-    "pigmeetech:flying_pigmee_fumo",
-    "pigmeetech:winged_pigmee_fumo"
+    "pigmeecraft:creative_pigmee_fumo",
+    "pigmeecraft:rainbow_pigmee_fumo",
+    "pigmeecraft:flying_pigmee_fumo",
+    "pigmeecraft:winged_pigmee_fumo"
   ]
 }

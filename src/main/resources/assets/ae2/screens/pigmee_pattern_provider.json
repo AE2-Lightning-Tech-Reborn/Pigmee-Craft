@@ -2,7 +2,7 @@
   "$schema": "schema.json",
   "includes": ["common/common.json"],
   "background": {
-    "texture": "pigmeetech:textures/gui/pigmee_pattern_provider.png",
+    "texture": "pigmeecraft:textures/gui/pigmee_pattern_provider.png",
     "srcRect": [0, 0, 176, 223]
   },
   "slots": {

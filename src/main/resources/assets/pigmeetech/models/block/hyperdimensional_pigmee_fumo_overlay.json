@@ -1,8 +1,0 @@
-{
-  "parent": "pigmeetech:block/pigmee_fumo",
-  "render_type": "translucent",
-  "textures": {
-    "0": "pigmeetech:block/hyperdimensional_pigmee_fumo",
-    "particle": "pigmeetech:block/hyperdimensional_pigmee_fumo"
-  }
-}

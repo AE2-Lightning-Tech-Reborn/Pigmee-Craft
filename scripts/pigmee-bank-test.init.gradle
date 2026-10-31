@@ -8,7 +8,7 @@ allprojects {
         }
         neoForge.runs.gameTestServer {
             gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeetech'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
         }
         neoForge.runs.client {
             gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
