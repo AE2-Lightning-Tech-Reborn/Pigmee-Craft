@@ -212,20 +212,22 @@ public final class RunningWheelLureGameTests {
     }
 
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
-    public static void emptyWheelCreativeAndOffhandBreakUseVanillaRules(GameTestHelper h) {
+    public static void emptyWheelCreativeAndBothHandsUseDurabilityRules(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         var unused = new ItemStack(Items.CARROT_ON_A_STICK); use(wheel, player, unused);
         h.assertTrue(unused.getDamageValue() == 0, "No worker means no durability charge");
-        insert(wheel, player);
-        var lastUse = new ItemStack(Items.CARROT_ON_A_STICK);
-        lastUse.setDamageValue(lastUse.getMaxDamage() - 1);
-        lastUse.set(DataComponents.CUSTOM_NAME, Component.literal("Old Rod"));
-        player.setItemInHand(InteractionHand.OFF_HAND, lastUse);
-        wheel.interact(player, InteractionHand.OFF_HAND);
-        var fishingRod = player.getOffhandItem();
-        h.assertTrue(fishingRod.is(Items.FISHING_ROD) && fishingRod.getCount() == 1 && fishingRod.getDamageValue() == 0
-                && fishingRod.getHoverName().getString().equals("Old Rod"), "Last durability in offhand must convert to a named fishing rod");
-        h.assertTrue(wheel.boost() == WheelBoost.LURED, "The final durability must still grant the lure");
+        for (var hand : InteractionHand.values()) {
+            wheel.removePigmee(); insert(wheel, player);
+            var lastUse = new ItemStack(Items.CARROT_ON_A_STICK);
+            lastUse.setDamageValue(lastUse.getMaxDamage() - 1);
+            player.setItemInHand(hand, lastUse);
+            wheel.interact(player, hand);
+            h.assertTrue(player.getItemInHand(hand).isEmpty() && lastUse.isEmpty(),
+                    "An exhausted carrot stick must disappear in " + hand);
+            h.assertTrue(player.getInventory().countItem(Items.FISHING_ROD) == 0,
+                    "Breaking the carrot stick must not return a fishing rod");
+            h.assertTrue(wheel.boost() == WheelBoost.LURED, "The final durability must still grant the lure");
+        }
         wheel.removePigmee(); player.setGameMode(GameType.CREATIVE); insert(wheel, player);
         var creativeRod = new ItemStack(Items.CARROT_ON_A_STICK); use(wheel, player, creativeRod);
         h.assertTrue(creativeRod.getDamageValue() == 0 && wheel.boost() == WheelBoost.LURED, "Creative mode must not damage the rod");

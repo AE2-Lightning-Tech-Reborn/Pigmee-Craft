@@ -79,9 +79,8 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
                 CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> data.put(LURE_DATA, cycle));
                 boost = WheelBoost.LURED;
                 boostEndsAt = lureWorkEndsAt;
-                // The vanilla path honors Unbreaking, unbreakability, creative mode and break conversion.
-                player.setItemInHand(hand, held.hurtAndConvertOnBreak(1, Items.FISHING_ROD,
-                        player, LivingEntity.getSlotForHand(hand)));
+                // Honor vanilla durability rules, including Unbreaking, and destroy an exhausted rod.
+                held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
                 changedOutput();
                 player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.lured"), true);
                 return true;

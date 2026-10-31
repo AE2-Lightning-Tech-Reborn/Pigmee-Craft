@@ -182,10 +182,18 @@ public final class RunningWheelClientProbe {
                 case 23 -> {
                     require(wheel(mc).boost() == WheelBoost.NONE && wheel(mc).getSpeed() == 32
                             && wheel(mc).calculateStressApplied() == 0, "Recovery must synchronize and restore generation");
+                    use(mc, 7);
+                }
+                case 24 -> {
+                    require(mc.player.getInventory().getItem(7).isEmpty()
+                            && mc.player.getInventory().countItem(Items.FISHING_ROD) == 0,
+                            "Exhausted carrot stick must disappear on the client without returning a fishing rod");
+                    require(wheel(mc).boost() == WheelBoost.LURED && wheel(mc).getSpeed() == 128,
+                            "The final durability must still start the lure");
                     report(mc, "PASS: real insertion/feeding/removal packets; 32/64/128 RPM and 5/10 minute boosts; "
                             + "weaker-food rejection; expiry; inventory counts; shaft synchronization; wheel/Pigmee part models and animated renderer; "
                             + "30-minute lure and one-durability rod; no refresh; strike state/load/tooltips; no feeding bypass; "
-                            + "retrieval/reinsertion persistence and recovery.");
+                            + "retrieval/reinsertion persistence and recovery; exhausted rod disappears without replacement.");
                     done = true; mc.stop();
                 }
                 default -> throw new AssertionError("Unexpected phase");
@@ -223,6 +231,9 @@ public final class RunningWheelClientProbe {
         player.getInventory().setItem(1, new ItemStack(Items.CARROT, 2));
         player.getInventory().setItem(2, new ItemStack(Items.GOLDEN_CARROT, 2));
         player.getInventory().setItem(3, new ItemStack(Items.CARROT_ON_A_STICK));
+        var lastUse = new ItemStack(Items.CARROT_ON_A_STICK);
+        lastUse.setDamageValue(lastUse.getMaxDamage() - 1);
+        player.getInventory().setItem(7, lastUse);
         player.setGameMode(GameType.SURVIVAL);
         player.teleportTo(level, -1.8, 101, -1.6, Set.of(), -48, 27);
     }
