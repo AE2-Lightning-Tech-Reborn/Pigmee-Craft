@@ -1,0 +1,16 @@
+// Focused vanilla crafting/serialization and real client particle validation.
+allprojects {
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeFireworkGameTests.java', '**/PigmeeFireworkClientProbe.java'])
+        configurations.runtimeOnly.dependencies.removeIf { dep ->
+            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group == 'org.appliedenergistics')
+        }
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir('pigmee-firework-gametest').get().asFile
+        }
+        neoForge.runs.client {
+            systemProperty 'pigmee.fireworkClientProbe', 'true'
+            gameDirectory = project.layout.buildDirectory.dir('pigmee-firework-client').get().asFile
+        }
+    }
+}

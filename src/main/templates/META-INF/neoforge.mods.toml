@@ -5,6 +5,7 @@ issueTrackerURL = "https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/iss
 
 [[mods]]
 modId = "pigmeecraft"
+enumExtensions = "META-INF/enumextensions.json"
 version = "${mod_version}"
 displayName = "Pigmee Craft / 猪咪工艺"
 authors = "MOAKIEE,CystrySU,gjmhmm8,_leng,TedXenon,MHanHanBing"

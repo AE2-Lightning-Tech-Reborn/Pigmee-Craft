@@ -52,6 +52,7 @@ public final class PigmeeCraft {
                                     .displayItems(
                                             (parameters, output) -> {
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+                                                output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
                                                 output.accept(PigmeeItems.WOODEN_PIGMEE_WINGS.get());
                                                 output.accept(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get());
@@ -155,6 +156,7 @@ public final class PigmeeCraft {
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(
                 () -> {
+                    com.moakiee.pigmeecraft.firework.PigmeeFireworks.registerIngredient();
                     if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.setup();
                     else ((com.moakiee.pigmeecraft.block.StandalonePigmeeMentalmathUnitBlock)
                             PigmeeBlocks.PIGMEE_MENTALMATH_UNIT.get()).initialize();

@@ -21,6 +21,7 @@ public final class PigmeeClientSetup {
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(
                 () -> {
+                    PigmeeFireworkShape.register();
                     if (net.neoforged.fml.ModList.get().isLoaded("curios"))
                         PigmeeCuriosClientBridge.registerRenderers();
                     FumoBlockRenderer.registerAppearance(
