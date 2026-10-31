@@ -93,6 +93,10 @@ public final class PigmeeCommonConfig {
         return VALUES.pigmeeFumoGiftOnFirstJoin.get();
     }
 
+    public static long bankTimeScaleTicks() {
+        return VALUES.bankTimeScaleTicks.get();
+    }
+
     private static boolean isEasterEggWeightEntry(Object value) {
         if (!(value instanceof String text)) {
             return false;
@@ -115,8 +119,17 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.IntValue easterEggWeight;
         private final ModConfigSpec.ConfigValue<List<? extends String>> easterEggWeights;
         private final ModConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
+        private final ModConfigSpec.IntValue bankTimeScaleTicks;
 
         Values(ModConfigSpec.Builder builder) {
+            builder.push("pigmeeBank");
+            bankTimeScaleTicks = builder.comment(
+                            "Interest time scale in server game ticks, captured for each new account.",
+                            "Return ratio = 0.95 - 0.45 / (1 + elapsed / timeScaleTicks).",
+                            "Default: 50% initially, 80% after ten game days; approaches 95%.",
+                            "Independent of item count. Stopped servers do not accrue time.")
+                    .defineInRange("timeScaleTicks", 120_000, 1, Integer.MAX_VALUE);
+            builder.pop();
             builder.push("research");
             easterEggWeight =
                     builder.comment("Easter egg weight.")

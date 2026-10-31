@@ -18,6 +18,11 @@ public final class PigmeeRecipeTypes {
             DeferredRegister.create(
                     Registries.RECIPE_SERIALIZER, com.moakiee.pigmeetech.PigmeeTech.MODID);
 
+    public static final DeferredHolder<RecipeSerializer<?>,
+            RecipeSerializer<com.moakiee.pigmeetech.recipe.PigmeeTankRecipe>> PIGMEE_TANK_SERIALIZER =
+            RECIPE_SERIALIZERS.register("pigmee_tank", () -> new SimpleCraftingRecipeSerializer<>(
+                    com.moakiee.pigmeetech.recipe.PigmeeTankRecipe::new));
+
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
             DeferredRegister.create(
                     Registries.RECIPE_TYPE, com.moakiee.pigmeetech.PigmeeTech.MODID);

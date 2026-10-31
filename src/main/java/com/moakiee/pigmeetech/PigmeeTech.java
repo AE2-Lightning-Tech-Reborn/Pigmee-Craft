@@ -67,6 +67,8 @@ public final class PigmeeTech {
                                                 output.accept(
                                                         PigmeeBlocks.PIGMEE_CRYSTAL_CATALYZER);
                                                 output.accept(PigmeeBlocks.PIGMEE_MENTALMATH_UNIT);
+                                                output.accept(PigmeeBlocks.PIGMEE_BANK);
+                                                output.accept(PigmeeBlocks.PIGMEE_TANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_PATTERN_PROVIDER);
                                                 output.accept(
                                                         PigmeeBlocks.PIGMEE_MOLECULAR_ASSEMBLER);
@@ -131,6 +133,8 @@ public final class PigmeeTech {
     }
 
     private void capabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PigmeeBlockEntities.PIGMEE_TANK.get(),
+                (blockEntity, side) -> blockEntity);
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 PigmeeBlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),

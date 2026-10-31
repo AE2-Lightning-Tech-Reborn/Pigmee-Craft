@@ -17,6 +17,18 @@ public final class PigmeeBlockEntities {
             DeferredRegister.create(
                     Registries.BLOCK_ENTITY_TYPE, com.moakiee.pigmeetech.PigmeeTech.MODID);
 
+    public static final DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<com.moakiee.pigmeetech.blockentity.PigmeeBankBlockEntity>> PIGMEE_BANK =
+            BLOCK_ENTITY_TYPES.register("pigmee_bank", () -> BlockEntityType.Builder.of(
+                    com.moakiee.pigmeetech.blockentity.PigmeeBankBlockEntity::new,
+                    PigmeeBlocks.PIGMEE_BANK.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<com.moakiee.pigmeetech.blockentity.PigmeeTankBlockEntity>> PIGMEE_TANK =
+            BLOCK_ENTITY_TYPES.register("pigmee_tank", () -> BlockEntityType.Builder.of(
+                    com.moakiee.pigmeetech.blockentity.PigmeeTankBlockEntity::new,
+                    PigmeeBlocks.PIGMEE_TANK.get()).build(null));
+
     public static final DeferredHolder<
                     BlockEntityType<?>, BlockEntityType<CrystalCatalyzerBlockEntity>>
             PIGMEE_CRYSTAL_CATALYZER =

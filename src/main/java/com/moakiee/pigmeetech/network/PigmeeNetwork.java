@@ -9,6 +9,8 @@ public final class PigmeeNetwork {
     public static void register(
             net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
+        registrar.playToClient(PigmeeAccountSyncPacket.TYPE, PigmeeAccountSyncPacket.STREAM_CODEC,
+                PigmeeAccountSyncPacket::handle);
         registrar.playToClient(
                 EasterEggPacket.TYPE, EasterEggPacket.STREAM_CODEC, EasterEggPacket::handle);
         registrar.playToClient(

@@ -24,6 +24,10 @@ public final class PigmeeScreens {
     @SubscribeEvent
     public static void register(
             net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(com.moakiee.pigmeetech.menu.PigmeeBankMenu.TANK_TYPE,
+                com.moakiee.pigmeetech.client.machine.PigmeeBankScreen::new);
+        event.register(com.moakiee.pigmeetech.menu.PigmeeBankMenu.TYPE,
+                com.moakiee.pigmeetech.client.machine.PigmeeBankScreen::new);
         event.register(
                 PigmeePatternProviderMenu.TYPE, PigmeeScreens::createPigmeePatternProviderScreen);
         event.register(

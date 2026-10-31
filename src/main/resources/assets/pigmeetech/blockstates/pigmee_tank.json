@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "pigmeetech:block/pigmee_tank"
+    }
+  }
+}

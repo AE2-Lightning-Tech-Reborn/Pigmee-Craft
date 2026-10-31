@@ -27,6 +27,12 @@ public final class PigmeeBlocks {
     public static final DeferredRegister.Blocks BLOCKS =
             DeferredRegister.createBlocks(com.moakiee.pigmeetech.PigmeeTech.MODID);
 
+    public static final DeferredBlock<com.moakiee.pigmeetech.block.PigmeeBankBlock> PIGMEE_BANK =
+            registerBlock("pigmee_bank", com.moakiee.pigmeetech.block.PigmeeBankBlock::new);
+
+    public static final DeferredBlock<com.moakiee.pigmeetech.block.PigmeeTankBlock> PIGMEE_TANK =
+            registerBlock("pigmee_tank", com.moakiee.pigmeetech.block.PigmeeTankBlock::new);
+
     public static final DeferredBlock<PigmeeBuildingBlock> PIGMEE_BUILDING_BLOCK =
             registerBlock("pigmee_building_block", PigmeeBuildingBlock::new);
 

@@ -1,0 +1,19 @@
+// Separate outputs and worlds so bank validation does not interfere with other dev runs.
+allprojects {
+    layout.buildDirectory.set(file('build/bank-validation'))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeBankClientProbe.java'])
+        configurations.runtimeOnly.dependencies.removeIf { dep ->
+            !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
+        }
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeetech'
+        }
+        neoForge.runs.client {
+            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
+            systemProperty 'pigmee.bankClientProbe', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeBankReview'
+        }
+    }
+}
