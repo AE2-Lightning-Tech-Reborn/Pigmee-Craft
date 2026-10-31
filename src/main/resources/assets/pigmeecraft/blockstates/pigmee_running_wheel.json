@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "pigmeecraft:block/pigmee_running_wheel",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "pigmeecraft:block/pigmee_running_wheel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "pigmeecraft:block/pigmee_running_wheel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pigmeecraft:block/pigmee_running_wheel",
+      "y": 270
+    }
+  }
+}

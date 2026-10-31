@@ -8,6 +8,10 @@ import net.neoforged.fml.ModList;
 public final class PigmeeCompat {
     private PigmeeCompat() {}
 
+    public static boolean hasCreate() {
+        return ModList.get().isLoaded("create");
+    }
+
     public static boolean hasLightningTech() {
         return ModList.get().isLoaded("ae2lt");
     }

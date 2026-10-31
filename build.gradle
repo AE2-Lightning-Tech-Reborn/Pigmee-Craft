@@ -18,6 +18,8 @@ repositories {
     maven { url = 'https://maven.blamejared.com' }
     maven { url = 'https://repo.sleeping.town/'; content { includeGroup 'dev.emi' } }
     maven { url = 'https://maven.ipn-mod.org/releases' }
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots'; content { includeGroup 'com.tterrag.registrate' } }
 }
 
 sourceSets {
@@ -59,6 +61,21 @@ neoForge {
 def withLightningTech = providers.gradleProperty("pigmeeWithLightningTech").map { it.toBoolean() }.getOrElse(false)
 
 dependencies {
+    // Optional Create integration. Keep the development runtime opt-in as well.
+    compileOnly('com.simibubi.create:create-1.21.1:6.0.1-22') { transitive = false }
+    compileOnly('com.tterrag.registrate:Registrate:MC1.21-1.3.0+62') { transitive = false }
+    compileOnly('net.createmod.ponder:ponder-neoforge:1.0.81+mc1.21.1') { transitive = false }
+    if (providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)) {
+        if (providers.gradleProperty('pigmeeCreateJar').isPresent()) {
+            // Production Create distributions include their own matching Ponder/Registrate/Flywheel jars.
+            runtimeOnly files(providers.gradleProperty('pigmeeCreateJar').get())
+        } else {
+            runtimeOnly('com.simibubi.create:create-1.21.1:6.0.1-22') { transitive = false }
+            runtimeOnly('com.tterrag.registrate:Registrate:MC1.21-1.3.0+62') { transitive = false }
+            runtimeOnly('net.createmod.ponder:ponder-neoforge:1.0.81+mc1.21.1') { transitive = false }
+            runtimeOnly('dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6') { transitive = false }
+        }
+    }
     // Use the matching extraction build; the ordinary 2.1.3 LT jar still owns this content.
     if (providers.gradleProperty('lightningTechJar').isPresent()) {
         compileOnly files(providers.gradleProperty('lightningTechJar').get())

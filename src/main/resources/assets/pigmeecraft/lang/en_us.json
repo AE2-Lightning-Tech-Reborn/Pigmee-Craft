@@ -244,5 +244,15 @@
   "tooltip.pigmeecraft.pigmee_fumo.4": "May you meet the Pigmee meant for you -- MOAKIEE",
   "tooltip.pigmeecraft.pigmee_mentalmath_unit.standalone": "Uses an AE2 crafting CPU; can join ordinary crafting units.",
   "jei.pigmeecraft.pigmee_core.standalone": "Strike an adult pig on a Fluix Block with a falling anvil to obtain a reusable Pigmee Core.",
-  "advancements.pigmeecraft.root.description": "A little technology with Pigmee."
+  "advancements.pigmeecraft.root.description": "A little technology with Pigmee.",
+  "block.pigmeecraft.pigmee_running_wheel": "Pigmee Running Wheel",
+  "tooltip.pigmeecraft.running_wheel.insert": "Right-click with an ordinary Pigmee to let it run.",
+  "tooltip.pigmeecraft.running_wheel.base": "Base output: one Create Hand Crank.",
+  "tooltip.pigmeecraft.running_wheel.carrot": "Carrot: 2× speed, unchanged stress per RPM, 5 minutes.",
+  "tooltip.pigmeecraft.running_wheel.golden_carrot": "Golden Carrot: 4× speed, 32 SU/RPM, 10 minutes.",
+  "tooltip.pigmeecraft.running_wheel.remove": "Sneak + empty-hand right-click to retrieve the Pigmee.",
+  "tooltip.pigmeecraft.running_wheel.occupied": "A Pigmee is running inside.",
+  "tooltip.pigmeecraft.running_wheel.remaining": "Food boost: %s seconds remaining",
+  "message.pigmeecraft.running_wheel.stronger_food": "The Golden Carrot boost is still active.",
+  "message.pigmeecraft.running_wheel.fed": "Fed %s. Boost lasts %s seconds."
 }

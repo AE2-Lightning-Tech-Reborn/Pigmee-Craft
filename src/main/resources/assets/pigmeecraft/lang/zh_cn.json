@@ -244,5 +244,15 @@
   "tooltip.pigmeecraft.pigmee_fumo.4": "祝你遇见属于自己的猪咪 —— MOAKIEE",
   "tooltip.pigmeecraft.pigmee_mentalmath_unit.standalone": "使用 AE2 原版合成 CPU，可与原版合成单元组合。",
   "jei.pigmeecraft.pigmee_core.standalone": "在福鲁伊克斯块上用下落的铁砧砸中成年猪，获得可重复使用的猪咪核心。",
-  "advancements.pigmeecraft.root.description": "和猪咪一起研究一点小科技。"
+  "advancements.pigmeecraft.root.description": "和猪咪一起研究一点小科技。",
+  "block.pigmeecraft.pigmee_running_wheel": "猪咪跑步轮",
+  "tooltip.pigmeecraft.running_wheel.insert": "手持普通猪咪右键放入，让它跑起来。",
+  "tooltip.pigmeecraft.running_wheel.base": "基础动力：一只 Create 手摇曲柄。",
+  "tooltip.pigmeecraft.running_wheel.carrot": "胡萝卜：转速 ×2，单位应力不变，持续 5 分钟。",
+  "tooltip.pigmeecraft.running_wheel.golden_carrot": "金胡萝卜：转速 ×4，单位应力 32 SU/RPM，持续 10 分钟。",
+  "tooltip.pigmeecraft.running_wheel.remove": "潜行并空手右键取出猪咪。",
+  "tooltip.pigmeecraft.running_wheel.occupied": "猪咪正在轮子里跑步。",
+  "tooltip.pigmeecraft.running_wheel.remaining": "食物加成剩余 %s 秒",
+  "message.pigmeecraft.running_wheel.stronger_food": "金胡萝卜加成仍在生效。",
+  "message.pigmeecraft.running_wheel.fed": "已喂食%s，加成持续 %s 秒。"
 }

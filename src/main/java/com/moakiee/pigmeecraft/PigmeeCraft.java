@@ -65,6 +65,8 @@ public final class PigmeeCraft {
                                                 output.accept(PigmeeBlocks.PIGMEE_MENTALMATH_UNIT);
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK);
+                                                if (PigmeeCompat.hasCreate())
+                                                    output.accept(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ITEM.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_PATTERN_PROVIDER);
                                                 output.accept(
                                                         PigmeeBlocks.PIGMEE_MOLECULAR_ASSEMBLER);
@@ -104,6 +106,8 @@ public final class PigmeeCraft {
     public PigmeeCraft(IEventBus bus, ModContainer container) {
         com.moakiee.pigmeecraft.config.PigmeeConfigMigration.runIfNeeded();
         PigmeeFumos.register();
+        if (PigmeeCompat.hasCreate())
+            com.moakiee.pigmeecraft.integration.create.CreateIntegration.register(bus);
         com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registerAliases();
         PigmeeBlocks.BLOCKS.register(bus);
         PigmeeItems.ITEMS.register(bus);
