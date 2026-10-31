@@ -31,6 +31,8 @@ public final class PigmeeCuriosClientBridge {
     }
 
     public static void registerRenderers() {
+        CuriosRendererRegistry.register(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
+        CuriosRendererRegistry.register(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(ModFumos.PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(

@@ -8,6 +8,7 @@ import com.moakiee.ae2lt.api.cell.MysteriousCellRewards;
 import com.moakiee.ae2lt.item.FixedInfiniteCellItem;
 import com.moakiee.ae2lt.registry.ModFumos;
 import com.moakiee.pigmeetech.PigmeeTech;
+import com.moakiee.pigmeetech.migration.LegacyPigmeeIds;
 import com.moakiee.pigmeetech.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeetech.logic.research.*;
 import com.moakiee.pigmeetech.registry.*;
@@ -38,6 +39,8 @@ public final class PigmeeMigrationGameTests {
     @GameTest(templateNamespace="pigmeetech", template="pigmee_station_empty")
     public static void everyMovedItemKeepsCountComponentsAndWritesNewId(GameTestHelper h) {
         for (var entry : PigmeeItems.ITEMS.getEntries()) {
+            if (!LegacyPigmeeIds.registryId(ResourceLocation.fromNamespaceAndPath("ae2lt",
+                    entry.getId().getPath())).equals(entry.getId())) continue;
             var stack = new ItemStack(entry.get(), 1);
             stack.set(DataComponents.CUSTOM_NAME, Component.literal("legacy named item"));
             var old = legacy(stack.save(h.getLevel().registryAccess()));
@@ -65,6 +68,8 @@ public final class PigmeeMigrationGameTests {
     @GameTest(templateNamespace="pigmeetech", template="pigmee_station_empty")
     public static void blockPalettesAndEveryMachineTypeMigrate(GameTestHelper h) {
         for (var entry : PigmeeBlocks.BLOCKS.getEntries()) {
+            if (!LegacyPigmeeIds.registryId(ResourceLocation.fromNamespaceAndPath("ae2lt",
+                    entry.getId().getPath())).equals(entry.getId())) continue;
             for (var state : entry.get().getStateDefinition().getPossibleStates()) {
                 var tag = (CompoundTag) legacy(NbtUtils.writeBlockState(state));
                 var loaded = NbtUtils.readBlockState(h.getLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK), tag);

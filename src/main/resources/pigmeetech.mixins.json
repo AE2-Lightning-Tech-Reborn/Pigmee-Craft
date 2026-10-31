@@ -13,10 +13,13 @@
     "RainbowPigmeeRecipeManagerMixin",
     "PigmeeRecipeTransferStorageMixin",
     "LegacyAdvancementProgressMixin",
-    "LegacyRecipeLookupMixin"
+    "LegacyRecipeLookupMixin",
+    "PigmeeFlightSpeedMixin",
+    "PigmeeTrialTeleportMixin"
   ],
   "client": [
     "client.LightningBoltRendererMixin",
-    "client.IpnContainerClickerMixin"
+    "client.IpnContainerClickerMixin",
+    "client.PigmeeVerticalFlightSpeedMixin"
   ]
 }

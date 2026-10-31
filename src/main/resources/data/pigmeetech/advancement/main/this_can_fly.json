@@ -1,0 +1,29 @@
+{
+  "parent": "ae2lt:main/root",
+  "display": {
+    "icon": {
+      "id": "pigmeetech:flying_pigmee_fumo"
+    },
+    "title": {
+      "translate": "advancements.pigmeetech.this_can_fly.title"
+    },
+    "description": {
+      "translate": "advancements.pigmeetech.this_can_fly.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "activate_wings": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "activate_wings"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

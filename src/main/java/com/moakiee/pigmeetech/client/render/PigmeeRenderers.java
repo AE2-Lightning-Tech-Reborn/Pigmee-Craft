@@ -37,6 +37,8 @@ public final class PigmeeRenderers {
 
     @SubscribeEvent
     public static void wrapModels(ModelEvent.ModifyBakingResult event) {
+        wrapFumoItemModel(event, "flying_pigmee_fumo");
+        wrapFumoItemModel(event, "winged_pigmee_fumo");
         wrapFumoItemModel(event, "rainbow_pigmee_fumo");
         wrapFumoItemModel(event, "creative_pigmee_fumo");
         wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");

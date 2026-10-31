@@ -198,5 +198,19 @@
   "item.ae2lt.mysterious_cell.research_note": "研究笔记元件",
   "tooltip.ae2lt.mysterious_cell.research_note": "UR —— 一本空白的研究札记；指针悬停在未决形态。",
   "advancements.pigmeetech.multidimensional_expansion.title": "多维展开",
-  "advancements.pigmeetech.multidimensional_expansion.description": "在有限的维度中展开多个维度，获得更强大的运算能力……它是猪咪在时空彼端历尽千辛万苦帮你带回来的，快说谢谢猪咪！"
+  "advancements.pigmeetech.multidimensional_expansion.description": "在有限的维度中展开多个维度，获得更强大的运算能力……它是猪咪在时空彼端历尽千辛万苦帮你带回来的，快说谢谢猪咪！",
+  "block.pigmeetech.flying_pigmee_fumo": "飞天猪咪",
+  "tooltip.pigmeetech.flying_pigmee_fumo.1": "它听说，有根木棍也能飞。",
+  "tooltip.pigmeetech.flying_pigmee_fumo.2": "从世界最高处落到最低处，它终于学会了飞。",
+  "tooltip.pigmeetech.flying_pigmee_fumo.3": "佩戴后双击跳跃飞行，速度为正常创造飞行的 1/4。",
+  "tooltip.pigmeetech.flying_pigmee_fumo.4": "当猪咪飞起来的时候。",
+  "item.pigmeetech.wooden_pigmee_wings": "木棍翅膀",
+  "block.pigmeetech.winged_pigmee_fumo": "装着木棍翅膀的猪咪",
+  "tooltip.pigmeetech.wooden_pigmee_wings": "右键已放置的普通猪咪，为它装上翅膀。",
+  "tooltip.pigmeetech.winged_pigmee_fumo.1": "四块石头，一根木棍，一点点梦想。",
+  "tooltip.pigmeetech.winged_pigmee_fumo.2": "尚未激活，佩戴后还不能飞。",
+  "tooltip.pigmeetech.winged_pigmee_fumo.3": "从世界建筑上限扔下，让它一路落到最底层。",
+  "tooltip.pigmeetech.winged_pigmee_fumo.4": "中途落地、捡起或传送需重试；成功后它会回来。",
+  "advancements.pigmeetech.this_can_fly.title": "这也能飞？？？",
+  "advancements.pigmeetech.this_can_fly.description": "让装着木棍翅膀的猪咪从世界最高处落到最底层，激活飞行。"
 }

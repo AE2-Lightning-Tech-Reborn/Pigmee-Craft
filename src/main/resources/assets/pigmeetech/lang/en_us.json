@@ -198,5 +198,19 @@
   "item.ae2lt.mysterious_cell.research_note": "Research Note Capsule",
   "tooltip.ae2lt.mysterious_cell.research_note": "UR - An unwritten research note; its cursor still hangs on an unresolved state.",
   "advancements.pigmeetech.multidimensional_expansion.title": "Multidimensional Expansion",
-  "advancements.pigmeetech.multidimensional_expansion.description": "Unfold many dimensions within finite space for greater computing power... Pigmee crossed spacetime and endured untold hardships to bring it back, so thank your Pigmee!"
+  "advancements.pigmeetech.multidimensional_expansion.description": "Unfold many dimensions within finite space for greater computing power... Pigmee crossed spacetime and endured untold hardships to bring it back, so thank your Pigmee!",
+  "block.pigmeetech.flying_pigmee_fumo": "Flying Pigmee",
+  "tooltip.pigmeetech.flying_pigmee_fumo.1": "It heard that even a stick could fly.",
+  "tooltip.pigmeetech.flying_pigmee_fumo.2": "From the top of the world to the bottom, it finally learned to fly.",
+  "tooltip.pigmeetech.flying_pigmee_fumo.3": "Wear it and double-tap jump to fly at 1/4 normal creative flight speed.",
+  "tooltip.pigmeetech.flying_pigmee_fumo.4": "When Pigmees fly.",
+  "item.pigmeetech.wooden_pigmee_wings": "Stick Wings",
+  "block.pigmeetech.winged_pigmee_fumo": "Pigmee with Stick Wings",
+  "tooltip.pigmeetech.wooden_pigmee_wings": "Use on a placed ordinary Pigmee to attach the wings.",
+  "tooltip.pigmeetech.winged_pigmee_fumo.1": "Four stones, one stick, and a little dream.",
+  "tooltip.pigmeetech.winged_pigmee_fumo.2": "Not activated. Wearing it does not grant flight yet.",
+  "tooltip.pigmeetech.winged_pigmee_fumo.3": "Drop it from the build limit all the way to the bottom of the world.",
+  "tooltip.pigmeetech.winged_pigmee_fumo.4": "Landing, pickup or teleportation resets the trial. It returns on success.",
+  "advancements.pigmeetech.this_can_fly.title": "This Can Fly???",
+  "advancements.pigmeetech.this_can_fly.description": "Drop a Pigmee with Stick Wings from the build limit to the bottom of the world to activate flight."
 }

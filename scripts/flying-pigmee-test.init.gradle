@@ -1,0 +1,22 @@
+// Add -PpigmeeFlightWithCurios=false to verify the optional dependency boundary.
+allprojects {
+    afterEvaluate {
+        def withCurios = providers.gradleProperty('pigmeeFlightWithCurios').getOrElse('true').toBoolean()
+        sourceSets.jdb.java.setIncludes(['**/FlyingPigmeeGameTests.java', '**/FlyingPigmeeClientProbe.java',
+                '**/PigmeeMigrationGameTests.java', '**/PigmeeWingActivationGameTests.java'])
+        configurations.runtimeOnly.dependencies.removeIf { dep ->
+            !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
+                    || (withCurios && dep.group == 'top.theillusivec4.curios'))
+        }
+        neoForge.runs.gameTestServer {
+            systemProperty 'pigmee.flightTestWithCurios', withCurios.toString()
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeetech'
+            gameDirectory = project.layout.buildDirectory.dir('flying-pigmee-gametest-' + withCurios).get().asFile
+        }
+        neoForge.runs.client {
+            systemProperty 'pigmee.flightClientProbe', 'true'
+            gameDirectory = project.layout.buildDirectory.dir('flying-pigmee-client').get().asFile
+            programArguments.addAll '--quickPlaySingleplayer', 'FlyingPigmeeReview'
+        }
+    }
+}

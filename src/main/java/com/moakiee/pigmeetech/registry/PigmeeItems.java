@@ -3,6 +3,7 @@ package com.moakiee.pigmeetech.registry;
 import com.moakiee.pigmeetech.item.PigmeeCoreItem;
 import com.moakiee.pigmeetech.item.PigmeeStorageCellItem;
 import com.moakiee.pigmeetech.item.ResearchNoteItem;
+import com.moakiee.pigmeetech.item.WoodenPigmeeWingsItem;
 
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -13,6 +14,9 @@ public final class PigmeeItems {
             DeferredRegister.createItems(com.moakiee.pigmeetech.PigmeeTech.MODID);
 
     public static final DeferredItem<Item> DYE_BASE = ITEMS.registerSimpleItem("dye_base");
+
+    public static final DeferredItem<WoodenPigmeeWingsItem> WOODEN_PIGMEE_WINGS =
+            ITEMS.registerItem("wooden_pigmee_wings", WoodenPigmeeWingsItem::new);
 
     public static final DeferredItem<Item> PIGMEE_ITEM_CELL_HOUSING =
             ITEMS.registerSimpleItem("pigmee_item_cell_housing", new Item.Properties());

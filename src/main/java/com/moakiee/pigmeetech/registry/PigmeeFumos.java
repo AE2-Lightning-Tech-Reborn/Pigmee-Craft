@@ -13,11 +13,28 @@ public final class PigmeeFumos {
     public static DeferredBlock<FumoBlock> RAINBOW_PIGMEE_FUMO;
     public static DeferredBlock<FumoBlock> CREATIVE_PIGMEE_FUMO;
     public static DeferredBlock<FumoBlock> HYPERDIMENSIONAL_PIGMEE_FUMO;
+    public static DeferredBlock<FumoBlock> FLYING_PIGMEE_FUMO;
+    public static DeferredBlock<FumoBlock> WINGED_PIGMEE_FUMO;
     public static DeferredItem<FumoBlockItem> RAINBOW_PIGMEE_FUMO_ITEM;
     public static DeferredItem<FumoBlockItem> CREATIVE_PIGMEE_FUMO_ITEM;
     public static DeferredItem<FumoBlockItem> HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM;
+    public static DeferredItem<FumoBlockItem> FLYING_PIGMEE_FUMO_ITEM;
+    public static DeferredItem<FumoBlockItem> WINGED_PIGMEE_FUMO_ITEM;
 
     public static void register() {
+        WINGED_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("winged_pigmee_fumo", FumoBlock::new);
+        WINGED_PIGMEE_FUMO_ITEM = PigmeeItems.ITEMS.register("winged_pigmee_fumo",
+                () -> new FumoBlockItem(WINGED_PIGMEE_FUMO.get(), new Item.Properties().stacksTo(1),
+                        "tooltip.pigmeetech.winged_pigmee_fumo"));
+        FLYING_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("flying_pigmee_fumo", FumoBlock::new);
+        FLYING_PIGMEE_FUMO_ITEM =
+                PigmeeItems.ITEMS.register(
+                        "flying_pigmee_fumo",
+                        () ->
+                                new FumoBlockItem(
+                                        FLYING_PIGMEE_FUMO.get(),
+                                        new Item.Properties().rarity(Rarity.EPIC),
+                                        "tooltip.pigmeetech.flying_pigmee_fumo"));
         RAINBOW_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("rainbow_pigmee_fumo", FumoBlock::new);
         RAINBOW_PIGMEE_FUMO_ITEM =
                 PigmeeItems.ITEMS.register(

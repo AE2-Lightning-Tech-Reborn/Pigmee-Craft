@@ -55,6 +55,9 @@ public final class PigmeeTech {
                                     .displayItems(
                                             (parameters, output) -> {
                                                 output.accept(ModFumos.PIGMEE_FUMO_ITEM.get());
+                                                output.accept(PigmeeItems.WOODEN_PIGMEE_WINGS.get());
+                                                output.accept(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get());
+                                                output.accept(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get());
                                                 output.accept(
                                                         PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeItems.DYE_BASE);
@@ -120,6 +123,8 @@ public final class PigmeeTech {
     private void extendFumoBlocks(BlockEntityTypeAddBlocksEvent event) {
         event.modify(
                 ModBlockEntities.FUMO.get(),
+                PigmeeFumos.FLYING_PIGMEE_FUMO.get(),
+                PigmeeFumos.WINGED_PIGMEE_FUMO.get(),
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO.get(),
                 PigmeeFumos.CREATIVE_PIGMEE_FUMO.get(),
                 PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());

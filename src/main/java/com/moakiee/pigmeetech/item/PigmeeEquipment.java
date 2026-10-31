@@ -10,29 +10,41 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
+import java.util.function.Predicate;
+
 @net.neoforged.fml.common.EventBusSubscriber(modid = com.moakiee.pigmeetech.PigmeeTech.MODID)
 public final class PigmeeEquipment {
     public static boolean isPigmee(ItemStack stack) {
         return stack.is(ModFumos.PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())
+                || stack.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())
+                || stack.is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
     }
 
     public static boolean isWearingPigmee(Player player) {
-        return isPigmee(player.getItemBySlot(EquipmentSlot.HEAD))
-                || (ModList.get().isLoaded("curios") && CuriosBridge.isWearingPigmee(player));
+        return isWearing(player, PigmeeEquipment::isPigmee);
+    }
+
+    public static boolean isWearingFlyingPigmee(Player player) {
+        return isWearing(player, stack -> stack.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get()));
+    }
+
+    private static boolean isWearing(Player player, Predicate<ItemStack> predicate) {
+        return predicate.test(player.getItemBySlot(EquipmentSlot.HEAD))
+                || (ModList.get().isLoaded("curios") && CuriosBridge.isWearing(player, predicate));
     }
 
     private static final class CuriosBridge {
-        private static boolean isWearingPigmee(Player player) {
+        private static boolean isWearing(Player player, Predicate<ItemStack> predicate) {
             return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
                     .flatMap(inventory -> inventory.getStacksHandler("head"))
                     .map(
                             handler -> {
                                 var stacks = handler.getStacks();
                                 for (int slot = 0; slot < stacks.getSlots(); slot++) {
-                                    if (isPigmee(stacks.getStackInSlot(slot))) {
+                                    if (predicate.test(stacks.getStackInSlot(slot))) {
                                         return true;
                                     }
                                 }

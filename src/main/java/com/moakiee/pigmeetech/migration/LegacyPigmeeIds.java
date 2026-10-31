@@ -373,6 +373,9 @@ public final class LegacyPigmeeIds {
 
     private static void alias(DeferredRegister<?> register) {
         for (var entry : register.getEntries()) {
+            // Addons can introduce new entries; only extracted content had an old LT identity.
+            if (!REGISTRY_PATHS.contains(entry.getId().getPath())
+                    && !entry.getId().getPath().equals("pigmee")) continue;
             register.addAlias(
                     ResourceLocation.fromNamespaceAndPath("ae2lt", entry.getId().getPath()),
                     entry.getId());
