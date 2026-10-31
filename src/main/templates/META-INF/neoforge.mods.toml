@@ -43,6 +43,13 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.pigmeecraft]]
+modId = "guideme"
+type = "optional"
+versionRange = "[${guideme_version},21.2)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.pigmeecraft]]
 modId = "create"
 type = "optional"
 versionRange = "[6.0.1,6.1)"

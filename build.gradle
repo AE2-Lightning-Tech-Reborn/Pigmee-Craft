@@ -62,6 +62,7 @@ def withLightningTech = providers.gradleProperty("pigmeeWithLightningTech").map 
 def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
 
 def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map { it.toBoolean() }.getOrElse(false)
+def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty("pigmeeUiMods").map { it.toBoolean() }.getOrElse(false)
 
 dependencies {
@@ -90,7 +91,7 @@ dependencies {
     }
     compileOnly 'curse.maven:applied-energistics-2-223794:7027323'
     if (withAe2) runtimeOnly 'curse.maven:applied-energistics-2-223794:7027323'
-    if (withAe2) runtimeOnly 'org.appliedenergistics:guideme:21.1.15'
+    if (withGuideMe) runtimeOnly "org.appliedenergistics:guideme:${guideme_version}"
     if (providers.gradleProperty('thunderboltJar').isPresent()) {
         compileOnly files(providers.gradleProperty('thunderboltJar').get())
         if (withLightningTech) runtimeOnly files(providers.gradleProperty('thunderboltJar').get())
@@ -124,7 +125,7 @@ tasks.named('jar', Jar) {
 }
 
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    def replacements = [mod_version: project.version, lt_version: lt_version]
+    def replacements = [mod_version: project.version, lt_version: lt_version, guideme_version: guideme_version]
     inputs.properties replacements
     expand replacements
     from 'src/main/templates'
