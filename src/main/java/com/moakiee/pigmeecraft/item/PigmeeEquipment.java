@@ -17,6 +17,7 @@ public final class PigmeeEquipment {
 
     public static boolean isPigmee(ItemStack stack) {
         return stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
+                || stack.is(PigmeeFumos.HAKIMI_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())

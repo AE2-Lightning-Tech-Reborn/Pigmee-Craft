@@ -270,5 +270,11 @@
   "message.pigmeecraft.running_wheel.striking": "Pigmee on strike for %s more seconds; feeding is unavailable.",
   "entity.productivebees.pig_bee_bee": "Pigbee",
   "productivebees.pigmeecraft.pig_bee.description": "Feed a regular bee one ordinary Pigmee to transform it. Pollinates from a Pigmee Core in a feeding slab without consuming it. Resource outputs are not configured yet.",
-  "entity.productivebees.pig_bee": "Pigbee"
+  "entity.productivebees.pig_bee": "Pigbee",
+  "block.pigmeecraft.hakimi_fumo": "Hakimi",
+  "tooltip.pigmeecraft.hakimi_fumo.1": "A sweet mix of honey and Pigmee.",
+  "tooltip.pigmeecraft.hakimi_fumo.2": "Right-click while holding: spit like a llama, once every half second.",
+  "tooltip.pigmeecraft.hakimi_fumo.3": "Sneak-right-click to place; can also be worn on your head.",
+  "tooltip.pigmeecraft.hakimi_fumo.4": "Hakimi, hakimi... ptooey!",
+  "subtitles.pigmeecraft.hakimi_hiss": "Hakimi hisses"
 }

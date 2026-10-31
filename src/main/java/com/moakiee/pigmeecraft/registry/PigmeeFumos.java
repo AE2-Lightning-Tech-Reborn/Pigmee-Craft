@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.registry;
 
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.item.FumoBlockItem;
+import com.moakiee.pigmeecraft.item.HakimiItem;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -12,6 +13,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 public final class PigmeeFumos {
     public static DeferredBlock<FumoBlock> PIGMEE_FUMO;
     public static DeferredItem<FumoBlockItem> PIGMEE_FUMO_ITEM;
+    public static DeferredBlock<FumoBlock> HAKIMI_FUMO;
+    public static DeferredItem<HakimiItem> HAKIMI_FUMO_ITEM;
     public static DeferredBlock<FumoBlock> RAINBOW_PIGMEE_FUMO;
     public static DeferredBlock<FumoBlock> CREATIVE_PIGMEE_FUMO;
     public static DeferredBlock<FumoBlock> HYPERDIMENSIONAL_PIGMEE_FUMO;
@@ -28,6 +31,9 @@ public final class PigmeeFumos {
         PIGMEE_FUMO_ITEM = PigmeeItems.ITEMS.register("pigmee_fumo",
                 () -> new FumoBlockItem(PIGMEE_FUMO.get(), new Item.Properties(),
                         "tooltip.pigmeecraft.pigmee_fumo"));
+        HAKIMI_FUMO = PigmeeBlocks.BLOCKS.register("hakimi_fumo", FumoBlock::new);
+        HAKIMI_FUMO_ITEM = PigmeeItems.ITEMS.register("hakimi_fumo",
+                () -> new HakimiItem(HAKIMI_FUMO.get(), new Item.Properties()));
         WINGED_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("winged_pigmee_fumo", FumoBlock::new);
         WINGED_PIGMEE_FUMO_ITEM = PigmeeItems.ITEMS.register("winged_pigmee_fumo",
                 () -> new FumoBlockItem(WINGED_PIGMEE_FUMO.get(), new Item.Properties().stacksTo(1),

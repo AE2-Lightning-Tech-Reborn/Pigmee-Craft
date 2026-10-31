@@ -45,6 +45,7 @@ public final class PigmeeCraft {
                                     .displayItems(
                                             (parameters, output) -> {
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+                                                output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
                                                 output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
                                                 output.accept(PigmeeItems.WOODEN_PIGMEE_WINGS.get());
                                                 output.accept(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get());
@@ -103,6 +104,7 @@ public final class PigmeeCraft {
         PigmeeItems.ITEMS.register(bus);
         PigmeeBlockEntities.BLOCK_ENTITY_TYPES.register(bus);
         PigmeeEntities.ENTITY_TYPES.register(bus);
+        PigmeeSounds.SOUNDS.register(bus);
         PigmeeMenuTypes.MENU_TYPES.register(bus);
         PigmeeRecipeTypes.RECIPE_SERIALIZERS.register(bus);
         CREATIVE_MODE_TABS.register(bus);

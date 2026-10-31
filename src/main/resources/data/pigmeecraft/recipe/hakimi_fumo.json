@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:honey_bottle"
+    },
+    {
+      "item": "pigmeecraft:pigmee_fumo"
+    }
+  ],
+  "result": {
+    "id": "pigmeecraft:hakimi_fumo",
+    "count": 1
+  }
+}

@@ -26,6 +26,7 @@ public final class PigmeeBlockEntities {
             BLOCK_ENTITY_TYPES.register("fumo", () -> {
                 var blocks = new java.util.ArrayList<net.minecraft.world.level.block.Block>();
                 blocks.add(PigmeeFumos.PIGMEE_FUMO.get());
+                blocks.add(PigmeeFumos.HAKIMI_FUMO.get());
                 blocks.add(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.CREATIVE_PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.FLYING_PIGMEE_FUMO.get());

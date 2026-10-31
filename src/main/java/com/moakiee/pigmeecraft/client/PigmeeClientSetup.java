@@ -16,6 +16,13 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
         bus = EventBusSubscriber.Bus.MOD,
         value = Dist.CLIENT)
 public final class PigmeeClientSetup {
+    private static final int HAKIMI_COLOR = 0xFFFFC45C;
+
+    @SubscribeEvent
+    public static void blockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tintIndex) -> HAKIMI_COLOR, PigmeeFumos.HAKIMI_FUMO.get());
+    }
+
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(
@@ -35,6 +42,7 @@ public final class PigmeeClientSetup {
 
     @SubscribeEvent
     public static void colors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> HAKIMI_COLOR, PigmeeFumos.HAKIMI_FUMO_ITEM.get());
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
             com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.colors(event);
     }

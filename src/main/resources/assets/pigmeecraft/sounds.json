@@ -1,0 +1,11 @@
+{
+  "hakimi_hiss": {
+    "subtitle": "subtitles.pigmeecraft.hakimi_hiss",
+    "sounds": [
+      {
+        "name": "pigmeecraft:hakimi_hiss",
+        "preload": true
+      }
+    ]
+  }
+}

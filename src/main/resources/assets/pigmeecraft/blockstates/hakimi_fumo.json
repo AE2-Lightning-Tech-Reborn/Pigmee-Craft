@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "pigmeecraft:block/hakimi_fumo"
+    },
+    "facing=south": {
+      "model": "pigmeecraft:block/hakimi_fumo",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pigmeecraft:block/hakimi_fumo",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "pigmeecraft:block/hakimi_fumo",
+      "y": 90
+    }
+  }
+}

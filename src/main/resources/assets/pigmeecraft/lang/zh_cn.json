@@ -270,5 +270,11 @@
   "message.pigmeecraft.running_wheel.striking": "猪咪正在罢工，还需 %s 秒；此时不能喂食。",
   "entity.productivebees.pig_bee_bee": "猪bee",
   "productivebees.pigmeecraft.pig_bee.description": "给普通蜜蜂喂食一个普通猪咪即可转化。把猪咪核心放进喂食台作为采粉物，核心不会被消耗。资源产物尚未设置。",
-  "entity.productivebees.pig_bee": "猪bee"
+  "entity.productivebees.pig_bee": "猪bee",
+  "block.pigmeecraft.hakimi_fumo": "哈基咪",
+  "tooltip.pigmeecraft.hakimi_fumo.1": "蜂蜜和猪咪的甜蜜组合。",
+  "tooltip.pigmeecraft.hakimi_fumo.2": "手持右键：像羊驼一样吐口水，每半秒一次。",
+  "tooltip.pigmeecraft.hakimi_fumo.3": "潜行右键放置，也可以戴在头上。",
+  "tooltip.pigmeecraft.hakimi_fumo.4": "哈基咪哈基咪，呸！",
+  "subtitles.pigmeecraft.hakimi_hiss": "哈基咪：哈气"
 }
