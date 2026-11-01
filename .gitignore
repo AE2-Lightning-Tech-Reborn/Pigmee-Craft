@@ -4,6 +4,9 @@ run/
 run-*/
 repo/
 .idea/
+.eclipse/
+.vscode/
+bin/
 *.iml
 .DS_Store
 
