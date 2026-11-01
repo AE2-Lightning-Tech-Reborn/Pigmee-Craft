@@ -34,7 +34,7 @@ public final class PigmeeClientSetup {
                         PigmeeCuriosClientBridge.registerRenderers();
                     FumoBlockRenderer.registerAppearance(
                             PigmeeFumos.RAINBOW_PIGMEE_FUMO.get(), PigmeeFumoAppearance::render);
-                    if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) FumoBlockRenderer.registerAppearance(
+                    FumoBlockRenderer.registerAppearance(
                             PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get(),
                             PigmeeFumoAppearance::render);
                     if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())

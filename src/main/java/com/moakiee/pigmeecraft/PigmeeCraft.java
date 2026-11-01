@@ -59,6 +59,7 @@ public final class PigmeeCraft {
                                                         PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM
                                                                 .get());
 
+                                                output.accept(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK);
                                                 if (PigmeeCompat.hasCreate())

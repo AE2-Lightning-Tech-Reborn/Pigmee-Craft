@@ -51,7 +51,7 @@ public final class FlyingPigmeeGameTests {
         for (var item : new net.minecraft.world.item.Item[] {PigmeeFumos.PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(),
-                (ModList.get().isLoaded("ae2lt") ? PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get() : PigmeeFumos.PIGMEE_FUMO_ITEM.get())}) {
+                PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()}) {
             player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(item));
             tick(player);
             h.assertTrue(!player.mayFly(), "Only the worn flying variant should grant flight: " + item);

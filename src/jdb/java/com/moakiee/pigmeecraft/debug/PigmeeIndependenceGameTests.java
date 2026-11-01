@@ -46,7 +46,7 @@ public final class PigmeeIndependenceGameTests {
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void optionalRegistrationsMatchInstalledMods(GameTestHelper h) {
         boolean lt = PigmeeCompat.hasLightningTech();
-        for (String path : List.of("pigmee_crystal_catalyzer", "hyperdimensional_pigmee_fumo", "research_note", "charred_ritual_fragment")) {
+        for (String path : List.of("pigmee_crystal_catalyzer", "research_note", "charred_ritual_fragment")) {
             h.assertTrue(BuiltInRegistries.ITEM.containsKey(PigmeeCraft.id(path)) == lt, "wrong optional registration: " + path);
         }
         h.assertTrue(BuiltInRegistries.ITEM.get(PigmeeCraft.id("pigmee_fumo")) == PigmeeFumos.PIGMEE_FUMO_ITEM.get(), "ordinary Pigmee must belong to this mod");
@@ -77,21 +77,6 @@ public final class PigmeeIndependenceGameTests {
             h.assertTrue(copy.isSpinning() && copy.getCustomName().getString().equals("old placed pig"), "placed name/spin lost");
             h.assertTrue(saved.getString("id").equals("ae2lt:fumo"), "migration must not mutate caller's original NBT");
         }
-        h.succeed();
-    }
-
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
-    public static void creativeDollCopiesWithoutLtAndConvertsWithLt(GameTestHelper h) {
-        var recipe = new com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe(CraftingBookCategory.MISC);
-        var named = new ItemStack(Items.DIAMOND); named.set(DataComponents.CUSTOM_NAME, Component.literal("named"));
-        var input = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(), named));
-        var result = recipe.assemble(input,h.getLevel().registryAccess());
-        h.assertTrue(result.getCount()==64 && ItemStack.isSameItemSameComponents(result,named), "copy must preserve components");
-        h.assertTrue(recipe.getRemainingItems(input).get(0).is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()), "creative catalyst must remain");
-        var rod = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(),new ItemStack(Items.LIGHTNING_ROD)));
-        var converted = recipe.assemble(rod,h.getLevel().registryAccess());
-        h.assertTrue(PigmeeCompat.hasLightningTech() ? !converted.is(Items.LIGHTNING_ROD) && !converted.isEmpty()
-                : converted.is(Items.LIGHTNING_ROD) && converted.getCount()==64, "LT-only conversion boundary violated");
         h.succeed();
     }
 

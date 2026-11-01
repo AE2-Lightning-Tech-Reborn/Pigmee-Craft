@@ -59,7 +59,7 @@ public final class PigmeeRenderers {
         wrapFumoItemModel(event, "winged_pigmee_fumo");
         wrapFumoItemModel(event, "rainbow_pigmee_fumo");
         wrapFumoItemModel(event, "creative_pigmee_fumo");
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");
+        wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");
     }
 
     @SubscribeEvent
@@ -89,7 +89,7 @@ public final class PigmeeRenderers {
                     }
                 };
         event.registerItem(extensions, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM);
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) event.registerItem(extensions, PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM);
+        event.registerItem(extensions, PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM);
     }
 
     private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {

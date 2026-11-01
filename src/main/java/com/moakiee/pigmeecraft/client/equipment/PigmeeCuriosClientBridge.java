@@ -35,7 +35,7 @@ public final class PigmeeCuriosClientBridge {
         CuriosRendererRegistry.register(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) CuriosRendererRegistry.register(
+        CuriosRendererRegistry.register(
                 PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(
                 PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);

@@ -31,8 +31,7 @@ public final class PigmeeBlockEntities {
                 blocks.add(PigmeeFumos.CREATIVE_PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.FLYING_PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.WINGED_PIGMEE_FUMO.get());
-                if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech())
-                    blocks.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
+                blocks.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
                 return BlockEntityType.Builder.of(com.moakiee.pigmeecraft.blockentity.FumoBlockEntity::new,
                         blocks.toArray(net.minecraft.world.level.block.Block[]::new)).build(null);
             });

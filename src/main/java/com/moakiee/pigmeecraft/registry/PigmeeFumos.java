@@ -65,7 +65,6 @@ public final class PigmeeFumos {
                                         CREATIVE_PIGMEE_FUMO.get(),
                                         new Item.Properties().rarity(Rarity.EPIC),
                                         "tooltip.pigmeecraft.creative_pigmee_fumo"));
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) {
         HYPERDIMENSIONAL_PIGMEE_FUMO =
                 PigmeeBlocks.BLOCKS.register("hyperdimensional_pigmee_fumo", FumoBlock::new);
         HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM =
@@ -76,6 +75,5 @@ public final class PigmeeFumos {
                                         HYPERDIMENSIONAL_PIGMEE_FUMO.get(),
                                         new Item.Properties().rarity(Rarity.EPIC),
                                         "tooltip.pigmeecraft.hyperdimensional_pigmee_fumo"));
-        }
     }
 }

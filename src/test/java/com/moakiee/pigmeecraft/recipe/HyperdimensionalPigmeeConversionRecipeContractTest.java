@@ -48,7 +48,7 @@ class HyperdimensionalPigmeeConversionRecipeContractTest {
         assertTrue(registry.contains("HYPERDIMENSIONAL_PIGMEE_CONVERSION_SERIALIZER"));
         assertTrue(registry.contains("HyperdimensionalPigmeeConversionRecipe::new"));
         assertTrue(blockEntities.contains("PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get()"));
-        assertFalse(creativeTab.contains("output.accept(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())"));
+        assertTrue(creativeTab.contains("output.accept(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())"));
         assertTrue(renderers.contains("wrapFumoItemModel(event, \"hyperdimensional_pigmee_fumo\")"));
         assertEquals("pigmeecraft:hyperdimensional_pigmee_conversion", recipe.get("type").getAsString());
         assertTrue(Files.exists(Path.of(

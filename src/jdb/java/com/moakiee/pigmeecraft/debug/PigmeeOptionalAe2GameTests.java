@@ -23,6 +23,56 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("pigmeecraft")
 @PrefixGameTestTemplate(false)
 public final class PigmeeOptionalAe2GameTests {
+    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
+    public static void creativeDollCopiesWithoutLtAndConvertsWithLt(GameTestHelper h) {
+        var recipe = new com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
+        var named = new ItemStack(Items.DIAMOND); named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("named"));
+        var input = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(), named));
+        var result = recipe.assemble(input,h.getLevel().registryAccess());
+        h.assertTrue(result.getCount()==64 && ItemStack.isSameItemSameComponents(result,named), "copy must preserve components");
+        h.assertTrue(recipe.getRemainingItems(input).get(0).is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()), "creative catalyst must remain");
+        var rod = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(),new ItemStack(Items.LIGHTNING_ROD)));
+        var converted = recipe.assemble(rod,h.getLevel().registryAccess());
+        h.assertTrue(PigmeeCompat.hasLightningTech() ? !converted.is(Items.LIGHTNING_ROD) && !converted.isEmpty()
+                : converted.is(Items.LIGHTNING_ROD) && converted.getCount()==64, "LT-only conversion boundary violated");
+        h.succeed();
+    }
+
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void hyperdimensionalDollWorksWithoutLightningTech(GameTestHelper h) {
+        var block = PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get();
+        var item = PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get();
+        h.assertTrue(BuiltInRegistries.ITEM.get(PigmeeCraft.id("hyperdimensional_pigmee_fumo")) == item,
+                "Hyperdimensional Pigmee must always be registered");
+        BlockPos pos = new BlockPos(2, 2, 2);
+        h.setBlock(pos, block.defaultBlockState());
+        com.moakiee.pigmeecraft.blockentity.FumoBlockEntity doll = h.getBlockEntity(pos);
+        doll.setCustomName(net.minecraft.network.chat.Component.literal("independent doll"));
+        doll.toggleSpinning();
+        var saved = doll.saveWithFullMetadata(h.getLevel().registryAccess());
+        var loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(
+                doll.getBlockPos(), doll.getBlockState(), saved, h.getLevel().registryAccess());
+        h.assertTrue(loaded instanceof com.moakiee.pigmeecraft.blockentity.FumoBlockEntity restored
+                        && restored.isSpinning() && doll.getCustomName().equals(restored.getCustomName()),
+                "Hyperdimensional doll must retain its block entity and data without LT");
+        var stack = new ItemStack(item);
+        h.assertTrue(com.moakiee.pigmeecraft.item.PigmeeEquipment.isPigmee(stack),
+                "Hyperdimensional Pigmee must be recognized as wearable without LT");
+        var drops = net.minecraft.world.level.block.Block.getDrops(block.defaultBlockState(),
+                h.getLevel(), h.absolutePos(pos), doll);
+        h.assertTrue(drops.stream().anyMatch(drop -> drop.is(item)),
+                "Hyperdimensional doll must drop its item without LT");
+        h.assertTrue(h.getLevel().getRecipeManager()
+                        .byKey(PigmeeCraft.id("hyperdimensional_pigmee_conversion")).isPresent()
+                        == PigmeeCompat.hasLightningTech(),
+                "Hyperdimensional conversion must still require LT");
+        h.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(PigmeeCraft.id("ritual_hyperdimensional_pigmee"))
+                        == PigmeeCompat.hasLightningTech(),
+                "The research ritual must still require LT");
+        h.succeed();
+    }
+
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void pigmeeTooltipsStayFixedAndLightningMixinFollowsLightningTech(GameTestHelper h) {
         boolean lt = PigmeeCompat.hasLightningTech();
@@ -35,7 +85,7 @@ public final class PigmeeOptionalAe2GameTests {
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get()));
-        if (lt) items.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
+        items.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
         if (PigmeeCompat.hasAe2()) items.add(BuiltInRegistries.ITEM.get(PigmeeCraft.id("pigmee_mentalmath_unit")));
         for (var item : items) {
             var stack = new ItemStack(item);
@@ -66,7 +116,7 @@ public final class PigmeeOptionalAe2GameTests {
                     "Incorrect AE2 item registration: " + path);
         }
         for (String path : List.of("pigmee_crystal_catalyzer", "research_note",
-                "charred_ritual_fragment", "hyperdimensional_pigmee_fumo")) {
+                "charred_ritual_fragment")) {
             h.assertTrue(BuiltInRegistries.ITEM.containsKey(PigmeeCraft.id(path)) == PigmeeCompat.hasLightningTech(),
                     "Incorrect LT registration: " + path);
         }
