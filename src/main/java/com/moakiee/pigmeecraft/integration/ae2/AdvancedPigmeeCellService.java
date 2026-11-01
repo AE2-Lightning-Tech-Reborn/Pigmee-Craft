@@ -66,7 +66,6 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
                 ItemStack stack = cellStack(host, slot);
                 boolean mealDue = advanceClock(stack, level.getGameTime());
                 blockEntity.setChanged();
-                if (!mealDue) continue;
 
                 var source = IActionSource.ofMachine(host);
                 KeyCounter contents = inventory.getAvailableStacks();
@@ -74,7 +73,11 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
                 for (var stored : contents) {
                     if (AdvancedPigmeeStorageCellItem.isFood(stored.getKey())) carrots += stored.getLongValue();
                 }
-                long remainingMeal = AdvancedPigmeeStorageCellItem.mealSize(carrots);
+                // Check before eating: 65 carrots must not become a safe stack of 64.
+                // Both death conditions apply on the next running tick, including between meals.
+                boolean lethalFood = carrots == 0 || carrots > AdvancedPigmeeStorageCellItem.MAX_FOOD;
+                if (!lethalFood && !mealDue) continue;
+                long remainingMeal = lethalFood ? 0 : 1;
                 long eaten = 0;
                 for (var stored : contents) {
                     if (remainingMeal == 0) break;
@@ -83,7 +86,7 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
                     remainingMeal -= extracted;
                     eaten += extracted;
                 }
-                if (carrots == eaten) {
+                if (lethalFood || carrots == eaten) {
                     // Empty every live cached handler before unmounting it. Nothing becomes a drop.
                     for (var stored : inventory.getAvailableStacks()) {
                         inventory.extract(stored.getKey(), stored.getLongValue(), Actionable.MODULATE, source);

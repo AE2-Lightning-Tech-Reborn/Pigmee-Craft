@@ -35,9 +35,9 @@ The byte capacity includes type overhead; it is not a fixed limit of 256 items. 
 
 The advanced cell provides **256 KiB (262,144 bytes) and 256 item types**, with 512 bytes of overhead per type. Carrots use normal storage capacity and item types.
 
-In a running ME Drive or ME Chest, every 20 active ticks it eats **1% of the carrots inside that individual cell, rounded up, with a minimum of one**. For example, 101 carrots cost 2; 100 cost 1. There is no stack-sized food cap. Other cells on the same network cannot feed it.
+In a running ME Drive or ME Chest, every 20 active ticks it eats **exactly one carrot from that individual cell**. Keep its total food between **1 and 64 carrots**. Named carrot variants count toward the same total. Other cells on the same network cannot feed it.
 
-**Eating the last carrot, or reaching a meal with no carrots, permanently destroys the cell and all its contents. Nothing drops.** Golden carrots are not food for this cell. Load carrots with an ME IO Port first, or prepare automatic feeding before inserting the cell.
+**Zero carrots causes starvation; more than 64 causes death from overfeeding. Both permanently destroy the cell and all its contents, without drops.** Food is checked every active tick before eating, so 65 carrots cannot become a safe 64 by paying a meal. Eating the last carrot also kills it immediately. Golden carrots are not food for this cell. **Newly crafted cells start with 8 carrots, giving about 8 seconds of active operation to arrange feeding.** These starter carrots count toward the 64-carrot limit. For an empty cell, use an ME IO Port to load 1–64 carrots before inserting it into a running drive/chest. Keep automatic feeding below the limit.
 
 Power loss, removal and chunk unloading pause feeding without offline catch-up. Partial seconds stay with the cell. An ME Chest running on its internal battery also feeds its cell. Empty cells can be disassembled into their crafting ingredients using AE2's usual cell disassembly.
 

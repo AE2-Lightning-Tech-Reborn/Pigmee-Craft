@@ -273,7 +273,7 @@
   "pigmeecraft.guide.pack.productivebees": "Pigmee Guide: Productive Bees",
   "pigmeecraft.guide.pack.curios": "Pigmee Guide: Curios API",
   "item.pigmeecraft.advanced_pigmee_storage_cell": "Advanced Pigmee Storage Cell",
-  "tooltip.pigmeecraft.advanced_cell.food": "Food: %s carrots; next meal: %s",
-  "tooltip.pigmeecraft.advanced_cell.feeding": "In a powered ME Drive/Chest, eats 1%% of its own carrots each second (rounded up)",
-  "tooltip.pigmeecraft.advanced_cell.death": "Starvation permanently destroys the cell and all its contents"
+  "tooltip.pigmeecraft.advanced_cell.food": "Food: %s / %s carrots",
+  "tooltip.pigmeecraft.advanced_cell.feeding": "In a powered ME Drive/Chest, eats exactly 1 carrot per second",
+  "tooltip.pigmeecraft.advanced_cell.death": "0 carrots: starvation; over 64: overfeeding. Both permanently destroy the cell and all contents."
 }

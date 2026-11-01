@@ -14,7 +14,16 @@
   ],
   "result": {
     "id": "pigmeecraft:advanced_pigmee_storage_cell",
-    "count": 1
+    "count": 1,
+    "components": {
+      "ae2:storage_cell_inv": [
+        {
+          "#t": "ae2:i",
+          "id": "minecraft:carrot",
+          "#": 8
+        }
+      ]
+    }
   },
   "neoforge:conditions": [
     {

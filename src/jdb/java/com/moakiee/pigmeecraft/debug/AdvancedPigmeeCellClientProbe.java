@@ -34,7 +34,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid="pigmeecraft", value=Dist.CLIENT)
 public final class AdvancedPigmeeCellClientProbe {
     private static final BlockPos TERMINAL=new BlockPos(0,101,0), DRIVE=TERMINAL.east();
-    private static int ticks, phase;
+    private static int ticks, phase, firstReadTick;
     private static long firstCarrots;
     private static boolean done;
     private static volatile Throwable serverFailure;
@@ -61,7 +61,11 @@ public final class AdvancedPigmeeCellClientProbe {
                     server(()->{
                         var drive=(DriveBlockEntity)mc.getSingleplayerServer().overworld().getBlockEntity(DRIVE);
                         require(drive.isPowered(),"powered drive");
-                        drive.getInternalInventory().setItemDirect(0,AdvancedPigmeeCellGameTests.cell(1000,64));
+                        var crafted=AdvancedPigmeeCellGameTests.craftedCell(mc.getSingleplayerServer().overworld());
+                        var contents=appeng.api.storage.StorageCells.getCellInventory(crafted,null);
+                        require(contents.getAvailableStacks().get(AEItemKey.of(Items.CARROT))==8,"crafted result has eight starter carrots");
+                        contents.insert(AEItemKey.of(Items.DIAMOND),64,Actionable.MODULATE,IActionSource.ofMachine(drive));contents.persist();
+                        drive.getInternalInventory().setItemDirect(0,crafted);
                     });
                 }
                 case 2 -> {
@@ -72,12 +76,17 @@ public final class AdvancedPigmeeCellClientProbe {
                 case 3 -> {
                     require(mc.player.containerMenu instanceof MEStorageMenu,"real terminal opened through client packet");
                     firstCarrots=amount(mc,Items.CARROT);
-                    require(firstCarrots>0&&firstCarrots<1000,"terminal receives live feeding amounts");
+                    firstReadTick=ticks;
+                    require(firstCarrots>0&&firstCarrots<8,"fresh crafted cell survives and terminal receives live feeding amounts");
                     require(amount(mc,Items.DIAMOND)==64,"terminal displays other items");
                     capture(mc,"advanced-cell-terminal-feeding.png");
                 }
                 case 4 -> {
-                    require(amount(mc,Items.CARROT)<firstCarrots,"terminal updates after next meal without reopening");
+                    // Client and server ticks are independent; await the actual update packet.
+                    long current=amount(mc,Items.CARROT);
+                    if(current==firstCarrots&&ticks-firstReadTick<80)return;
+                    require(current>0&&current<firstCarrots&&amount(mc,Items.DIAMOND)==64,
+                            "terminal updates after next meal without reopening or losing the cell");
                     server(()->{
                         var drive=(DriveBlockEntity)mc.getSingleplayerServer().overworld().getBlockEntity(DRIVE);
                         drive.getCellInventory(0).extract(AEItemKey.of(Items.CARROT),Long.MAX_VALUE,Actionable.MODULATE,IActionSource.ofMachine(drive));
@@ -88,17 +97,36 @@ public final class AdvancedPigmeeCellClientProbe {
                     require(amount(mc,Items.DIAMOND)==0&&amount(mc,Items.CARROT)==0,"terminal clears all destroyed contents live");
                     require(((DriveBlockEntity)mc.level.getBlockEntity(DRIVE)).getCellItem(0)==null,"client drive shows empty slot after death");
                     capture(mc,"advanced-cell-terminal-starved.png");
-                    mc.player.closeContainer();
                     server(()->{
+                        var drive=(DriveBlockEntity)mc.getSingleplayerServer().overworld().getBlockEntity(DRIVE);
+                        drive.getInternalInventory().setItemDirect(0,AdvancedPigmeeCellGameTests.cell(64,128));
                         var player=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                        player.getInventory().setItem(0,AdvancedPigmeeCellGameTests.cell(5000,64));
+                        player.containerMenu.setCarried(new net.minecraft.world.item.ItemStack(Items.CARROT,64));
                     });
                 }
                 case 7 -> {
+                    require(amount(mc,Items.DIAMOND)==128&&amount(mc,Items.CARROT)>0,"replacement cell mounted");
+                    require(mc.player.containerMenu.getCarried().getCount()==64,"refill stack synced to cursor");
+                    ((MEStorageMenu)mc.player.containerMenu).handleInteraction(-1,appeng.helpers.InventoryAction.PICKUP_OR_SET_DOWN);
+                }
+                case 8 -> { }
+                case 9 -> {
+                    require(mc.player.containerMenu.getCarried().isEmpty(),"terminal refill packet inserted all64");
+                    require(amount(mc,Items.CARROT)==0&&amount(mc,Items.DIAMOND)==0,"overfeeding clears all terminal contents");
+                    require(((DriveBlockEntity)mc.level.getBlockEntity(DRIVE)).getCellItem(0)==null,"overfed cell removed on client");
+                    capture(mc,"advanced-cell-terminal-overfed.png");
+                    mc.player.closeContainer();
+                    server(()->{
+                        var player=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        player.getInventory().setItem(0,AdvancedPigmeeCellGameTests.craftedCell(player.serverLevel()));
+                    });
+                }
+                case 10 -> {
                     var stack=mc.player.getInventory().getItem(0);
                     require(stack.is(Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get()),"client inventory receives advanced cell");
                     var lines=stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level),mc.player,TooltipFlag.NORMAL);
-                    require(lines.stream().anyMatch(l->l.getString().contains("1%")),"localized percent tooltip");
+                    require(lines.stream().noneMatch(l->l.getString().contains("1%")),"old percentage tooltip removed");
+                    require(lines.stream().anyMatch(l->l.getString().contains("64")),"food limit tooltip");
                     require(lines.stream().anyMatch(l->l.getString().contains("256")),"capacity and type tooltip");
                     // Render the real inventory tooltip at a fixed hover point even if the OS window loses focus.
                     mc.setScreen(new InventoryScreen(mc.player) {
@@ -107,15 +135,15 @@ public final class AdvancedPigmeeCellClientProbe {
                         }
                     });
                 }
-                case 8 -> {
+                case 11 -> {
                     double scale=mc.getWindow().getGuiScale();
                     double x=(mc.getWindow().getGuiScaledWidth()-176)/2.0+17;
                     double y=(mc.getWindow().getGuiScaledHeight()-166)/2.0+151;
                     org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(),x*scale,y*scale);
                 }
-                case 9 -> capture(mc,"advanced-cell-tooltip.png");
-                case 10 -> {
-                    report(mc,"PASS: real terminal open packet; live carrot decrease; starvation clears all contents and drive slot; localized tooltip and item/drive rendering.");
+                case 12 -> capture(mc,"advanced-cell-tooltip.png");
+                case 13 -> {
+                    report(mc,"PASS: crafted cell starts with eight carrots; real terminal open/refill packets; fixed food decrease; starvation and overfeeding clear contents/drive slot; localized fixed-rate/cap tooltip and item/drive rendering.");
                     done=true;mc.stop();
                 }
             }
