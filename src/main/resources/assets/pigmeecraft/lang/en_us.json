@@ -271,5 +271,9 @@
   "pigmeecraft.guide.pack.ae2lt": "Pigmee Guide: AE2 Lightning Tech",
   "pigmeecraft.guide.pack.create": "Pigmee Guide: Create",
   "pigmeecraft.guide.pack.productivebees": "Pigmee Guide: Productive Bees",
-  "pigmeecraft.guide.pack.curios": "Pigmee Guide: Curios API"
+  "pigmeecraft.guide.pack.curios": "Pigmee Guide: Curios API",
+  "item.pigmeecraft.advanced_pigmee_storage_cell": "Advanced Pigmee Storage Cell",
+  "tooltip.pigmeecraft.advanced_cell.food": "Food: %s carrots; next meal: %s",
+  "tooltip.pigmeecraft.advanced_cell.feeding": "In a powered ME Drive/Chest, eats 1%% of its own carrots each second (rounded up)",
+  "tooltip.pigmeecraft.advanced_cell.death": "Starvation permanently destroys the cell and all its contents"
 }

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "pigmeecraft:pigmee_item_cell_housing"
+    },
+    {
+      "item": "pigmeecraft:pigmee_storage_component"
+    },
+    {
+      "item": "ae2:cell_component_256k"
+    }
+  ],
+  "result": {
+    "id": "pigmeecraft:advanced_pigmee_storage_cell",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ]
+}

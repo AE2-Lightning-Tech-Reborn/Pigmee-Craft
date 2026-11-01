@@ -1,0 +1,18 @@
+allprojects {
+    def ae = providers.gradleProperty('pigmeeWithAe2').map { it.toBoolean() }.getOrElse(false)
+    layout.buildDirectory.set(file(ae ? 'build/advanced-cell-ae2' : 'build/advanced-cell-absent'))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(ae
+                ? ['**/AdvancedPigmeeCellGameTests.java', '**/AdvancedPigmeeCellClientProbe.java']
+                : ['**/AdvancedPigmeeCellAbsentGameTests.java'])
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
+        }
+        neoForge.runs.client {
+            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
+            systemProperty 'pigmee.advancedCellClientProbe', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'AdvancedCellReview'
+        }
+    }
+}

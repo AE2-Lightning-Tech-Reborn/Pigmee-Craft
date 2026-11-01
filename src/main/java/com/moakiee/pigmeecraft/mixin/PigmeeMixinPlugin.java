@@ -14,6 +14,7 @@ public final class PigmeeMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith("LightningBoltRendererMixin")) return loaded("ae2") && loaded("ae2lt");
         if (mixinClassName.endsWith("PigmeeRecipeTransferStorageMixin")) return loaded("ae2");
+        if (mixinClassName.endsWith("AdvancedPigmeeCellTypeLimitMixin")) return loaded("ae2");
         if (mixinClassName.endsWith("IpnContainerClickerMixin"))
             return loaded("ae2") && loaded("inventoryprofilesnext");
         return true;

@@ -23,6 +23,10 @@ public final class Ae2ClientIntegration {
                 Ae2Items.PIGMEE_STORAGE_CELL.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
                         "pigmeecraft", "block/drive/cells/pigmee_storage_cell"));
+        appeng.api.client.StorageCellModels.registerModel(
+                Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        "pigmeecraft", "block/drive/cells/advanced_pigmee_storage_cell"));
     }
     public static void colors(RegisterColorHandlersEvent.Item event) {
         event.register(
@@ -30,6 +34,10 @@ public final class Ae2ClientIntegration {
                         net.minecraft.util.FastColor.ARGB32.opaque(
                                 appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex)),
                 Ae2Items.PIGMEE_STORAGE_CELL.get());
+        event.register((stack, tintIndex) -> tintIndex == 0 ? 0xFFFFCC88
+                        : net.minecraft.util.FastColor.ARGB32.opaque(
+                                appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex)),
+                Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get());
     }
     public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(

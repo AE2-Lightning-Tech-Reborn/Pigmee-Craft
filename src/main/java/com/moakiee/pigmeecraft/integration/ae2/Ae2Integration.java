@@ -35,6 +35,7 @@ public final class Ae2Integration {
         output.accept(Ae2Items.PIGMEE_ITEM_CELL_HOUSING);
         output.accept(Ae2Items.PIGMEE_STORAGE_COMPONENT);
         output.accept(Ae2Items.PIGMEE_STORAGE_CELL);
+        output.accept(Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL);
     }
     public static void network(net.neoforged.neoforge.network.registration.PayloadRegistrar registrar) {
         registrar.playToClient(com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket.TYPE,
@@ -71,6 +72,7 @@ public final class Ae2Integration {
 
     private static void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            appeng.api.networking.GridServices.register(AdvancedPigmeeCellService.class, AdvancedPigmeeCellService.class);
             if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.setup();
             else ((com.moakiee.pigmeecraft.block.StandalonePigmeeMentalmathUnitBlock)
                     Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get()).initialize();

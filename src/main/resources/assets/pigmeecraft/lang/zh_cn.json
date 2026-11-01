@@ -271,5 +271,9 @@
   "pigmeecraft.guide.pack.ae2lt": "猪咪手册：AE2 Lightning Tech",
   "pigmeecraft.guide.pack.create": "猪咪手册：Create",
   "pigmeecraft.guide.pack.productivebees": "猪咪手册：Productive Bees",
-  "pigmeecraft.guide.pack.curios": "猪咪手册：Curios API"
+  "pigmeecraft.guide.pack.curios": "猪咪手册：Curios API",
+  "item.pigmeecraft.advanced_pigmee_storage_cell": "高级猪咪存储元件",
+  "tooltip.pigmeecraft.advanced_cell.food": "口粮：%s 根胡萝卜；下一秒吃 %s 根",
+  "tooltip.pigmeecraft.advanced_cell.feeding": "运行中的 ME 驱动器／箱子内，每秒吃掉本元件胡萝卜的 1%%（向上取整）",
+  "tooltip.pigmeecraft.advanced_cell.death": "断粮即死亡：元件及其全部内容永久销毁"
 }

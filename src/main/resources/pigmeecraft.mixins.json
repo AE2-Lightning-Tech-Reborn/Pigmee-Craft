@@ -13,6 +13,7 @@
     "FireworkStarRecipeAccessor",
     "RainbowPigmeeRecipeManagerMixin",
     "PigmeeRecipeTransferStorageMixin",
+    "AdvancedPigmeeCellTypeLimitMixin",
     "LegacyAdvancementProgressMixin",
     "LegacyRecipeLookupMixin",
     "PigmeeFlightSpeedMixin",
