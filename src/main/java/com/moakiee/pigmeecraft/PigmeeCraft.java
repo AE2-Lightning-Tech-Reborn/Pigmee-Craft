@@ -44,6 +44,8 @@ public final class PigmeeCraft {
                                                             .getDefaultInstance())
                                     .displayItems(
                                             (parameters, output) -> {
+                                                if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
+                                                    output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
                                                 output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
@@ -108,6 +110,7 @@ public final class PigmeeCraft {
         PigmeeMenuTypes.MENU_TYPES.register(bus);
         PigmeeRecipeTypes.RECIPE_SERIALIZERS.register(bus);
         CREATIVE_MODE_TABS.register(bus);
+        bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
         container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
         bus.addListener(this::capabilities);
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->

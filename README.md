@@ -27,6 +27,16 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 猪咪使用独立贴图、玩偶渲染、连接纹理和成就页。首次进服赠送沿用旧领取标记，迁移后不会重复发放。
 
+## 猪咪工艺手册（GuideME）
+
+可选安装 **GuideME 21.1.22–21.1.x**，用 **书 + 粉红色染料** 无序合成《猪咪工艺手册》，右键打开。手册也放在猪咪创造栏首位。将鼠标停在猪咪工艺物品上，长按 GuideME 的物品指南键（默认 G），可跳转到对应页面。
+
+手册独立于 AE2/LT 的指南，维护简体中文与英文。左侧目录分为「入门」「猪咪玩法」「建造与储存」「联动」。展开「联动」后，Applied Energistics 2、AE2 Lightning Tech、Create、Productive Bees、Curios API 各自拥有可折叠的目录，再展开模组名称查看具体页面：AE2 存储、自动合成、合成站，LT 闪电与研究、水晶催化器，Create 跑步轮，PB 猪bee，Curios 佩戴说明。对应模组未安装时，整个目录及其页面不进入导航、搜索与物品索引。
+
+核心获取、彩虹猪咪来源、口算实现等说明随当前环境显示，搜索也只索引条件段落中实际显示的文字。超维猪咪研究日志继续通过物品指南键访问，不进入普通目录。普通合成图读取当前配方；染色布局、飞行激活、复制和仪式按实际步骤说明。
+
+开发时添加 `-PpigmeeWithGuideMe=true` 可只加载 GuideME。`scripts/pigmee-guide-test.init.gradle` 提供隔离的 `runGameTestServer` 和 `runClient`；客户端探针须先在对应 `build/guide-*/client/saves/PigmeeGuideReview` 准备可丢弃的测试存档。探针检查中英文全部页面编译、书本配方与打开、条件目录/搜索、物品索引和实际截图，不进入发布包。
+
 ## 猪咪跑步轮（Create 联动）
 
 安装 Create 6.0.1–6.0.x 后提供 `pigmeecraft:pigmee_running_wheel`，不需要 LT。未安装 Create 时不注册跑步轮及其配方，其余猪咪内容仍可使用。

@@ -27,6 +27,8 @@ public final class PigmeeClientSetup {
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(
                 () -> {
+                    if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
+                        com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.registerClientGuide();
                     PigmeeFireworkShape.register();
                     if (net.neoforged.fml.ModList.get().isLoaded("curios"))
                         PigmeeCuriosClientBridge.registerRenderers();

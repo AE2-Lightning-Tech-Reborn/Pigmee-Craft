@@ -1,0 +1,22 @@
+allprojects {
+    def ae2 = providers.gradleProperty('pigmeeWithAe2').map { it.toBoolean() }.getOrElse(false)
+    def lt = providers.gradleProperty('pigmeeWithLightningTech').map { it.toBoolean() }.getOrElse(false)
+    def guide = ae2 || lt || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
+    def extras = providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)
+            || providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
+    def mode = extras ? 'integrations' : lt ? 'lt' : ae2 ? 'ae2' : guide ? 'core' : 'absent'
+    layout.buildDirectory.set(file("build/guide-${mode}"))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java']
+                + (guide ? ['**/PigmeeGuideClientProbe.java'] : []))
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
+        }
+        neoForge.runs.client {
+            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
+            systemProperty 'pigmee.guideClientProbe', guide.toString()
+            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeGuideReview'
+        }
+    }
+}

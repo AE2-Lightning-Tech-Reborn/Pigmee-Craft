@@ -107,9 +107,9 @@ class HyperdimensionalPigmeeResearchContractTest {
     @Test
     void hiddenGuideHasNoNavigationButUsesTheNativeGuideHotkeyItemIndex() throws Exception {
         Path englishPath = Path.of(
-                "src/main/resources/assets/pigmeecraft/ae2guide/hidden/hyperdimensional-pigmee.md");
+                "src/main/resources/resourcepacks/guide_ae2lt/assets/pigmeecraft/guides/pigmeecraft/guide/hidden/hyperdimensional-pigmee.md");
         Path chinesePath = Path.of(
-                "src/main/resources/assets/pigmeecraft/ae2guide/_zh_cn/hidden/hyperdimensional-pigmee.md");
+                "src/main/resources/resourcepacks/guide_ae2lt/assets/pigmeecraft/guides/pigmeecraft/guide/_zh_cn/hidden/hyperdimensional-pigmee.md");
         String english = Files.readString(englishPath);
         String chinese = Files.readString(chinesePath);
         String fumos = Files.readString(Path.of(

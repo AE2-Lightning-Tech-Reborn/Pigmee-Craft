@@ -91,6 +91,7 @@ dependencies {
     }
     compileOnly 'curse.maven:applied-energistics-2-223794:7027323'
     if (withAe2) runtimeOnly 'curse.maven:applied-energistics-2-223794:7027323'
+    compileOnly("org.appliedenergistics:guideme:${guideme_version}") { transitive = false }
     if (withGuideMe) runtimeOnly "org.appliedenergistics:guideme:${guideme_version}"
     if (providers.gradleProperty('thunderboltJar').isPresent()) {
         compileOnly files(providers.gradleProperty('thunderboltJar').get())

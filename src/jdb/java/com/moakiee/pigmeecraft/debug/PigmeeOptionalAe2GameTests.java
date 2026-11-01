@@ -71,6 +71,9 @@ public final class PigmeeOptionalAe2GameTests {
                     "Incorrect LT registration: " + path);
         }
         var recipes = h.getLevel().getRecipeManager();
+        h.assertTrue(recipes.byKey(PigmeeCraft.id("pigmee_guide")).isPresent()
+                        == net.neoforged.fml.ModList.get().isLoaded("guideme"),
+                "The guide recipe must only load when GuideME is installed");
         for (String path : List.of("pigmee_fumo", "dye_base", "pigmee_bank", "pigmee_tank"))
             h.assertTrue(recipes.byKey(PigmeeCraft.id(path)).isPresent(), "Missing core recipe: " + path);
         for (String path : List.of("pigmee_item_cell_housing", "pigmee_storage_component",
