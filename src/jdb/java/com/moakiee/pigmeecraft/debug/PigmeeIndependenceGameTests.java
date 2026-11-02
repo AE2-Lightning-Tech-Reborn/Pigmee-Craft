@@ -34,7 +34,6 @@ import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.*;
 
@@ -94,19 +93,24 @@ public final class PigmeeIndependenceGameTests {
     }
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=60)
-    public static void coreUsesModeSpecificFoundation(GameTestHelper h) {
-        var foundation = PigmeeCompat.hasLightningTech()
-                ? BuiltInRegistries.BLOCK.get(ResourceLocation.parse("ae2lt:overload_crystal_block")) : AEBlocks.FLUIX_BLOCK.block();
-        h.setBlock(POS.below(), foundation);
-        var pig = h.spawn(EntityType.PIG,POS);
-        pig.setPos(h.absolutePos(POS).getX()+0.5,h.absolutePos(POS).getY(),h.absolutePos(POS).getZ()+0.5);
-        pig.hurt(new net.minecraft.world.damagesource.DamageSource(h.getLevel().registryAccess()
-                .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                .getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL),pig),100);
-        h.assertTrue(pig.isRemoved(),"adult pig must be converted");
-        var bounds = new AABB(h.absolutePos(POS)).inflate(1);
-        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class,bounds);
-        h.assertTrue(drops.size()==1 && drops.getFirst().getItem().is(PigmeeItems.PIGMEE_CORE.get()),"conversion gives one core and no pork");
+    public static void coreRejectsFormerModdedFoundations(GameTestHelper h) {
+        var foundations = new ArrayList<net.minecraft.world.level.block.Block>();
+        foundations.add(AEBlocks.FLUIX_BLOCK.block());
+        if (PigmeeCompat.hasLightningTech())
+            foundations.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse("ae2lt:overload_crystal_block")));
+        for (var foundation : foundations) {
+            h.setBlock(POS.below(), foundation);
+            var pig = h.spawn(EntityType.PIG,POS);
+            pig.setPos(h.absolutePos(POS).getX()+0.5,h.absolutePos(POS).getY(),h.absolutePos(POS).getZ()+0.5);
+            pig.hurt(new net.minecraft.world.damagesource.DamageSource(h.getLevel().registryAccess()
+                    .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL),pig),5);
+            h.assertTrue(!pig.isRemoved() && pig.isAlive(),"modded foundation must not convert the pig: " + foundation);
+            var bounds = new AABB(h.absolutePos(POS)).inflate(1);
+            var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class,bounds);
+            h.assertTrue(drops.isEmpty(),"modded foundation must not drop a core: " + foundation);
+            pig.discard();
+        }
         h.succeed();
     }
 

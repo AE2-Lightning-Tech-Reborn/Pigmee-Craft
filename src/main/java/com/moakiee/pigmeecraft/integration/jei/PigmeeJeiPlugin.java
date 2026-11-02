@@ -25,10 +25,7 @@ public final class PigmeeJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addIngredientInfo(
                 PigmeeItems.PIGMEE_CORE.get(),
-                Component.translatable(com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                        ? "jei.pigmeecraft.pigmee_core.info" : com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()
-                                ? "jei.pigmeecraft.pigmee_core.standalone"
-                                : "jei.pigmeecraft.pigmee_core.independent"));
+                Component.translatable("jei.pigmeecraft.pigmee_core.info"));
         registration.addIngredientInfo(
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
                 Component.translatable("jei.pigmeecraft.rainbow_pigmee.info"),

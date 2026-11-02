@@ -8,15 +8,12 @@ import appeng.blockentity.grid.AENetworkedBlockEntity;
 import com.moakiee.ae2lt.api.cell.MysteriousCellRewards;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.ae2lt.registry.ModAttachmentTypes;
-import com.moakiee.ae2lt.registry.ModBlocks;
 import com.moakiee.pigmeecraft.block.PigmeeCrystalCatalyzerBlock;
 import com.moakiee.pigmeecraft.block.PigmeeMentalmathUnitBlock;
 import com.moakiee.pigmeecraft.blockentity.PigmeeCrystalCatalyzerBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMentalmathUnitBlockEntity;
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.event.PigmeeLightningEvents;
-import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LightningBolt;
@@ -39,7 +36,6 @@ public final class LightningTechIntegration {
     public static AENetworkedBlockEntity createMentalmathEntity(BlockPos pos, BlockState state) {
         return new PigmeeMentalmathUnitBlockEntity(pos, state);
     }
-    public static Block coreFoundation() { return ModBlocks.OVERLOAD_CRYSTAL_BLOCK.get(); }
     public static boolean isNaturalLightning(LightningBolt bolt) {
         return Boolean.TRUE.equals(bolt.getExistingDataOrNull(ModAttachmentTypes.NATURAL_LIGHTNING));
     }

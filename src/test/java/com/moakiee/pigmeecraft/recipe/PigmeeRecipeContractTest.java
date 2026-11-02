@@ -1,7 +1,5 @@
 package com.moakiee.pigmeecraft.recipe;
 
-import com.moakiee.pigmeecraft.registry.PigmeeItems;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -121,7 +119,7 @@ class PigmeeRecipeContractTest {
         assertTrue(jeiPlugin.contains("PigmeeItems.PIGMEE_CORE.get()"));
         assertTrue(jeiPlugin.contains("\"jei.pigmeecraft.pigmee_core.info\""));
         assertTrue(translations.contains("\"jei.pigmeecraft.pigmee_core.info\""));
-        assertTrue(translations.contains("过载水晶块"));
+        assertTrue(translations.contains("让成年猪站在铁块上"));
         assertTrue(translations.contains("下落的铁砧"));
     }
 

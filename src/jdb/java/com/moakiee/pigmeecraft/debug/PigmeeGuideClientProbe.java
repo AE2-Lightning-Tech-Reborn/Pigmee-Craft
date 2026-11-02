@@ -155,10 +155,10 @@ public final class PigmeeGuideClientProbe {
 
         var startText = guide.getPage(PigmeeCraft.id("getting-started.md")).document().getTextContent();
         if (language.equals("en_us")) {
-            String foundation = loaded("ae2lt") ? "LT Overload Crystal Block" : loaded("ae2") ? "AE2 Fluix Block" : "Iron Block";
+            String foundation = "Iron Block";
             require(startText.contains(foundation), "Wrong core foundation: " + startText);
-            for (String other : List.of("LT Overload Crystal Block", "AE2 Fluix Block", "Iron Block"))
-                if (!other.equals(foundation)) require(!startText.contains(other), "Inactive core foundation visible: " + other);
+            for (String other : List.of("LT Overload Crystal Block", "AE2 Fluix Block"))
+                require(!startText.contains(other), "Removed core foundation visible: " + other);
             var rainbow = guide.getPage(PigmeeCraft.id("pigmees/rainbow.md")).document().getTextContent();
             require(rainbow.contains("no survival acquisition route") != loaded("ae2lt"), "Rainbow availability explanation");
             var flight = guide.getPage(PigmeeCraft.id("pigmees/flight.md")).document().getTextContent();
@@ -168,11 +168,11 @@ public final class PigmeeGuideClientProbe {
                 for (int work = 0; work < 100; work++) search.processWork();
                 require(search.searchGuide("\"" + foundation + "\"", guide).stream()
                         .anyMatch(resultPage -> resultPage.pageId().equals(PigmeeCraft.id("getting-started.md"))),
-                        "Active foundation must be searchable");
-                for (String other : List.of("LT Overload Crystal Block", "AE2 Fluix Block", "Iron Block"))
-                    if (!other.equals(foundation)) require(search.searchGuide("\"" + other + "\"", guide).stream()
+                        "Iron foundation must be searchable");
+                for (String other : List.of("LT Overload Crystal Block", "AE2 Fluix Block"))
+                    require(search.searchGuide("\"" + other + "\"", guide).stream()
                             .noneMatch(resultPage -> resultPage.pageId().equals(PigmeeCraft.id("getting-started.md"))),
-                            "Inactive foundation must not be indexed: " + other);
+                            "Removed foundation must not be indexed: " + other);
                 for (var integration : List.of(new String[] {"create", "integrations/create/running-wheel.md", "Running Wheel"},
                         new String[] {"ae2", "integrations/ae2/synthesis-station.md", "Synthesis Station"},
                         new String[] {"productivebees", "integrations/productive-bees/pig-bee.md", "Pig Bee"})) {

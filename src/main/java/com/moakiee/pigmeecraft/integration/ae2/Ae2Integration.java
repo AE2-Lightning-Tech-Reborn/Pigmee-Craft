@@ -10,7 +10,6 @@ import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeePatternProviderBlockEntity;
 import com.moakiee.pigmeecraft.registry.*;
 
-import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -42,7 +41,6 @@ public final class Ae2Integration {
                 com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket::handle);
     }
-    public static Block coreFoundation() { return appeng.core.definitions.AEBlocks.FLUIX_BLOCK.block(); }
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,

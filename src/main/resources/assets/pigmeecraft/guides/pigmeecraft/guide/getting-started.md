@@ -13,26 +13,7 @@ item_ids:
 
 ## Obtain a core
 
-Put an **adult pig** on the foundation specified below, then drop an anvil onto it from above. A successful conversion replaces the pig with one Pigmee Core.
-
-<OptionalSection modId="ae2lt">
-
-This game requires an **LT Overload Crystal Block** beneath the pig.
-
-</OptionalSection>
-
-<OptionalSection modId="!ae2lt">
-<OptionalSection modId="ae2">
-
-This game requires an **AE2 Fluix Block** beneath the pig.
-
-</OptionalSection>
-<OptionalSection modId="!ae2">
-
-Use an **Iron Block** beneath the pig in this game.
-
-</OptionalSection>
-</OptionalSection>
+Put an **adult pig** on an **Iron Block**, then drop an anvil onto it from above. A successful conversion replaces the pig with one Pigmee Core.
 
 Placing an anvil beside the pig is not enough, and baby pigs cannot be converted.
 

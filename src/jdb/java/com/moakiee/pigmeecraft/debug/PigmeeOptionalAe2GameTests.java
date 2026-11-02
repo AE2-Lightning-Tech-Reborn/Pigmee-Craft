@@ -162,8 +162,7 @@ public final class PigmeeOptionalAe2GameTests {
     }
 
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
-    public static void standaloneCoreCanBeAcquiredOnIron(GameTestHelper h) {
-        if (PigmeeCompat.hasAe2()) { h.succeed(); return; }
+    public static void coreCanBeAcquiredOnIronInEveryEnvironment(GameTestHelper h) {
         BlockPos floor = new BlockPos(2, 1, 2);
         h.setBlock(floor, Blocks.IRON_BLOCK);
         var pig = h.spawn(EntityType.PIG, floor.above());

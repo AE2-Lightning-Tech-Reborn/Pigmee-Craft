@@ -13,26 +13,7 @@ item_ids:
 
 ## 获取核心
 
-让**成年猪**站在下方指定的方块上，再从上方落下铁砧，砸中它。转换成功后，猪会消失并留下一枚猪咪核心。
-
-<OptionalSection modId="ae2lt">
-
-当前环境需要 **LT 的过载水晶块**作为猪脚下的方块。
-
-</OptionalSection>
-
-<OptionalSection modId="!ae2lt">
-<OptionalSection modId="ae2">
-
-当前环境需要 **AE2 的福鲁伊克斯块**作为猪脚下的方块。
-
-</OptionalSection>
-<OptionalSection modId="!ae2">
-
-当前环境使用**铁块**作为猪脚下的方块。
-
-</OptionalSection>
-</OptionalSection>
+让**成年猪**站在**铁块**上，再从上方落下铁砧，砸中它。转换成功后，猪会消失并留下一枚猪咪核心。
 
 仅仅把铁砧放在猪旁边不会触发；幼年猪也不能转换。
 
