@@ -2,8 +2,6 @@ package com.moakiee.pigmeecraft.blockentity;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
-import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
 import appeng.api.AECapabilities;
 import appeng.api.inventories.InternalInventory;

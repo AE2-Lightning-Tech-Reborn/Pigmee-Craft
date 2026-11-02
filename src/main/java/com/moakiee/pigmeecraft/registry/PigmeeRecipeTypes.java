@@ -8,7 +8,6 @@ import com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -22,10 +21,6 @@ public final class PigmeeRecipeTypes {
             RecipeSerializer<com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe>> PIGMEE_TANK_SERIALIZER =
             RECIPE_SERIALIZERS.register("pigmee_tank", () -> new SimpleCraftingRecipeSerializer<>(
                     com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe::new));
-
-    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
-            DeferredRegister.create(
-                    Registries.RECIPE_TYPE, com.moakiee.pigmeecraft.PigmeeCraft.MODID);
 
     public static final DeferredHolder<
                     RecipeSerializer<?>, RecipeSerializer<CreativePigmeeDuplicationRecipe>>

@@ -1,7 +1,5 @@
 package com.moakiee.pigmeecraft.network;
 
-import com.moakiee.pigmeecraft.network.RitualItemBurstClientBridge;
-
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;

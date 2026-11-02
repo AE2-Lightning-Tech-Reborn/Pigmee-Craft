@@ -1,8 +1,5 @@
 package com.moakiee.pigmeecraft.recipe;
 
-import com.moakiee.pigmeecraft.recipe.RainbowPigmeeColorCycleRecipe;
-import com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;

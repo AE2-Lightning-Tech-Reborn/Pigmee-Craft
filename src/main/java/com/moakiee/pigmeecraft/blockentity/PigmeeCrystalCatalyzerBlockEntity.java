@@ -4,7 +4,6 @@ import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
 import com.moakiee.ae2lt.api.machine.CrystalCatalyzerSettings;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.ae2lt.machine.crystalcatalyzer.recipe.CrystalCatalyzerLockedRecipe;
-import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;

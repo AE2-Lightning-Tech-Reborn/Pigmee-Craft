@@ -1,8 +1,6 @@
 package com.moakiee.pigmeecraft.client;
 
-import com.moakiee.pigmeecraft.client.render.FumoBlockRenderer;
 import com.moakiee.pigmeecraft.client.equipment.PigmeeCuriosClientBridge;
-import com.moakiee.pigmeecraft.client.render.PigmeeFumoAppearance;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import net.neoforged.api.distmarker.Dist;
@@ -32,11 +30,6 @@ public final class PigmeeClientSetup {
                     PigmeeFireworkShape.register();
                     if (net.neoforged.fml.ModList.get().isLoaded("curios"))
                         PigmeeCuriosClientBridge.registerRenderers();
-                    FumoBlockRenderer.registerAppearance(
-                            PigmeeFumos.RAINBOW_PIGMEE_FUMO.get(), PigmeeFumoAppearance::render);
-                    FumoBlockRenderer.registerAppearance(
-                            PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get(),
-                            PigmeeFumoAppearance::render);
                     if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
                         com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.setup();
                 });

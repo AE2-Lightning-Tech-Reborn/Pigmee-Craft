@@ -1,6 +1,5 @@
 package com.moakiee.pigmeecraft.recipe;
 
-import com.moakiee.pigmeecraft.recipe.RainbowPigmeeColoring;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 

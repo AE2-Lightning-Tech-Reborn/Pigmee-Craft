@@ -1,7 +1,5 @@
 package com.moakiee.pigmeecraft.client.render;
 
-import com.moakiee.pigmeecraft.client.render.RainbowPigmeeShader;
-
 import java.util.List;
 
 import com.moakiee.pigmeecraft.block.FumoBlock;

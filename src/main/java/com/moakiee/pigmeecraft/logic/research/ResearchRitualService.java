@@ -1,6 +1,5 @@
 package com.moakiee.pigmeecraft.logic.research;
 
-import com.moakiee.pigmeecraft.logic.research.ResearchNoteData;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 

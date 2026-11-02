@@ -5,7 +5,7 @@ import com.moakiee.pigmeecraft.integration.lt.LightningTechIntegration;
 
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
-import com.moakiee.pigmeecraft.registry.*;
+import com.moakiee.pigmeecraft.registry.PigmeeSounds;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;

@@ -8,7 +8,6 @@ import appeng.blockentity.AEBaseBlockEntity;
 
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeePatternProviderBlockEntity;
-import com.moakiee.pigmeecraft.registry.*;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;

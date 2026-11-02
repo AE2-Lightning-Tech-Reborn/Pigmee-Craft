@@ -1,8 +1,5 @@
 package com.moakiee.pigmeecraft.logic.research;
 
-import com.moakiee.pigmeecraft.logic.research.RitualGoal;
-import com.moakiee.pigmeecraft.logic.research.ResearchNoteData;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

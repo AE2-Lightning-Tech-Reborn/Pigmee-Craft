@@ -7,8 +7,6 @@ import appeng.api.orientation.OrientationStrategies;
 import appeng.block.crafting.CraftingUnitBlock;
 import appeng.block.crafting.ICraftingUnitType;
 import appeng.blockentity.crafting.CraftingBlockEntity;
-import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;

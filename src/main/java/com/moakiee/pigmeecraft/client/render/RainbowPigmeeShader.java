@@ -1,7 +1,5 @@
 package com.moakiee.pigmeecraft.client.render;
 
-import com.moakiee.pigmeecraft.client.render.RainbowPigmeeColors;
-
 import java.io.IOException;
 
 import com.mojang.blaze3d.platform.Window;

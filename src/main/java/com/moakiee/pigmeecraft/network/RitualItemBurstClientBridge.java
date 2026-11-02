@@ -1,6 +1,5 @@
 package com.moakiee.pigmeecraft.network;
 
-import com.moakiee.pigmeecraft.network.RitualItemBurstPacket;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 
 import com.moakiee.pigmeecraft.entity.RitualHyperdimensionalPigmeeEntity;

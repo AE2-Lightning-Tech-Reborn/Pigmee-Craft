@@ -1,7 +1,6 @@
 package com.moakiee.pigmeecraft.client.render;
 
 import com.moakiee.pigmeecraft.integration.lt.LightningTechClientIntegration;
-import com.moakiee.pigmeecraft.client.render.SpinningFumoBakedModel;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;

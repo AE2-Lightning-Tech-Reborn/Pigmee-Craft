@@ -25,21 +25,9 @@ import java.util.List;
 
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
-
-    @FunctionalInterface
-    public interface Appearance {
-        void render(FumoBlockEntity entity, float partialTick, PoseStack poses,
-                    MultiBufferSource buffers, int light, int overlay);
-    }
-
-    private static final java.util.Map<net.minecraft.world.level.block.Block, Appearance> APPEARANCES = new java.util.IdentityHashMap<>();
-
-    /** Register during client setup; the default renderer handles all unregistered blocks. */
-    public static void registerAppearance(net.minecraft.world.level.block.Block block, Appearance appearance) {
-        APPEARANCES.put(block, appearance);
-    }
 
     private static final RandomSource RAND = RandomSource.create();
 
@@ -50,11 +38,6 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
     public void render(FumoBlockEntity blockEntity, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         BlockState state = blockEntity.getBlockState();
-        var appearance = APPEARANCES.get(state.getBlock());
-        if (appearance != null) {
-            appearance.render(blockEntity, partialTick, poseStack, buffer, packedLight, packedOverlay);
-            return;
-        }
         boolean spinning = blockEntity.isSpinning();
 
         BlockState renderState = spinning && state.hasProperty(FumoBlock.FACING)
@@ -74,25 +57,29 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
         Level level = blockEntity.getLevel();
         BlockPos pos = blockEntity.getBlockPos();
 
-        if (level != null) {
-
-                ModelBlockRenderer modelRenderer = dispatcher.getModelRenderer();
-                for (RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
-                    modelRenderer.tesselateBlock(
-                            level,
-                            model,
-                            renderState,
-                            pos,
-                            poseStack,
-                            buffer.getBuffer(renderType),
-                            false,
-                            RAND,
-                            42L,
-                            packedOverlay,
-                            modelData,
-                            renderType);
-                }
-
+        if (state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get())) {
+            RainbowPigmeeSurfaceLayer.renderBlock(model, renderState, modelData, poseStack, buffer);
+            HyperdimensionalPigmeeTextureLayer.renderBlock(renderState, poseStack, buffer, packedOverlay);
+        } else if (state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get())) {
+            HyperdimensionalPigmeePortalLayer.renderBlock(model, renderState, modelData, poseStack, buffer);
+            HyperdimensionalPigmeeTextureLayer.renderBlock(renderState, poseStack, buffer, packedOverlay);
+        } else if (level != null) {
+            ModelBlockRenderer modelRenderer = dispatcher.getModelRenderer();
+            for (RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
+                modelRenderer.tesselateBlock(
+                        level,
+                        model,
+                        renderState,
+                        pos,
+                        poseStack,
+                        buffer.getBuffer(renderType),
+                        false,
+                        RAND,
+                        42L,
+                        packedOverlay,
+                        modelData,
+                        renderType);
+            }
         } else {
             int color = Minecraft.getInstance().getBlockColors().getColor(renderState, null, null, 0);
             float r = (color >> 16 & 0xFF) / 255.0F;
@@ -100,18 +87,17 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
             float b = (color & 0xFF) / 255.0F;
             PoseStack.Pose pose = poseStack.last();
 
-                for (RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
-                    VertexConsumer consumer = buffer.getBuffer(renderType);
-                    for (Direction dir : Direction.values()) {
-                        RAND.setSeed(42L);
-                        renderQuads(pose, consumer, model.getQuads(renderState, dir, RAND, modelData, renderType),
-                                r, g, b, packedLight, packedOverlay);
-                    }
+            for (RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
+                VertexConsumer consumer = buffer.getBuffer(renderType);
+                for (Direction dir : Direction.values()) {
                     RAND.setSeed(42L);
-                    renderQuads(pose, consumer, model.getQuads(renderState, null, RAND, modelData, renderType),
+                    renderQuads(pose, consumer, model.getQuads(renderState, dir, RAND, modelData, renderType),
                             r, g, b, packedLight, packedOverlay);
                 }
-
+                RAND.setSeed(42L);
+                renderQuads(pose, consumer, model.getQuads(renderState, null, RAND, modelData, renderType),
+                        r, g, b, packedLight, packedOverlay);
+            }
         }
 
         poseStack.popPose();

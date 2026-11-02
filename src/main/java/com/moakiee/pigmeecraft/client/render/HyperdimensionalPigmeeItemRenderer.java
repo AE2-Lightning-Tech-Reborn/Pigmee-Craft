@@ -1,9 +1,5 @@
 package com.moakiee.pigmeecraft.client.render;
 
-import com.moakiee.pigmeecraft.client.render.HyperdimensionalPigmeeTextureLayer;
-import com.moakiee.pigmeecraft.client.render.HyperdimensionalPigmeeBakedModel;
-import com.moakiee.pigmeecraft.client.render.HyperdimensionalPigmeePortalLayer;
-import com.moakiee.pigmeecraft.client.render.RainbowPigmeeSurfaceLayer;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import com.mojang.blaze3d.vertex.PoseStack;

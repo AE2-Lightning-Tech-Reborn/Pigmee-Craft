@@ -2,8 +2,6 @@ package com.moakiee.pigmeecraft.blockentity;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
-import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
 import appeng.api.config.Actionable;
 import appeng.api.config.PowerMultiplier;
@@ -65,7 +63,6 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     private static final String TAG_PUSH_DIRECTION = "pushDirection";
     private static final int CRAFTING_SLOT_COUNT = 9;
     private static final int OUTPUT_SLOT = 9;
-    private static final int PATTERN_SLOT = 10;
     private static final int MAX_PROGRESS = 100;
     private static final int ENERGY_PER_TICK = 10;
 
