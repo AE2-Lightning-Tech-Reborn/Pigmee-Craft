@@ -1,12 +1,14 @@
 package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
+import com.moakiee.pigmeecraft.client.ctm.ConnectionPredicates;
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -23,6 +27,43 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("pigmeecraft")
 @PrefixGameTestTemplate(false)
 public final class PigmeeOptionalAe2GameTests {
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void connectedTexturesRespectBlockIdentityAndSlabHeight(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var absolute = h.absolutePos(pos);
+        var level = h.getLevel();
+        var panel = PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(net.minecraft.world.item.DyeColor.PINK).get();
+        for (var direction : Direction.values()) {
+            var neighbour = pos.relative(direction);
+            h.setBlock(neighbour, panel);
+            h.assertTrue(ConnectionPredicates.SAME_BLOCK.connects(level, absolute, panel.defaultBlockState(), direction),
+                    "matching panels must connect on every face");
+            h.setBlock(neighbour, Blocks.STONE);
+            h.assertTrue(!ConnectionPredicates.SAME_BLOCK.connects(level, absolute, panel.defaultBlockState(), direction),
+                    "unrelated blocks must keep their border");
+        }
+        var slab = PigmeeBlocks.PIGMEE_BUILDING_SLAB.get();
+        for (var type : SlabType.values()) {
+            var state = slab.defaultBlockState().setValue(SlabBlock.TYPE, type);
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+                if (x == 0 && y == 0 && z == 0) continue;
+                var neighbour = pos.offset(x, y, z);
+                h.setBlock(neighbour, state);
+                h.assertTrue(ConnectionPredicates.SAME_SLAB.connects(level, absolute, state, h.absolutePos(neighbour))
+                                == (type == SlabType.DOUBLE || y == 0),
+                        "slab edges and diagonals must connect only at compatible heights");
+            }
+            var otherType = type == SlabType.TOP ? SlabType.BOTTOM : SlabType.TOP;
+            h.setBlock(pos.north(), state.setValue(SlabBlock.TYPE, otherType));
+            h.assertTrue(!ConnectionPredicates.SAME_SLAB.connects(level, absolute, state, Direction.NORTH),
+                    "different slab types must keep their border");
+            h.setBlock(pos.north(), panel);
+            h.assertTrue(!ConnectionPredicates.SAME_SLAB.connects(level, absolute, state, Direction.NORTH),
+                    "a non-slab neighbour must not be queried for a slab property");
+        }
+        h.succeed();
+    }
+
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void creativeDollCopiesWithoutLtAndConvertsWithLt(GameTestHelper h) {
         var recipe = new com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC);

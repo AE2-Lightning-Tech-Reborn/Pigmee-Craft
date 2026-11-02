@@ -83,7 +83,7 @@ public final class ResearchNoteGenerator {
 
     private static List<Candidate> configuredAvailableCandidates() {
         return PigmeeCommonConfig.easterEggWeights().entrySet().stream()
-                .map(entry -> new Candidate(com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registryId(entry.getKey()), entry.getValue()))
+                .map(entry -> new Candidate(entry.getKey(), entry.getValue()))
                 .filter(ResearchNoteGenerator::isAvailable)
                 .toList();
     }

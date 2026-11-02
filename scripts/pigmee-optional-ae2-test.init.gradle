@@ -14,7 +14,7 @@ allprojects {
                 '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java',
                 '**/PigmeeIndependenceClientProbe.java', '**/PigmeeFireworkGameTests.java']
         if (ae || lt) tests += ['**/PigmeeIndependenceGameTests.java', '**/PigmeeSynthesisStationGameTests.java']
-        if (lt) tests += ['**/PigmeeLightningSenseGameTests.java']
+        if (lt) tests += ['**/PigmeeLightningSenseGameTests.java', '**/LegacyNoteGameTests.java']
         if (lightningClient) tests += ['**/PigmeeLightningClientProbe.java']
         tests += providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)
                 ? ['**/RunningWheelGameTests.java'] : ['**/RunningWheelAbsentGameTests.java']

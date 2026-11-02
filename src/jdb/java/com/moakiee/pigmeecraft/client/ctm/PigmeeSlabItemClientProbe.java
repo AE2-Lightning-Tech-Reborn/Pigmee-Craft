@@ -1,6 +1,9 @@
 package com.moakiee.pigmeecraft.client.ctm;
 
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
+import com.moakiee.pigmeecraft.block.FumoBlock;
+import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -49,7 +52,7 @@ public final class PigmeeSlabItemClientProbe {
                 checkModels();
                 mc.options.guiScale().set(2);
                 mc.options.pauseOnLostFocus = false;
-                mc.getWindow().setWindowed(1200, 820);
+                mc.getWindow().setWindowed(1200, 1040);
                 mc.resizeDisplay();
                 mc.setScreen(new Preview());
                 started = true;
@@ -58,7 +61,8 @@ public final class PigmeeSlabItemClientProbe {
                     pixels.writeToFile(mc.gameDirectory.toPath().resolve("slab-items.png"));
                 }
                 report("PASS: 33 slab items match vanilla display transforms in all contexts and both hands; "
-                        + "99 block shapes and inset faces verified; native item framebuffer captured.");
+                        + "99 block shapes and inset faces verified; all seven dolls rendered as static and spinning "
+                        + "block entities in four facings; native framebuffer captured.");
                 done = true;
                 mc.stop();
             }
@@ -155,6 +159,39 @@ public final class PigmeeSlabItemClientProbe {
                 graphics.drawCenteredString(font, labels[i], x, 207, 0xffffff);
                 renderContext(graphics, brown, contexts.get(i), x, 265);
                 renderContext(graphics, new ItemStack(Items.STONE_SLAB), contexts.get(i), x, 350);
+            }
+            renderDolls(graphics, partialTick);
+        }
+
+        private void renderDolls(GuiGraphics graphics, float partialTick) {
+            var blocks = List.of(PigmeeFumos.PIGMEE_FUMO.get(), PigmeeFumos.HAKIMI_FUMO.get(),
+                    PigmeeFumos.WINGED_PIGMEE_FUMO.get(), PigmeeFumos.FLYING_PIGMEE_FUMO.get(),
+                    PigmeeFumos.RAINBOW_PIGMEE_FUMO.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO.get(),
+                    PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
+            graphics.drawCenteredString(font, "Dolls / static and spinning", width / 2, 400, 0xffffff);
+            var facing = Direction.from2DDataValue(ticks / 10 % 4);
+            for (int i = 0; i < blocks.size(); i++) for (boolean spinning : new boolean[] {false, true}) {
+                var state = blocks.get(i).defaultBlockState().setValue(FumoBlock.FACING, facing);
+                var doll = new FumoBlockEntity(net.minecraft.core.BlockPos.ZERO, state);
+                if (spinning) {
+                    doll.toggleSpinning();
+                    for (int tick = 0; tick < ticks; tick++) FumoBlockEntity.clientTick(null, doll.getBlockPos(), state, doll);
+                }
+                graphics.flush();
+                var poses = graphics.pose();
+                poses.pushPose();
+                poses.translate(30 + i * 82, spinning ? 500 : 450, 150);
+                poses.scale(44, -44, 44);
+                poses.mulPose(com.mojang.math.Axis.XP.rotationDegrees(20));
+                poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(30));
+                var before = new org.joml.Matrix4f(poses.last().pose());
+                var renderer = minecraft.getBlockEntityRenderDispatcher().getRenderer(doll);
+                require(renderer != null, "Missing doll renderer " + state);
+                renderer.render(doll, partialTick, poses, graphics.bufferSource(),
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                require(before.equals(poses.last().pose(), .00001f), "Doll renderer leaked its pose " + state);
+                graphics.flush();
+                poses.popPose();
             }
         }
 

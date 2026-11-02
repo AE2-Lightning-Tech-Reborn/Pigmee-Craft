@@ -7,6 +7,31 @@ import net.neoforged.neoforge.gametest.*;
 @GameTestHolder("pigmeecraft")
 @PrefixGameTestTemplate(false)
 public final class LegacyNoteGameTests {
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void onlyValidUnconsumedResearchNotesCanStartARitual(GameTestHelper h) {
+        var note = PigmeeItems.RESEARCH_NOTE.toStack();
+        h.assertTrue(!com.moakiee.pigmeecraft.item.ResearchNoteItem.isUsableGeneratedNote(note),
+                "blank notes must not start a ritual");
+        var data = new com.moakiee.pigmeecraft.logic.research.ResearchNoteData(UUID.randomUUID(),
+                com.moakiee.pigmeecraft.logic.research.RitualGoal.HYPERDIMENSIONAL_PIGMEE,
+                Collections.nCopies(9, net.minecraft.resources.ResourceLocation.withDefaultNamespace("stone")),
+                Collections.nCopies(9, "block.minecraft.stone"), false);
+        data.writeTo(note);
+        h.assertTrue(com.moakiee.pigmeecraft.item.ResearchNoteItem.isUsableGeneratedNote(note),
+                "a generated unconsumed note must be usable");
+        h.assertTrue(!com.moakiee.pigmeecraft.item.ResearchNoteItem.isUsableGeneratedNote(
+                        note.transmuteCopy(net.minecraft.world.item.Items.PAPER, 1)),
+                "copied note data must not turn an unrelated item into a ritual note");
+        data.withConsumed(true).writeTo(note);
+        h.assertTrue(!com.moakiee.pigmeecraft.item.ResearchNoteItem.isUsableGeneratedNote(note),
+                "a consumed note must not start another ritual");
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                note, tag -> tag.putString("RitualSeed", "invalid"));
+        h.assertTrue(!com.moakiee.pigmeecraft.item.ResearchNoteItem.isUsableGeneratedNote(note),
+                "malformed note data must be rejected");
+        h.succeed();
+    }
+
 @GameTest(templateNamespace = "ae2lt", template = "workstation_test")
     public static void legacyResearchNotesStillRequestTheRenamedRitualItem(GameTestHelper h) {
         var ids = new java.util.ArrayList<net.minecraft.resources.ResourceLocation>();

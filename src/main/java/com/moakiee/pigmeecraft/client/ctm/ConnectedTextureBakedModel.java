@@ -25,9 +25,8 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  *
  * <p>Connection info is computed once per block in {@link #getModelData} (which has
  * level/pos access) and carried via {@link #CONNECTION}; {@link #getQuads} then has
- * no world access and only consumes that data. When the predicate is inactive
- * (e.g. unformed glass) or there is no data (item rendering) the plain base texture
- * is drawn instead of the CTM.
+ * no world access and only consumes that data. Without connection data (item rendering),
+ * the plain base texture is drawn instead of the CTM.
  */
 public class ConnectedTextureBakedModel implements IDynamicBakedModel {
 
@@ -63,9 +62,6 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
 
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-        if (!predicate.isActive(level, pos, state)) {
-            return modelData;
-        }
         boolean[] culled = new boolean[DIRECTIONS.length];
         int[] edges = new int[DIRECTIONS.length];
         int[] corners = new int[DIRECTIONS.length];
@@ -98,7 +94,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
         }
         CtmConnectionState conn = extraData.get(CONNECTION);
         if (conn == null) {
-            // Inactive (unformed) or no level (item) -> plain base face.
+            // No level (item) -> plain base face.
             if (overlaySprite == null) {
                 return List.of(CtmFaceGeometry.fullFace(side, baseSprite));
             }
