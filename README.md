@@ -142,6 +142,14 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 ## 构建与测试
 
+### 开发版下载
+
+推送到 `alpha` 后，GitHub Actions 自动构建并运行单元测试，成功后更新 [开发版 Release](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/tag/dev)。登录具有仓库读取权限的 GitHub 账号后，可使用 [固定下载链接](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/download/dev/pigmee-craft-dev.jar) 获取最新成功构建，将旧版本替换为下载的 jar。构建失败时保留上一版；各次成功构建的 Actions Artifact 保留 14 天。
+
+`dev` 是滚动标签，Release 标记为 Pre-release，不参与正式版 Latest。版本、源码提交、构建时间及 SHA-256 记录在 Release 和 `build-info.json` 中。CI 使用固定提交的 LT 编译 API 和经过 SHA-256 校验的 Thunderbolt 发布包；它们不会打入猪咪工艺 jar，也不会变为运行时必需依赖。更新 `lt_version` 时同步更新 `.github/workflows/dev-build.yml` 的 `LT_COMMIT`；更新 `thunderbolt_version` 时同步更新 `THUNDERBOLT_SHA256`。开发版 Release 必须允许修改标签和附件。
+
+### 本地构建
+
 使用 JDK 21。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。开发运行默认只加载本体；添加 `-PpigmeeWithAe2=true` 加载 AE2，添加 `-PpigmeeWithLightningTech=true` 加载 AE2、LT 和 Thunderbolt。`-PpigmeeUiMods=true` 添加 JEI 与 Curios。
 
 ```sh

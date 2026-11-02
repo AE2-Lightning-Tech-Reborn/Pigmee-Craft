@@ -9,6 +9,7 @@ repo/
 bin/
 *.iml
 .DS_Store
+.ci/
 
 # Runtime diagnostics
 logs/

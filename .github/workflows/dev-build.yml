@@ -1,0 +1,110 @@
+name: Development build
+
+on:
+  push:
+    branches: [alpha]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LT_REPOSITORY: AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn
+  LT_COMMIT: 86792217d63e50422153bc5173e014969b4cd8d2
+  THUNDERBOLT_SHA256: fe3be9a409f4d90da41e95ec1d6c8545d8c2004434dc23420442913c07a9f79f
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/alpha'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: pigmee-dev-build
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve development version
+        id: metadata
+        run: python3 .github/scripts/dev-build.py metadata
+
+      - name: Test release updates and recovery
+        run: node --test .github/scripts/publish-dev.test.cjs
+
+      # The extraction API is not present in the released LT 2.1.3 JAR.
+      - name: Check out pinned Lightning Tech API source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ env.LT_REPOSITORY }}
+          ref: ${{ env.LT_COMMIT }}
+          path: .ci/lightning-tech
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+
+      - name: Download and verify Thunderbolt build API
+        run: python3 .github/scripts/dev-build.py dependencies
+
+      - name: Build pinned Lightning Tech API
+        working-directory: .ci/lightning-tech
+        run: ./gradlew --no-daemon --max-workers 2 --init-script .github/release-dependencies.init.gradle jar
+
+      - name: Build and test Pigmee Craft
+        env:
+          DEV_VERSION: ${{ steps.metadata.outputs.version }}
+          LT_VERSION: ${{ steps.metadata.outputs.lt_version }}
+          THUNDERBOLT_VERSION: ${{ steps.metadata.outputs.thunderbolt_version }}
+        run: |
+          ./gradlew --no-daemon --max-workers 2 build \
+            "-Pmod_version=$DEV_VERSION" \
+            "-PlightningTechJar=$GITHUB_WORKSPACE/.ci/lightning-tech/build/libs/ae2lt-$LT_VERSION.jar" \
+            "-PthunderboltJar=$GITHUB_WORKSPACE/.ci/dependencies/thunderbolt-$THUNDERBOLT_VERSION.jar"
+
+      - name: Validate and package development build
+        env:
+          DEV_VERSION: ${{ steps.metadata.outputs.version }}
+        run: python3 .github/scripts/dev-build.py package
+
+      - name: Preserve build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dev-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .ci/dev-release/*
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # New pushes may cancel a build, but must not interrupt asset replacement.
+    concurrency:
+      group: pigmee-dev-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dev-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .ci/dev-release
+
+      - name: Update rolling development release
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            await require('./.github/scripts/publish-dev.cjs')({github, context, core});
