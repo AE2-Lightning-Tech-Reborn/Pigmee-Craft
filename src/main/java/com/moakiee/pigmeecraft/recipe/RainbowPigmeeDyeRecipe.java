@@ -85,14 +85,8 @@ public final class RainbowPigmeeDyeRecipe extends ShapedRecipe {
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
         // The input item's container/data moves into the result, so return only the catalyst.
-        var remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
-        for (int slot = 0; slot < input.size(); slot++) {
-            var stack = input.getItem(slot);
-            if (stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())) {
-                remaining.set(slot, stack.copyWithCount(1));
-            }
-        }
-        return remaining;
+        return PigmeeRecipeInputs.returnCatalysts(input, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
+                NonNullList.withSize(input.size(), ItemStack.EMPTY));
     }
 
     @Override

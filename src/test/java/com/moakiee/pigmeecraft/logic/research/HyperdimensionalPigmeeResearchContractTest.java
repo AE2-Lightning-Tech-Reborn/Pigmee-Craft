@@ -1,11 +1,5 @@
 package com.moakiee.pigmeecraft.logic.research;
 
-import com.moakiee.pigmeecraft.logic.research.RitualGoal;
-import com.moakiee.pigmeecraft.logic.research.ResearchRitualService;
-import com.moakiee.pigmeecraft.logic.research.ResearchNoteGenerator;
-import com.moakiee.pigmeecraft.registry.PigmeeFumos;
-import com.moakiee.pigmeecraft.registry.PigmeeItems;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

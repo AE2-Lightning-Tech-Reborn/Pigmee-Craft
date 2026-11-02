@@ -188,9 +188,10 @@ public final class PigmeeBuildingGameTests {
             for (DyeColor color : DyeColor.values()) {
                 var block = panels.get(color).get();
                 helper.assertTrue(ids.add(block), "each style/color has a distinct block identity");
-                helper.assertTrue(block.color() == color, "registered color matches map key");
                 helper.setBlock(TABLE, block);
                 var state = helper.getLevel().getBlockState(helper.absolutePos(TABLE));
+                helper.assertTrue(state.getMapColor(helper.getLevel(), helper.absolutePos(TABLE)) == color.getMapColor(),
+                        "registered map color matches map key");
                 helper.assertTrue(!state.hasBlockEntity(), "decorative panels have no block entities");
                 helper.assertTrue(tool.isCorrectToolForDrops(state), "all panels are mineable with a wooden pickaxe");
                 var drops = Block.getDrops(state, helper.getLevel(), helper.absolutePos(TABLE), null, player, tool);

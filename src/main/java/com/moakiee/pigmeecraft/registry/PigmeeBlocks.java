@@ -68,12 +68,12 @@ public final class PigmeeBlocks {
                     color.getName()
                             + (framed ? "_pigmee_framed_building_panel" : "_pigmee_building_panel");
             panels.put(
-                    color, registerBlock(name, () -> new PigmeeBuildingPanelBlock(color, framed)));
+                    color, registerBlock(name, () -> new PigmeeBuildingPanelBlock(color)));
         }
         return Collections.unmodifiableMap(panels);
     }
 
-    private static <T extends Block> DeferredBlock<T> registerBlock(
+    public static <T extends Block> DeferredBlock<T> registerBlock(
             String name, Supplier<T> factory) {
         var block = BLOCKS.register(name, factory);
         PigmeeItems.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));

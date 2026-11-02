@@ -71,27 +71,6 @@ public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
     }
 
     private static ItemStack findTarget(CraftingInput input) {
-        ItemStack target = ItemStack.EMPTY;
-        boolean foundCatalyst = false;
-
-        for (int slot = 0; slot < input.size(); slot++) {
-            ItemStack stack = input.getItem(slot);
-            if (stack.isEmpty()) {
-                continue;
-            }
-
-            if (stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())) {
-                if (foundCatalyst) {
-                    return ItemStack.EMPTY;
-                }
-                foundCatalyst = true;
-            } else if (target.isEmpty()) {
-                target = stack;
-            } else {
-                return ItemStack.EMPTY;
-            }
-        }
-
-        return foundCatalyst ? target : ItemStack.EMPTY;
+        return PigmeeRecipeInputs.findTarget(input, PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get());
     }
 }

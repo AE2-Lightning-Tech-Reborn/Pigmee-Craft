@@ -1,7 +1,5 @@
 package com.moakiee.pigmeecraft.command;
 
-import com.moakiee.pigmeecraft.command.Ae2ltDevCommands;
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;

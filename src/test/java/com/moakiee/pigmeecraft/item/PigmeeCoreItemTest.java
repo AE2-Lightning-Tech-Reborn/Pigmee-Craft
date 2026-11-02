@@ -1,7 +1,5 @@
 package com.moakiee.pigmeecraft.item;
 
-import com.moakiee.pigmeecraft.item.PigmeeCoreItem;
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;

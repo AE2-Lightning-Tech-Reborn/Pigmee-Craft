@@ -1,9 +1,5 @@
 package com.moakiee.pigmeecraft.recipe;
 
-import com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe;
-import com.moakiee.pigmeecraft.integration.lt.PigmeeConversionLogic;
-import com.moakiee.pigmeecraft.registry.PigmeeFumos;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,21 +11,6 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 class CreativePigmeeDuplicationRecipeContractTest {
-    @Test
-    void copiesOneNonPigmeeTargetAndReturnsTheCatalyst() throws Exception {
-        String source = Files.readString(Path.of(
-                "src/main/java/com/moakiee/pigmeecraft/recipe/CreativePigmeeDuplicationRecipe.java"));
-
-        assertTrue(source.contains("private static final int OUTPUT_COUNT = 64"));
-        assertTrue(source.contains("target.copyWithCount(OUTPUT_COUNT)"));
-        assertTrue(source.contains("boolean foundCatalyst = false"));
-        assertTrue(source.contains("stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())"));
-        assertTrue(source.contains("if (foundCatalyst)"));
-        assertTrue(source.contains("getRemainingItems(CraftingInput input)"));
-        assertTrue(source.contains("remaining.set(slot, stack.copyWithCount(1))"));
-        assertFalse(source.contains("getMaxStackSize"));
-    }
-
     @Test
     void convertsKnownProgressionTargetsBeforeFallingBackToDuplication() throws Exception {
         String creativeSource = Files.readString(Path.of(

@@ -155,7 +155,7 @@ public final class RainbowPigmeeGameTests {
 
     @GameTest(template = "pigmee_station_empty")
     public static void baseRecipeAndWrongCatalysts(GameTestHelper h) {
-        var base = (CraftingRecipe) h.getLevel().getRecipeManager().byKey(ResourceLocation.parse("pigmeecraft:dye_base")).orElseThrow().value();
+        var base = (CraftingRecipe) h.getLevel().getRecipeManager().byKey(ResourceLocation.parse("pigmeecraft:dye_base_from_silicon")).orElseThrow().value();
         var input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.CLAY_BALL), appeng.core.definitions.AEItems.SILICON.stack()));
         h.assertTrue(base.matches(input, h.getLevel()) && base.assemble(input, h.getLevel().registryAccess()).getCount() == 4, "Clay and silicon yield four bases");
         for (var color : DyeColor.values()) {

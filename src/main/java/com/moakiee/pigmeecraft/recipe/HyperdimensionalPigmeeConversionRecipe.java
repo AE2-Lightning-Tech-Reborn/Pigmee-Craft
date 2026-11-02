@@ -56,29 +56,7 @@ public final class HyperdimensionalPigmeeConversionRecipe extends CustomRecipe {
     }
 
     private static ItemStack findTarget(CraftingInput input) {
-        ItemStack target = ItemStack.EMPTY;
-        boolean foundCatalyst = false;
-
-        for (int slot = 0; slot < input.size(); slot++) {
-            ItemStack stack = input.getItem(slot);
-            if (stack.isEmpty()) {
-                continue;
-            }
-
-            if (stack.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())) {
-                if (foundCatalyst) {
-                    return ItemStack.EMPTY;
-                }
-                foundCatalyst = true;
-            } else if (target.isEmpty()) {
-                target = stack;
-            } else {
-                return ItemStack.EMPTY;
-            }
-        }
-
-        return foundCatalyst && PigmeeConversionLogic.canConvert(target)
-                ? target
-                : ItemStack.EMPTY;
+        ItemStack target = PigmeeRecipeInputs.findTarget(input, PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
+        return !target.isEmpty() && PigmeeConversionLogic.canConvert(target) ? target : ItemStack.EMPTY;
     }
 }

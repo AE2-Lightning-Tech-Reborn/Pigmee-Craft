@@ -1,11 +1,6 @@
 package com.moakiee.pigmeecraft.recipe;
 
-import com.moakiee.pigmeecraft.recipe.HyperdimensionalPigmeeConversionRecipe;
-import com.moakiee.pigmeecraft.integration.lt.PigmeeConversionLogic;
-import com.moakiee.pigmeecraft.registry.PigmeeFumos;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -15,19 +10,6 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 class HyperdimensionalPigmeeConversionRecipeContractTest {
-    @Test
-    void spendsItsConversionAndReturnsAsAnOrdinaryPigmee() throws Exception {
-        String source = Files.readString(Path.of(
-                "src/main/java/com/moakiee/pigmeecraft/recipe/HyperdimensionalPigmeeConversionRecipe.java"));
-
-        assertTrue(source.contains("stack.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())"));
-        assertTrue(source.contains("PigmeeConversionLogic.canConvert(target)"));
-        assertTrue(source.contains("PigmeeConversionLogic.createResult(findTarget(input))"));
-        assertFalse(source.contains("copyWithCount"));
-        assertTrue(source.contains("getRemainingItems(CraftingInput input)"));
-        assertTrue(source.contains("new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get())"));
-    }
-
     @Test
     void registersTheItemBlockAndSpecialRecipe() throws Exception {
         String fumos = Files.readString(Path.of(

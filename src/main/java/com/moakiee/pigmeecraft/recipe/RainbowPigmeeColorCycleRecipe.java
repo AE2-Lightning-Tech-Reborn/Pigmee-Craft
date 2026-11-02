@@ -46,34 +46,11 @@ public final class RainbowPigmeeColorCycleRecipe extends CustomRecipe {
 
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-        var remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
-        for (int slot = 0; slot < input.size(); slot++) {
-            var stack = input.getItem(slot);
-            if (stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())) {
-                remaining.set(slot, stack.copyWithCount(1));
-            }
-        }
-        return remaining;
+        return PigmeeRecipeInputs.returnCatalysts(input, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
+                NonNullList.withSize(input.size(), ItemStack.EMPTY));
     }
 
     private static ItemStack findTarget(CraftingInput input) {
-        ItemStack target = ItemStack.EMPTY;
-        boolean foundPigmee = false;
-        for (var stack : input.items()) {
-            if (stack.isEmpty()) {
-                continue;
-            }
-            if (stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())) {
-                if (foundPigmee) {
-                    return ItemStack.EMPTY;
-                }
-                foundPigmee = true;
-            } else if (target.isEmpty()) {
-                target = stack;
-            } else {
-                return ItemStack.EMPTY;
-            }
-        }
-        return foundPigmee ? target : ItemStack.EMPTY;
+        return PigmeeRecipeInputs.findTarget(input, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
     }
 }

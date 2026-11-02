@@ -79,6 +79,63 @@ public final class PigmeeOptionalAe2GameTests {
         h.succeed();
     }
 
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void catalystRecipesRejectExtraSlotsAndPreserveInputData(GameTestHelper h) {
+        for (String path : List.of("creative_pigmee_duplication", "rainbow_pigmee_color_cycle",
+                "hyperdimensional_pigmee_conversion")) {
+            boolean conversion = path.equals("hyperdimensional_pigmee_conversion");
+            if (conversion && !PigmeeCompat.hasLightningTech()) continue;
+            var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) h.getLevel().getRecipeManager()
+                    .byKey(PigmeeCraft.id(path)).orElseThrow().value();
+            var catalyst = switch (path) {
+                case "creative_pigmee_duplication" -> PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(3);
+                case "rainbow_pigmee_color_cycle" -> PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.toStack(3);
+                default -> PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.toStack(3);
+            };
+            var target = new ItemStack(conversion ? Items.LIGHTNING_ROD
+                    : path.equals("creative_pigmee_duplication") ? Items.DIAMOND_SWORD : Items.WHITE_WOOL);
+            catalyst.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    net.minecraft.network.chat.Component.literal("Keep catalyst data"));
+            target.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    net.minecraft.network.chat.Component.literal("Keep target data"));
+            var originalCatalyst = catalyst.copy();
+            var originalTarget = target.copy();
+            var slots = net.minecraft.core.NonNullList.withSize(9, ItemStack.EMPTY);
+            slots.set(0, catalyst);
+            slots.set(8, target);
+            var input = CraftingInput.of(3, 3, slots);
+            h.assertTrue(recipe.matches(input, h.getLevel()), "Valid scattered input rejected: " + path);
+            var result = recipe.assemble(input, h.getLevel().registryAccess());
+            if (conversion) {
+                h.assertTrue(!result.isEmpty() && !result.is(Items.LIGHTNING_ROD), "Conversion failed");
+                var unsupported = CraftingInput.of(2, 1, List.of(catalyst, new ItemStack(Items.DIAMOND)));
+                h.assertTrue(!recipe.matches(unsupported, h.getLevel())
+                        && recipe.assemble(unsupported, h.getLevel().registryAccess()).isEmpty(),
+                        "Hyperdimensional recipe must not duplicate arbitrary items");
+            } else {
+                var expected = path.equals("creative_pigmee_duplication")
+                        ? target.copyWithCount(64) : target.transmuteCopy(Items.ORANGE_WOOL, 1);
+                h.assertTrue(ItemStack.matches(result, expected), "Wrong output or lost target data: " + path);
+            }
+            var remaining = recipe.getRemainingItems(input);
+            h.assertTrue(remaining.stream().filter(stack -> !stack.isEmpty()).count() == 1,
+                    "Only one catalyst may remain: " + path);
+            var expectedCatalyst = conversion ? PigmeeFumos.PIGMEE_FUMO_ITEM.toStack() : catalyst.copyWithCount(1);
+            h.assertTrue(ItemStack.matches(remaining.get(0), expectedCatalyst), "Wrong catalyst return: " + path);
+            for (var invalidSlots : List.of(List.of(target), List.of(catalyst), List.of(catalyst, catalyst),
+                    List.of(catalyst, catalyst, target), List.of(catalyst, target, target),
+                    List.of(ItemStack.EMPTY))) {
+                var invalid = CraftingInput.of(invalidSlots.size(), 1, invalidSlots);
+                h.assertTrue(!recipe.matches(invalid, h.getLevel())
+                        && recipe.assemble(invalid, h.getLevel().registryAccess()).isEmpty(),
+                        "Invalid occupied slots accepted: " + path);
+            }
+            h.assertTrue(ItemStack.matches(catalyst, originalCatalyst) && ItemStack.matches(target, originalTarget),
+                    "Recipe mutated its inputs: " + path);
+        }
+        h.succeed();
+    }
+
 
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void hyperdimensionalDollWorksWithoutLightningTech(GameTestHelper h) {

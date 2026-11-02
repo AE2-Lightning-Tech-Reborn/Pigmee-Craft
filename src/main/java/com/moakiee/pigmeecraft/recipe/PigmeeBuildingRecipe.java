@@ -27,14 +27,8 @@ public final class PigmeeBuildingRecipe extends ShapedRecipe {
 
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-        var remaining = super.getRemainingItems(input);
-        for (int slot = 0; slot < input.size(); slot++) {
-            var stack = input.getItem(slot);
-            if (stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())) {
-                remaining.set(slot, stack.copyWithCount(1));
-            }
-        }
-        return remaining;
+        return PigmeeRecipeInputs.returnCatalysts(input, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
+                super.getRemainingItems(input));
     }
 
     public static final class Serializer implements RecipeSerializer<PigmeeBuildingRecipe> {

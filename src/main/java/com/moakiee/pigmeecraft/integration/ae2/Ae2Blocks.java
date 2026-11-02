@@ -1,19 +1,15 @@
 package com.moakiee.pigmeecraft.integration.ae2;
 
-import com.moakiee.pigmeecraft.registry.*;
-
 import com.moakiee.pigmeecraft.integration.lt.LightningTechIntegration;
 import com.moakiee.pigmeecraft.block.StandalonePigmeeMentalmathUnitBlock;
 import com.moakiee.pigmeecraft.block.PigmeeMolecularAssemblerBlock;
 import com.moakiee.pigmeecraft.block.PigmeePatternProviderBlock;
 import com.moakiee.pigmeecraft.block.PigmeeSynthesisStationBlock;
 
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
-import java.util.function.Supplier;
+import static com.moakiee.pigmeecraft.registry.PigmeeBlocks.registerBlock;
 
 public final class Ae2Blocks {
     public static final DeferredBlock<Block> PIGMEE_CRYSTAL_CATALYZER =
@@ -33,10 +29,4 @@ public final class Ae2Blocks {
 
     public static final DeferredBlock<PigmeeSynthesisStationBlock> PIGMEE_SYNTHESIS_STATION =
             registerBlock("pigmee_synthesis_station", PigmeeSynthesisStationBlock::new);
-
-    private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> factory) {
-        var block = PigmeeBlocks.BLOCKS.register(name, factory);
-        PigmeeItems.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
-        return block;
-    }
 }
