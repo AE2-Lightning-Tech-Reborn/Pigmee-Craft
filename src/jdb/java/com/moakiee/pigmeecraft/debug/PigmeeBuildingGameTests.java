@@ -147,16 +147,21 @@ public final class PigmeeBuildingGameTests {
 
     @GameTest(template = "pigmee_station_empty")
     public static void otherPigmeeRecipesStillConsumePigmee(GameTestHelper helper) {
-        var recipe = (ShapedRecipe) helper.getLevel().getRecipeManager()
-                .byKey(ResourceLocation.parse("pigmeecraft:pigmee_synthesis_station")).orElseThrow().value();
-        var items = recipe.getIngredients().stream()
-                .map(ingredient -> ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copy()).toList();
-        var input = CraftingInput.of(recipe.getWidth(), recipe.getHeight(), items);
-        helper.assertTrue(recipe.matches(input, helper.getLevel()), "existing station fixture matches");
-        var remaining = recipe.getRemainingItems(input);
-        for (int i = 0; i < input.size(); i++) {
-            if (input.getItem(i).is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())) {
-                helper.assertTrue(remaining.get(i).isEmpty(), "existing recipes still consume ordinary Pigmee");
+        var recipes = new ArrayList<String>();
+        recipes.add("pigmee_bank");
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) recipes.add("pigmee_synthesis_station");
+        for (String path : recipes) {
+            var recipe = (ShapedRecipe) helper.getLevel().getRecipeManager()
+                    .byKey(ResourceLocation.fromNamespaceAndPath("pigmeecraft", path)).orElseThrow().value();
+            var items = recipe.getIngredients().stream()
+                    .map(ingredient -> ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copy()).toList();
+            var input = CraftingInput.of(recipe.getWidth(), recipe.getHeight(), items);
+            helper.assertTrue(recipe.matches(input, helper.getLevel()), "existing recipe fixture matches: " + path);
+            var remaining = recipe.getRemainingItems(input);
+            for (int i = 0; i < input.size(); i++) {
+                if (input.getItem(i).is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())) {
+                    helper.assertTrue(remaining.get(i).isEmpty(), "existing recipes still consume ordinary Pigmee: " + path);
+                }
             }
         }
         helper.succeed();

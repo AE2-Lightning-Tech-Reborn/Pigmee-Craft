@@ -29,8 +29,6 @@ public final class PigmeeMolecularAssemblerMenu
             .buildUnregistered(ResourceLocation.fromNamespaceAndPath(
                     com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_molecular_assembler"));
 
-    private static final int MAX_CRAFT_PROGRESS = 100;
-
     private final PigmeeMolecularAssemblerBlockEntity molecularAssembler;
     private Slot encodedPatternSlot;
 
@@ -88,7 +86,7 @@ public final class PigmeeMolecularAssemblerMenu
 
     @Override
     public int getMaxProgress() {
-        return MAX_CRAFT_PROGRESS;
+        return PigmeeMolecularAssemblerBlockEntity.MAX_PROGRESS;
     }
 
     @Override

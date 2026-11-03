@@ -1,7 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.api.stacks.AEItemKey;
 import appeng.client.gui.me.common.MEStorageScreen;

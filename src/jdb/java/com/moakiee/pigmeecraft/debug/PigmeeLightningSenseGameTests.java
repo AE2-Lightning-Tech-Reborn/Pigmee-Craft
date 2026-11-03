@@ -5,7 +5,6 @@ import com.moakiee.ae2lt.registry.ModFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import com.moakiee.ae2lt.event.NaturalLightningTransformationHandler;
-import com.moakiee.pigmeecraft.item.FumoBlockItem;
 import com.moakiee.ae2lt.registry.ModAttachmentTypes;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;

@@ -51,34 +51,23 @@ public final class PigmeeCrystalCatalyzerBlockEntity extends CrystalCatalyzerBlo
         // and its progress while resolving the retired fixed yield against the shared recipe.
         var id = lockedRecipe.recipeId();
         var oldPrefix = "crystal_catalyzer/pigmee_";
-        if (id.getNamespace().equals("ae2lt") && id.getPath().startsWith(oldPrefix)) {
-            var sharedId =
+        boolean legacyId = id.getNamespace().equals("ae2lt") && id.getPath().startsWith(oldPrefix);
+        if (legacyId) {
+            id =
                     ResourceLocation.fromNamespaceAndPath(
                             "ae2lt",
                             "crystal_catalyzer/" + id.getPath().substring(oldPrefix.length()));
-            // The retired pigmee_* recipes produced 16; retain their migration to one.
-            lockedRecipe =
-                    new CrystalCatalyzerLockedRecipe(
-                            sharedId,
-                            lockedRecipe.output().copyWithCount(1),
-                            lockedRecipe.energyPerCycle(),
-                            1,
-                            lockedRecipe.lightningCost(),
-                            lockedRecipe.lightningTier(),
-                            lockedRecipe.fluidInput());
         }
-        if (!data.getBoolean(TAG_PIGMEE_BASE_YIELD)) {
-            // Already-migrated saves may have a shared ID but still store the old 16-item
-            // template; previous versions always clamped it to one at completion.
-            lockedRecipe =
-                    new CrystalCatalyzerLockedRecipe(
-                            lockedRecipe.recipeId(),
-                            lockedRecipe.output().copyWithCount(1),
-                            lockedRecipe.energyPerCycle(),
-                            1,
-                            lockedRecipe.lightningCost(),
-                            lockedRecipe.lightningTier(),
-                            lockedRecipe.fluidInput());
+        // Shared IDs without the marker can still carry the old 16-item template.
+        if (legacyId || !data.getBoolean(TAG_PIGMEE_BASE_YIELD)) {
+            return new CrystalCatalyzerLockedRecipe(
+                    id,
+                    lockedRecipe.output().copyWithCount(1),
+                    lockedRecipe.energyPerCycle(),
+                    1,
+                    lockedRecipe.lightningCost(),
+                    lockedRecipe.lightningTier(),
+                    lockedRecipe.fluidInput());
         }
 
         return lockedRecipe;

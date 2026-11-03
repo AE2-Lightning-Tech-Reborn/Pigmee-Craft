@@ -3,7 +3,6 @@ import com.moakiee.pigmeecraft.blockentity.PigmeeCrystalCatalyzerGameTests;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;

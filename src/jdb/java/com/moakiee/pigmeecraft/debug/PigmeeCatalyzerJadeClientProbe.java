@@ -1,7 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.core.definitions.AEBlocks;
 import appeng.integration.modules.igtooltip.TooltipIds;

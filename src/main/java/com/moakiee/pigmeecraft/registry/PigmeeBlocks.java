@@ -1,13 +1,12 @@
 package com.moakiee.pigmeecraft.registry;
 
-import com.moakiee.pigmeecraft.block.PigmeeBuildingBlock;
-import com.moakiee.pigmeecraft.block.PigmeeBuildingPanelBlock;
-import com.moakiee.pigmeecraft.block.PigmeeBuildingSlabBlock;
-
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -27,50 +26,55 @@ public final class PigmeeBlocks {
     public static final DeferredBlock<com.moakiee.pigmeecraft.block.PigmeeTankBlock> PIGMEE_TANK =
             registerBlock("pigmee_tank", com.moakiee.pigmeecraft.block.PigmeeTankBlock::new);
 
-    public static final DeferredBlock<PigmeeBuildingBlock> PIGMEE_BUILDING_BLOCK =
-            registerBlock("pigmee_building_block", PigmeeBuildingBlock::new);
+    public static final DeferredBlock<Block> PIGMEE_BUILDING_BLOCK =
+            registerBlock("pigmee_building_block", () -> new Block(buildingProperties(MapColor.COLOR_PINK)));
 
-    public static final Map<DyeColor, DeferredBlock<PigmeeBuildingPanelBlock>>
+    public static final Map<DyeColor, DeferredBlock<Block>>
             PIGMEE_BUILDING_PANELS = registerPigmeePanels(false);
 
-    public static final Map<DyeColor, DeferredBlock<PigmeeBuildingPanelBlock>>
+    public static final Map<DyeColor, DeferredBlock<Block>>
             PIGMEE_FRAMED_BUILDING_PANELS = registerPigmeePanels(true);
 
-    public static final DeferredBlock<PigmeeBuildingSlabBlock> PIGMEE_BUILDING_SLAB =
+    public static final DeferredBlock<SlabBlock> PIGMEE_BUILDING_SLAB =
             registerBlock(
-                    "pigmee_building_slab", () -> new PigmeeBuildingSlabBlock(MapColor.COLOR_PINK));
+                    "pigmee_building_slab", () -> new SlabBlock(buildingProperties(MapColor.COLOR_PINK)));
 
-    public static final Map<DyeColor, DeferredBlock<PigmeeBuildingSlabBlock>>
+    public static final Map<DyeColor, DeferredBlock<SlabBlock>>
             PIGMEE_BUILDING_SLABS = registerPigmeeSlabs(false);
 
-    public static final Map<DyeColor, DeferredBlock<PigmeeBuildingSlabBlock>>
+    public static final Map<DyeColor, DeferredBlock<SlabBlock>>
             PIGMEE_FRAMED_BUILDING_SLABS = registerPigmeeSlabs(true);
 
-    private static Map<DyeColor, DeferredBlock<PigmeeBuildingSlabBlock>> registerPigmeeSlabs(
+    private static Map<DyeColor, DeferredBlock<SlabBlock>> registerPigmeeSlabs(
             boolean framed) {
-        var slabs = new EnumMap<DyeColor, DeferredBlock<PigmeeBuildingSlabBlock>>(DyeColor.class);
+        var slabs = new EnumMap<DyeColor, DeferredBlock<SlabBlock>>(DyeColor.class);
         for (DyeColor color : DyeColor.values()) {
             String name =
                     color.getName()
                             + (framed ? "_pigmee_framed_building_slab" : "_pigmee_building_slab");
             slabs.put(
                     color,
-                    registerBlock(name, () -> new PigmeeBuildingSlabBlock(color.getMapColor())));
+                    registerBlock(name, () -> new SlabBlock(buildingProperties(color.getMapColor()))));
         }
         return Collections.unmodifiableMap(slabs);
     }
 
-    private static Map<DyeColor, DeferredBlock<PigmeeBuildingPanelBlock>> registerPigmeePanels(
+    private static Map<DyeColor, DeferredBlock<Block>> registerPigmeePanels(
             boolean framed) {
-        var panels = new EnumMap<DyeColor, DeferredBlock<PigmeeBuildingPanelBlock>>(DyeColor.class);
+        var panels = new EnumMap<DyeColor, DeferredBlock<Block>>(DyeColor.class);
         for (DyeColor color : DyeColor.values()) {
             String name =
                     color.getName()
                             + (framed ? "_pigmee_framed_building_panel" : "_pigmee_building_panel");
             panels.put(
-                    color, registerBlock(name, () -> new PigmeeBuildingPanelBlock(color)));
+                    color, registerBlock(name, () -> new Block(buildingProperties(color.getMapColor()))));
         }
         return Collections.unmodifiableMap(panels);
+    }
+
+    private static BlockBehaviour.Properties buildingProperties(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(1.5F, 6.0F).sound(SoundType.STONE)
+                .requiresCorrectToolForDrops();
     }
 
     public static <T extends Block> DeferredBlock<T> registerBlock(

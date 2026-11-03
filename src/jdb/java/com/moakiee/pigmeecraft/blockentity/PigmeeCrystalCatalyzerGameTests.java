@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.blockentity;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
-import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import appeng.api.AECapabilities;
 import appeng.core.definitions.AEBlocks;

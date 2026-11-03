@@ -3,7 +3,6 @@ package com.moakiee.pigmeecraft.debug;
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
-import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 
