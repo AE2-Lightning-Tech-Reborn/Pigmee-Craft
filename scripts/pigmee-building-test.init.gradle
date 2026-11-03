@@ -2,17 +2,8 @@
 allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeBuildingGameTests.java', '**/PigmeeBuildingClientProbe.java'])
-        configurations.runtimeOnly.dependencies.removeIf { dep ->
-            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
-            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
-        }
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-building-gametest').get().asFile
-        }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-building-client').get().asFile
-            systemProperty 'ae2lt.pigmeeBuildingClientProbe', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeBuildingReview'
-        }
+        pigmeeTest.retainRuntime(true)
+        pigmeeTest.server('pigmee-building-gametest')
+        pigmeeTest.client('pigmee-building-client', ['ae2lt.pigmeeBuildingClientProbe': 'true'], 'PigmeeBuildingReview')
     }
 }

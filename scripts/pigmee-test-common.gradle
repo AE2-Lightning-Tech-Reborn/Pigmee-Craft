@@ -1,0 +1,22 @@
+ext.pigmeeTest = [
+    server: { String directory, Map properties = [:] ->
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir(directory).get().asFile
+            properties.each { key, value -> systemProperty key, value }
+        }
+    },
+    client: { String directory, Map properties = [:], String world = null ->
+        neoForge.runs.client {
+            gameDirectory = project.layout.buildDirectory.dir(directory).get().asFile
+            properties.each { key, value -> systemProperty key, value }
+            if (world != null) programArguments.addAll '--quickPlaySingleplayer', world
+        }
+    },
+    retainRuntime: { boolean keepFiles = false ->
+        configurations.runtimeOnly.dependencies.removeIf { dep ->
+            !((dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794')
+                    || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
+                    || (keepFiles && dep instanceof org.gradle.api.artifacts.FileCollectionDependency))
+        }
+    }
+]

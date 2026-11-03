@@ -1,14 +1,7 @@
 allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/HakimiGameTests.java', '**/HakimiClientProbe.java'])
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('hakimi-gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
-        }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('hakimi-client').get().asFile
-            systemProperty 'pigmee.hakimiClientProbe', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'HakimiReview'
-        }
+        pigmeeTest.server('hakimi-gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('hakimi-client', ['pigmee.hakimiClientProbe': 'true'], 'HakimiReview')
     }
 }

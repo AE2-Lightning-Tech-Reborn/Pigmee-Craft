@@ -10,15 +10,9 @@ allprojects {
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
                     || (withCurios && dep.group == 'top.theillusivec4.curios'))
         }
-        neoForge.runs.gameTestServer {
-            systemProperty 'pigmee.flightTestWithCurios', withCurios.toString()
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
-            gameDirectory = project.layout.buildDirectory.dir('flying-pigmee-gametest-' + withCurios).get().asFile
-        }
-        neoForge.runs.client {
-            systemProperty 'pigmee.flightClientProbe', 'true'
-            gameDirectory = project.layout.buildDirectory.dir('flying-pigmee-client').get().asFile
-            programArguments.addAll '--quickPlaySingleplayer', 'FlyingPigmeeReview'
-        }
+        pigmeeTest.server('flying-pigmee-gametest-' + withCurios, [
+                'pigmee.flightTestWithCurios': withCurios.toString(),
+                'neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('flying-pigmee-client', ['pigmee.flightClientProbe': 'true'], 'FlyingPigmeeReview')
     }
 }

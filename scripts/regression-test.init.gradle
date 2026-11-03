@@ -12,11 +12,9 @@ allprojects {
             }
             dependencies.add('runtimeOnly', files(cuttingBoardJar))
         }
-        neoForge.runs.gameTestServer {
-            systemProperty 'neoforge.enabledGameTestNamespaces', ''
-            systemProperty 'ae2lt.pigmeeStorageRegression', 'true'
-            systemProperty 'ae2lt.pigmeeSenseWithCurios', 'true'
-            gameDirectory = project.layout.buildDirectory.dir(project.hasProperty('pigmeeHarvestReload') ? 'pigmee-harvest-gametest' : 'pigmee-regression-v2-gametest').get().asFile
-        }
+        pigmeeTest.server(project.hasProperty('pigmeeHarvestReload')
+                ? 'pigmee-harvest-gametest' : 'pigmee-regression-v2-gametest', [
+                'neoforge.enabledGameTestNamespaces': '',
+                'ae2lt.pigmeeStorageRegression': 'true', 'ae2lt.pigmeeSenseWithCurios': 'true'])
     }
 }

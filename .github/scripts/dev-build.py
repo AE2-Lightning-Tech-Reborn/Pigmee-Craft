@@ -81,10 +81,12 @@ def package():
         if not any(mod['modId'] == 'pigmeecraft' and mod['version'] == version for mod in mods):
             raise ValueError('Unexpected Pigmee Craft version in development JAR')
         for entry in ('com/moakiee/pigmeecraft/PigmeeCraft.class',
+                      'pigmeecraft-migration.json',
                       'META-INF/LICENSE', 'META-INF/THIRD_PARTY_NOTICES.md'):
             if entry not in names:
                 raise ValueError(f'Missing required JAR entry: {entry}')
-        if any(name.startswith(('com/moakiee/pigmeecraft/debug/', 'com/moakiee/ae2lt/',
+        if any(name.startswith(('com/moakiee/pigmeecraft/debug/',
+                                'com/moakiee/pigmeecraft/command/Ae2ltDevCommands', 'com/moakiee/ae2lt/',
                                 'com/moakiee/thunderbolt/')) for name in names):
             raise ValueError('Development probes or optional dependencies are bundled in the JAR')
     destination = ROOT / '.ci/dev-release'

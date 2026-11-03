@@ -3,10 +3,7 @@ allprojects {
     layout.buildDirectory.set(file('build/slab-item-validation'))
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeSlabItemClientProbe.java'])
-        configurations.runtimeOnly.dependencies.removeIf { dep ->
-            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
-            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
-        }
+        pigmeeTest.retainRuntime(true)
         neoForge.runs.client {
             jvmArguments.set(jvmArguments.get().findAll { !it.startsWith('-agentlib:jdwp=') })
             gameDirectory = project.layout.buildDirectory.dir('client').get().asFile

@@ -9,14 +9,7 @@ allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java']
                 + (guide ? ['**/PigmeeGuideClientProbe.java'] : []))
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
-        }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
-            systemProperty 'pigmee.guideClientProbe', guide.toString()
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeGuideReview'
-        }
+        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('client', ['pigmee.guideClientProbe': guide.toString()], 'PigmeeGuideReview')
     }
 }

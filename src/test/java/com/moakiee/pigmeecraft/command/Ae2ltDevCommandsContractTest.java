@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.command;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,7 +12,8 @@ class Ae2ltDevCommandsContractTest {
     @Test
     void giveRitualExistsOnlyInDevelopmentAndUsesTheHeldGeneratedNote() throws Exception {
         String source = Files.readString(Path.of(
-                "src/main/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java"));
+                "src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java"));
+        assertFalse(Files.exists(Path.of("src/main/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java")));
 
         assertTrue(source.contains("if (FMLEnvironment.production ||"));
         assertTrue(source.contains("Commands.literal(\"ae2lt\")"));

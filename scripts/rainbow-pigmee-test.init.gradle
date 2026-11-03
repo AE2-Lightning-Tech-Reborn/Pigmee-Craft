@@ -8,10 +8,7 @@ allprojects {
             !(dep.group == null || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics',
                     'de.mari_023', 'top.theillusivec4.curios', 'mezz.jei'] || dep.name == 'jei-238222')
         }
-        neoForge.runs.gameTestServer {
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'ae2lt'
-            gameDirectory = project.layout.buildDirectory.dir('rainbow-pigmee-gametest').get().asFile
-        }
+        pigmeeTest.server('rainbow-pigmee-gametest', ['neoforge.enabledGameTestNamespaces': 'ae2lt'])
         if (project.hasProperty('rainbowClientProbe') || project.hasProperty('rainbowManualTest')) {
             neoForge.runs.client {
                 systemProperty 'ae2lt.rainbowClientProbe', 'true'

@@ -51,9 +51,7 @@ final class HyperdimensionalPigmeeTextureLayer {
             PoseStack poseStack,
             MultiBufferSource buffers,
             int packedOverlay) {
-        poseStack.pushPose();
         render(poseStack, buffers, packedOverlay);
-        poseStack.popPose();
     }
 
     private static void render(

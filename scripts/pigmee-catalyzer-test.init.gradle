@@ -12,9 +12,7 @@ allprojects {
                             || dep.group == 'mezz.jei'
                             || dep.name in ['jei-238222', 'ae2-jei-integration-1074338', 'jade-324717'])))
         }
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-catalyzer-gametest').get().asFile
-        }
+        pigmeeTest.server('pigmee-catalyzer-gametest')
         neoForge.runs.client {
             gameDirectory = project.layout.buildDirectory.dir('pigmee-catalyzer-client').get().asFile
             systemProperty 'ae2lt.pigmeeCatalyzerClientProbe', 'true'

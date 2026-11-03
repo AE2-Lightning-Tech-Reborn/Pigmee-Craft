@@ -13,14 +13,7 @@ allprojects {
                     || (dep.group == 'curse.maven' && dep.name in ['productivebees-377897', 'applied-energistics-2-223794']))
         }
         if (gecko) dependencies.add('runtimeOnly', files(providers.gradleProperty('pigBeeGeckoJar').get()))
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
-        }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
-            systemProperty 'pigmee.pigBeeClientProbe', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'PigBeeReview'
-        }
+        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('client', ['pigmee.pigBeeClientProbe': 'true'], 'PigBeeReview')
     }
 }

@@ -34,6 +34,13 @@ configurations {
     jdbRuntimeOnly.extendsFrom runtimeOnly
 }
 
+apply from: 'scripts/pigmee-test-common.gradle'
+
+tasks.named('compileJdbJava', JavaCompile) {
+    // Keep development commands available even when a probe selects a narrower source set.
+    source('src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java')
+}
+
 neoForge {
     version = neo_version
     runs {

@@ -3,18 +3,8 @@ allprojects {
     layout.buildDirectory.set(file('build/bank-validation'))
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeBankClientProbe.java'])
-        configurations.runtimeOnly.dependencies.removeIf { dep ->
-            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
-            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
-        }
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
-        }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
-            systemProperty 'pigmee.bankClientProbe', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeBankReview'
-        }
+        pigmeeTest.retainRuntime(true)
+        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('client', ['pigmee.bankClientProbe': 'true'], 'PigmeeBankReview')
     }
 }

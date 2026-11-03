@@ -49,15 +49,8 @@ public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
 
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-        var remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
-        for (int slot = 0; slot < input.size(); slot++) {
-            ItemStack stack = input.getItem(slot);
-            if (stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())) {
-                remaining.set(slot, stack.copyWithCount(1));
-                break;
-            }
-        }
-        return remaining;
+        return PigmeeRecipeInputs.returnCatalysts(input, PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(),
+                NonNullList.withSize(input.size(), ItemStack.EMPTY));
     }
 
     @Override

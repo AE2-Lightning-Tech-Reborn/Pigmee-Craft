@@ -7,10 +7,7 @@ allprojects {
                 ? ['**/RunningWheelGameTests.java', '**/RunningWheelLureGameTests.java', '**/RunningWheelClientProbe.java']
                 : ['**/RunningWheelAbsentGameTests.java', '**/PigmeeIndependenceClientProbe.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep -> dep.group in ['mezz.jei', 'top.theillusivec4.curios'] }
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
-        }
+        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
         neoForge.runs.client {
             gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
             systemProperty(withCreate ? 'pigmee.wheelClientProbe' : 'pigmee.independenceClientProbe', 'true')

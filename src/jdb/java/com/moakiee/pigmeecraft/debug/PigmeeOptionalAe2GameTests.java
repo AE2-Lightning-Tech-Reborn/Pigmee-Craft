@@ -207,6 +207,10 @@ public final class PigmeeOptionalAe2GameTests {
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void registrationsAndRecipesMatchInstalledIntegrations(GameTestHelper h) {
         boolean ae = PigmeeCompat.hasAe2();
+        var devCommands = h.getLevel().getServer().getCommands().getDispatcher().getRoot().getChild("ae2lt");
+        h.assertTrue((devCommands != null && devCommands.getChild("giveRitual") != null)
+                        == PigmeeCompat.hasLightningTech(),
+                "The development ritual command must follow LT availability in focused test runs");
         for (String path : List.of("pigmee_item_cell_housing", "pigmee_storage_component",
                 "pigmee_storage_cell", "pigmee_mentalmath_unit", "pigmee_pattern_provider",
                 "pigmee_molecular_assembler", "pigmee_synthesis_station")) {

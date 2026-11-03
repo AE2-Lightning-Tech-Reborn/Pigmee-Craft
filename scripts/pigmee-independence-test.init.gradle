@@ -24,15 +24,7 @@ allprojects {
         } else {
             sourceSets.jdb.java.exclude('**/PigmeeAdjacentStorageGameTests.java')
         }
-        neoForge.runs.gameTestServer {
-            systemProperty 'ae2lt.pigmeeStorageRegression', 'true'
-            gameDirectory = project.layout.buildDirectory.dir('gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', ''
-        }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
-            systemProperty 'pigmee.independenceClientProbe', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeIndependenceReview'
-        }
+        pigmeeTest.server('gametest', ['ae2lt.pigmeeStorageRegression': 'true', 'neoforge.enabledGameTestNamespaces': ''])
+        pigmeeTest.client('client', ['pigmee.independenceClientProbe': 'true'], 'PigmeeIndependenceReview')
     }
 }

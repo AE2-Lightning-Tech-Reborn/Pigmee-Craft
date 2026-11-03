@@ -11,11 +11,9 @@ allprojects {
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
                     || (withCurios && dep.group == 'top.theillusivec4.curios'))
         }
-        neoForge.runs.gameTestServer {
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'ae2lt_pigmee_lightning,ae2lt_collector'
-            systemProperty 'ae2lt.pigmeeSenseWithCurios', withCurios.toString()
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-lightning-gametest-' + withCurios).get().asFile
-        }
+        pigmeeTest.server('pigmee-lightning-gametest-' + withCurios, [
+                'neoforge.enabledGameTestNamespaces': 'ae2lt_pigmee_lightning,ae2lt_collector',
+                'ae2lt.pigmeeSenseWithCurios': withCurios.toString()])
         neoForge.runs.client {
             gameDirectory = project.layout.buildDirectory.dir('pigmee-lightning-client-' + withCurios).get().asFile
             jvmArguments.set(jvmArguments.get().findAll { !it.startsWith('-agentlib:jdwp=') })

@@ -10,15 +10,10 @@ allprojects {
         if (cuttingBoardJar == null || !file(cuttingBoardJar).isFile()) {
             throw new GradleException('Set -PpigmeeCuttingBoardJar to a Farmer\'s Delight 1.21.1 jar.')
         }
-        configurations.runtimeOnly.dependencies.removeIf { dep ->
-            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
-            !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'])
-        }
+        pigmeeTest.retainRuntime(true)
         dependencies.add('runtimeOnly', files(cuttingBoardJar))
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-adjacent-storage-gametest').get().asFile
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'ae2lt_pigmee_storage'
-            systemProperty 'ae2lt.pigmeeStorageRegression', 'true'
-        }
+        pigmeeTest.server('pigmee-adjacent-storage-gametest', [
+                'neoforge.enabledGameTestNamespaces': 'ae2lt_pigmee_storage',
+                'ae2lt.pigmeeStorageRegression': 'true'])
     }
 }

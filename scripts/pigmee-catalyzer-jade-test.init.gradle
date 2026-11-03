@@ -6,10 +6,6 @@ allprojects {
             if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics'] || dep.name == 'jade-324717')
         }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-catalyzer-jade-client').get().asFile
-            systemProperty 'ae2lt.pigmeeCatalyzerJadeProbe', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeJadeTest'
-        }
+        pigmeeTest.client('pigmee-catalyzer-jade-client', ['ae2lt.pigmeeCatalyzerJadeProbe': 'true'], 'PigmeeJadeTest')
     }
 }
