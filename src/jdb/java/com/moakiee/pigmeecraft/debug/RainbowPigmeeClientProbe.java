@@ -7,7 +7,7 @@ import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.client.render.RainbowPigmeeColors;
 import com.moakiee.pigmeecraft.client.render.RainbowPigmeeShader;
-import com.moakiee.ae2lt.client.ctm.ConnectedTextureBakedModel;
+import com.moakiee.pigmeecraft.client.ctm.ConnectedTextureBakedModel;
 import java.util.List;
 import java.util.Set;
 import mezz.jei.api.IModPlugin;
@@ -50,7 +50,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
     private static volatile boolean ready;
     private static volatile Throwable serverFailure;
 
-    @Override public ResourceLocation getPluginUid() { return ResourceLocation.parse("ae2lt:rainbow_qa"); }
+    @Override public ResourceLocation getPluginUid() { return ResourceLocation.parse("pigmeecraft:rainbow_qa"); }
     @Override public void onRuntimeAvailable(IJeiRuntime value) { runtime = value; }
 
     @SubscribeEvent
@@ -101,7 +101,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
                     require(mc.getItemRenderer().getModel(new ItemStack(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()),
                             mc.level,mc.player,0).isCustomRenderer(), "Rainbow item must use flowing surface renderer");
                     require(mc.getItemRenderer().getModel(new ItemStack(PigmeeItems.DYE_BASE.get()), mc.level,mc.player,0)
-                            .getParticleIcon().contents().name().equals(ResourceLocation.parse("ae2lt:item/dye_base")),
+                            .getParticleIcon().contents().name().equals(ResourceLocation.parse("pigmeecraft:item/dye_base")),
                             "Dye base is still using a placeholder sprite");
 
                 }
@@ -123,7 +123,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
                 case 4 -> {
                     capture("rainbow-pigmee-jei-hint.png");
                     var recipes = runtime.getRecipeManager().createRecipeLookup(RecipeTypes.CRAFTING).get()
-                            .filter(h -> h.id().getNamespace().equals("ae2lt") && h.id().getPath().startsWith("rainbow_dye/")).toList();
+                            .filter(h -> h.id().getNamespace().equals("pigmeecraft") && h.id().getPath().startsWith("rainbow_dye/")).toList();
                     runtime.getRecipesGui().showRecipes(runtime.getRecipeManager().getRecipeCategory(RecipeTypes.CRAFTING), recipes, List.of());
                 }
                 case 5 -> {
@@ -216,7 +216,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
 
     private static void checkJei() {
         var mc=Minecraft.getInstance();var manager=runtime.getRecipeManager();
-        var recipes=manager.createRecipeLookup(RecipeTypes.CRAFTING).get().filter(h->h.id().getNamespace().equals("ae2lt")&&h.id().getPath().startsWith("rainbow_dye/")).toList();
+        var recipes=manager.createRecipeLookup(RecipeTypes.CRAFTING).get().filter(h->h.id().getNamespace().equals("pigmeecraft")&&h.id().getPath().startsWith("rainbow_dye/")).toList();
         require(recipes.size()==16,"JEI is missing dyes: "+recipes.size());
         for(var recipe:recipes) require(manager.createRecipeLayoutDrawable(manager.getRecipeCategory(RecipeTypes.CRAFTING),recipe,
                 runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup()).isPresent(),"JEI cannot lay out dye "+recipe.id());

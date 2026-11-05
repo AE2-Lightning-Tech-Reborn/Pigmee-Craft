@@ -1,8 +1,5 @@
 package com.moakiee.pigmeecraft.client.ctm;
 
-import com.moakiee.ae2lt.client.ctm.CtmTileSelector;
-import com.moakiee.ae2lt.client.ctm.CtmFaceGeometry;
-import com.moakiee.ae2lt.client.ctm.ConnectedTextureBakedModel;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 
 import java.nio.file.Files;

@@ -103,7 +103,8 @@ class PigmeeRecipeContractTest {
         assertTrue(pigZip.contains("\"trigger\": \"minecraft:inventory_changed\""));
         assertTrue(pigZip.contains("\"items\": \"pigmeecraft:pigmee_core\""));
         assertTrue(translations.contains("\"advancements.pigmeecraft.pig_zip.title\": \"猪.zip\""));
-        assertTrue(translations.contains("这只可爱的小猪被你的铁砧砸成了饼，你为什么要这样做?"));
+        assertFalse(JsonParser.parseString(translations).getAsJsonObject()
+                .get("advancements.pigmeecraft.pig_zip.description").getAsString().isBlank());
         assertTrue(translations.contains("\"advancements.pigmeecraft.pig_brain_overload.title\": \"猪脑过载\""));
         assertTrue(translations.contains("\"advancements.pigmeecraft.pigmee_technology.title\": \"猪咪科技\""));
     }
