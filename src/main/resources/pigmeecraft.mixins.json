@@ -10,6 +10,7 @@
     "requireAnnotations": true
   },
   "mixins": [
+    "PigFriendshipTemptGoalMixin",
     "FireworkStarRecipeAccessor",
     "RainbowPigmeeRecipeManagerMixin",
     "PigmeeRecipeTransferStorageMixin",

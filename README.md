@@ -83,6 +83,18 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 哈基咪验证：`./gradlew -I scripts/hakimi-test.init.gradle runGameTestServer`（编译依赖 jar 参数同下文）。六项 GameTest 覆盖无序合成返瓶、主副手冷却、重复使用、潜行摆放及掉落、真实命中和墙体碰撞。`HakimiClientProbe` 在隔离的 `HakimiReview` 世界中检查客户端模型、实际发射/摆放数据包、猪灵愤怒音效的实际采样和播放次数；测试代码不会进入发布 jar。
 
+## 猪猪之友
+
+`pigmeecraft:pig_friendship` 是有益状态效果。获得效果的玩家可以空出双手，让附近的原版成年猪和幼猪像被胡萝卜吸引一样靠近并跟随。沿用原版诱惑 AI：基础搜索距离 10 格，靠近至 2.5 格以内停下，惊慌逃跑与繁殖优先。
+
+当前通过指令或其他内容施加效果，不添加药水或酿造配方。例如，给予自己 3 分钟效果：
+
+```mcfunction
+/effect give @s pigmeecraft:pig_friendship 180 0
+```
+
+设计与交互规则见 [猪猪之友设计](docs/design/pig-friendship.md)。验证入口：`./gradlew -I scripts/pig-friendship-test.init.gradle runGameTestServer`，编译依赖参数同下文。
+
 ## 飞天猪咪
 
 1. 在工作台用四块原版石头围住一根木棍，合成「木棍翅膀」：

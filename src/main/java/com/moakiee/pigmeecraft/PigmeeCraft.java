@@ -9,6 +9,7 @@ import com.moakiee.pigmeecraft.registry.PigmeeSounds;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;
+import com.moakiee.pigmeecraft.registry.PigmeeEffects;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.moakiee.pigmeecraft.registry.PigmeeMenuTypes;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
@@ -107,6 +108,7 @@ public final class PigmeeCraft {
         PigmeeItems.ITEMS.register(bus);
         PigmeeBlockEntities.BLOCK_ENTITY_TYPES.register(bus);
         PigmeeEntities.ENTITY_TYPES.register(bus);
+        PigmeeEffects.EFFECTS.register(bus);
         PigmeeSounds.SOUNDS.register(bus);
         PigmeeMenuTypes.MENU_TYPES.register(bus);
         PigmeeRecipeTypes.RECIPE_SERIALIZERS.register(bus);

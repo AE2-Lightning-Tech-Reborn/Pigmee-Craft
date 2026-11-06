@@ -1,0 +1,6 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigFriendshipGameTests.java'])
+        pigmeeTest.server('pig-friendship-gametest')
+    }
+}
