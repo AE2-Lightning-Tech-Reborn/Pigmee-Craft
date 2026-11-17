@@ -112,11 +112,21 @@ public final class CtmFaceGeometry {
         builder.setSprite(sprite);
         builder.setDirection(side);
         builder.setShade(true);
+        builder.setHasAmbientOcclusion(true);
         Vec3i n = side.getNormal();
-        putVertex(builder, n, tl, sprite, u0, v0);
-        putVertex(builder, n, bl, sprite, u0, v1);
-        putVertex(builder, n, br, sprite, u1, v1);
-        putVertex(builder, n, tr, sprite, u1, v0);
+        // Vanilla AO assigns light by FaceInfo corner index. The top face's
+        // texture corners start opposite its first AO corner; rotate UVs with positions.
+        if (side == Direction.UP) {
+            putVertex(builder, n, br, sprite, u1, v1);
+            putVertex(builder, n, tr, sprite, u1, v0);
+            putVertex(builder, n, tl, sprite, u0, v0);
+            putVertex(builder, n, bl, sprite, u0, v1);
+        } else {
+            putVertex(builder, n, tl, sprite, u0, v0);
+            putVertex(builder, n, bl, sprite, u0, v1);
+            putVertex(builder, n, br, sprite, u1, v1);
+            putVertex(builder, n, tr, sprite, u1, v0);
+        }
         return builder.bakeQuad();
     }
 
