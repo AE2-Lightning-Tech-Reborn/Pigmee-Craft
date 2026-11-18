@@ -93,6 +93,31 @@ public final class PigmeeIndependenceGameTests {
     }
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=60)
+    public static void fullInventoryGiftRespectsDropCapture(GameTestHelper h) {
+        var player = new ServerPlayer(h.getLevel().getServer(), h.getLevel(),
+                new GameProfile(UUID.randomUUID(), "FullGift"), ClientInformation.createDefault());
+        var pos = h.absolutePos(POS);
+        player.setPos(pos.getCenter());
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
+            player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        }
+        var captured = new ArrayList<ItemEntity>();
+        var previous = player.captureDrops(captured);
+        try {
+            var login = new PlayerEvent.PlayerLoggedInEvent(player);
+            com.moakiee.pigmeecraft.event.PigmeeFumoGiftHandler.onPlayerLoggedIn(login);
+            com.moakiee.pigmeecraft.event.PigmeeFumoGiftHandler.onPlayerLoggedIn(login);
+            h.assertTrue(captured.size() == 1 && captured.getFirst().getItem().is(PigmeeFumos.PIGMEE_FUMO_ITEM),
+                    "one gift goes to the drop capture owner");
+            h.assertTrue(h.getLevel().getEntity(captured.getFirst().getUUID()) == null,
+                    "captured gift must not also be added directly to the world");
+        } finally {
+            player.captureDrops(previous);
+        }
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=60)
     public static void coreRejectsFormerModdedFoundations(GameTestHelper h) {
         var foundations = new ArrayList<net.minecraft.world.level.block.Block>();
         foundations.add(AEBlocks.FLUIX_BLOCK.block());
@@ -112,6 +137,41 @@ public final class PigmeeIndependenceGameTests {
             pig.discard();
         }
         h.succeed();
+    }
+
+    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=300)
+    public static void blockedAutomaticOutputWaitsForOriginalSideAfterReload(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        h.setBlock(POS, Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
+        h.setBlock(POS.above(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+        h.setBlock(POS.below(), net.minecraft.world.level.block.Blocks.BARREL);
+        com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity machine = h.getBlockEntity(POS);
+        var raw = h.getLevel().getRecipeManager().byKey(ResourceLocation.withDefaultNamespace("oak_planks")).orElseThrow();
+        var inputs = new ItemStack[9];
+        Arrays.fill(inputs, ItemStack.EMPTY);
+        inputs[0] = new ItemStack(Items.OAK_LOG);
+        var pattern = PatternDetailsHelper.encodeCraftingPattern(new RecipeHolder<>(raw.id(), (CraftingRecipe) raw.value()),
+                inputs, new ItemStack(Items.OAK_PLANKS, 4), false, false);
+        h.runAfterDelay(40, () -> {
+            var supplied = new appeng.api.stacks.KeyCounter();
+            supplied.add(AEItemKey.of(Items.OAK_LOG), 1);
+            h.assertTrue(machine.pushPattern(PatternDetailsHelper.decodePattern(pattern, h.getLevel()),
+                    new appeng.api.stacks.KeyCounter[]{supplied}, net.minecraft.core.Direction.EAST), "job accepted");
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(machine.getInternalInventory().getStackInSlot(9).getCount() == 4,
+                    "output waits for the eastern destination")).thenExecute(() -> {
+                var saved = machine.saveWithoutMetadata(registries);
+                machine.loadWithComponents(saved, registries);
+            }).thenIdle(5).thenExecute(() -> {
+                net.minecraft.world.level.block.entity.BarrelBlockEntity wrong = h.getBlockEntity(POS.below());
+                h.assertTrue(wrong.isEmpty() && machine.getInternalInventory().getStackInSlot(9).getCount() == 4,
+                        "reload or retry must not redirect an automatic result to another side");
+                h.setBlock(POS.east(), net.minecraft.world.level.block.Blocks.BARREL);
+            }).thenWaitUntil(() -> {
+                net.minecraft.world.level.block.entity.BarrelBlockEntity target = h.getBlockEntity(POS.east());
+                h.assertTrue(target.countItem(Items.OAK_PLANKS) == 4 && machine.getInternalInventory().getStackInSlot(9).isEmpty(),
+                        "all four planks delivered exactly once to original side");
+            }).thenSucceed();
+        });
     }
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=300)

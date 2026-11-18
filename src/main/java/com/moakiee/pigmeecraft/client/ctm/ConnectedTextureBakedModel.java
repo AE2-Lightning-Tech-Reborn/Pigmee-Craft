@@ -31,7 +31,6 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 public class ConnectedTextureBakedModel implements IDynamicBakedModel {
 
     public static final ModelProperty<CtmConnectionState> CONNECTION = new ModelProperty<>();
-    private static final Direction[] DIRECTIONS = Direction.values();
     private static final float OVERLAY_OFFSET = 1.0F / 1024.0F;
 
     private final TextureAtlasSprite baseSprite;
@@ -62,28 +61,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
 
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-        boolean[] culled = new boolean[DIRECTIONS.length];
-        int[] edges = new int[DIRECTIONS.length];
-        int[] corners = new int[DIRECTIONS.length];
-        for (Direction face : DIRECTIONS) {
-            int idx = face.get3DDataValue();
-            culled[idx] = predicate.connects(level, pos, state, face);
-            int mask = 0;
-            for (int edge = 0; edge < 4; edge++) {
-                if (predicate.connects(level, pos, state, CtmFaceGeometry.neighborDir(face, edge))) {
-                    mask |= (1 << edge);
-                }
-            }
-            edges[idx] = mask;
-            int cornerMask = 0;
-            for (var quadrant : CtmTileSelector.Quadrant.values()) {
-                if (predicate.connects(level, pos, state, CtmFaceGeometry.cornerPos(pos, face, quadrant))) {
-                    cornerMask |= 1 << quadrant.ordinal();
-                }
-            }
-            corners[idx] = cornerMask;
-        }
-        return modelData.derive().with(CONNECTION, new CtmConnectionState(culled, edges, corners)).build();
+        return modelData.derive().with(CONNECTION, CtmNeighborhood.sample(predicate, level, pos, state)).build();
     }
 
     @Override

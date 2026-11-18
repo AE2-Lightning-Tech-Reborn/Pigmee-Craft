@@ -55,6 +55,13 @@ public final class LegacyNoteGameTests {
         h.assertTrue(migrated.descriptionKeys().get(1).equals("item.ae2lt.module_overload_protection"),
                 "old note still renders an obsolete translation key");
         h.assertTrue(migrated.recipeItems().subList(2, 9).equals(ids.subList(2, 9)), "ritual order changed");
+        var custom = note.copy();
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                custom, tag -> tag.getList("Descriptions", net.minecraft.nbt.Tag.TAG_STRING).set(1,
+                        net.minecraft.nbt.StringTag.valueOf("item.ae2lt.Custom Hint!")));
+        var customData = com.moakiee.pigmeecraft.logic.research.ResearchNoteData.read(custom);
+        h.assertTrue(customData != null && customData.descriptionKeys().get(1).equals("item.ae2lt.Custom Hint!"),
+                "a translation key is not necessarily a resource ID; preserve unknown hints");
         com.moakiee.pigmeecraft.item.ResearchNoteItem.applyGeneratedState(note, migrated);
         h.assertTrue(!note.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().toString().contains("module_undying"),
                 "reopening the note did not save canonical IDs");

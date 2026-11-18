@@ -6,6 +6,7 @@ import java.math.BigInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.MenuProvider;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public abstract class PigmeeAccountBlockEntity extends BlockEntity implements MenuProvider {
     protected final PigmeeBankLedger ledger;
     protected BigInteger settled = BigInteger.ZERO;
-    private CompoundTag legacyDeposits;
+    private ListTag legacyDeposits;
 
     protected PigmeeAccountBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state,
             PigmeeBankLedger ledger) {
@@ -50,10 +51,10 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
         if (requested <= 0) return 0;
         migrateLegacy();
         int fromSettled = settled.min(BigInteger.valueOf(requested)).intValue();
-        int fromLedger = ledger.availableUpTo(requested - fromSettled, now());
+        int remaining = requested - fromSettled;
+        int fromLedger = execute ? ledger.withdraw(remaining, now()) : ledger.availableUpTo(remaining, now());
         if (execute) {
             settled = settled.subtract(BigInteger.valueOf(fromSettled));
-            ledger.withdraw(fromLedger, now());
         }
         return fromSettled + fromLedger;
     }
@@ -71,10 +72,11 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
         ItemStack stack = new ItemStack(getBlockState().getBlock());
         if (level == null) return stack;
         CompoundTag data = saveWithoutMetadata(level.registryAccess());
-        if (available().signum() == 0 && data.getCompound("Input").isEmpty()) return stack;
+        var payout = available();
+        if (payout.signum() == 0 && data.getCompound("Input").isEmpty()) return stack;
         data.remove("Ledger");
         data.remove("Deposits");
-        data.putString("Payout", available().toString());
+        data.putString("Payout", payout.toString());
         BlockItem.setBlockEntityData(stack, getType(), data);
         return stack;
     }
@@ -83,6 +85,12 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         migrateLegacy();
+        tag.putString("Payout", settled.toString());
+        if (legacyDeposits != null) {
+            // A detached BE has no clock yet. Never mask the old deposits with an empty ledger.
+            tag.put("Deposits", legacyDeposits.copy());
+            return;
+        }
         var snapshot = ledger.snapshot();
         CompoundTag data = new CompoundTag();
         data.putString("Principal", snapshot.principalUnits().toString());
@@ -91,8 +99,6 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
         data.putLong("Time", snapshot.anchorTime());
         data.putLong("Scale", snapshot.timeScaleTicks());
         tag.put("Ledger", data);
-        tag.putString("Payout", settled.toString());
-        if (legacyDeposits != null) tag.put("Deposits", legacyDeposits.getList("Deposits", Tag.TAG_COMPOUND).copy());
     }
 
     @Override
@@ -110,8 +116,10 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
                         data.contains("RateDenominator") ? nonnegative(data.getString("RateDenominator")) : BigInteger.valueOf(1_000_000_000),
                         data.getLong("Time"), data.getLong("Scale")));
             } catch (IllegalArgumentException ignored) { ledger.clear(); }
-        } else if (tag.contains("Deposits", Tag.TAG_LIST)) {
-            legacyDeposits = tag.copy();
+        }
+        // Also recover saves produced by the old detached writer (both formats present).
+        if (ledger.isEmpty() && tag.contains("Deposits", Tag.TAG_LIST)) {
+            legacyDeposits = tag.getList("Deposits", Tag.TAG_COMPOUND).copy();
         }
     }
 
@@ -119,9 +127,9 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
         if (legacyDeposits == null || level == null) return;
         var data = legacyDeposits;
         legacyDeposits = null;
-        for (Tag raw : data.getList("Deposits", Tag.TAG_COMPOUND)) {
+        for (Tag raw : data) {
             CompoundTag entry = (CompoundTag) raw;
-            int count = entry.getInt("Count");
+            int count = ledger.roomUpTo(entry.getInt("Count"));
             long start = entry.getLong("DepositedAt"), scale = entry.getLong("TimeScaleTicks");
             if (count > 0 && start >= 0 && scale >= 1 && scale <= Integer.MAX_VALUE) {
                 long rate = PigmeeBankLedger.rateAt(PigmeeBankLedger.INITIAL_RATE, start, scale, now());

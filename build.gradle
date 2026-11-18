@@ -137,7 +137,7 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     inputs.properties replacements
     expand replacements
     from 'src/main/templates'
-    into 'build/generated/modMetadata'
+    into layout.buildDirectory.dir('generated/modMetadata')
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
@@ -145,10 +145,9 @@ publishing { publications { mavenJava(MavenPublication) { from components.java }
 
 // Compile focused development probes only when explicitly selected.
 if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
+    if (!withLightningTech) throw new GradleException('pigmeeMigrationTest requires -PpigmeeWithLightningTech=true')
     sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
-}
-
-if (!withAe2) {
+} else if (!withAe2) {
     sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
             '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java'])
 }

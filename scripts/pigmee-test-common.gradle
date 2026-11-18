@@ -20,3 +20,18 @@ ext.pigmeeTest = [
         }
     }
 ]
+
+// This Minecraft version can log a startup error (e.g. no matching tests) and exit 0.
+// Inspect this invocation's server log, not just Gradle's process exit code or an old report.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def previousStamp
+    def logFile = { new File(neoForge.runs.gameTestServer.gameDirectory.get().asFile, 'logs/latest.log') }
+    def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
+    doFirst { previousStamp = stamp(logFile()) }
+    doLast {
+        def report = logFile()
+        if (!report.isFile() || stamp(report) == previousStamp || !(report.getText('UTF-8') =~ /All [1-9]\d* required tests passed/).find()) {
+            throw new GradleException("GameTest did not report a nonempty passing suite: ${report}")
+        }
+    }
+}

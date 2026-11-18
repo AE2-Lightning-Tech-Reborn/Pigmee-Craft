@@ -80,6 +80,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     private @Nullable IMolecularAssemblerSupportedPattern activePattern;
     private ItemStack savedAutomaticPattern = ItemStack.EMPTY;
     private @Nullable Direction pushDirection;
+    private @Nullable Direction bufferedOutputDirection;
     private double progress;
     private boolean automaticJob;
     private boolean awake;
@@ -193,7 +194,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     @Override
     public TickRateModulation tickingRequest(IGridNode node, int ticksSinceLastCall) {
         if (!itemInventory.getStackInSlot(OUTPUT_SLOT).isEmpty()) {
-            pushOutput(itemInventory.getStackInSlot(OUTPUT_SLOT));
+            pushOutput(itemInventory.getStackInSlot(OUTPUT_SLOT), bufferedOutputDirection);
             ejectInvalidInput();
             progress = 0;
             updateSleepState();
@@ -230,7 +231,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
         CraftingEvent.fireAutoCraftingEvent(level, activePattern, output, craftingGrid);
         var remainders = activePattern.getRemainingItems(compactInput);
 
-        pushOutput(output.copy());
+        pushOutput(output.copy(), pushDirection);
 
         int inputLeft = positionedInput.left();
         int inputTop = positionedInput.top();
@@ -261,13 +262,13 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
         return awake ? TickRateModulation.IDLE : TickRateModulation.SLEEP;
     }
 
-    private int usePower(int ticksSinceLastCall) {
+    private double usePower(int ticksSinceLastCall) {
         var grid = getMainNode().getGrid();
         if (grid == null) {
             return 0;
         }
-        return (int) grid.getEnergyService().extractAEPower(
-                ticksSinceLastCall * ENERGY_PER_TICK,
+        return grid.getEnergyService().extractAEPower(
+                (double) ticksSinceLastCall * ENERGY_PER_TICK,
                 Actionable.MODULATE,
                 PowerMultiplier.CONFIG);
     }
@@ -286,14 +287,16 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
         return !activePattern.assemble(craftingGrid.asCraftInput(), level).isEmpty();
     }
 
-    private void pushOutput(ItemStack output) {
-        if (pushDirection == null) {
+    private void pushOutput(ItemStack output, @Nullable Direction destination) {
+        if (destination == null) {
             for (var direction : Direction.values()) {
                 output = pushTo(output, direction);
+                if (output.isEmpty()) break;
             }
         } else {
-            output = pushTo(output, pushDirection);
+            output = pushTo(output, destination);
         }
+        bufferedOutputDirection = output.isEmpty() ? null : destination;
         itemInventory.setItemDirect(OUTPUT_SLOT, output);
     }
 
@@ -301,9 +304,11 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
         if (output.isEmpty() || level == null) {
             return output;
         }
+        var targetPos = worldPosition.relative(direction);
+        if (!level.hasChunkAt(targetPos)) return output;
         var target = InternalInventory.wrapExternal(
                 level,
-                worldPosition.relative(direction),
+                targetPos,
                 direction.getOpposite());
         if (target == null) {
             return output;
@@ -324,6 +329,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
             if (!stack.isEmpty()
                     && (activePattern == null
                     || !activePattern.isItemValid(slot, AEItemKey.of(stack), level))) {
+                bufferedOutputDirection = pushDirection;
                 itemInventory.setItemDirect(OUTPUT_SLOT, stack);
                 itemInventory.setItemDirect(slot, ItemStack.EMPTY);
                 saveChanges();
@@ -472,10 +478,11 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
                     : savedAutomaticPattern;
             if (!patternStack.isEmpty()) {
                 data.put(TAG_AUTOMATIC_PATTERN, patternStack.save(registries));
-                if (pushDirection != null) {
-                    data.putInt(TAG_PUSH_DIRECTION, pushDirection.get3DDataValue());
-                }
             }
+        }
+        Direction destination = automaticJob ? pushDirection : bufferedOutputDirection;
+        if (destination != null && (automaticJob || !itemInventory.getStackInSlot(OUTPUT_SLOT).isEmpty())) {
+            data.putInt(TAG_PUSH_DIRECTION, destination.get3DDataValue());
         }
     }
 
@@ -483,6 +490,9 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
         super.loadTag(data, registries);
         clearAutomaticJob();
+        Direction destination = data.contains(TAG_PUSH_DIRECTION)
+                ? Direction.from3DDataValue(data.getInt(TAG_PUSH_DIRECTION)) : null;
+        bufferedOutputDirection = itemInventory.getStackInSlot(OUTPUT_SLOT).isEmpty() ? null : destination;
         if (data.contains(TAG_AUTOMATIC_PATTERN)) {
             var patternStack = ItemStack.parseOptional(
                     registries,
@@ -490,9 +500,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
             if (!patternStack.isEmpty()) {
                 automaticJob = true;
                 savedAutomaticPattern = patternStack;
-                if (data.contains(TAG_PUSH_DIRECTION)) {
-                    pushDirection = Direction.from3DDataValue(data.getInt(TAG_PUSH_DIRECTION));
-                }
+                pushDirection = destination;
             }
         }
         recalculatePattern();

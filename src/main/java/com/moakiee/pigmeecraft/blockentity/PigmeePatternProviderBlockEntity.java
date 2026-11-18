@@ -146,6 +146,7 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkedBlockEnti
         var inventoryTargets = new ArrayList<Direction>();
         for (var direction : getActiveTargetDirections()) {
             BlockPos targetPos = worldPosition.relative(direction);
+            if (!level.hasChunkAt(targetPos)) continue;
             Direction targetSide = direction.getOpposite();
             var craftingMachine = ICraftingMachine.of(level, targetPos, targetSide);
             if (craftingMachine != null && craftingMachine.acceptsPlans()) {
@@ -205,6 +206,7 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkedBlockEnti
             return null;
         }
         BlockPos targetPos = worldPosition.relative(direction);
+        if (!level.hasChunkAt(targetPos)) return null;
         BlockEntity targetBlockEntity = level.getBlockEntity(targetPos);
         return PatternProviderTarget.get(level, targetPos, targetBlockEntity, direction.getOpposite(), actionSource);
     }

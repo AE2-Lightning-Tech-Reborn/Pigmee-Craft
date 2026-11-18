@@ -134,6 +134,35 @@ public final class PigmeeBankGameTests {
         h.succeed();
     }
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
+    public static void detachedLegacyAccountSurvivesSaveBeforeMigration(GameTestHelper h) {
+        var bank = bank(h);
+        var registries = h.getLevel().registryAccess();
+        var old = new CompoundTag();
+        old.put("StoredType", new ItemStack(Items.DIAMOND).save(registries));
+        var entry = new CompoundTag();
+        entry.putInt("Count", 100);
+        entry.putLong("DepositedAt", h.getLevel().getGameTime());
+        entry.putLong("TimeScaleTicks", 24000);
+        var entries = new ListTag();
+        entries.add(entry);
+        old.put("Deposits", entries);
+        old.putInt("Payout", 5);
+        var detached = new PigmeeBankBlockEntity(bank.getBlockPos(), bank.getBlockState());
+        detached.loadWithComponents(old, registries);
+        var saved = detached.saveWithoutMetadata(registries);
+        h.assertTrue(saved.contains("Deposits") && !saved.contains("Ledger"), "write only the pending format");
+        // Older affected versions already wrote both formats. That shape must remain recoverable.
+        saved.put("Ledger", bank.saveWithoutMetadata(registries).getCompound("Ledger"));
+        bank.loadWithComponents(saved, registries);
+        h.assertTrue(bank.principalUnits().equals(units(100)) && bank.available().intValueExact() == 55,
+                "Saving before level attachment must preserve both pending deposits and settled payout");
+        var migrated = bank.saveWithoutMetadata(registries);
+        bank.loadWithComponents(migrated, registries);
+        h.assertTrue(bank.extract(64).getCount() == 55 && !bank.hasFunds(), "Migrate and pay out exactly once");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void bankBreakAndActualPlacementPreserveSettledPayout(GameTestHelper h) {
         var bank=bank(h); deposit(h,bank,64); deposit(h,bank,36);
         h.getLevel().destroyBlock(bank.getBlockPos(),true);

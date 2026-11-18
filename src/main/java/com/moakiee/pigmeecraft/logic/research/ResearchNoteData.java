@@ -50,6 +50,8 @@ public record ResearchNoteData(
             return null;
         }
 
+        if (tag.getList(TAG_RECIPE_ITEMS, Tag.TAG_STRING).size() != 9
+                || tag.getList(TAG_DESCRIPTIONS, Tag.TAG_STRING).size() != 9) return null;
         List<ResourceLocation> recipeItems = readResourceLocationList(tag, TAG_RECIPE_ITEMS);
         List<String> descriptionKeys = readStringList(tag, TAG_DESCRIPTIONS);
         if (recipeItems.size() != 9 || descriptionKeys.size() != recipeItems.size()) {
@@ -105,8 +107,8 @@ public record ResearchNoteData(
                 if ("item.ae2lt.module_undying".equals(value)) value = "item.ae2lt.module_overload_protection";
                 for (String prefix : List.of("item.ae2lt.", "block.ae2lt.")) {
                     if (value.startsWith(prefix)) {
-                        var oldId = ResourceLocation.fromNamespaceAndPath("ae2lt", value.substring(prefix.length()));
-                        if (!com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registryId(oldId).equals(oldId))
+                        var oldId = ResourceLocation.tryBuild("ae2lt", value.substring(prefix.length()));
+                        if (oldId != null && !com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registryId(oldId).equals(oldId))
                             value = value.replace(".ae2lt.", ".pigmeecraft.");
                     }
                 }

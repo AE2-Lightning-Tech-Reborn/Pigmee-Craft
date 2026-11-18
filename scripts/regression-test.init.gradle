@@ -1,11 +1,24 @@
 // All relocated Pigmee game regressions in an isolated world.
 allprojects {
     afterEvaluate {
+        if (!providers.gradleProperty('pigmeeWithLightningTech').getOrElse('false').toBoolean()) {
+            throw new GradleException('The full integration suite requires -PpigmeeWithLightningTech=true. For core/AE2 use pigmee-optional-ae2-test.init.gradle.')
+        }
         sourceSets.jdb.java.setIncludes(['**/*GameTests.java'])
         if (project.hasProperty('pigmeeHarvestReload')) {
             sourceSets.jdb.java.setIncludes(['**/CrystalHarvestReloadGameTests.java'])
         } else {
             sourceSets.jdb.java.exclude('**/CrystalHarvestReloadGameTests.java')
+            // Presence/absence probes assert opposite contracts and optional test classes
+            // reference their mod directly. Select only the matching side of each fixture.
+            sourceSets.jdb.java.exclude('**/AdvancedPigmeeCellAbsentGameTests.java')
+            sourceSets.jdb.java.exclude(providers.gradleProperty('pigmeeWithProductiveBees').getOrElse('false').toBoolean()
+                    ? '**/PigBeeAbsentGameTests.java' : '**/PigBeeGameTests.java')
+            if (providers.gradleProperty('pigmeeWithCreate').getOrElse('false').toBoolean()) {
+                sourceSets.jdb.java.exclude('**/RunningWheelAbsentGameTests.java')
+            } else {
+                sourceSets.jdb.java.exclude('**/RunningWheelGameTests.java', '**/RunningWheelLureGameTests.java')
+            }
             def cuttingBoardJar = providers.gradleProperty('pigmeeCuttingBoardJar').orNull
             if (cuttingBoardJar == null || !file(cuttingBoardJar).isFile()) {
                 throw new GradleException('Set -PpigmeeCuttingBoardJar to a Farmer\'s Delight 1.21.1 jar.')
@@ -15,6 +28,8 @@ allprojects {
         pigmeeTest.server(project.hasProperty('pigmeeHarvestReload')
                 ? 'pigmee-harvest-gametest' : 'pigmee-regression-v2-gametest', [
                 'neoforge.enabledGameTestNamespaces': '',
-                'ae2lt.pigmeeStorageRegression': 'true', 'ae2lt.pigmeeSenseWithCurios': 'true'])
+                'ae2lt.pigmeeStorageRegression': 'true',
+                'ae2lt.pigmeeSenseWithCurios': providers.gradleProperty('pigmeeUiMods').getOrElse('false'),
+                'pigmee.flightTestWithCurios': providers.gradleProperty('pigmeeUiMods').getOrElse('false')])
     }
 }
