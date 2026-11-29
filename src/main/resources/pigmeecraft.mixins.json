@@ -20,12 +20,20 @@
     "PigmeeFlightSpeedMixin",
     "PigmeeTrialTeleportMixin",
     "LegacyFumoBlockEntityMixin",
-    "PigmeeDimensionServerAccessor"
+    "PigmeeDimensionServerAccessor",
+    "PigmeeDeathMessageMixin",
+    "PigmeeShutdownDrainMixin",
+    "PigmeePairingMixin",
+    "PigmeeRemoteChunkTrackingMixin",
+    "PigmeeRemoteEntityTrackingMixin"
   ],
   "client": [
     "lt.LightningBoltRendererMixin",
     "client.IpnContainerClickerMixin",
-    "client.PigmeeVerticalFlightSpeedMixin"
+    "client.PigmeeVerticalFlightSpeedMixin",
+    "client.PigmeeRenderCameraMixin",
+    "client.PigmeeRenderOriginMixin",
+    "client.PigmeeClientChunkCacheMixin"
   ],
   "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
 }
