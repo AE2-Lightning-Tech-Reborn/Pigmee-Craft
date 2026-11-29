@@ -11,6 +11,8 @@ public final class PigmeeNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(PigmeeAccountSyncPacket.TYPE, PigmeeAccountSyncPacket.STREAM_CODEC,
                 PigmeeAccountSyncPacket::handle);
+        registrar.playToServer(PigmeeDimensionActionPacket.TYPE, PigmeeDimensionActionPacket.STREAM_CODEC,
+                PigmeeDimensionActionPacket::handle);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
             com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.network(registrar);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) registrar.playToClient(

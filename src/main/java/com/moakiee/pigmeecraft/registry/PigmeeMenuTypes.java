@@ -15,4 +15,9 @@ public final class PigmeeMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<com.moakiee.pigmeecraft.menu.PigmeeBankMenu>>
             PIGMEE_TANK = MENU_TYPES.register("pigmee_tank", () -> com.moakiee.pigmeecraft.menu.PigmeeBankMenu.TANK_TYPE);
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu>>
+            PIGMEE_DIMENSION = MENU_TYPES.register("pigmee_dimension",
+                    () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
+                            com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu::new));
+
 }
