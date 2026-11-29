@@ -1,0 +1,42 @@
+// Opt-in P0 workstation runtime checks. Does not change release dependencies or the ordinary run directory.
+allprojects {
+    layout.buildDirectory.set(file('build/p0-validation'))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/workstation/*Tests.java',
+                'com/moakiee/pigmeecraft/workstation/PigmeeRestartProbe.java',
+                'com/moakiee/pigmeecraft/workstation/PigmeeClientProbe.java'])
+        pigmeeTest.retainRuntime(true)
+        neoForge.runs.gameTestServer {
+            gameDirectory = project.layout.buildDirectory.dir(providers.gradleProperty('pigmeeGameTestDirectory').getOrElse('pigmee-p0-gametest')).get().asFile
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('pigmeeTestNamespace').getOrElse('pigmeecraft_pigmee_p0')
+            systemProperty 'pigmeecraft.pigmeeP0', 'true'
+            jvmArguments.add '-Xmx1536m'
+        }
+        neoForge.runs.create('pigmeeClient') {
+            client()
+            gameDirectory = project.layout.buildDirectory.dir(providers.gradleProperty('pigmeeClientDirectory').getOrElse('pigmee-p1-client')).get().asFile
+            programArguments.addAll '--username', 'PigmeeQA', '--quickPlaySingleplayer', 'PigmeeQA'
+            systemProperty 'pigmeecraft.pigmeeP0', 'true'
+            systemProperty 'pigmeecraft.pigmeeClientProbe', 'true'
+            systemProperty 'pigmeecraft.pigmeeActionClientProbe', providers.gradleProperty('pigmeeActionClientProbe').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteView', providers.gradleProperty('pigmeeRemoteView').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteRestoreProbe', providers.gradleProperty('pigmeeRemoteRestoreProbe').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeNativeStopControl', providers.gradleProperty('pigmeeNativeStopControl').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteFreshActivation', providers.gradleProperty('pigmeeRemoteFreshActivation').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteRealPlayerControl', providers.gradleProperty('pigmeeRemoteRealPlayerControl').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteTerrainOnly', providers.gradleProperty('pigmeeRemoteTerrainOnly').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteShutdownControl', providers.gradleProperty('pigmeeRemoteShutdownControl').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteShutdownProbe', providers.gradleProperty('pigmeeRemoteShutdownProbe').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeRemoteClientProbe', providers.gradleProperty('pigmeeRemoteClientProbe').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeClientDeathPhase', providers.gradleProperty('pigmeeClientDeathPhase').getOrElse('')
+            systemProperty 'pigmeecraft.pigmeeClientRestoreProbe', providers.gradleProperty('pigmeeClientRestore').getOrElse('false')
+            jvmArguments.add '-Xmx1536m'
+        }
+        neoForge.runs.server {
+            gameDirectory = project.layout.buildDirectory.dir(providers.gradleProperty('pigmeeRestartDirectory').getOrElse('pigmee-p0-restart')).get().asFile
+            systemProperty 'pigmeecraft.pigmeeP0', 'true'
+            systemProperty 'pigmeecraft.pigmeeRestartPhase', providers.gradleProperty('pigmeeRestartPhase').getOrElse('')
+            jvmArguments.add '-Xmx1536m'
+        }
+    }
+}
