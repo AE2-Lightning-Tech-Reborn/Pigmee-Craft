@@ -15,6 +15,8 @@ public final class PigmeeScreens {
                 com.moakiee.pigmeecraft.client.machine.PigmeeBankScreen::new);
         event.register(com.moakiee.pigmeecraft.menu.PigmeeBankMenu.TYPE,
                 com.moakiee.pigmeecraft.client.machine.PigmeeBankScreen::new);
+        event.register(com.moakiee.pigmeecraft.registry.PigmeeMenuTypes.PIGMEE_DIMENSION.get(),
+                com.moakiee.pigmeecraft.client.PigmeeDimensionScreen::new);
         if (PigmeeCompat.hasAe2()) Ae2ClientIntegration.screens(event);
     }
 }

@@ -19,7 +19,8 @@
     "LegacyRecipeLookupMixin",
     "PigmeeFlightSpeedMixin",
     "PigmeeTrialTeleportMixin",
-    "LegacyFumoBlockEntityMixin"
+    "LegacyFumoBlockEntityMixin",
+    "PigmeeDimensionServerAccessor"
   ],
   "client": [
     "lt.LightningBoltRendererMixin",
