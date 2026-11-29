@@ -26,6 +26,19 @@ public final class PigmeeBlocks {
     public static final DeferredBlock<com.moakiee.pigmeecraft.block.PigmeeTankBlock> PIGMEE_TANK =
             registerBlock("pigmee_tank", com.moakiee.pigmeecraft.block.PigmeeTankBlock::new);
 
+    public static final DeferredBlock<com.moakiee.pigmeecraft.block.PigmeeDimensionBlock> PIGMEE_ODD_DIMENSION =
+            registerBlock("pigmee_odd_dimension", () -> new com.moakiee.pigmeecraft.block.PigmeeDimensionBlock(false));
+
+    public static final DeferredBlock<com.moakiee.pigmeecraft.block.PigmeeDimensionBlock> PIGMEE_EVEN_DIMENSION =
+            registerBlock("pigmee_even_dimension", () -> new com.moakiee.pigmeecraft.block.PigmeeDimensionBlock(true));
+
+    public static final DeferredBlock<com.moakiee.pigmeecraft.block.PigmeeDimensionBlock> PIGMEE_CUSTOM_DIMENSION =
+            registerBlock("pigmee_custom_dimension", () -> new com.moakiee.pigmeecraft.block.PigmeeDimensionBlock(
+                    com.moakiee.pigmeecraft.dimension.PigmeeDimensionKind.CUSTOM));
+
+    public static final DeferredBlock<com.moakiee.pigmeecraft.block.PigmeeDimensionReturnBlock> PIGMEE_DIMENSION_RETURN =
+            BLOCKS.register("pigmee_dimension_return", com.moakiee.pigmeecraft.block.PigmeeDimensionReturnBlock::new);
+
     public static final DeferredBlock<Block> PIGMEE_BUILDING_BLOCK =
             registerBlock("pigmee_building_block", () -> new Block(buildingProperties(MapColor.COLOR_PINK)));
 

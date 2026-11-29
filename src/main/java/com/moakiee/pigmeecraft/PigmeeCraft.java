@@ -64,6 +64,9 @@ public final class PigmeeCraft {
                                                 output.accept(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK);
+                                                output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION);
+                                                output.accept(PigmeeBlocks.PIGMEE_EVEN_DIMENSION);
+                                                output.accept(PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION);
                                                 if (PigmeeCompat.hasCreate())
                                                     output.accept(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ITEM.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_BUILDING_BLOCK);
@@ -113,6 +116,7 @@ public final class PigmeeCraft {
         PigmeeSounds.SOUNDS.register(bus);
         PigmeeMenuTypes.MENU_TYPES.register(bus);
         PigmeeRecipeTypes.RECIPE_SERIALIZERS.register(bus);
+        com.moakiee.pigmeecraft.dimension.PigmeeDimensions.GENERATORS.register(bus);
         CREATIVE_MODE_TABS.register(bus);
         bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
         container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);

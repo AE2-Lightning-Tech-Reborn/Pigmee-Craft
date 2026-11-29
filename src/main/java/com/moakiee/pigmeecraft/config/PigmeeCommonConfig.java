@@ -97,6 +97,10 @@ public final class PigmeeCommonConfig {
         return VALUES.bankTimeScaleTicks.get();
     }
 
+    public static int maxOwnedPigmeeDimensionsPerPlayer() {
+        return VALUES.maxOwnedPigmeeDimensionsPerPlayer.get();
+    }
+
     private static boolean isEasterEggWeightEntry(Object value) {
         if (!(value instanceof String text)) {
             return false;
@@ -120,8 +124,14 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.ConfigValue<List<? extends String>> easterEggWeights;
         private final ModConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
         private final ModConfigSpec.IntValue bankTimeScaleTicks;
+        private final ModConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
 
         Values(ModConfigSpec.Builder builder) {
+            builder.push("pigmeeDimensions");
+            maxOwnedPigmeeDimensionsPerPlayer = builder
+                    .comment("Maximum Pigmee dimensions in which a player has OWNER access. Co-ownership also counts.")
+                    .defineInRange("maxOwnedPerPlayer", 2, 1, Integer.MAX_VALUE);
+            builder.pop();
             builder.push("pigmeeBank");
             bankTimeScaleTicks = builder.comment(
                             "Interest time scale in server game ticks, captured for each new account.",

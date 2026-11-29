@@ -20,6 +20,7 @@
     "PigmeeFlightSpeedMixin",
     "PigmeeTrialTeleportMixin",
     "LegacyFumoBlockEntityMixin",
+    "PigmeeDimensionServerAccessor",
     "PigmeeDeathMessageMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",

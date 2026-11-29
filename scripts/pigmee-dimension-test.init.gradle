@@ -1,0 +1,10 @@
+// Separate outputs and worlds so dimension validation does not interfere with other dev runs.
+allprojects {
+    layout.buildDirectory.set(file('build/dimension-validation'))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeDimensionGameTests.java', '**/PigmeeDimensionClientProbe.java'])
+        pigmeeTest.retainRuntime(true)
+        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('client', ['pigmeecraft.pigmeeDimensionClientProbe': 'true'])
+    }
+}
