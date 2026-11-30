@@ -13,8 +13,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.model.data.ModelData;
 
 public final class RunningWheelRenderer implements BlockEntityRenderer<RunningWheelBlockEntity> {
     public static final ModelResourceLocation WHEEL = model("wheel");
@@ -23,7 +23,7 @@ public final class RunningWheelRenderer implements BlockEntityRenderer<RunningWh
             model("pigmee_leg_2"), model("pigmee_leg_3")};
 
     private static ModelResourceLocation model(String part) {
-        return ModelResourceLocation.standalone(PigmeeCraft.id("block/running_wheel/" + part));
+        return new ModelResourceLocation(PigmeeCraft.id("block/running_wheel/" + part), "inventory");
     }
 
     public RunningWheelRenderer(BlockEntityRendererProvider.Context context) {}

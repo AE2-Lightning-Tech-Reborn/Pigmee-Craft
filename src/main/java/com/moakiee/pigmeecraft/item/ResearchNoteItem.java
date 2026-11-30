@@ -9,13 +9,14 @@ import com.moakiee.pigmeecraft.logic.research.ResearchNoteData;
 import com.moakiee.pigmeecraft.logic.research.ResearchNoteGenerator;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.Filterable;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -24,7 +25,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.WrittenBookItem;
-import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.Level;
 
 public class ResearchNoteItem extends Item {
@@ -84,7 +84,7 @@ public class ResearchNoteItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltipComponents,
             TooltipFlag tooltipFlag) {
         ResearchNoteData data = ResearchNoteData.read(stack);
         if (data == null) {
@@ -114,24 +114,17 @@ public class ResearchNoteItem extends Item {
 
     public static void applyGeneratedState(ItemStack stack, ResearchNoteData data) {
         data.writeTo(stack);
-        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, createBookContent(data));
-    }
-
-    private static WrittenBookContent createBookContent(ResearchNoteData data) {
-        List<Filterable<Component>> pages = buildPages(data).stream()
-                .map(Filterable::passThrough)
-                .toList();
-        // WrittenBookContent 的 title/author 是 String,不支持 Component 序列化到网络后
-        // 客户端自动翻译。这里用服务器端 Language.getInstance() 在生成时解析一次 lang 键,
-        // 之后所有玩家看到的都是这份服务端 locale 的版本;至少去掉了代码里的硬编码英文。
         String title = Component.translatable(BOOK_TITLE_KEY, data.shortCode()).getString();
         String author = Component.translatable(BOOK_AUTHOR_KEY).getString();
-        return new WrittenBookContent(
-                Filterable.passThrough(title),
-                author,
-                0,
-                pages,
-                true);
+        ListTag pages = new ListTag();
+        for (Component page : buildPages(data)) {
+            pages.add(StringTag.valueOf(Component.Serializer.toJson(page)));
+        }
+        CompoundTag book = stack.getOrCreateTag();
+        book.putString("title", title);
+        book.putString("author", author);
+        book.put("pages", pages);
+        book.putBoolean("resolved", false);
     }
 
     private static List<Component> buildPages(ResearchNoteData data) {

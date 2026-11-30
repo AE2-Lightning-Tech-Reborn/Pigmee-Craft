@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.item;
 import appeng.api.stacks.AEKeyType;
 import appeng.items.storage.BasicStorageCell;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 
 /**
  * A tiny Pigmee-themed item storage cell.
@@ -16,13 +17,15 @@ public final class PigmeeStorageCellItem extends BasicStorageCell {
     public static final int TOTAL_TYPES = 16;
     public static final double IDLE_DRAIN = 0.5;
 
-    public PigmeeStorageCellItem(Properties properties) {
+    public PigmeeStorageCellItem(Properties properties, ItemLike component, ItemLike housing) {
         // BasicStorageCell accepts capacity in KiB, so use its smallest valid value and
         // override getBytes below to expose the intended 256-byte capacity.
         super(
                 properties.stacksTo(1),
+                component,
+                housing,
                 IDLE_DRAIN,
-                1,
+                TOTAL_BYTES,
                 BYTES_PER_TYPE,
                 TOTAL_TYPES,
                 AEKeyType.items());

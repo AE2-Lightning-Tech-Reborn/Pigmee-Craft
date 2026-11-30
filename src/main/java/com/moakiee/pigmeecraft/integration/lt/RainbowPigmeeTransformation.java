@@ -7,7 +7,6 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LightningBolt;
@@ -38,10 +37,12 @@ public final class RainbowPigmeeTransformation {
                 item -> ProtectedItemEntityHelper.canParticipateInTransform(item, now))) {
             var stack = entity.getItem();
             if (stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
-                    && matchesName(stack.get(DataComponents.CUSTOM_NAME))) {
-                var result = stack.transmuteCopy(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
+                    && stack.hasCustomHoverName() && matchesName(stack.getHoverName())) {
+                var result = new net.minecraft.world.item.ItemStack(
+                        PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), stack.getCount());
+                if (stack.hasTag()) result.setTag(stack.getTag().copy());
                 // The trigger has served its purpose; show the new item's translated name.
-                result.remove(DataComponents.CUSTOM_NAME);
+                result.resetHoverName();
                 entity.setItem(result);
                 ProtectedItemEntityHelper.applyOutputProtection(entity, now);
             }

@@ -10,14 +10,15 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 /** Explicitly opt-in P0 diagnostics, not the final survival activation or offline policy. */
 @EventBusSubscriber(modid = "pigmeecraft")
@@ -41,8 +42,8 @@ public final class PigmeeWorkstationRuntime {
     }
 
     @SubscribeEvent
-    public static void tick(ServerTickEvent.Post event) {
-        if (enabled()) manager(event.getServer()).afterTick();
+    public static void tick(ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && enabled()) manager(event.getServer()).afterTick();
     }
 
     public static boolean drainingShutdown(MinecraftServer server) {
@@ -72,7 +73,7 @@ public final class PigmeeWorkstationRuntime {
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (enabled() && event.getEntity() instanceof ServerPlayer viewer && !viewer.isFakePlayer()) {
+        if (enabled() && event.getEntity() instanceof ServerPlayer viewer && !PigmeePlayers.isFake(viewer)) {
             manager(viewer.server).informViewer(viewer);
         }
     }
@@ -86,7 +87,7 @@ public final class PigmeeWorkstationRuntime {
     }
 
     @SubscribeEvent
-    public static void beforeDimensionTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+    public static void beforeDimensionTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.getDimension().equals(player.level().dimension())) {
             var manager = MANAGERS.get(player.server);
             if (manager != null) manager.controls().releaseOwner(player);
@@ -100,7 +101,7 @@ public final class PigmeeWorkstationRuntime {
         root.then(Commands.literal("create").executes(context -> {
             var source = context.getSource();
             var owner = source.getPlayerOrException();
-            if (owner.isFakePlayer()) return 0;
+            if (PigmeePlayers.isFake(owner)) return 0;
             var actor = manager(source.getServer()).create(owner.getUUID(), owner.serverLevel(),
                     owner.position().add(0, 0, 2), owner.getYRot());
             source.sendSuccess(() -> Component.literal("P0 survival body: " + actor.getUUID()), false);

@@ -13,7 +13,7 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 class PigmeeRecipeContractTest {
-    private static final Path RECIPE_ROOT = Path.of("src/main/resources/data/pigmeecraft/recipe");
+    private static final Path RECIPE_ROOT = Path.of("src/main/resources/data/pigmeecraft/recipes");
     private static final List<String> PIGMEE_TECH_RECIPES = List.of(
             "pigmee_pattern_provider.json",
             "pigmee_molecular_assembler.json",
@@ -81,11 +81,11 @@ class PigmeeRecipeContractTest {
     @Test
     void pigmeeCoreAndBothPigmeeCraftnologyAdvancementsCoexist() throws Exception {
         String pigBrainOverload = Files.readString(Path.of(
-                "src/main/resources/data/pigmeecraft/advancement/main/pig_brain_overload.json"));
+                "src/main/resources/data/pigmeecraft/advancements/main/pig_brain_overload.json"));
         String pigmeeTechnology = Files.readString(Path.of(
-                "src/main/resources/data/pigmeecraft/advancement/main/pigmee_technology.json"));
+                "src/main/resources/data/pigmeecraft/advancements/main/pigmee_technology.json"));
         String pigZip = Files.readString(Path.of(
-                "src/main/resources/data/pigmeecraft/advancement/main/pig_zip.json"));
+                "src/main/resources/data/pigmeecraft/advancements/main/pig_zip.json"));
         String translations = Files.readString(Path.of(
                 "src/main/resources/assets/pigmeecraft/lang/zh_cn.json"));
 
@@ -99,9 +99,9 @@ class PigmeeRecipeContractTest {
         assertTrue(pigmeeTechnology.contains("\"recipe_id\": \"pigmeecraft:pigmee_mentalmath_unit\""));
         assertTrue(pigmeeTechnology.contains("\"recipe_id\": \"pigmeecraft:pigmee_storage_cell_from_housing\""));
 
-        assertTrue(pigZip.contains("\"id\": \"pigmeecraft:pigmee_core\""));
+        assertTrue(pigZip.contains("\"item\": \"pigmeecraft:pigmee_core\""));
         assertTrue(pigZip.contains("\"trigger\": \"minecraft:inventory_changed\""));
-        assertTrue(pigZip.contains("\"items\": \"pigmeecraft:pigmee_core\""));
+        assertTrue(pigZip.contains("\"items\": [\"pigmeecraft:pigmee_core\"]"));
         assertTrue(translations.contains("\"advancements.pigmeecraft.pig_zip.title\": \"猪.zip\""));
         assertFalse(JsonParser.parseString(translations).getAsJsonObject()
                 .get("advancements.pigmeecraft.pig_zip.description").getAsString().isBlank());

@@ -1,21 +1,16 @@
 package com.moakiee.pigmeecraft.client.render;
 
-import com.moakiee.pigmeecraft.integration.lt.LightningTechClientIntegration;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
 
 @EventBusSubscriber(
         modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID,
@@ -24,14 +19,14 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class PigmeeRenderers {
     @SubscribeEvent
     public static void registerEntityLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        if (net.neoforged.fml.ModList.get().isLoaded("productivebees")) {
+        if (net.minecraftforge.fml.ModList.get().isLoaded("productivebees")) {
             com.moakiee.pigmeecraft.integration.productivebees.client.PigBeeClient.registerLayerDefinitions(event);
         }
     }
 
     @SubscribeEvent
     public static void addEntityLayers(EntityRenderersEvent.AddLayers event) {
-        if (net.neoforged.fml.ModList.get().isLoaded("productivebees")) {
+        if (net.minecraftforge.fml.ModList.get().isLoaded("productivebees")) {
             com.moakiee.pigmeecraft.integration.productivebees.client.PigBeeClient.addLayers(event);
         }
     }
@@ -45,7 +40,6 @@ public final class PigmeeRenderers {
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) event.registerEntityRenderer(
                 PigmeeEntities.RITUAL_HYPERDIMENSIONAL_PIGMEE.get(),
                 RitualHyperdimensionalPigmeeRenderer::new);
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) LightningTechClientIntegration.registerRenderers(event);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
             com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.renderers(event);
     }
@@ -70,32 +64,11 @@ public final class PigmeeRenderers {
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
     }
 
-    @SubscribeEvent
-    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        var extensions = new IClientItemExtensions() {
-                    private BlockEntityWithoutLevelRenderer renderer;
-
-                    @Override
-                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                        if (renderer == null) {
-                            Minecraft minecraft = Minecraft.getInstance();
-                            renderer =
-                                    new HyperdimensionalPigmeeItemRenderer(
-                                            minecraft.getBlockEntityRenderDispatcher(),
-                                            minecraft.getEntityModels());
-                        }
-                        return renderer;
-                    }
-                };
-        event.registerItem(extensions, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM);
-        event.registerItem(extensions, PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM);
-    }
-
     private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {
         ResourceLocation id =
-                ResourceLocation.fromNamespaceAndPath(
+                new ResourceLocation(
                         com.moakiee.pigmeecraft.PigmeeCraft.MODID, itemId);
-        ModelResourceLocation modelId = ModelResourceLocation.inventory(id);
+        ModelResourceLocation modelId = new ModelResourceLocation(id, "inventory");
         event.getModels()
                 .computeIfPresent(
                         modelId,

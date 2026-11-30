@@ -5,21 +5,26 @@ allprojects {
         def withCurios = providers.gradleProperty('pigmeeSenseWithCurios').getOrElse('true').toBoolean()
         sourceSets.jdb.java.setIncludes(['**/PigmeeLightningSenseGameTests.java',
                 '**/PigmeeLightningClientProbe.java'])
-        if (withCurios) dependencies.add('runtimeOnly', 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1')
+        if (withCurios) dependencies.add('runtimeOnly', 'top.theillusivec4.curios:curios-forge:5.14.1+1.20.1')
         configurations.runtimeOnly.dependencies.removeIf { dep ->
             if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
                     || (withCurios && dep.group == 'top.theillusivec4.curios'))
         }
         pigmeeTest.server('pigmee-lightning-gametest-' + withCurios, [
-                'neoforge.enabledGameTestNamespaces': 'ae2lt_pigmee_lightning,ae2lt_collector',
+                'forge.enabledGameTestNamespaces': 'ae2lt_pigmee_lightning,ae2lt_collector',
                 'ae2lt.pigmeeSenseWithCurios': withCurios.toString()])
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-lightning-client-' + withCurios).get().asFile
-            jvmArguments.set(jvmArguments.get().findAll { !it.startsWith('-agentlib:jdwp=') })
-            systemProperty 'ae2lt.pigmeeLightningClientProbe', 'true'
-            systemProperty 'ae2lt.pigmeeSenseWithCurios', withCurios.toString()
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeLightningReview'
+        minecraft.runs.client {
+            workingDirectory project.layout.buildDirectory.dir('pigmee-lightning-client-' + withCurios).get().asFile
+            jvmArgs = jvmArgs.findAll { !it.startsWith('-agentlib:jdwp=') }
+            property 'ae2lt.pigmeeLightningClientProbe', 'true'
+            property 'ae2lt.pigmeeSenseWithCurios', withCurios.toString()
+            args '--quickPlaySingleplayer', 'PigmeeLightningReview'
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     }
 }

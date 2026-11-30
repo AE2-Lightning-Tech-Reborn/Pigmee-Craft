@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.integration;
 
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /** Optional integrations are entered only after the corresponding mod is present. */
 public final class PigmeeCompat {

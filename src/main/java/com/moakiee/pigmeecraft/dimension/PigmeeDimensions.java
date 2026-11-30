@@ -2,7 +2,7 @@ package com.moakiee.pigmeecraft.dimension;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.mixin.PigmeeDimensionServerAccessor;
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -15,22 +15,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.registries.DeferredRegister;
 
 @EventBusSubscriber(modid = PigmeeCraft.MODID)
 public final class PigmeeDimensions {
-    public static final ResourceLocation TYPE = ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee");
-    public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS =
+    public static final ResourceLocation TYPE = new ResourceLocation("pigmeecraft", "pigmee");
+    public static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, PigmeeCraft.MODID);
-    static { GENERATORS.register("pigmee", () -> PigmeeChunkGenerator.CODEC); }
+    static { GENERATORS.register("pigmee", () -> PigmeeChunkGenerator.CODEC.codec()); }
 
     private static final ChunkProgressListener QUIET_PROGRESS = new ChunkProgressListener() {
         @Override public void updateSpawnPos(ChunkPos pos) {}
@@ -43,7 +43,7 @@ public final class PigmeeDimensions {
 
     public static ResourceKey<Level> key(int id) {
         return ResourceKey.create(Registries.DIMENSION,
-                ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee/" + id));
+                new ResourceLocation("pigmeecraft", "pigmee/" + id));
     }
 
     public static boolean isPigmee(Level level) {
@@ -83,7 +83,7 @@ public final class PigmeeDimensions {
         server.forgeGetWorldMap().put(key, level);
         server.markWorldsDirty();
         PigmeeDimensionData.get(server).markGenerated(entry);
-        NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
+        MinecraftForge.EVENT_BUS.post(new LevelEvent.Load(level));
         return level;
     }
 }

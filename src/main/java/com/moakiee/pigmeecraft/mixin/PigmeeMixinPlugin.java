@@ -2,7 +2,7 @@ package com.moakiee.pigmeecraft.mixin;
 
 import java.util.List;
 import java.util.Set;
-import net.neoforged.fml.loading.LoadingModList;
+import net.minecraftforge.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -13,8 +13,11 @@ public final class PigmeeMixinPlugin implements IMixinConfigPlugin {
     @Override public String getRefMapperConfig() { return null; }
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith("LightningBoltRendererMixin")) return loaded("ae2") && loaded("ae2lt");
+        if (mixinClassName.endsWith("PigmeeResearchRitualMixin")) return loaded("ae2lt");
         if (mixinClassName.endsWith("PigmeeRecipeTransferStorageMixin")) return loaded("ae2");
+        if (mixinClassName.endsWith("PigmeeMenuTypeBuilderAccessor")) return loaded("ae2");
         if (mixinClassName.endsWith("AdvancedPigmeeCellTypeLimitMixin")) return loaded("ae2");
+        if (mixinClassName.endsWith("PigmeeCellDisassemblyMixin")) return loaded("ae2");
         if (mixinClassName.endsWith("IpnContainerClickerMixin"))
             return loaded("ae2") && loaded("inventoryprofilesnext");
         return true;

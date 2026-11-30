@@ -4,10 +4,15 @@ allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeSlabItemClientProbe.java'])
         pigmeeTest.retainRuntime(true)
-        neoForge.runs.client {
-            jvmArguments.set(jvmArguments.get().findAll { !it.startsWith('-agentlib:jdwp=') })
-            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
-            systemProperty 'ae2lt.pigmeeSlabItemClientProbe', 'true'
+        minecraft.runs.client {
+            jvmArgs = jvmArgs.findAll { !it.startsWith('-agentlib:jdwp=') }
+            workingDirectory project.layout.buildDirectory.dir('client').get().asFile
+            property 'ae2lt.pigmeeSlabItemClientProbe', 'true'
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     }
 }

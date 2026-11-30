@@ -7,9 +7,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 
 public final class PigmeeBankScreen extends AbstractContainerScreen<PigmeeBankMenu> {
     private Button discard;
@@ -62,7 +63,7 @@ public final class PigmeeBankScreen extends AbstractContainerScreen<PigmeeBankMe
             }
         }
         graphics.fill(x + 12, y + 106, x + 236, y + 112, 0xffd3b8c5);
-        int progress = Math.clamp((menu.returnRate() - 500_000) * 224 / 450_000, 0, 224);
+        int progress = Mth.clamp((menu.returnRate() - 500_000) * 224 / 450_000, 0, 224);
         graphics.fill(x + 12, y + 106, x + 12 + progress, y + 112, 0xffb85f83);
     }
     private void line(GuiGraphics graphics, Component text, int y, int color) {
@@ -76,7 +77,7 @@ public final class PigmeeBankScreen extends AbstractContainerScreen<PigmeeBankMe
         if (menu.isFluid()) {
             line(graphics, text("fluid_capacity"), 23, 0xff49333f);
             var fluid = menu.snapshot().fluid();
-            Component fluidName = fluid.isEmpty() ? text("empty_fluid") : fluid.getHoverName();
+            Component fluidName = fluid.isEmpty() ? text("empty_fluid") : fluid.getDisplayName();
             graphics.drawString(font, fluidName, 124 - font.width(fluidName) / 2, 39, 0xffffffff, false);
         } else {
             graphics.drawString(font, text("output"), 12, 23, 0xff49333f, false);

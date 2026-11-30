@@ -1,30 +1,25 @@
 package com.moakiee.pigmeecraft.integration.ae2;
 
 import appeng.api.config.Actionable;
-import appeng.api.ids.AEComponents;
 import appeng.api.implementations.blockentities.IChestOrDrive;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.IGridService;
 import appeng.api.networking.IGridServiceProvider;
 import appeng.api.networking.security.IActionSource;
-import appeng.api.stacks.GenericStack;
 import appeng.api.storage.MEStorage;
 import appeng.blockentity.storage.DriveBlockEntity;
-import appeng.blockentity.storage.MEChestBlockEntity;
-import appeng.me.cells.BasicCellInventory;
+import appeng.blockentity.storage.ChestBlockEntity;
 import com.moakiee.pigmeecraft.item.AdvancedPigmeeStorageCellItem;
+import com.moakiee.pigmeecraft.item.PigmeeItemData;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,30 +29,7 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
     private final IGrid grid;
     private final Map<IGridNode, TrackedHost> hosts = new IdentityHashMap<>();
 
-    private record TrackedHost(IChestOrDrive host, FoodSnapshot[] slots) {
-        TrackedHost(IChestOrDrive host) { this(host, new FoodSnapshot[host.getCellCount()]); }
-
-        long foodIn(int slot, ItemStack cell) {
-            var contents = cell.getOrDefault(AEComponents.STORAGE_CELL_INV, List.<GenericStack>of());
-            var snapshot = slots[slot];
-            if (snapshot == null || snapshot.contents() != contents) {
-                slots[slot] = snapshot = FoodSnapshot.read(contents);
-            }
-            return snapshot.carrots();
-        }
-    }
-
-    // BasicCellInventory.persist replaces this component list on inventory writes. A named
-    // carrot counts too, so a lookup of just the plain carrot key would not be equivalent.
-    private record FoodSnapshot(List<GenericStack> contents, long carrots) {
-        static FoodSnapshot read(List<GenericStack> contents) {
-            long carrots = 0;
-            for (var stack : contents) {
-                if (AdvancedPigmeeStorageCellItem.isFood(stack.what())) carrots += stack.amount();
-            }
-            return new FoodSnapshot(contents, carrots);
-        }
-    }
+    private record TrackedHost(IChestOrDrive host) {}
 
     public AdvancedPigmeeCellService(IGrid grid) {
         this.grid = grid;
@@ -66,7 +38,7 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
     @Override
     public void addNode(IGridNode node, @Nullable CompoundTag savedData) {
         if (node.getOwner() instanceof DriveBlockEntity drive) hosts.put(node, new TrackedHost(drive));
-        else if (node.getOwner() instanceof MEChestBlockEntity chest) hosts.put(node, new TrackedHost(chest));
+        else if (node.getOwner() instanceof ChestBlockEntity chest) hosts.put(node, new TrackedHost(chest));
     }
 
     @Override
@@ -85,11 +57,10 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
             boolean died = false;
             for (int slot = 0; slot < host.getCellCount(); slot++) {
                 if (!(host.getCellItem(slot) instanceof AdvancedPigmeeStorageCellItem)) {
-                    tracked.slots()[slot] = null;
                     continue;
                 }
                 // The chest also works on its internal battery, outside an online ME network.
-                if (host instanceof MEChestBlockEntity chest) chest.getCellStatus(slot);
+                if (host instanceof ChestBlockEntity chest) chest.getCellStatus(slot);
                 var original = host.getOriginalCellInventory(slot);
                 MEStorage inventory = host.getCellInventory(slot);
                 if (original == null || inventory == null) continue;
@@ -98,8 +69,7 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
                 boolean mealDue = advanceClock(stack, level.getGameTime());
                 blockEntity.setChanged();
 
-                long carrots = original.getClass() == BasicCellInventory.class
-                        ? tracked.foodIn(slot, stack) : countLiveFood(inventory);
+                long carrots = countLiveFood(inventory);
                 // Check before eating: 65 carrots must not become a safe stack of 64.
                 // Both death conditions apply on the next running tick, including between meals.
                 boolean lethalFood = carrots == 0 || carrots > AdvancedPigmeeStorageCellItem.MAX_FOOD;
@@ -122,7 +92,6 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
                     original.persist();
                     stack.setCount(0);
                     removeCell(host, slot);
-                    tracked.slots()[slot] = null;
                     died = true;
                 } else {
                     original.persist();
@@ -150,16 +119,16 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
 
     private static ItemStack cellStack(IChestOrDrive host, int slot) {
         return host instanceof DriveBlockEntity drive ? drive.getInternalInventory().getStackInSlot(slot)
-                : ((MEChestBlockEntity) host).getCell();
+                : ((ChestBlockEntity) host).getCell();
     }
 
     private static void removeCell(IChestOrDrive host, int slot) {
         if (host instanceof DriveBlockEntity drive) drive.getInternalInventory().setItemDirect(slot, ItemStack.EMPTY);
-        else ((MEChestBlockEntity) host).setCell(ItemStack.EMPTY);
+        else ((ChestBlockEntity) host).setCell(ItemStack.EMPTY);
     }
 
     private static boolean advanceClock(ItemStack stack, long gameTime) {
-        var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        var data = PigmeeItemData.read(stack);
         var clock = data.getCompound(CLOCK);
         // A grid split/merge can move the same host between services within the same server tick.
         if (clock.contains("LastTick") && clock.getLong("LastTick") == gameTime) return false;
@@ -167,7 +136,7 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
         clock.putLong("LastTick", gameTime);
         clock.putInt("ActiveTicks", ticks % 20);
         data.put(CLOCK, clock);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        PigmeeItemData.update(stack, tag -> tag.merge(data));
         return ticks == 20;
     }
 }

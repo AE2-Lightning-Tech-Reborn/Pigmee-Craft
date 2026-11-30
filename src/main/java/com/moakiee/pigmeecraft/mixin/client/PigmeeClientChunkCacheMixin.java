@@ -11,7 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.EmptyLevelChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,7 +32,7 @@ public abstract class PigmeeClientChunkCacheMixin implements PigmeeRemoteChunkAc
     private void pigmeecraft$bodyCenter(int x, int z, CallbackInfo ci) { pigmeecraft$bodyX = x; pigmeecraft$bodyZ = z; }
     @Inject(method = "updateViewRadius", at = @At("TAIL"))
     private void pigmeecraft$bodyRadius(int radius, CallbackInfo ci) { pigmeecraft$bodyRadius = Math.max(2, radius) + 3; }
-    @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/LevelChunk;", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/LevelChunk;", at = @At("RETURN"), cancellable = true)
     private void pigmeecraft$remoteFallback(int x, int z, ChunkStatus status, boolean required, CallbackInfoReturnable<LevelChunk> cir) {
         if (cir.getReturnValue() == null || cir.getReturnValue() instanceof EmptyLevelChunk) {
             var chunk = pigmeecraft$remote.get(x, z); if (chunk != null) cir.setReturnValue(chunk);

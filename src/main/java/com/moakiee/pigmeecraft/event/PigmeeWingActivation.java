@@ -14,11 +14,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
 
 /** The trial belongs to the dropped entity, so picking it up cannot bank fall progress. */
 @EventBusSubscriber(modid = PigmeeCraft.MODID)
@@ -37,9 +36,8 @@ public final class PigmeeWingActivation {
         }
     }
 
-    @SubscribeEvent
-    public static void beforeItemTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof ItemEntity item) || item.level().isClientSide()
+    public static void beforeItemTick(ItemEntity item) {
+        if (item.level().isClientSide()
                 || !item.getPersistentData().contains(TRIAL, Tag.TAG_COMPOUND)) return;
         var trial = item.getPersistentData().getCompound(TRIAL);
         if (!trial.getBoolean("Complete") && item.position().distanceToSqr(
@@ -62,12 +60,11 @@ public final class PigmeeWingActivation {
         trial.putString("Dimension", item.level().dimension().location().toString());
         rememberPosition(trial, item);
         item.getPersistentData().put(TRIAL, trial);
-        item.setThrower(player);
+        item.setThrower(player.getUUID());
     }
 
-    @SubscribeEvent
-    public static void onItemTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ItemEntity item) || item.isRemoved()
+    public static void onItemTick(ItemEntity item) {
+        if (item.isRemoved()
                 || !(item.level() instanceof ServerLevel level)
                 || !item.getPersistentData().contains(TRIAL, Tag.TAG_COMPOUND)) return;
 
@@ -89,7 +86,11 @@ public final class PigmeeWingActivation {
         }
         // The top of the lowest bedrock block is minY + 1; no bedrock breaking is required.
         if (item.getY() <= level.getMinBuildHeight() + 1.25) {
-            item.setItem(item.getItem().transmuteCopy(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get()));
+            var currentStack = item.getItem();
+            var replacement = new net.minecraft.world.item.ItemStack(
+                    PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(), currentStack.getCount());
+            if (currentStack.hasTag()) replacement.setTag(currentStack.getTag().copy());
+            item.setItem(replacement);
             trial.putBoolean("Complete", true);
             item.setNoGravity(true);
             item.setDeltaMovement(Vec3.ZERO);
@@ -128,7 +129,7 @@ public final class PigmeeWingActivation {
         }
         item.discard();
         player.getInventory().setChanged();
-        var advancement = level.getServer().getAdvancements().get(PigmeeCraft.id("main/this_can_fly"));
+        var advancement = level.getServer().getAdvancements().getAdvancement(PigmeeCraft.id("main/this_can_fly"));
         if (advancement != null) player.getAdvancements().award(advancement, "activate_wings");
         player.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,
                 player.getX(), player.getY() + 1, player.getZ(), 16, 0.4, 0.5, 0.4, 0.02);

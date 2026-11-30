@@ -18,11 +18,11 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidActionResult;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.fluids.FluidActionResult;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.items.wrapper.InvWrapper;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 
 public final class PigmeeBankMenu extends AbstractContainerMenu {
     public static final MenuType<PigmeeBankMenu> TYPE = new MenuType<>(PigmeeBankMenu::new, FeatureFlags.DEFAULT_FLAGS);
@@ -92,7 +92,7 @@ public final class PigmeeBankMenu extends AbstractContainerMenu {
                     host instanceof PigmeeTankBlockEntity tank ? tank.storedType() : FluidStack.EMPTY);
             if (!packet.sameValues(snapshot)) {
                 snapshot = packet;
-                PacketDistributor.sendToPlayer(player, packet);
+                PigmeeNetwork.sendToPlayer(player, packet);
             }
         }
     }

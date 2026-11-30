@@ -5,16 +5,16 @@ import com.moakiee.pigmeecraft.entity.RitualHyperdimensionalPigmeeEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class PigmeeEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(
                     Registries.ENTITY_TYPE, com.moakiee.pigmeecraft.PigmeeCraft.MODID);
 
-    public static final DeferredHolder<
-                    EntityType<?>, EntityType<RitualHyperdimensionalPigmeeEntity>>
+    public static final RegistryObject<
+                     EntityType<RitualHyperdimensionalPigmeeEntity>>
             RITUAL_HYPERDIMENSIONAL_PIGMEE =
                     com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech() ? ENTITY_TYPES.register(
                             "ritual_hyperdimensional_pigmee",

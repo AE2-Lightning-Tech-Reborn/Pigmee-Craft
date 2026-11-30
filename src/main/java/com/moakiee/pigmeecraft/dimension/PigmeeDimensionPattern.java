@@ -4,14 +4,16 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** One surface block per cell, in z-major order, repeated at every chunk including negative coordinates. */
 public final class PigmeeDimensionPattern {
     public static final int SIZE = 16;
     public static final int CELL_COUNT = SIZE * SIZE;
-    public static final Codec<List<BlockState>> CODEC = BlockState.CODEC.listOf().validate(cells ->
-            valid(cells) ? DataResult.success(cells) : DataResult.error(() -> "Expected zero or 256 Pigmee building cells"));
+    public static final Codec<List<BlockState>> CODEC = BlockState.CODEC.listOf().comapFlatMap(cells ->
+            valid(cells) ? DataResult.success(cells)
+                    : DataResult.error(() -> "Expected zero or 256 Pigmee building cells"), Function.identity());
 
     private PigmeeDimensionPattern() {}
 

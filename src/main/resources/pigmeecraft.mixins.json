@@ -2,7 +2,8 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.moakiee.pigmeecraft.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "refmap": "pigmeecraft.refmap.json",
+  "compatibilityLevel": "JAVA_17",
   "injectors": {
     "defaultRequire": 1
   },
@@ -12,6 +13,8 @@
   "mixins": [
     "PigFriendshipTemptGoalMixin",
     "FireworkStarRecipeAccessor",
+    "integration.ae2.PigmeeMenuTypeBuilderAccessor",
+    "integration.ae2.PigmeeCellDisassemblyMixin",
     "RainbowPigmeeRecipeManagerMixin",
     "PigmeeRecipeTransferStorageMixin",
     "AdvancedPigmeeCellTypeLimitMixin",
@@ -19,13 +22,14 @@
     "LegacyRecipeLookupMixin",
     "PigmeeFlightSpeedMixin",
     "PigmeeTrialTeleportMixin",
+    "PigmeeWingActivationMixin",
     "LegacyFumoBlockEntityMixin",
     "PigmeeDimensionServerAccessor",
     "PigmeeDeathMessageMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",
-    "PigmeeRemoteChunkTrackingMixin",
-    "PigmeeRemoteEntityTrackingMixin"
+    "PigmeeRemoteEntityTrackingMixin",
+    "lt.PigmeeResearchRitualMixin"
   ],
   "client": [
     "lt.LightningBoltRendererMixin",

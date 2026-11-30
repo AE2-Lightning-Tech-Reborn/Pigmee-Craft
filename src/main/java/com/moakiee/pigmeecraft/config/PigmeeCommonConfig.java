@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.config;
 
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class PigmeeCommonConfig {
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
     private static final Values VALUES;
 
     private static final List<String> DEFAULT_EASTER_EGG_WEIGHTS =
@@ -49,12 +49,12 @@ public final class PigmeeCommonConfig {
                     DEFAULT_EASTER_EGG_WEIGHTS.stream()
                             .map(
                                     entry ->
-                                            ResourceLocation.parse(
+                                            new ResourceLocation(
                                                     entry.substring(0, entry.lastIndexOf('='))))
                             .toList());
 
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         VALUES = new Values(builder);
         SPEC = builder.build();
     }
@@ -120,13 +120,13 @@ public final class PigmeeCommonConfig {
     }
 
     private static final class Values {
-        private final ModConfigSpec.IntValue easterEggWeight;
-        private final ModConfigSpec.ConfigValue<List<? extends String>> easterEggWeights;
-        private final ModConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
-        private final ModConfigSpec.IntValue bankTimeScaleTicks;
-        private final ModConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
+        private final ForgeConfigSpec.IntValue easterEggWeight;
+        private final ForgeConfigSpec.ConfigValue<List<? extends String>> easterEggWeights;
+        private final ForgeConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
+        private final ForgeConfigSpec.IntValue bankTimeScaleTicks;
+        private final ForgeConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
 
-        Values(ModConfigSpec.Builder builder) {
+        Values(ForgeConfigSpec.Builder builder) {
             builder.push("pigmeeDimensions");
             maxOwnedPigmeeDimensionsPerPlayer = builder
                     .comment("Maximum Pigmee dimensions in which a player has OWNER access. Co-ownership also counts.")

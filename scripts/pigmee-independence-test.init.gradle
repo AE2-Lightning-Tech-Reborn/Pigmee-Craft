@@ -17,14 +17,14 @@ allprojects {
         }
         if (uiMods) {
             dependencies.add('runtimeOnly', 'curse.maven:jade-324717:6291517')
-            dependencies.add('runtimeOnly', 'dev.emi:emi-neoforge:1.1.24+1.21.1')
+            dependencies.add('runtimeOnly', 'dev.emi:emi-forge:1.1.24+1.20.1')
         }
         if (providers.gradleProperty('pigmeeCuttingBoardJar').isPresent()) {
             dependencies.add('runtimeOnly', files(providers.gradleProperty('pigmeeCuttingBoardJar').get()))
         } else {
             sourceSets.jdb.java.exclude('**/PigmeeAdjacentStorageGameTests.java')
         }
-        pigmeeTest.server('gametest', ['ae2lt.pigmeeStorageRegression': 'true', 'neoforge.enabledGameTestNamespaces': ''])
+        pigmeeTest.server('gametest', ['ae2lt.pigmeeStorageRegression': 'true', 'forge.enabledGameTestNamespaces': ''])
         pigmeeTest.client('client', ['pigmee.independenceClientProbe': 'true'], 'PigmeeIndependenceReview')
     }
 }

@@ -1,0 +1,14 @@
+{
+  "type": "productivebees:bee_conversion",
+  "source": "minecraft:bee",
+  "result": "pigmeecraft:pig_bee",
+  "item": {
+    "item": "pigmeecraft:pigmee_fumo"
+  },
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "productivebees"
+    }
+  ]
+}

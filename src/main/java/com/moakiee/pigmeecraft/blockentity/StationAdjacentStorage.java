@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.blockentity;
 
-import appeng.api.AECapabilities;
+import appeng.capabilities.Capabilities;
 import appeng.api.behaviors.ExternalStorageStrategy;
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
@@ -8,6 +8,8 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.MEStorage;
+import appeng.me.storage.ExternalStorageFacade;
+import net.minecraftforge.items.IItemHandler;
 import appeng.parts.automation.ForgeExternalStorageStrategy;
 import appeng.parts.automation.HandlerStrategy;
 import appeng.parts.automation.StackWorldBehaviors;
@@ -24,7 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import org.jetbrains.annotations.Nullable;
 
 /** Live terminal view: cache per-side strategies, never the neighbour or its inventory. */
@@ -110,12 +112,9 @@ final class StationAdjacentStorage implements MEStorage {
 
             // ME storage is intentionally not a valid station source. This is
             // the important distinction from simply mounting an interface.
-            if (level.getCapability(
-                    AECapabilities.ME_STORAGE,
-                    targetPos,
-                    targetState,
-                    target,
-                    side.getOpposite()) != null) {
+            MEStorage mountedStorage = target == null ? null : target.getCapability(
+                    Capabilities.STORAGE, side.getOpposite()).resolve().orElse(null);
+            if (mountedStorage != null) {
                 strategiesBySide.remove(side);
                 continue;
             }
@@ -138,10 +137,10 @@ final class StationAdjacentStorage implements MEStorage {
                 // handler, not a cached wrapper paired with a fresh identity.
                 if (entry.getValue() instanceof ForgeExternalStorageStrategy<?, ?>
                         && entry.getKey() == AEKeyType.items()) {
-                    var handler = level.getCapability(Capabilities.ItemHandler.BLOCK,
-                            targetPos, targetState, target, side.getOpposite());
+                    IItemHandler handler = target == null ? null : target.getCapability(
+                            ForgeCapabilities.ITEM_HANDLER, side.getOpposite()).resolve().orElse(null);
                     identity = handler;
-                    var facade = handler == null ? null : HandlerStrategy.ITEMS.getFacade(handler);
+                    ExternalStorageFacade facade = handler == null ? null : HandlerStrategy.ITEMS.getFacade(handler);
                     if (facade != null) {
                         facade.setChangeListener(onChanged);
                         facade.setExtractableOnly(false);
@@ -149,10 +148,10 @@ final class StationAdjacentStorage implements MEStorage {
                     wrapper = facade;
                 } else if (entry.getValue() instanceof ForgeExternalStorageStrategy<?, ?>
                         && entry.getKey() == AEKeyType.fluids()) {
-                    var handler = level.getCapability(Capabilities.FluidHandler.BLOCK,
-                            targetPos, targetState, target, side.getOpposite());
+                    var handler = target == null ? null : target.getCapability(
+                            ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).resolve().orElse(null);
                     identity = handler;
-                    var facade = handler == null ? null : HandlerStrategy.FLUIDS.getFacade(handler);
+                    ExternalStorageFacade facade = handler == null ? null : HandlerStrategy.FLUIDS.getFacade(handler);
                     if (facade != null) {
                         facade.setChangeListener(onChanged);
                         facade.setExtractableOnly(false);
@@ -165,11 +164,11 @@ final class StationAdjacentStorage implements MEStorage {
                     // Multiple ports may expose the exact same handler. Count
                     // and simulate it only once, independently for each key type.
                     if (identity == null && entry.getKey() == AEKeyType.items()) {
-                        identity = level.getCapability(Capabilities.ItemHandler.BLOCK,
-                                targetPos, targetState, target, side.getOpposite());
+                        identity = target == null ? null : target.getCapability(
+                                ForgeCapabilities.ITEM_HANDLER, side.getOpposite()).resolve().orElse(null);
                     } else if (identity == null && entry.getKey() == AEKeyType.fluids()) {
-                        identity = level.getCapability(Capabilities.FluidHandler.BLOCK,
-                                targetPos, targetState, target, side.getOpposite());
+                        identity = target == null ? null : target.getCapability(
+                                ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).resolve().orElse(null);
                     }
                     if (seenHandlers.computeIfAbsent(entry.getKey(), key ->
                             Collections.newSetFromMap(new IdentityHashMap<>()))

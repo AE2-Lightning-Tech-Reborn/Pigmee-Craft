@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.logic.research;
 
+import com.moakiee.pigmeecraft.item.PigmeeItemData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -7,14 +8,12 @@ import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 public record ResearchNoteData(
         UUID ritualSeed,
@@ -23,8 +22,8 @@ public record ResearchNoteData(
         List<String> descriptionKeys,
         boolean consumed) {
 
-    private static final ResourceLocation LEGACY_UNDYING = ResourceLocation.parse("ae2lt:module_undying");
-    private static final ResourceLocation OVERLOAD_PROTECTION = ResourceLocation.parse("ae2lt:module_overload_protection");
+    private static final ResourceLocation LEGACY_UNDYING = new ResourceLocation("ae2lt:module_undying");
+    private static final ResourceLocation OVERLOAD_PROTECTION = new ResourceLocation("ae2lt:module_overload_protection");
 
     public static final String TAG_RITUAL_SEED = "RitualSeed";
     public static final String TAG_GOAL = "Goal";
@@ -33,7 +32,7 @@ public record ResearchNoteData(
     public static final String TAG_CONSUMED = "Consumed";
 
     public static @Nullable ResearchNoteData read(ItemStack stack) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag tag = PigmeeItemData.read(stack);
         if (!tag.contains(TAG_GOAL, Tag.TAG_STRING)) {
             return null;
         }
@@ -63,7 +62,7 @@ public record ResearchNoteData(
     }
 
     public void writeTo(ItemStack stack) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+        PigmeeItemData.update(stack, tag -> {
             tag.putString(TAG_RITUAL_SEED, ritualSeed.toString());
             tag.putString(TAG_GOAL, goal.name());
             tag.put(TAG_RECIPE_ITEMS, writeResourceLocationList(recipeItems));
@@ -107,7 +106,7 @@ public record ResearchNoteData(
                 if ("item.ae2lt.module_undying".equals(value)) value = "item.ae2lt.module_overload_protection";
                 for (String prefix : List.of("item.ae2lt.", "block.ae2lt.")) {
                     if (value.startsWith(prefix)) {
-                        var oldId = ResourceLocation.tryBuild("ae2lt", value.substring(prefix.length()));
+                        var oldId = ResourceLocation.tryParse(value.substring(prefix.length()));
                         if (oldId != null && !com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registryId(oldId).equals(oldId))
                             value = value.replace(".ae2lt.", ".pigmeecraft.");
                     }

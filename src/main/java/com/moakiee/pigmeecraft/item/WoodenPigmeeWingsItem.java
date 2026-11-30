@@ -40,12 +40,12 @@ public final class WoodenPigmeeWingsItem extends Item {
             if (converted.isSpinning() != spinning) converted.toggleSpinning();
         }
         if (!player.getAbilities().instabuild) stack.shrink(1);
-        level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_ELYTRA.value(), SoundSource.BLOCKS, 0.8F, 0.7F);
+        level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_ELYTRA, SoundSource.BLOCKS, 0.8F, 0.7F);
         return InteractionResult.CONSUME;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.pigmeecraft.wooden_pigmee_wings")
                 .withStyle(ChatFormatting.GRAY));
     }

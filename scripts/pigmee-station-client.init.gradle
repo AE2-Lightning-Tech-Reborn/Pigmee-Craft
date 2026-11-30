@@ -6,12 +6,17 @@ allprojects {
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics', 'dev.emi', 'mezz.jei']
                 || dep.name in ['jei-238222', 'ae2-jei-integration-1074338'])
         }
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-client').get().asFile
+        minecraft.runs.client {
+            workingDirectory project.layout.buildDirectory.dir('pigmee-client').get().asFile
             if (project.hasProperty('pigmeeClientProbe')) {
-                systemProperty 'ae2lt.pigmeeClientProbe', 'true'
-                programArguments.addAll '--quickPlaySingleplayer',
+                property 'ae2lt.pigmeeClientProbe', 'true'
+                args '--quickPlaySingleplayer',
                         project.findProperty('pigmeeProbeWorld') ?: 'PigmeeClientTest'
+            }
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
             }
         }
     }

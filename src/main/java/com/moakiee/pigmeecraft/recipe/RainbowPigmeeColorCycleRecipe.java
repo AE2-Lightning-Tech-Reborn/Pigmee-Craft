@@ -3,11 +3,11 @@ package com.moakiee.pigmeecraft.recipe;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -16,8 +16,8 @@ import net.minecraft.world.level.Level;
 public final class RainbowPigmeeColorCycleRecipe extends CustomRecipe {
     private RainbowPigmeeColoring coloring = RainbowPigmeeColoring.EMPTY;
 
-    public RainbowPigmeeColorCycleRecipe(CraftingBookCategory category) {
-        super(category);
+    public RainbowPigmeeColorCycleRecipe(net.minecraft.resources.ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     void setColoring(RainbowPigmeeColoring coloring) {
@@ -25,12 +25,14 @@ public final class RainbowPigmeeColorCycleRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean matches(CraftingInput input, Level level) {
+    public boolean matches(CraftingContainer input, Level level) {
+        coloring.bindRegistries(level.registryAccess());
         return !coloring.next(findTarget(input)).isEmpty();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingContainer input, RegistryAccess registries) {
+        coloring.bindRegistries(registries);
         return coloring.next(findTarget(input));
     }
 
@@ -45,12 +47,12 @@ public final class RainbowPigmeeColorCycleRecipe extends CustomRecipe {
     }
 
     @Override
-    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+    public NonNullList<ItemStack> getRemainingItems(CraftingContainer input) {
         return PigmeeRecipeInputs.returnCatalysts(input, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
-                NonNullList.withSize(input.size(), ItemStack.EMPTY));
+                NonNullList.withSize(input.getContainerSize(), ItemStack.EMPTY));
     }
 
-    private static ItemStack findTarget(CraftingInput input) {
+    private static ItemStack findTarget(CraftingContainer input) {
         return PigmeeRecipeInputs.findTarget(input, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
     }
 }

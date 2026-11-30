@@ -1,0 +1,10 @@
+{
+  "type": "pigmeecraft:hyperdimensional_pigmee_conversion",
+  "category": "misc",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ]
+}

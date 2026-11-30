@@ -15,8 +15,8 @@ public final class PigBeeIntegration {
 
     public static void addCreativeItems(CreativeModeTab.Output output) {
         // Respect datapacks that disable this bee, and PB's server-provided bee catalog.
-        if (BeeReloadListener.INSTANCE.getData(BEE_TYPE) != null) {
-            output.accept(BeeCreator.getSpawnEgg(BEE_TYPE));
+        if (BeeReloadListener.INSTANCE.getData(BEE_TYPE.toString()) != null) {
+            output.accept(BeeCreator.getSpawnEgg(BEE_TYPE.toString()));
         }
     }
 }

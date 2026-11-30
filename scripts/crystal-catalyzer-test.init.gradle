@@ -14,12 +14,17 @@ allprojects {
                 .findAll { !it.isBlank() }.each { path ->
                     dependencies.add('runtimeOnly', files(path))
                 }
-        neoForge.runs.gameTestServer {
+        minecraft.runs.gameTestServer {
             if (project.hasProperty('harvestReload')) {
-                systemProperty 'neoforge.enabledGameTestNamespaces', 'ae2lt_harvest_reload'
+                property 'forge.enabledGameTestNamespaces', 'ae2lt_harvest_reload'
             }
-            gameDirectory = project.layout.buildDirectory.dir(
+            workingDirectory project.layout.buildDirectory.dir(
                     'crystal-catalyzer-gametest/' + (project.findProperty('catalyzerFixture') ?: 'base')).get().asFile
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     }
 }

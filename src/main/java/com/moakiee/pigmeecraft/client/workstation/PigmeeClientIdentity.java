@@ -14,11 +14,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 
 @EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
 public final class PigmeeClientIdentity {
@@ -37,13 +37,13 @@ public final class PigmeeClientIdentity {
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         IDENTITIES.clear(); MODELS.clear(); RENDERED.clear();
     }
-    @SubscribeEvent public static void hideBodyHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
+    @SubscribeEvent public static void hideBodyHand(net.minecraftforge.client.event.RenderHandEvent event) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
     }
-    @SubscribeEvent public static void hideBodyHighlight(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
+    @SubscribeEvent public static void hideBodyHighlight(net.minecraftforge.client.event.RenderHighlightEvent.Block event) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
     }
-    @SubscribeEvent public static void hideBodyHud(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
+    @SubscribeEvent public static void hideBodyHud(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
     }
     @SubscribeEvent public static void render(RenderPlayerEvent.Pre event) {

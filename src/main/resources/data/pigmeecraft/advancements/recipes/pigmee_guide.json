@@ -1,0 +1,16 @@
+{
+  "conditions": [{ "type": "forge:mod_loaded", "modid": "guideme" }],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:book"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "pigmeecraft:pigmee_guide" }
+    }
+  },
+  "requirements": [["has_book", "has_the_recipe"]],
+  "rewards": { "recipes": ["pigmeecraft:pigmee_guide"] }
+}

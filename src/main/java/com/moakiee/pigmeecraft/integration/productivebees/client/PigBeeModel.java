@@ -44,11 +44,12 @@ public final class PigBeeModel extends EntityModel<ProductiveBee> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
+    public void renderToBuffer(PoseStack pose, VertexConsumer vertices, int light, int overlay,
+            float red, float green, float blue, float alpha) {
         pose.pushPose();
         pose.translate(0, 1.5f * (1.0f - size), 0);
         pose.scale(size, size, size);
-        root.render(pose, vertices, light, overlay, color);
+        root.render(pose, vertices, light, overlay, red, green, blue, alpha);
         pose.popPose();
     }
 }

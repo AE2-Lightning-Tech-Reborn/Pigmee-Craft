@@ -24,7 +24,7 @@ public final class StandalonePigmeeMentalmathUnitBlock extends CraftingUnitBlock
             @Override public long getStorageBytes() { return 256; }
             // AE2 supplies one base execution thread without coprocessors.
             @Override public int getAcceleratorThreads() { return 0; }
-            @Override public Item getItemFromType() { return Ae2Blocks.PIGMEE_MENTALMATH_UNIT.asItem(); }
+            @Override public Item getItemFromType() { return Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get().asItem(); }
         });
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
     }
@@ -39,7 +39,7 @@ public final class StandalonePigmeeMentalmathUnitBlock extends CraftingUnitBlock
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("tooltip.pigmeecraft.pigmee_mentalmath_unit.1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.pigmeecraft.pigmee_mentalmath_unit.2").withStyle(ChatFormatting.LIGHT_PURPLE));

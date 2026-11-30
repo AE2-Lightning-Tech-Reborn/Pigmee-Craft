@@ -1,39 +1,30 @@
 package com.moakiee.pigmeecraft.network;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
 
-/**
- * Server-to-client cue for one stage of the hyperdimensional Pigmee reveal.
- *
- * <p>Vanilla entity event 35 only displays an activation item when its target is the local
- * player. The ritual reward is an item entity, so its three material activations need an explicit
- * client packet.</p>
- */
-public record RitualItemBurstPacket(int entityId, byte stage) implements CustomPacketPayload {
+public record RitualItemBurstPacket(int entityId, byte stage) {
     public static final byte PIGMEE_CORE = 0;
     public static final byte UNDYING_MODULE = 1;
     public static final byte PHASE_LOCK_MODULE = 2;
 
-    public static final Type<RitualItemBurstPacket> TYPE =
-            new Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pigmeecraft", "ritual_item_burst"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, RitualItemBurstPacket> STREAM_CODEC =
-            StreamCodec.composite(
-                    ByteBufCodecs.VAR_INT,
-                    RitualItemBurstPacket::entityId,
-                    ByteBufCodecs.BYTE,
-                    RitualItemBurstPacket::stage,
-                    RitualItemBurstPacket::new);
-
-    @Override
-    public Type<RitualItemBurstPacket> type() {
-        return TYPE;
+    public static void encode(RitualItemBurstPacket packet, FriendlyByteBuf buffer) {
+        buffer.writeVarInt(packet.entityId);
+        buffer.writeByte(packet.stage);
     }
 
-    public static void handle(RitualItemBurstPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> RitualItemBurstClientBridge.show(packet));
+    public static RitualItemBurstPacket decode(FriendlyByteBuf buffer) {
+        return new RitualItemBurstPacket(buffer.readVarInt(), buffer.readByte());
+    }
+
+    public static void handle(RitualItemBurstPacket packet, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> RitualItemBurstClientBridge.show(packet)));
+        context.setPacketHandled(true);
     }
 }

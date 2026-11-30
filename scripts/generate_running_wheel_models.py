@@ -80,13 +80,13 @@ for name, elements in parts.items():
     write(ASSETS / f"models/block/running_wheel/{name}.json", part)
 
 write(ROOT / "data/pigmeecraft/recipe/pigmee_running_wheel.json", {
-    "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "create"}],
+    "forge:conditions": [{"type": "forge:mod_loaded", "modid": "create"}],
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PPP", "S S", "ILI"],
     "key": {"P": {"tag": "minecraft:planks"}, "S": {"item": "create:shaft"},
             "I": {"item": "minecraft:iron_ingot"}, "L": {"item": "create:andesite_alloy"}},
     "result": {"id": "pigmeecraft:pigmee_running_wheel", "count": 1}})
 write(ROOT / "data/pigmeecraft/loot_table/blocks/pigmee_running_wheel.json", {
-    "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "create"}],
+    "forge:conditions": [{"type": "forge:mod_loaded", "modid": "create"}],
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item",
     "name": "pigmeecraft:pigmee_running_wheel"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"replace": False,

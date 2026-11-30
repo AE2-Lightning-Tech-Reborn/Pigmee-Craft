@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 public final class PigmeeMolecularAssemblerScreen
         extends AEBaseScreen<PigmeeMolecularAssemblerMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation TEXTURE = new ResourceLocation(
             com.moakiee.pigmeecraft.PigmeeCraft.MODID,
             "textures/gui/pigmee_molecular_assembler.png");
     private static final int CRAFTING_GRID_X = 29;

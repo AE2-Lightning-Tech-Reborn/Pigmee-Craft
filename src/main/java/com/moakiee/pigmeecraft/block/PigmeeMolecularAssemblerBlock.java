@@ -7,6 +7,7 @@ import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeecraft.menu.PigmeeMolecularAssemblerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -38,12 +39,14 @@ public final class PigmeeMolecularAssemblerBlock
     }
 
     @Override
-    protected InteractionResult useWithoutItem(
+    public InteractionResult use(
             BlockState state,
             Level level,
             BlockPos pos,
             Player player,
+            InteractionHand hand,
             BlockHitResult hitResult) {
+        if (!player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
         var blockEntity = getBlockEntity(level, pos);
         if (blockEntity == null) {
             return InteractionResult.PASS;

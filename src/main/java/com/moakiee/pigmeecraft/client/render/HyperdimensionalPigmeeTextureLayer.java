@@ -23,10 +23,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * Draws the sparse Hyperdimensional Pigmee markings over the portal shell.
  */
 final class HyperdimensionalPigmeeTextureLayer {
-    static final ModelResourceLocation MODEL = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath(
+    static final ModelResourceLocation MODEL = new ModelResourceLocation(
+            new ResourceLocation(
                     com.moakiee.pigmeecraft.PigmeeCraft.MODID,
-                    "block/hyperdimensional_pigmee_fumo_overlay"));
+                    "block/hyperdimensional_pigmee_fumo_overlay"), "standalone");
 
     private static final long MODEL_SEED = 42L;
     private static final float SURFACE_OFFSET = 0.004F;
@@ -106,7 +106,8 @@ final class HyperdimensionalPigmeeTextureLayer {
                     1.0F,
                     1.0F,
                     LightTexture.FULL_BRIGHT,
-                    packedOverlay);
+                    packedOverlay,
+                    true);
         }
         poseStack.popPose();
     }

@@ -5,11 +5,11 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 
 
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -22,17 +22,17 @@ import net.minecraft.world.level.Level;
 public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
     private static final int OUTPUT_COUNT = 64;
 
-    public CreativePigmeeDuplicationRecipe(CraftingBookCategory category) {
-        super(category);
+    public CreativePigmeeDuplicationRecipe(net.minecraft.resources.ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
-    public boolean matches(CraftingInput input, Level level) {
+    public boolean matches(CraftingContainer input, Level level) {
         return !findTarget(input).isEmpty();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingContainer input, RegistryAccess registries) {
         ItemStack target = findTarget(input);
         if (target.isEmpty()) {
             return ItemStack.EMPTY;
@@ -48,9 +48,9 @@ public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
     }
 
     @Override
-    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+    public NonNullList<ItemStack> getRemainingItems(CraftingContainer input) {
         return PigmeeRecipeInputs.returnCatalysts(input, PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(),
-                NonNullList.withSize(input.size(), ItemStack.EMPTY));
+                NonNullList.withSize(input.getContainerSize(), ItemStack.EMPTY));
     }
 
     @Override
@@ -63,7 +63,7 @@ public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
         return PigmeeRecipeTypes.CREATIVE_PIGMEE_DUPLICATION_SERIALIZER.get();
     }
 
-    private static ItemStack findTarget(CraftingInput input) {
+    private static ItemStack findTarget(CraftingContainer input) {
         return PigmeeRecipeInputs.findTarget(input, PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get());
     }
 }

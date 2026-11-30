@@ -4,24 +4,21 @@ import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
-import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraftforge.common.util.ITeleporter;
 
-/** A server-owned body, not a logged-in user or NeoForge's inert FakePlayer. */
+/** A server-owned body, not a logged-in user or Forge's inert FakePlayer. */
 public final class PigmeeServerPlayer extends ServerPlayer {
     private final UUID owner;
     private final PigmeeVariant variant;
@@ -39,15 +36,13 @@ public final class PigmeeServerPlayer extends ServerPlayer {
 
     PigmeeServerPlayer(ServerLevel level, UUID id, UUID owner, PigmeeVariant variant) {
         super(level.getServer(), level,
-                new GameProfile(id, "[Pigmee_" + id.toString().substring(0, 6) + "]"),
-                ClientInformation.createDefault());
+                new GameProfile(id, "[Pigmee_" + id.toString().substring(0, 6) + "]"));
         this.owner = owner;
         this.variant = variant;
         this.connection = new LocalListener(this);
     }
 
     // The vanilla constructor searches the world's spawn before loading the saved position.
-    @Override
     public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos pos) {
         return pos;
     }
@@ -60,20 +55,15 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     void requestDeactivation() { deactivationRequested = true; }
     boolean deactivationRequested() { return deactivationRequested; }
 
-    @Override
     public boolean isFakePlayer() { return true; }
 
     @Override
     protected int getPermissionLevel() { return 0; }
 
-    @Override
     public int requestedViewDistance() { return 2; }
 
     @Override
-    public boolean canChangeDimensions(Level from, Level to) { return false; }
-
-    @Override
-    public Entity changeDimension(DimensionTransition transition) { return null; }
+    public Entity changeDimension(ServerLevel target, ITeleporter teleporter) { return null; }
 
     /** Bounded diagnostic input. No intention survives stop/start or a server restart. */
     public void walkFor(int ticks) {
@@ -123,7 +113,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
 
     @Override
     public void die(DamageSource cause) {
-        // NeoForge death/drop hooks run synchronously and may call die again.
+        // Forge death/drop hooks run synchronously and may call die again.
         if (deathSettled || processingDeath) return;
         processingDeath = true;
         try {
@@ -160,21 +150,18 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     /** No socket, login, keepalive, input packet dispatch, or queued outgoing packets. */
     private static final class LocalListener extends ServerGamePacketListenerImpl {
         LocalListener(PigmeeServerPlayer player) {
-            super(player.server, new LocalConnection(), player,
-                    CommonListenerCookie.createInitial(player.getGameProfile(), false));
+            super(player.server, new LocalConnection(), player);
         }
 
         @Override public void tick() { }
         @Override public void send(Packet<?> packet) { }
         @Override public void send(Packet<?> packet, PacketSendListener listener) { }
         @Override public void disconnect(Component reason) { player.discard(); }
-        @Override public void disconnect(DisconnectionDetails details) { player.discard(); }
     }
 
     private static final class LocalConnection extends Connection {
         LocalConnection() { super(PacketFlow.SERVERBOUND); }
         @Override public void send(Packet<?> packet) { }
         @Override public void send(Packet<?> packet, PacketSendListener listener) { }
-        @Override public void send(Packet<?> packet, PacketSendListener listener, boolean flush) { }
     }
 }

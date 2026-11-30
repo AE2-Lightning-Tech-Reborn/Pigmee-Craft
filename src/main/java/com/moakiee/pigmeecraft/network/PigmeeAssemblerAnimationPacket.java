@@ -1,53 +1,36 @@
 package com.moakiee.pigmeecraft.network;
 
-
 import appeng.client.render.crafting.AssemblerAnimationStatus;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
 
-public record PigmeeAssemblerAnimationPacket(
-        BlockPos pos,
-        byte speed,
-        ItemStack output) implements CustomPacketPayload {
-    public static final Type<PigmeeAssemblerAnimationPacket> TYPE =
-            new Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee_assembler_animation"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PigmeeAssemblerAnimationPacket>
-            STREAM_CODEC = StreamCodec.ofMember(
-                    PigmeeAssemblerAnimationPacket::write,
-                    PigmeeAssemblerAnimationPacket::decode);
-
-    public static PigmeeAssemblerAnimationPacket decode(RegistryFriendlyByteBuf buffer) {
-        return new PigmeeAssemblerAnimationPacket(
-                buffer.readBlockPos(),
-                buffer.readByte(),
-                ItemStack.STREAM_CODEC.decode(buffer));
+public record PigmeeAssemblerAnimationPacket(BlockPos pos, byte speed, ItemStack output) {
+    public static void encode(PigmeeAssemblerAnimationPacket packet, FriendlyByteBuf buffer) {
+        buffer.writeBlockPos(packet.pos);
+        buffer.writeByte(packet.speed);
+        buffer.writeItem(packet.output);
     }
 
-    private void write(RegistryFriendlyByteBuf buffer) {
-        buffer.writeBlockPos(pos);
-        buffer.writeByte(speed);
-        ItemStack.STREAM_CODEC.encode(buffer, output);
+    public static PigmeeAssemblerAnimationPacket decode(FriendlyByteBuf buffer) {
+        return new PigmeeAssemblerAnimationPacket(buffer.readBlockPos(), buffer.readByte(), buffer.readItem());
     }
 
-    public static void handle(
-            PigmeeAssemblerAnimationPacket packet,
-            IPayloadContext context) {
-        context.enqueueWork(() -> {
-            var blockEntity = context.player().level().getBlockEntity(packet.pos);
+    public static void handle(PigmeeAssemblerAnimationPacket packet, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            var player = Minecraft.getInstance().player;
+            var blockEntity = player == null ? null : player.level().getBlockEntity(packet.pos);
             if (blockEntity instanceof PigmeeMolecularAssemblerBlockEntity assembler) {
-                assembler.setAnimationStatus(
-                        new AssemblerAnimationStatus(packet.speed, packet.output));
+                assembler.setAnimationStatus(new AssemblerAnimationStatus(packet.speed, packet.output));
             }
-        });
-    }
-
-    @Override
-    public Type<PigmeeAssemblerAnimationPacket> type() {
-        return TYPE;
+        }));
+        context.setPacketHandled(true);
     }
 }

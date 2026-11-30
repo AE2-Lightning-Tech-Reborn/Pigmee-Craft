@@ -3,10 +3,7 @@ package com.moakiee.pigmeecraft.blockentity;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Nameable;
 import org.jetbrains.annotations.Nullable;
@@ -52,24 +49,6 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    @Override
-    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
-        super.applyImplicitComponents(input);
-        customName = input.get(DataComponents.CUSTOM_NAME);
-    }
-
-    @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
-        super.collectImplicitComponents(builder);
-        builder.set(DataComponents.CUSTOM_NAME, customName);
-    }
-
-    @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
-        super.removeComponentsFromTag(tag);
-        tag.remove("CustomName");
-    }
-
     public boolean isSpinning() {
         return spinning;
     }
@@ -95,23 +74,23 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName));
         tag.putBoolean(TAG_SPINNING, spinning);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        customName = tag.contains("CustomName", 8) ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
         spinning = tag.getBoolean(TAG_SPINNING);
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = super.getUpdateTag();
+        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName));
         tag.putBoolean(TAG_SPINNING, spinning);
         return tag;
     }

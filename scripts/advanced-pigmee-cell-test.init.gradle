@@ -5,7 +5,7 @@ allprojects {
         sourceSets.jdb.java.setIncludes(ae
                 ? ['**/AdvancedPigmeeCellGameTests.java', '**/AdvancedPigmeeCellClientProbe.java']
                 : ['**/AdvancedPigmeeCellAbsentGameTests.java'])
-        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.server('gametest', ['forge.enabledGameTestNamespaces': 'pigmeecraft'])
         pigmeeTest.client('client', ['pigmee.advancedCellClientProbe': 'true'], 'AdvancedCellReview')
     }
 }

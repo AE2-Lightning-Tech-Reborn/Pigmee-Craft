@@ -20,6 +20,6 @@ public abstract class PigFriendshipTemptGoalMixin {
     private boolean pigmeecraft$followPigFriend(boolean original, LivingEntity candidate) {
         return original || (this.mob.getType() == EntityType.PIG
                 && candidate instanceof Player
-                && candidate.hasEffect(PigmeeEffects.PIG_FRIENDSHIP));
+                && candidate.hasEffect(PigmeeEffects.PIG_FRIENDSHIP.get()));
     }
 }

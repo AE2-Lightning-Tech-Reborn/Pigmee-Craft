@@ -7,11 +7,16 @@ allprojects {
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics', null])
         }
         sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeIpnClientProbe.java'])
-        neoForge.runs.client {
-            jvmArguments.set(jvmArguments.get().findAll { !it.startsWith('-agentlib:jdwp') })
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-ipn-client').get().asFile
-            systemProperty 'ae2lt.pigmeeIpnMode', project.findProperty('pigmeeIpnMode') ?: 'fixed'
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeIpnTest'
+        minecraft.runs.client {
+            jvmArgs = jvmArgs.findAll { !it.startsWith('-agentlib:jdwp') }
+            workingDirectory project.layout.buildDirectory.dir('pigmee-ipn-client').get().asFile
+            property 'ae2lt.pigmeeIpnMode', project.findProperty('pigmeeIpnMode') ?: 'fixed'
+            args '--quickPlaySingleplayer', 'PigmeeIpnTest'
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     }
 }

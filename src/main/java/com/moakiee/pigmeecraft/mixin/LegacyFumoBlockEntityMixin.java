@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.mixin;
 
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class LegacyFumoBlockEntityMixin {
     @ModifyVariable(method = "loadStatic", at = @At("HEAD"), argsOnly = true)
     private static CompoundTag pigmeecraft$migrateDoll(CompoundTag data, BlockPos pos,
-            BlockState state, CompoundTag original, HolderLookup.Provider registries) {
+            BlockState state, CompoundTag original) {
         if (state.getBlock() instanceof FumoBlock && data.getString("id").equals("ae2lt:fumo")) {
             data = data.copy();
             data.putString("id", "pigmeecraft:fumo");

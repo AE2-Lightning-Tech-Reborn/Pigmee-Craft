@@ -1,7 +1,7 @@
 allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/HakimiGameTests.java', '**/HakimiClientProbe.java'])
-        pigmeeTest.server('hakimi-gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.server('hakimi-gametest', ['forge.enabledGameTestNamespaces': 'pigmeecraft'])
         pigmeeTest.client('hakimi-client', ['pigmee.hakimiClientProbe': 'true'], 'HakimiReview')
     }
 }

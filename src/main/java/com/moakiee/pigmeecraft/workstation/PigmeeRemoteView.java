@@ -7,8 +7,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.event.ForgeEventFactory;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 
 /** Bounded, same-dimension supplement to the real body's native chunk subscription. */
 public final class PigmeeRemoteView {
@@ -45,7 +45,7 @@ public final class PigmeeRemoteView {
                 if (!inside(next, pos.x, pos.z)) { drop(pos); queued.remove(key); }
             }
             center = next;
-            PacketDistributor.sendToPlayer(owner, new PigmeeRemoteViewPacket(lease.token, true, center.x, center.z));
+            PigmeeNetwork.sendToPlayer(owner, new PigmeeRemoteViewPacket(lease.token, true, center.x, center.z));
         }
         int budget = 2;
         // Native player tickets belong to the actor; this view never adds loading tickets.
@@ -55,11 +55,12 @@ public final class PigmeeRemoteView {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                 long key = ChunkPos.asLong(center.x + dx, center.z + dz);
                 if (queued.contains(key)) continue;
-                var chunk = level.getChunkSource().chunkMap.getChunkToSend(key);
+                var chunk = level.getChunkSource().getChunkNow(center.x + dx, center.z + dz);
                 if (chunk == null) continue;
                 queued.add(key);
-                owner.connection.chunkSender.markChunkPendingToSend(chunk);
-                EventHooks.fireChunkWatch(owner, chunk, level);
+                owner.trackChunk(chunk.getPos(), new ClientboundLevelChunkWithLightPacket(
+                        chunk, level.getLightEngine(), null, null));
+                ForgeEventFactory.fireChunkWatch(owner, chunk, level);
                 budget--;
             }
         }
@@ -72,15 +73,21 @@ public final class PigmeeRemoteView {
     }
     boolean tracks(int x, int z) {
         long key = ChunkPos.asLong(x, z);
-        return valid() && queued.contains(key) && !lease.controller.connection.chunkSender.isPending(key);
+        return valid() && queued.contains(key);
     }
     public int chunkCount() { return queued.size(); }
     private void drop(ChunkPos pos) {
         var owner = lease.controller;
-        if (!owner.getChunkTrackingView().contains(pos)) {
-            EventHooks.fireChunkUnWatch(owner, pos, owner.serverLevel());
-            owner.connection.chunkSender.dropChunk(owner, pos);
+        if (!insideNativeView(owner, pos)) {
+            ForgeEventFactory.fireChunkUnWatch(owner, pos, owner.serverLevel());
+            owner.untrackChunk(pos);
         }
+    }
+
+    private static boolean insideNativeView(ServerPlayer player, ChunkPos pos) {
+        var center = player.chunkPosition();
+        int radius = player.server.getPlayerList().getViewDistance() + 1;
+        return Math.abs(center.x - pos.x) <= radius && Math.abs(center.z - pos.z) <= radius;
     }
     void close() {
         if (closed) return;
@@ -90,25 +97,21 @@ public final class PigmeeRemoteView {
             // Native dimension travel releases before transfer. If a third-party path
             // skipped that hook, preserve all pending coordinates needed by the new body.
             // Removing an actually pending entry sends no forget packet.
-            for (long key : queued) {
-                var pos = new ChunkPos(key);
-                if (!owner.getChunkTrackingView().contains(pos) && owner.connection.chunkSender.isPending(key)) owner.connection.chunkSender.dropChunk(owner, pos);
-            }
             queued.clear(); return;
         }
         for (long key : queued) {
             var pos = new ChunkPos(key);
-            if (owner.getChunkTrackingView().contains(pos)) {
+            if (insideNativeView(owner, pos)) {
                 // If the body was teleported toward the view, install its native chunk before
                 // clearing the supplemental cache. Never let teardown erase body collision.
-                var chunk = owner.serverLevel().getChunkSource().chunkMap.getChunkToSend(key);
-                if (chunk != null) owner.connection.send(chunk.getAuxLightManager(pos).sendLightDataTo(
-                        new ClientboundLevelChunkWithLightPacket(chunk, owner.serverLevel().getLightEngine(), null, null)));
+                var chunk = owner.serverLevel().getChunkSource().getChunkNow(pos.x, pos.z);
+                if (chunk != null) owner.trackChunk(pos, new ClientboundLevelChunkWithLightPacket(
+                        chunk, owner.serverLevel().getLightEngine(), null, null));
             } else drop(pos);
         }
         queued.clear();
         owner.serverLevel().getChunkSource().chunkMap.move(owner);
-        PacketDistributor.sendToPlayer(owner, new PigmeeRemoteViewPacket(lease.token, false, 0, 0));
+        PigmeeNetwork.sendToPlayer(owner, new PigmeeRemoteViewPacket(lease.token, false, 0, 0));
     }
     public static boolean watches(ServerPlayer viewer, int x, int z) {
         var view = current(viewer);

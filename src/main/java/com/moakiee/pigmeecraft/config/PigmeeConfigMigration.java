@@ -3,13 +3,13 @@ package com.moakiee.pigmeecraft.config;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.mojang.logging.LogUtils;
 
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
-/** Copies extracted settings once, before NeoForge corrects the old LT configuration. */
+/** Copies extracted settings once, before Forge corrects the old LT configuration. */
 public final class PigmeeConfigMigration {
     private PigmeeConfigMigration() {}
 

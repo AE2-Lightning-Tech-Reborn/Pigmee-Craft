@@ -3,7 +3,6 @@ package com.moakiee.pigmeecraft.workstation;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -12,7 +11,6 @@ import net.minecraft.world.level.saveddata.SavedData;
 /** One authoritative save file; bodies are never restored from vanilla playerdata. */
 final class PigmeeActorStore extends SavedData {
     static final String KEY = "pigmeecraft_pigmee_p0";
-    static final Factory<PigmeeActorStore> FACTORY = new Factory<>(PigmeeActorStore::new, PigmeeActorStore::load);
     enum State { ACTIVE, DORMANT, DEAD, QUARANTINED }
 
     static final class Record {
@@ -42,7 +40,7 @@ final class PigmeeActorStore extends SavedData {
 
     boolean writable() { return unreadable == null; }
 
-    private static PigmeeActorStore load(CompoundTag tag, HolderLookup.Provider registries) {
+    static PigmeeActorStore load(CompoundTag tag) {
         PigmeeActorStore store = new PigmeeActorStore();
         try {
             if (tag.getInt("Schema") < 1 || tag.getInt("Schema") > 3) throw new IllegalArgumentException("unsupported schema");
@@ -56,7 +54,7 @@ final class PigmeeActorStore extends SavedData {
                 if (id.equals(owner)) throw new IllegalArgumentException("owner identity reused");
                 Record record = new Record(id, owner, tag.getInt("Schema") == 1 ? PigmeeVariant.NORMAL : PigmeeVariant.valueOf(row.getString("Variant")),
                         State.valueOf(row.getString("State")), row.getCompound("Player").copy());
-                validatePlayerData(record.playerData, registries);
+                validatePlayerData(record.playerData);
                 if (!record.playerData.hasUUID("UUID") || !id.equals(record.playerData.getUUID("UUID"))) {
                     throw new IllegalArgumentException("player identity mismatch");
                 }
@@ -64,7 +62,7 @@ final class PigmeeActorStore extends SavedData {
                 record.ownerName = row.getString("OwnerName");
                 if (row.contains("Death")) {
                     if (!row.contains("Death", Tag.TAG_COMPOUND)) throw new IllegalArgumentException("Malformed death record");
-                    record.death = PigmeeDeathRecord.load(row.getCompound("Death"), registries);
+                    record.death = PigmeeDeathRecord.load(row.getCompound("Death"));
                     if (record.state != State.DEAD || !record.death.actorId().equals(id)
                             || !record.death.ownerId().equals(owner) || record.death.variant() != record.variant) {
                         throw new IllegalArgumentException("Death record identity/state mismatch");
@@ -92,7 +90,7 @@ final class PigmeeActorStore extends SavedData {
         return list;
     }
 
-    private static void validatePlayerData(CompoundTag player, HolderLookup.Provider registries) {
+    private static void validatePlayerData(CompoundTag player) {
         if (!player.contains("Dimension", Tag.TAG_STRING)
                 || net.minecraft.resources.ResourceLocation.tryParse(player.getString("Dimension")) == null) {
             throw new IllegalArgumentException("missing or invalid dimension");
@@ -113,7 +111,7 @@ final class PigmeeActorStore extends SavedData {
                 if (!stack.contains("Slot", Tag.TAG_BYTE) || !validSlot || !slots.add(slot)) {
                     throw new IllegalArgumentException("invalid or duplicate inventory slot");
                 }
-                if (net.minecraft.world.item.ItemStack.parse(registries, item).isEmpty()) {
+                if (net.minecraft.world.item.ItemStack.of((CompoundTag) item).isEmpty()) {
                     throw new IllegalArgumentException("unreadable stack in " + inventory);
                 }
             }
@@ -131,7 +129,7 @@ final class PigmeeActorStore extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         if (unreadable != null) return unreadable.copy();
         // Serialize on world save, not every tick. Snapshots cannot be spent as inventories.
         live.forEach((id, player) -> snapshot(records.get(id), player));
@@ -143,7 +141,7 @@ final class PigmeeActorStore extends SavedData {
             row.putUUID("Id", record.id);
             row.putUUID("Owner", record.owner);
             row.putString("OwnerName", record.ownerName);
-            if (record.death != null) row.put("Death", record.death.save(registries));
+            if (record.death != null) row.put("Death", record.death.save());
             row.putString("Variant", record.variant.name());
             if (record.origin != null) row.put("Origin", record.origin.copy());
             row.putString("State", record.state.name());

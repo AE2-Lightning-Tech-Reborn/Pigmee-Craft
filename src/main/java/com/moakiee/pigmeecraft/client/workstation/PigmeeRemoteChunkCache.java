@@ -15,8 +15,8 @@ import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.ChunkEvent;
 
 /** At most 25 distant chunks, keyed by actual coordinates, separate from vanilla's ring. */
 public final class PigmeeRemoteChunkCache {
@@ -38,7 +38,7 @@ public final class PigmeeRemoteChunkCache {
         var chunk = chunks.computeIfAbsent(pos.toLong(), key -> new LevelChunk(level, pos));
         chunk.replaceWithPacketData(buffer, heightmaps, blockEntities);
         level.onChunkLoaded(pos);
-        NeoForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, false));
+        MinecraftForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, false));
         return chunk;
     }
     public boolean drop(ChunkPos pos) {
@@ -46,7 +46,7 @@ public final class PigmeeRemoteChunkCache {
         if (chunk == null) return false;
         // A newly installed native body chunk takes precedence over a former remote copy.
         if (level.getChunkSource().getChunk(pos.x, pos.z, false) == null) {
-            NeoForge.EVENT_BUS.post(new ChunkEvent.Unload(chunk));
+            MinecraftForge.EVENT_BUS.post(new ChunkEvent.Unload(chunk));
             level.unload(chunk);
         } else chunk.clearAllBlockEntities();
         return true;

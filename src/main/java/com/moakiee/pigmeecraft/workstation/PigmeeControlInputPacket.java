@@ -1,25 +1,35 @@
 package com.moakiee.pigmeecraft.workstation;
 
 import java.util.UUID;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.network.NetworkEvent;
 
-public record PigmeeControlInputPacket(UUID token, int sequence, int flags, float yaw, float pitch, boolean release) implements CustomPacketPayload {
-    public static final Type<PigmeeControlInputPacket> TYPE = new Type<>(ResourceLocation.parse("pigmeecraft:pigmee_control_input"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PigmeeControlInputPacket> STREAM_CODEC = StreamCodec.ofMember(
-            (v,b) -> { b.writeUUID(v.token); b.writeVarInt(v.sequence); b.writeVarInt(v.flags); b.writeFloat(v.yaw); b.writeFloat(v.pitch); b.writeBoolean(v.release); },
-            b -> new PigmeeControlInputPacket(b.readUUID(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readBoolean()));
-    @Override public Type<PigmeeControlInputPacket> type() { return TYPE; }
-    public static void handle(PigmeeControlInputPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!PigmeeWorkstationRuntime.enabled() || !(context.player() instanceof ServerPlayer owner) || owner.isFakePlayer()) return;
+public record PigmeeControlInputPacket(UUID token, int sequence, int flags, float yaw, float pitch, boolean release) {
+    public static void encode(PigmeeControlInputPacket packet, FriendlyByteBuf buffer) {
+        buffer.writeUUID(packet.token);
+        buffer.writeVarInt(packet.sequence);
+        buffer.writeVarInt(packet.flags);
+        buffer.writeFloat(packet.yaw);
+        buffer.writeFloat(packet.pitch);
+        buffer.writeBoolean(packet.release);
+    }
+
+    public static PigmeeControlInputPacket decode(FriendlyByteBuf buffer) {
+        return new PigmeeControlInputPacket(buffer.readUUID(), buffer.readVarInt(), buffer.readVarInt(),
+                buffer.readFloat(), buffer.readFloat(), buffer.readBoolean());
+    }
+
+    public static void handle(PigmeeControlInputPacket packet, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        ServerPlayer owner = context.getSender();
+        if (owner != null) context.enqueueWork(() -> {
+            if (!PigmeeWorkstationRuntime.enabled() || PigmeePlayers.isFake(owner)) return;
             var leases = PigmeeWorkstationRuntime.manager(owner.server).controls();
             if (packet.release) leases.release(owner, packet.token);
             else leases.input(owner, packet.token, packet.sequence, packet.flags, packet.yaw, packet.pitch);
         });
+        context.setPacketHandled(true);
     }
 }

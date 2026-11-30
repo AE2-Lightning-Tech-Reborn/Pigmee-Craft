@@ -3,14 +3,14 @@ package com.moakiee.pigmeecraft.recipe;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 
-import com.mojang.serialization.MapCodec;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import com.google.gson.JsonObject;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeItem;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.Level;
@@ -20,8 +20,9 @@ public final class RainbowPigmeeDyeRecipe extends ShapedRecipe {
     private RainbowPigmeeColoring coloring = RainbowPigmeeColoring.EMPTY;
 
     private RainbowPigmeeDyeRecipe(ShapedRecipe recipe) {
-        super(recipe.getGroup(), recipe.category(), recipe.pattern, recipe.getResultItem(null),
-                recipe.showNotification());
+        super(recipe.getId(), recipe.getGroup(), recipe.category(), recipe.getRecipeWidth(),
+                recipe.getRecipeHeight(), recipe.getIngredients(),
+                recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
     }
 
     void setColoring(RainbowPigmeeColoring coloring) {
@@ -29,17 +30,19 @@ public final class RainbowPigmeeDyeRecipe extends ShapedRecipe {
     }
 
     @Override
-    public boolean matches(CraftingInput input, Level level) {
+    public boolean matches(CraftingContainer input, Level level) {
+        coloring.bindRegistries(level.registryAccess());
         return matchesDyeBases(input) || !recolorResult(input).isEmpty();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingContainer input, RegistryAccess registries) {
+        coloring.bindRegistries(registries);
         return matchesDyeBases(input) ? super.assemble(input, registries) : recolorResult(input);
     }
 
-    private boolean matchesDyeBases(CraftingInput input) {
-        if (input.width() != 3 || input.height() != 3 || getWidth() != 3 || getHeight() != 3) {
+    private boolean matchesDyeBases(CraftingContainer input) {
+        if (input.getWidth() != 3 || input.getHeight() != 3 || getRecipeWidth() != 3 || getRecipeHeight() != 3) {
             return false;
         }
         for (int slot = 0; slot < 9; slot++) {
@@ -50,10 +53,10 @@ public final class RainbowPigmeeDyeRecipe extends ShapedRecipe {
         return true;
     }
 
-    private ItemStack recolorResult(CraftingInput input) {
-        if (input.width() != 3 || input.height() != 3 || getWidth() != 3 || getHeight() != 3
+    private ItemStack recolorResult(CraftingContainer input) {
+        if (input.getWidth() != 3 || input.getHeight() != 3 || getRecipeWidth() != 3 || getRecipeHeight() != 3
                 || !input.getItem(4).is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())
-                || !(getResultItem(null).getItem() instanceof DyeItem dye)) {
+                || !(getResultItem(RegistryAccess.EMPTY).getItem() instanceof DyeItem dye)) {
             return ItemStack.EMPTY;
         }
         ItemStack target = ItemStack.EMPTY;
@@ -73,7 +76,7 @@ public final class RainbowPigmeeDyeRecipe extends ShapedRecipe {
                 }
                 if (target.isEmpty()) {
                     target = stack;
-                } else if (!ItemStack.isSameItemSameComponents(target, stack)) {
+                } else if (!ItemStack.isSameItemSameTags(target, stack)) {
                     return ItemStack.EMPTY;
                 }
                 count++;
@@ -83,10 +86,10 @@ public final class RainbowPigmeeDyeRecipe extends ShapedRecipe {
     }
 
     @Override
-    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+    public NonNullList<ItemStack> getRemainingItems(CraftingContainer input) {
         // The input item's container/data moves into the result, so return only the catalyst.
         return PigmeeRecipeInputs.returnCatalysts(input, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
-                NonNullList.withSize(input.size(), ItemStack.EMPTY));
+                NonNullList.withSize(input.getContainerSize(), ItemStack.EMPTY));
     }
 
     @Override
@@ -95,19 +98,21 @@ public final class RainbowPigmeeDyeRecipe extends ShapedRecipe {
     }
 
     public static final class Serializer implements RecipeSerializer<RainbowPigmeeDyeRecipe> {
-        private static final MapCodec<RainbowPigmeeDyeRecipe> CODEC =
-                ShapedRecipe.Serializer.CODEC.xmap(RainbowPigmeeDyeRecipe::new, recipe -> recipe);
-        private static final StreamCodec<RegistryFriendlyByteBuf, RainbowPigmeeDyeRecipe> STREAM_CODEC =
-                ShapedRecipe.Serializer.STREAM_CODEC.map(RainbowPigmeeDyeRecipe::new, recipe -> recipe);
+        private final ShapedRecipe.Serializer shapedSerializer = new ShapedRecipe.Serializer();
 
         @Override
-        public MapCodec<RainbowPigmeeDyeRecipe> codec() {
-            return CODEC;
+        public RainbowPigmeeDyeRecipe fromJson(ResourceLocation id, JsonObject json) {
+            return new RainbowPigmeeDyeRecipe(shapedSerializer.fromJson(id, json));
         }
 
         @Override
-        public StreamCodec<RegistryFriendlyByteBuf, RainbowPigmeeDyeRecipe> streamCodec() {
-            return STREAM_CODEC;
+        public RainbowPigmeeDyeRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
+            return new RainbowPigmeeDyeRecipe(shapedSerializer.fromNetwork(id, buffer));
+        }
+
+        @Override
+        public void toNetwork(FriendlyByteBuf buffer, RainbowPigmeeDyeRecipe recipe) {
+            shapedSerializer.toNetwork(buffer, recipe);
         }
     }
 }

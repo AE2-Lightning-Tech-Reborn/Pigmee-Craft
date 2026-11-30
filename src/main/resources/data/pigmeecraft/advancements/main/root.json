@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "item": "pigmeecraft:pigmee_fumo"
+    },
+    "title": {
+      "translate": "itemGroup.pigmeecraft"
+    },
+    "description": {
+      "translate": "advancements.pigmeecraft.root.description"
+    },
+    "background": "minecraft:textures/block/pink_wool.png",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "pigmee": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": ["pigmeecraft:pigmee_fumo"]
+          }
+        ]
+      }
+    }
+  }
+}

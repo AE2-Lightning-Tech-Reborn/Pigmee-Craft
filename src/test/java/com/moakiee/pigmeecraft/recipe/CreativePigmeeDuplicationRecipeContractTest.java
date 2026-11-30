@@ -26,13 +26,13 @@ class CreativePigmeeDuplicationRecipeContractTest {
         assertTrue(conversionSource.contains("CellOutcome.LIGHTNING_COLLAPSE_MATRIX"));
         assertTrue(conversionSource.contains("target.is(ModItems.BULK_LIGHTNING_CELL_COMPONENT.get())"));
         assertTrue(conversionSource.contains("new ItemStack(ModItems.INFINITE_STORAGE_CELL.get())"));
-        assertTrue(conversionSource.contains("target.is(ModBlocks.OVERLOAD_SUPERCOMPUTING_UNIT.asItem())"));
+        assertTrue(conversionSource.contains("target.is(ModBlocks.OVERLOAD_SUPERCOMPUTING_UNIT.get().asItem())"));
         assertTrue(conversionSource.contains(
-                "new ItemStack(ModBlocks.MULTIDIMENSIONAL_SUPERCOMPUTING_UNIT.asItem())"));
+                "new ItemStack(ModBlocks.MULTIDIMENSIONAL_SUPERCOMPUTING_UNIT.get().asItem())"));
         assertTrue(conversionSource.contains(
-                "target.is(ModBlocks.MATTER_WARPING_MATRIX_OVERLOAD_MAIN_CORE.asItem())"));
+                "target.is(ModBlocks.MATTER_WARPING_MATRIX_OVERLOAD_MAIN_CORE.get().asItem())"));
         assertTrue(conversionSource.contains(
-                "new ItemStack(ModBlocks.MATTER_WARPING_MATRIX_MULTIDIMENSIONAL_MAIN_CORE.asItem())"));
+                "new ItemStack(ModBlocks.MATTER_WARPING_MATRIX_MULTIDIMENSIONAL_MAIN_CORE.get().asItem())"));
         assertTrue(conversionSource.contains(
                 "target.is(ModItems.RAILGUN_MODULE_OVERLOAD_EXECUTION.get())"));
         assertTrue(conversionSource.contains(
@@ -51,7 +51,7 @@ class CreativePigmeeDuplicationRecipeContractTest {
         String registry = Files.readString(Path.of(
                 "src/main/java/com/moakiee/pigmeecraft/registry/PigmeeRecipeTypes.java"));
         var recipe = JsonParser.parseString(Files.readString(Path.of(
-                "src/main/resources/data/pigmeecraft/recipe/creative_pigmee_duplication.json")))
+                "src/main/resources/data/pigmeecraft/recipes/creative_pigmee_duplication.json")))
                 .getAsJsonObject();
 
         assertTrue(registry.contains("CREATIVE_PIGMEE_DUPLICATION_SERIALIZER"));
@@ -59,7 +59,7 @@ class CreativePigmeeDuplicationRecipeContractTest {
                 + "CreativePigmeeDuplicationRecipe::new)"));
         assertEquals("pigmeecraft:creative_pigmee_duplication", recipe.get("type").getAsString());
         assertFalse(Files.exists(Path.of(
-                "src/main/resources/data/pigmeecraft/recipe/creative_pigmee_fumo.json")));
+                "src/main/resources/data/pigmeecraft/recipes/creative_pigmee_fumo.json")));
     }
 
     @Test

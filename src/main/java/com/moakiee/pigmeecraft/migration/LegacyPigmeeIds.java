@@ -14,7 +14,11 @@ import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraftforge.registries.MissingMappingsEvent;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.common.MinecraftForge;
 
 /** Exact aliases for the extracted LT content, defined by the migration manifest. */
 public final class LegacyPigmeeIds {
@@ -43,25 +47,27 @@ public final class LegacyPigmeeIds {
         }
     }
 
-    public static void registerAliases() {
-        alias(PigmeeBlocks.BLOCKS);
-        alias(PigmeeItems.ITEMS);
-        alias(PigmeeBlockEntities.BLOCK_ENTITY_TYPES);
-        alias(PigmeeEntities.ENTITY_TYPES);
-        alias(PigmeeMenuTypes.MENU_TYPES);
-        alias(PigmeeRecipeTypes.RECIPE_SERIALIZERS);
-        alias(PigmeeCraft.CREATIVE_MODE_TABS);
+    public static void registerMissingMappingHandler() {
+        MinecraftForge.EVENT_BUS.addListener(LegacyPigmeeIds::remapMissingMappings);
     }
 
-    private static void alias(DeferredRegister<?> register) {
-        for (var entry : register.getEntries()) {
-            // Addons can introduce new entries; only extracted content had an old LT identity.
-            if (!PATHS.get("registry_paths").contains(entry.getId().getPath())
-                    && !entry.getId().getPath().equals("pigmee")) continue;
-            register.addAlias(
-                    ResourceLocation.fromNamespaceAndPath("ae2lt", entry.getId().getPath()),
-                    entry.getId());
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void remapMissingMappings(MissingMappingsEvent event) {
+        ResourceKey registryKey = event.getRegistry().getRegistryKey();
+        for (Object value : event.getAllMappings(registryKey)) {
+            MissingMappingsEvent.Mapping<?> mapping = (MissingMappingsEvent.Mapping<?>) value;
+            ResourceLocation oldId = mapping.getKey();
+            if (!oldId.getNamespace().equals("ae2lt")
+                    || !PATHS.get("registry_paths").contains(oldId.getPath())) continue;
+            Object replacement = event.getRegistry().getValue(
+                    new ResourceLocation(PigmeeCraft.MODID, oldId.getPath()));
+            if (replacement != null) remap(mapping, replacement);
         }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void remap(MissingMappingsEvent.Mapping mapping, Object replacement) {
+        mapping.remap(replacement);
     }
 
     public static ResourceLocation registryId(ResourceLocation id) {
@@ -78,7 +84,7 @@ public final class LegacyPigmeeIds {
 
     private static ResourceLocation remap(ResourceLocation id, Set<String> paths) {
         return id.getNamespace().equals("ae2lt") && paths.contains(id.getPath())
-                ? ResourceLocation.fromNamespaceAndPath("pigmeecraft", id.getPath())
+                ? new ResourceLocation("pigmeecraft", id.getPath())
                 : id;
     }
 }

@@ -15,7 +15,7 @@ IPN 2.2.5 的划动回调却直接将该值传给 `ContainerClicker.shiftClick` 
 
 ## 集成探针
 
-使用 Java 21、Minecraft 1.21.1 / NeoForge，准备独立开发存档
+使用 Java 17、Minecraft 1.20.1 / Forge，准备独立开发存档
 `build/pigmee-ipn-client/saves/PigmeeIpnTest`。**只能使用可丢弃的测试世界**：
 探针会清空测试玩家背包并改写 `(0, 99, 0)` 附近的方块。
 

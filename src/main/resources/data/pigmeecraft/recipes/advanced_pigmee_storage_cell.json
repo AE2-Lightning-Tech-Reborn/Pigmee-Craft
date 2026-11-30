@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "pigmeecraft:pigmee_item_cell_housing"
+    },
+    {
+      "item": "pigmeecraft:pigmee_storage_component"
+    },
+    {
+      "item": "ae2:cell_component_256k"
+    }
+  ],
+  "result": {
+    "item": "pigmeecraft:advanced_pigmee_storage_cell",
+    "count": 1,
+    "nbt": "{keys:[{\"#c\":\"ae2:i\",id:\"minecraft:carrot\"}],amts:[L;8L],ic:8L}"
+  },
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "ae2"
+    }
+  ]
+}

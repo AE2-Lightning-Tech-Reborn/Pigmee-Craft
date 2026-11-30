@@ -1,0 +1,11 @@
+{
+  "conditions": [{ "type": "forge:mod_loaded", "modid": "guideme" }],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{ "item": "minecraft:book" }, { "item": "minecraft:pink_dye" }],
+  "result": {
+    "item": "guideme:guide",
+    "count": 1,
+    "nbt": { "guideId": "pigmeecraft:guide" }
+  }
+}

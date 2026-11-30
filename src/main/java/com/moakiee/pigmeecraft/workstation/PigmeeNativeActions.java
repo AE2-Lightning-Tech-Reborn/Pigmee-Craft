@@ -22,7 +22,7 @@ final class PigmeeNativeActions {
         if (action == RELEASE_USE) { actor.releaseUsingItem(); return "released"; }
         if (actor.isUsingItem()) return "busy";
         var level = actor.serverLevel();
-        double reach = Math.min(6, action == ATTACK ? actor.entityInteractionRange() : actor.blockInteractionRange());
+        double reach = 6.0;
         if (!Double.isFinite(reach) || reach <= 0) return "out_of_reach";
         var from = actor.getEyePosition();
         var to = from.add(actor.getLookAngle().scale(reach));
@@ -39,11 +39,11 @@ final class PigmeeNativeActions {
                     actor.getBoundingBox().expandTowards(to.subtract(from)).inflate(1),
                     entity -> entity instanceof LivingEntity && entity != actor && entity.isAlive()
                             && !entity.isSpectator() && entity.isPickable(), from.distanceToSqr(hit.getLocation()));
-            if (target == null || !actor.canInteractWithEntity(target.getEntity().getBoundingBox(), 0)
+            if (target == null || target.getEntity().distanceToSqr(actor) > reach * reach
                     || !level.getWorldBorder().isWithinBounds(target.getEntity().blockPosition())) return "no_target";
             if (!actor.getMainHandItem().isItemEnabled(level.enabledFeatures())) return "blocked";
             if (actor.getAttackStrengthScale(0) < 1) return "cooldown";
-            actor.attack(target.getEntity()); // Native damage, tool wear and NeoForge attack hooks.
+            actor.attack(target.getEntity()); // Native damage, tool wear and Forge attack hooks.
             actor.swing(InteractionHand.MAIN_HAND, true);
             return "attacked";
         }
@@ -54,7 +54,7 @@ final class PigmeeNativeActions {
         if (hit.getType() == HitResult.Type.BLOCK) {
             var pos = hit.getBlockPos();
             var adjacent = pos.relative(hit.getDirection());
-            if (!actor.canInteractWithBlock(pos, 0) || !level.mayInteract(actor, pos)
+            if (!actor.mayInteract(level, pos)
                     || !level.mayInteract(actor, adjacent) || !level.getWorldBorder().isWithinBounds(pos)
                     || !level.getWorldBorder().isWithinBounds(adjacent) || level.isOutsideBuildHeight(pos)) return "blocked";
             result = actor.gameMode.useItemOn(actor, level, stack, hand, hit);

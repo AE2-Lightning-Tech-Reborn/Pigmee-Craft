@@ -3,11 +3,11 @@ package com.moakiee.pigmeecraft.client;
 import com.moakiee.pigmeecraft.client.equipment.PigmeeCuriosClientBridge;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 
 @EventBusSubscriber(
         modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID,
@@ -25,10 +25,11 @@ public final class PigmeeClientSetup {
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(
                 () -> {
-                    if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
+                    if (net.minecraftforge.fml.ModList.get().isLoaded("guideme"))
                         com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.registerClientGuide();
+                    PigmeeScreens.register();
                     PigmeeFireworkShape.register();
-                    if (net.neoforged.fml.ModList.get().isLoaded("curios"))
+                    if (net.minecraftforge.fml.ModList.get().isLoaded("curios"))
                         PigmeeCuriosClientBridge.registerRenderers();
                     if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
                         com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.setup();

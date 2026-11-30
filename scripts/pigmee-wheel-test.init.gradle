@@ -7,11 +7,16 @@ allprojects {
                 ? ['**/RunningWheelGameTests.java', '**/RunningWheelLureGameTests.java', '**/RunningWheelClientProbe.java']
                 : ['**/RunningWheelAbsentGameTests.java', '**/PigmeeIndependenceClientProbe.java'])
         configurations.runtimeOnly.dependencies.removeIf { dep -> dep.group in ['mezz.jei', 'top.theillusivec4.curios'] }
-        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('client').get().asFile
-            systemProperty(withCreate ? 'pigmee.wheelClientProbe' : 'pigmee.independenceClientProbe', 'true')
-            programArguments.addAll '--quickPlaySingleplayer', 'PigmeeWheelReview'
+        pigmeeTest.server('gametest', ['forge.enabledGameTestNamespaces': 'pigmeecraft'])
+        minecraft.runs.client {
+            workingDirectory project.layout.buildDirectory.dir('client').get().asFile
+            property(withCreate ? 'pigmee.wheelClientProbe' : 'pigmee.independenceClientProbe', 'true')
+            args '--quickPlaySingleplayer', 'PigmeeWheelReview'
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     }
 }

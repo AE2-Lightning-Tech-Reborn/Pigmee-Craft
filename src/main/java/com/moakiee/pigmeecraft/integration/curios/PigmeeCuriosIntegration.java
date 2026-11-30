@@ -10,7 +10,7 @@ public final class PigmeeCuriosIntegration {
     private PigmeeCuriosIntegration() {}
 
     public static boolean isWearing(Player player, Predicate<ItemStack> predicate) {
-        return CuriosApi.getCuriosInventory(player)
+        return CuriosApi.getCuriosInventory(player).resolve()
                 .flatMap(inventory -> inventory.getStacksHandler("head"))
                 .map(handler -> {
                     var stacks = handler.getStacks();

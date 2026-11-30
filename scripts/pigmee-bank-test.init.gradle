@@ -2,9 +2,9 @@
 allprojects {
     layout.buildDirectory.set(file('build/bank-validation'))
     afterEvaluate {
-        sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeBankClientProbe.java'])
+        sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeBankClientProbe.java', '**/PigmeeDataPackGameTests.java'])
         pigmeeTest.retainRuntime(true)
-        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.server('gametest', ['forge.enabledGameTestNamespaces': 'pigmeecraft'])
         pigmeeTest.client('client', ['pigmee.bankClientProbe': 'true'], 'PigmeeBankReview')
     }
 }

@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -26,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.network.NetworkHooks;
 
 /** No inventory slots: material selectors are samples, not copied or consumed items. */
 public final class PigmeeDimensionMenu extends AbstractContainerMenu {
@@ -34,7 +35,7 @@ public final class PigmeeDimensionMenu extends AbstractContainerMenu {
     private final PigmeeDimensionBlockEntity host;
     private final CompoundTag snapshot;
 
-    public PigmeeDimensionMenu(int id, Inventory inventory, RegistryFriendlyByteBuf data) {
+    public PigmeeDimensionMenu(int id, Inventory inventory, FriendlyByteBuf data) {
         this(id, inventory, data.readBlockPos(), data.readNbt());
     }
 
@@ -78,7 +79,7 @@ public final class PigmeeDimensionMenu extends AbstractContainerMenu {
             if (entry.kind() == block.kind() && entry.access().getPlayerAccess(player).canUse()) list.add(entry.saveForMenu());
         }
         snapshot.put("Entries", list);
-        player.openMenu(new SimpleMenuProvider(
+        NetworkHooks.openScreen(player, new SimpleMenuProvider(
                 (id, inventory, owner) -> new PigmeeDimensionMenu(id, inventory, pos, snapshot), state.getBlock().getName()),
                 buf -> { buf.writeBlockPos(pos); buf.writeNbt(snapshot); });
     }

@@ -116,7 +116,7 @@ public final class ResearchNoteGenerator {
 
     private static ResourceLocation item(String path) {
         return com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registryId(
-                ResourceLocation.fromNamespaceAndPath("ae2lt", path));
+                new ResourceLocation("ae2lt", path));
     }
 
     private record SelectedItem(ResourceLocation id, String descriptionKey) {

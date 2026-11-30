@@ -9,7 +9,7 @@ allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java']
                 + (guide ? ['**/PigmeeGuideClientProbe.java'] : []))
-        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.server('gametest', ['forge.enabledGameTestNamespaces': 'pigmeecraft'])
         pigmeeTest.client('client', ['pigmee.guideClientProbe': guide.toString()], 'PigmeeGuideReview')
     }
 }

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "pigmeecraft:pigmee_molecular_assembler",
+      "required": false
+    }
+  ]
+}

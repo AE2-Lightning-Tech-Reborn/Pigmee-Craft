@@ -22,7 +22,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 
 /** A small dimension list plus creation/settings form, using the same OWNER vocabulary as frequencies. */
 public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeDimensionMenu> {
@@ -159,7 +159,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     }
 
     private void send(int action) {
-        PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu.containerId, action,
+        PigmeeNetwork.sendToServer(new PigmeeDimensionActionPacket(menu.containerId, action,
                 selected < 0 ? 0 : entries.get(selected).id(), name.getValue(), frame, center, shared, member.getValue(), role,
                 menu.custom() ? pattern : new byte[0]));
     }

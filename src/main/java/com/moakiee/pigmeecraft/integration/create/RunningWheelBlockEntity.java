@@ -1,14 +1,13 @@
 package com.moakiee.pigmeecraft.integration.create;
 
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
-import com.simibubi.create.AllBlocks;
+import com.moakiee.pigmeecraft.item.PigmeeItemData;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,7 +16,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity {
@@ -52,7 +54,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
         if (!hasPigmee() && held.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())) {
             if (!level.isClientSide) {
                 pigmee = held.copyWithCount(1);
-                held.consume(1, player);
+                held.shrink(1);
                 readLureSchedule();
                 advanceBoost();
                 changedOutput();
@@ -67,7 +69,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             if (advanceBoost()) changedOutput();
             if (isStriking() && meal == WheelBoost.CARROT) {
                 clearLureCycle();
-                held.consume(1, player);
+                held.shrink(1);
                 changedOutput();
                 player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.resumed"), true);
                 return true;
@@ -84,11 +86,12 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
                 var cycle = new CompoundTag();
                 cycle.putLong("WorkEndsAt", lureWorkEndsAt);
                 cycle.putLong("StrikeEndsAt", lureStrikeEndsAt);
-                CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> data.put(LURE_DATA, cycle));
+                PigmeeItemData.update(pigmee, data -> data.put(LURE_DATA, cycle));
                 boost = WheelBoost.LURED;
                 boostEndsAt = lureWorkEndsAt;
                 // Honor vanilla durability rules, including Unbreaking, and destroy an exhausted rod.
-                held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                held.hurtAndBreak(1, player, entity -> entity.broadcastBreakEvent(
+                        hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND));
                 changedOutput();
                 player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.lured"), true);
                 return true;
@@ -100,7 +103,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             boost = meal;
             boostEndsAt = level.getGameTime() + meal.durationTicks;
             Component foodName = held.getHoverName();
-            held.consume(1, player);
+            held.shrink(1);
             changedOutput();
             player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.fed",
                     foodName, meal.durationTicks / 20), true);
@@ -126,7 +129,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
 
     /** Deadlines live on the Pigmee so retrieval, demolition and re-insertion cannot reset the cycle. */
     private void readLureSchedule() {
-        var cycle = pigmee.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(LURE_DATA);
+        var cycle = PigmeeItemData.read(pigmee).getCompound(LURE_DATA);
         lureWorkEndsAt = cycle.getLong("WorkEndsAt");
         lureStrikeEndsAt = cycle.getLong("StrikeEndsAt");
         if (lureWorkEndsAt <= 0 || lureStrikeEndsAt <= lureWorkEndsAt) {
@@ -157,7 +160,7 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
 
     private void clearLureCycle() {
         lureWorkEndsAt = lureStrikeEndsAt = 0;
-        CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> data.remove(LURE_DATA));
+        PigmeeItemData.update(pigmee, data -> data.remove(LURE_DATA));
         boost = WheelBoost.NONE;
         boostEndsAt = 0;
     }
@@ -195,30 +198,43 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
 
     @Override
     public float getGeneratedSpeed() {
-        return hasPigmee() ? AllBlocks.HAND_CRANK.get().getRotationSpeed() * boost.speedMultiplier : 0;
+        return hasPigmee() ? handCrankSpeed() * boost.speedMultiplier : 0;
+    }
+
+    private static Block handCrankBlock() {
+        return BuiltInRegistries.BLOCK.get(new ResourceLocation("create", "hand_crank"));
+    }
+
+    private static float handCrankSpeed() {
+        try {
+            return ((Number) handCrankBlock().getClass().getMethod("getRotationSpeed")
+                    .invoke(handCrankBlock())).floatValue();
+        } catch (ReflectiveOperationException failure) {
+            return 16.0F;
+        }
     }
 
     @Override
     public float calculateAddedStressCapacity() {
         lastCapacityProvided = hasPigmee()
-                ? boost.capacityPerRpm((float) BlockStressValues.getCapacity(AllBlocks.HAND_CRANK.get())) : 0;
+                ? boost.capacityPerRpm((float) BlockStressValues.getCapacity(handCrankBlock())) : 0;
         return lastCapacityProvided;
     }
 
     @Override public float calculateStressApplied() { return lastStressApplied = isStriking() ? 32 : 0; }
 
     @Override
-    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
-        tag.put("Pigmee", pigmee.saveOptional(registries));
+    protected void write(CompoundTag tag, boolean clientPacket) {
+        super.write(tag, clientPacket);
+        tag.put("Pigmee", pigmee.save(new CompoundTag()));
         tag.putString("Boost", boost.name());
         tag.putLong("BoostEndsAt", boostEndsAt);
     }
 
     @Override
-    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
-        pigmee = ItemStack.parseOptional(registries, tag.getCompound("Pigmee"));
+    protected void read(CompoundTag tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        pigmee = ItemStack.of(tag.getCompound("Pigmee"));
         boost = hasPigmee() ? WheelBoost.read(tag.getString("Boost")) : WheelBoost.NONE;
         boostEndsAt = boost == WheelBoost.NONE ? 0 : tag.getLong("BoostEndsAt");
         readLureSchedule();

@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 
 /** Ephemeral server-thread leases. Never serialized or inferred from item NBT. */
 public final class PigmeeControlLeases {
@@ -28,7 +28,7 @@ public final class PigmeeControlLeases {
         if (!PigmeeWorkstationRuntime.enabled() || !player.server.isSameThread()) throw new IllegalStateException("Control requires the enabled server thread");
     }
     private boolean authorized(ServerPlayer owner, PigmeeServerPlayer actor) {
-        return !owner.isFakePlayer() && !owner.isSpectator() && owner.isAlive() && !owner.isRemoved() && actor.isAlive() && !actor.isRemoved()
+        return !PigmeePlayers.isFake(owner) && !owner.isSpectator() && owner.isAlive() && !owner.isRemoved() && actor.isAlive() && !actor.isRemoved()
                 && manager.active(actor.getUUID()) == actor && manager.ownedBy(actor.getUUID(), owner.getUUID())
                 && actor.level() == owner.level() && (owner.distanceToSqr(actor) <= LOCAL_VIEW_LIMIT * LOCAL_VIEW_LIMIT || PigmeeRemoteView.allowed(owner, actor))
                 && (bound(owner.getMainHandItem(), actor.getUUID()) || bound(owner.getOffhandItem(), actor.getUUID()));
@@ -89,7 +89,7 @@ public final class PigmeeControlLeases {
         lease.actionResult = PigmeeNativeActions.perform(lease.actor, action, slot,
                 () -> owners.get(owner.getUUID()) == lease && authorized(owner, lease.actor) && validRange(lease));
         if (owners.get(owner.getUUID()) == lease && owner.connection != null)
-            PacketDistributor.sendToPlayer(owner, PigmeeControlStatePacket.of(lease, true));
+            PigmeeNetwork.sendToPlayer(owner, PigmeeControlStatePacket.of(lease, true));
         return true;
     }
 
@@ -108,7 +108,7 @@ public final class PigmeeControlLeases {
         lease.actor.stopUsingItem();
         lease.actor.closeContainer();
         if (lease.remote != null) lease.remote.close();
-        if (lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, false));
+        if (lease.controller.connection != null) PigmeeNetwork.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, false));
     }
     void tick() {
         for (var lease : new ArrayList<>(actors.values())) {
@@ -117,7 +117,7 @@ public final class PigmeeControlLeases {
             if (lease.remote != null) lease.remote.tick();
             // Missing heartbeat stops intent promptly, while native gravity/hunger/damage continue.
             if (now - lease.lastInputTick > 5) { lease.actor.clearControlInput(); lease.actor.stopUsingItem(); }
-            if (now % 10 == 0 && lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, true));
+            if (now % 10 == 0 && lease.controller.connection != null) PigmeeNetwork.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, true));
         }
     }
     PigmeeRemoteView remoteView(ServerPlayer viewer) {

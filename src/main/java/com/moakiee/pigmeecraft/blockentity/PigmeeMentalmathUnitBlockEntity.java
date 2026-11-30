@@ -13,7 +13,7 @@ import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.orientation.BlockOrientation;
 import appeng.api.util.AECableType;
-import appeng.blockentity.grid.AENetworkedBlockEntity;
+import appeng.blockentity.grid.AENetworkBlockEntity;
 import appeng.hooks.ticking.TickHandler;
 import appeng.me.helpers.MachineSource;
 
@@ -35,7 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Thunderbolt-backed CPU host for the Pigmee mental arithmetic unit. AE2 indexes machine owners by
  * exact class, so a CraftingBlockEntity subclass cannot participate in its base-class CPU scan.
  */
-public final class PigmeeMentalmathUnitBlockEntity extends AENetworkedBlockEntity
+public final class PigmeeMentalmathUnitBlockEntity extends AENetworkBlockEntity
         implements TimeWheelCraftingCpuPoolHost {
     public static final long STORAGE_BYTES = 256L;
     public static final int PARALLELISM = 1;
@@ -98,6 +98,16 @@ public final class PigmeeMentalmathUnitBlockEntity extends AENetworkedBlockEntit
     }
 
     @Override
+    public Level getCpuLevel() {
+        return level;
+    }
+
+    @Override
+    public Component getCpuDisplayName() {
+        return getDisplayName();
+    }
+
+    @Override
     public void markCpuDirty() {
         long now = TickHandler.instance().getCurrentTick();
         if (lastCpuDirtyTick != now) {
@@ -112,23 +122,23 @@ public final class PigmeeMentalmathUnitBlockEntity extends AENetworkedBlockEntit
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    public void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.remove(TAG_CPU_POOL);
-        if (cpuPool.hasPersistentState()) {
+        if (cpuPool.hasPersistentState() && level != null) {
             var poolTag = new CompoundTag();
-            cpuPool.writeToNBT(poolTag, registries);
+        cpuPool.writeToNBT(poolTag, level == null ? null : level.registryAccess());
             if (!poolTag.isEmpty()) tag.put(TAG_CPU_POOL, poolTag);
         }
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadTag(tag, registries);
+    public void loadTag(CompoundTag tag) {
+        super.loadTag(tag);
         cpuPool.readFromNBT(
                 tag.contains(TAG_CPU_POOL, Tag.TAG_COMPOUND)
                         ? tag.getCompound(TAG_CPU_POOL) : new CompoundTag(),
-                registries);
+                level == null ? null : level.registryAccess());
     }
 
     @Override

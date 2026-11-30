@@ -8,10 +8,15 @@ allprojects {
         sourceSets.jdb.java.setSrcDirs([new File(probeRoot, 'src/jdb/java')])
         sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeWorldMigrationProbe.java'])
         sourceSets.jdb.resources.setSrcDirs([])
-        neoForge.runs.server {
-            gameDirectory = project.layout.buildDirectory.dir('world-migration').get().asFile
-            systemProperty 'pigmee.worldFixtureMode', mode
-            systemProperty 'pigmee.migrationManifest', new File(probeRoot, 'src/main/resources/pigmeecraft-migration.json').absolutePath
+        minecraft.runs.server {
+            workingDirectory project.layout.buildDirectory.dir('world-migration').get().asFile
+            property 'pigmee.worldFixtureMode', mode
+            property 'pigmee.migrationManifest', new File(probeRoot, 'src/main/resources/pigmeecraft-migration.json').absolutePath
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     }
 }

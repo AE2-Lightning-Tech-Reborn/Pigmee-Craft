@@ -13,39 +13,37 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 import com.moakiee.pigmeecraft.client.render.PigmeeMolecularAssemblerRenderer;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
 
 public final class Ae2ClientIntegration {
     public static void setup() {
         appeng.api.client.StorageCellModels.registerModel(
                 Ae2Items.PIGMEE_STORAGE_CELL.get(),
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                new net.minecraft.resources.ResourceLocation(
                         "pigmeecraft", "block/drive/cells/pigmee_storage_cell"));
         appeng.api.client.StorageCellModels.registerModel(
                 Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get(),
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                new net.minecraft.resources.ResourceLocation(
                         "pigmeecraft", "block/drive/cells/advanced_pigmee_storage_cell"));
     }
     public static void colors(RegisterColorHandlersEvent.Item event) {
         event.register(
                 (stack, tintIndex) ->
-                        net.minecraft.util.FastColor.ARGB32.opaque(
-                                appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex)),
+                        0xFF000000 | appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex) & 0xFFFFFF,
                 Ae2Items.PIGMEE_STORAGE_CELL.get());
         event.register((stack, tintIndex) -> tintIndex == 0 ? 0xFFFFCC88
-                        : net.minecraft.util.FastColor.ARGB32.opaque(
-                                appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex)),
+                        : 0xFF000000 | appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex) & 0xFFFFFF,
                 Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get());
     }
-    public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
-        event.register(
+    public static void screens() {
+        net.minecraft.client.gui.screens.MenuScreens.register(
                 PigmeePatternProviderMenu.TYPE, Ae2ClientIntegration::createPigmeePatternProviderScreen);
-        event.register(
+        net.minecraft.client.gui.screens.MenuScreens.register(
                 PigmeeMolecularAssemblerMenu.TYPE,
                 Ae2ClientIntegration::createPigmeeMolecularAssemblerScreen);
-        event.register(
+        net.minecraft.client.gui.screens.MenuScreens.register(
                 PigmeeSynthesisStationMenu.TYPE, Ae2ClientIntegration::createPigmeeSynthesisStationScreen);
     }
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {

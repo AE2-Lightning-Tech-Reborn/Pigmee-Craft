@@ -2,20 +2,22 @@ package com.moakiee.pigmeecraft.firework;
 
 import com.moakiee.pigmeecraft.mixin.FireworkStarRecipeAccessor;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
-import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.stream.Stream;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.FireworkRocketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.crafting.Ingredient;
 
 public final class PigmeeFireworks {
+    private static final FireworkRocketItem.Shape PIGMEE_SHAPE =
+            FireworkRocketItem.Shape.create("PIGMEECRAFT_PIGMEE", -1, "pigmeecraft:pigmee");
+
     private PigmeeFireworks() {}
 
-    public static FireworkExplosion.Shape shape() {
-        return FireworkExplosion.Shape.valueOf("PIGMEECRAFT_PIGMEE");
+    public static FireworkRocketItem.Shape shape() {
+        return PIGMEE_SHAPE;
     }
 
     /** Extend the vanilla recipe so its dye, modifier and duplicate-shape rules remain shared. */
@@ -29,8 +31,13 @@ public final class PigmeeFireworks {
 
     public static ItemStack displayStar() {
         var star = new ItemStack(Items.FIREWORK_STAR);
-        star.set(DataComponents.FIREWORK_EXPLOSION, new FireworkExplosion(shape(),
-                IntList.of(DyeColor.PINK.getFireworkColor()), IntList.of(), false, false));
+        var explosion = new CompoundTag();
+        shape().save(explosion);
+        explosion.putIntArray("Colors", new int[] {DyeColor.PINK.getFireworkColor()});
+        explosion.putIntArray("FadeColors", new int[0]);
+        explosion.putBoolean("Trail", false);
+        explosion.putBoolean("Flicker", false);
+        star.getOrCreateTag().put("Explosion", explosion);
         return star;
     }
 }

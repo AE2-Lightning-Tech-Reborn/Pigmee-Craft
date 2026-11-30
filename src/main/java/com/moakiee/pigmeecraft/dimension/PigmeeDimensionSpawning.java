@@ -2,10 +2,11 @@ package com.moakiee.pigmeecraft.dimension;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import net.minecraft.world.entity.MobSpawnType;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 @EventBusSubscriber(modid = PigmeeCraft.MODID)
 public final class PigmeeDimensionSpawning {
@@ -19,14 +20,14 @@ public final class PigmeeDimensionSpawning {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void checkPlacement(MobSpawnEvent.SpawnPlacementCheck event) {
         if (PigmeeDimensions.isPigmee(event.getLevel().getLevel()) && blocks(event.getSpawnType())) {
-            event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
+            event.setResult(Event.Result.DENY);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void checkPosition(MobSpawnEvent.PositionCheck event) {
         if (PigmeeDimensions.isPigmee(event.getLevel().getLevel()) && blocks(event.getSpawnType())) {
-            event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+            event.setResult(Event.Result.DENY);
         }
     }
 }

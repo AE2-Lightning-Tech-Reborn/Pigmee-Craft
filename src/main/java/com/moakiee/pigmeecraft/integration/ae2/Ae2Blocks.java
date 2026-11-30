@@ -7,26 +7,26 @@ import com.moakiee.pigmeecraft.block.PigmeePatternProviderBlock;
 import com.moakiee.pigmeecraft.block.PigmeeSynthesisStationBlock;
 
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.registries.DeferredBlock;
+import net.minecraftforge.registries.RegistryObject;
 
 import static com.moakiee.pigmeecraft.registry.PigmeeBlocks.registerBlock;
 
 public final class Ae2Blocks {
-    public static final DeferredBlock<Block> PIGMEE_CRYSTAL_CATALYZER =
+    public static final RegistryObject<? extends Block> PIGMEE_CRYSTAL_CATALYZER =
             com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                    ? registerBlock("pigmee_crystal_catalyzer", LightningTechIntegration::createCatalyzerBlock)
+                    ? com.moakiee.ae2lt.registry.ModBlocks.PIGMEE_CRYSTAL_CATALYZER
                     : null;
 
-    public static final DeferredBlock<appeng.block.AEBaseEntityBlock<?>> PIGMEE_MENTALMATH_UNIT =
+    public static final RegistryObject<appeng.block.AEBaseEntityBlock<?>> PIGMEE_MENTALMATH_UNIT =
             registerBlock("pigmee_mentalmath_unit", () -> com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
                     ? LightningTechIntegration.createMentalmathBlock() : new StandalonePigmeeMentalmathUnitBlock());
 
-    public static final DeferredBlock<PigmeePatternProviderBlock> PIGMEE_PATTERN_PROVIDER =
+    public static final RegistryObject<PigmeePatternProviderBlock> PIGMEE_PATTERN_PROVIDER =
             registerBlock("pigmee_pattern_provider", PigmeePatternProviderBlock::new);
 
-    public static final DeferredBlock<PigmeeMolecularAssemblerBlock> PIGMEE_MOLECULAR_ASSEMBLER =
+    public static final RegistryObject<PigmeeMolecularAssemblerBlock> PIGMEE_MOLECULAR_ASSEMBLER =
             registerBlock("pigmee_molecular_assembler", PigmeeMolecularAssemblerBlock::new);
 
-    public static final DeferredBlock<PigmeeSynthesisStationBlock> PIGMEE_SYNTHESIS_STATION =
+    public static final RegistryObject<PigmeeSynthesisStationBlock> PIGMEE_SYNTHESIS_STATION =
             registerBlock("pigmee_synthesis_station", PigmeeSynthesisStationBlock::new);
 }

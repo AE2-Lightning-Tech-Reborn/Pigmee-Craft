@@ -7,18 +7,16 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import mezz.jei.api.registration.IRecipeTransferRegistration;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.ModList;
 
 
 @JeiPlugin
 public final class PigmeeJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath("pigmeecraft", "jei");
+        return new ResourceLocation("pigmeecraft", "jei");
     }
 
     @Override
@@ -38,10 +36,4 @@ public final class PigmeeJeiPlugin implements IModPlugin {
             com.moakiee.pigmeecraft.integration.lt.LightningTechJeiIntegration.recipeCatalysts(registration);
     }
 
-    @Override
-    public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()
-                && ModList.get().isLoaded("ae2jeiintegration"))
-            com.moakiee.pigmeecraft.integration.ae2.Ae2JeiIntegration.transferHandlers(registration);
-    }
 }

@@ -1,18 +1,18 @@
 package com.moakiee.pigmeecraft.integration.jade;
 
 import appeng.integration.modules.igtooltip.TooltipIds;
-import com.moakiee.pigmeecraft.block.PigmeeCrystalCatalyzerBlock;
+import com.moakiee.ae2lt.block.PigmeeCrystalCatalyzerBlock;
 import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-/** AE2's inherited block-entity provider also visits this standalone variant. */
+/** AE2's inherited block-entity provider also visits the Pigmee variant. */
 public final class PigmeeCrystalCatalyzerJadeProvider implements IBlockComponentProvider {
     @Override
     public ResourceLocation getUid() {
-        return ResourceLocation.fromNamespaceAndPath(com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_crystal_catalyzer");
+        return new ResourceLocation(com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_crystal_catalyzer");
     }
 
     @Override

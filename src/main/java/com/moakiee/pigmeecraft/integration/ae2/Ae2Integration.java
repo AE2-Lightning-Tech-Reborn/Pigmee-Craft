@@ -2,17 +2,14 @@ package com.moakiee.pigmeecraft.integration.ae2;
 
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 import com.moakiee.pigmeecraft.integration.lt.LightningTechIntegration;
-import appeng.api.AECapabilities;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.blockentity.AEBaseBlockEntity;
 
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeePatternProviderBlockEntity;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /** Loaded only when AE2 is installed. */
 public final class Ae2Integration {
@@ -21,52 +18,19 @@ public final class Ae2Integration {
         Ae2Items.PIGMEE_STORAGE_CELL.getId();
         Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.getId();
         Ae2MenuTypes.PIGMEE_SYNTHESIS_STATION.getId();
-        bus.addListener(Ae2Integration::capabilities);
         bus.addListener(Ae2Integration::setup);
     }
     public static void creativeItems(net.minecraft.world.item.CreativeModeTab.Output output) {
-        if (PigmeeCompat.hasLightningTech()) output.accept(Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER);
-        output.accept(Ae2Blocks.PIGMEE_MENTALMATH_UNIT);
-        output.accept(Ae2Blocks.PIGMEE_PATTERN_PROVIDER);
-        output.accept(Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER);
-        output.accept(Ae2Blocks.PIGMEE_SYNTHESIS_STATION);
-        output.accept(Ae2Items.PIGMEE_ITEM_CELL_HOUSING);
-        output.accept(Ae2Items.PIGMEE_STORAGE_COMPONENT);
-        output.accept(Ae2Items.PIGMEE_STORAGE_CELL);
-        output.accept(Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL);
+        if (PigmeeCompat.hasLightningTech()) output.accept(Ae2Items.PIGMEE_CRYSTAL_CATALYZER.get());
+        output.accept(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get().asItem());
+        output.accept(Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get().asItem());
+        output.accept(Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get().asItem());
+        output.accept(Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get().asItem());
+        output.accept(Ae2Items.PIGMEE_ITEM_CELL_HOUSING.get());
+        output.accept(Ae2Items.PIGMEE_STORAGE_COMPONENT.get());
+        output.accept(Ae2Items.PIGMEE_STORAGE_CELL.get());
+        output.accept(Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get());
     }
-    public static void network(net.neoforged.neoforge.network.registration.PayloadRegistrar registrar) {
-        registrar.playToClient(com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket.TYPE,
-                com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket.STREAM_CODEC,
-                com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket::handle);
-    }
-    private static void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
-                (blockEntity, side) -> blockEntity.getExposedItemHandler(side));
-        event.registerBlockEntity(
-                AECapabilities.IN_WORLD_GRID_NODE_HOST,
-                Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get(),
-                (blockEntity, context) -> (IInWorldGridNodeHost) blockEntity);
-        event.registerBlockEntity(
-                AECapabilities.IN_WORLD_GRID_NODE_HOST,
-                Ae2BlockEntities.PIGMEE_PATTERN_PROVIDER.get(),
-                (blockEntity, context) -> (IInWorldGridNodeHost) blockEntity);
-        event.registerBlockEntity(
-                AECapabilities.IN_WORLD_GRID_NODE_HOST,
-                Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
-                (blockEntity, context) -> (IInWorldGridNodeHost) blockEntity);
-        event.registerBlockEntity(
-                AECapabilities.CRAFTING_MACHINE,
-                Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
-                (blockEntity, context) -> blockEntity);
-        event.registerBlockEntity(
-                AECapabilities.GENERIC_INTERNAL_INV,
-                Ae2BlockEntities.PIGMEE_PATTERN_PROVIDER.get(),
-                (blockEntity, context) -> blockEntity.getReturnInventory());
-    }
-
     private static void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             appeng.api.networking.GridServices.register(AdvancedPigmeeCellService.class, AdvancedPigmeeCellService.class);

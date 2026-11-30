@@ -18,7 +18,7 @@ final class PigmeeCuriosCompatibilityContractTest {
 
     @Test
     void addonPigmeesShareTheStandardCuriosHeadSlot() throws Exception {
-        JsonObject tag = readJson("curios/tags/item/head.json");
+        JsonObject tag = readJson("curios/tags/items/head.json");
         Set<String> values = tag.getAsJsonArray("values").asList().stream()
                 .map(element -> element.isJsonObject() ? element.getAsJsonObject().get("id").getAsString() : element.getAsString())
                 .collect(Collectors.toSet());

@@ -9,9 +9,9 @@ import appeng.block.AEBaseEntityBlock;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMentalmathUnitBlockEntity;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -33,7 +33,7 @@ public class PigmeeMentalmathUnitBlock extends AEBaseEntityBlock<PigmeeMentalmat
     @Override
     public void appendHoverText(
             ItemStack stack,
-            TooltipContext context,
+            BlockGetter context,
             List<Component> tooltipComponents,
             TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);

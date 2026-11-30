@@ -20,7 +20,7 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.util.AECableType;
 import appeng.blockentity.crafting.IMolecularAssemblerSupportedPattern;
-import appeng.blockentity.grid.AENetworkedInvBlockEntity;
+import appeng.blockentity.grid.AENetworkBlockEntity;
 import appeng.client.render.crafting.AssemblerAnimationStatus;
 import appeng.core.AELog;
 import appeng.crafting.CraftingEvent;
@@ -29,13 +29,15 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.CombinedInternalInventory;
 import appeng.util.inv.FilteredInternalInventory;
 import appeng.util.inv.filter.IAEItemFilter;
+import appeng.util.inv.InternalInventoryHost;
+import appeng.capabilities.Capabilities;
 import com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -43,9 +45,12 @@ import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -54,9 +59,9 @@ import org.jetbrains.annotations.Nullable;
  * <p>This intentionally does not extend AE2's molecular assembler and therefore
  * has no upgrade inventory at all.</p>
  */
-public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlockEntity
-        implements IGridTickable, ICraftingMachine, IPowerChannelState {
-    public static final ResourceLocation INV_MAIN = ResourceLocation.fromNamespaceAndPath(
+public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkBlockEntity
+        implements IGridTickable, ICraftingMachine, IPowerChannelState, InternalInventoryHost {
+    public static final ResourceLocation INV_MAIN = new ResourceLocation(
             com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_molecular_assembler");
 
     private static final String TAG_AUTOMATIC_PATTERN = "automaticPattern";
@@ -86,6 +91,9 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     private boolean awake;
     private boolean powered;
     private boolean reboot = true;
+
+    private record PositionedGrid(CraftingContainer input, int left, int top) {
+    }
 
     @OnlyIn(Dist.CLIENT)
     private @Nullable AssemblerAnimationStatus animationStatus;
@@ -152,22 +160,30 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
         return super.getSubInventory(id);
     }
 
-    @Override
     public InternalInventory getInternalInventory() {
         return combinedInventory;
     }
 
     @Override
-    protected InternalInventory getExposedInventoryForSide(Direction side) {
-        return exposedInventory;
-    }
-
-    @Override
-    public void onChangeInventory(AppEngInternalInventory inventory, int slot) {
+    public void onChangeInventory(InternalInventory inventory, int slot) {
         if (inventory == itemInventory || inventory == patternInventory) {
             recalculatePattern();
             saveChanges();
         }
+    }
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+        if (capability == ForgeCapabilities.ITEM_HANDLER) {
+            return LazyOptional.of(exposedInventory::toItemHandler).cast();
+        }
+        if (capability == Capabilities.CRAFTING_MACHINE) {
+            return LazyOptional.of(() -> this).cast();
+        }
+        if (capability == Capabilities.IN_WORLD_GRID_NODE_HOST) {
+            return LazyOptional.of(() -> this).cast();
+        }
+        return super.getCapability(capability, side);
     }
 
     public int getCraftingProgress() {
@@ -188,7 +204,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     @Override
     public TickingRequest getTickingRequest(IGridNode node) {
         recalculatePattern();
-        return new TickingRequest(1, 1, !awake);
+        return new TickingRequest(1, 1, !awake, false);
     }
 
     @Override
@@ -217,7 +233,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
         }
 
         populateTransientCraftingGrid();
-        var positionedInput = craftingGrid.asPositionedCraftInput();
+        var positionedInput = compactCraftingGrid();
         var compactInput = positionedInput.input();
         var output = activePattern.assemble(compactInput, level);
         progress = 0;
@@ -227,7 +243,6 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
             return TickRateModulation.IDLE;
         }
 
-        output.onCraftedBySystem(level);
         CraftingEvent.fireAutoCraftingEvent(level, activePattern, output, craftingGrid);
         var remainders = activePattern.getRemainingItems(compactInput);
 
@@ -242,13 +257,12 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
                 }
             }
         }
-        for (int y = 0; y < compactInput.height(); y++) {
-            for (int x = 0; x < compactInput.width(); x++) {
-                int inventorySlot =
-                        x + inputLeft + (y + inputTop) * craftingGrid.getWidth();
+        for (int y = 0; y < compactInput.getHeight(); y++) {
+            for (int x = 0; x < compactInput.getWidth(); x++) {
+                int inventorySlot = x + inputLeft + (y + inputTop) * craftingGrid.getWidth();
                 itemInventory.setItemDirect(
                         inventorySlot,
-                        remainders.get(x + y * compactInput.width()));
+                        remainders.get(x + y * compactInput.getWidth()));
             }
         }
 
@@ -284,7 +298,35 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
             return false;
         }
         populateTransientCraftingGrid();
-        return !activePattern.assemble(craftingGrid.asCraftInput(), level).isEmpty();
+        return !activePattern.assemble(compactCraftingGrid().input(), level).isEmpty();
+    }
+
+    private PositionedGrid compactCraftingGrid() {
+        int left = craftingGrid.getWidth();
+        int top = craftingGrid.getHeight();
+        int right = -1;
+        int bottom = -1;
+        for (int slot = 0; slot < craftingGrid.getContainerSize(); slot++) {
+            if (craftingGrid.getItem(slot).isEmpty()) continue;
+            int x = slot % craftingGrid.getWidth();
+            int y = slot / craftingGrid.getWidth();
+            left = Math.min(left, x);
+            top = Math.min(top, y);
+            right = Math.max(right, x);
+            bottom = Math.max(bottom, y);
+        }
+        if (right < 0) {
+            return new PositionedGrid(craftingGrid, 0, 0);
+        }
+        var input = new TransientCraftingContainer(new AutoCraftingMenu(), right - left + 1, bottom - top + 1);
+        for (int y = top; y <= bottom; y++) {
+            for (int x = left; x <= right; x++) {
+                int source = x + y * craftingGrid.getWidth();
+                int destination = x - left + (y - top) * input.getWidth();
+                input.setItem(destination, craftingGrid.getItem(source).copy());
+            }
+        }
+        return new PositionedGrid(input, left, top);
     }
 
     private void pushOutput(ItemStack output, @Nullable Direction destination) {
@@ -348,7 +390,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
 
         var patternStack = patternInventory.getStackInSlot(0);
         if (!patternStack.isEmpty()
-                && ItemStack.isSameItemSameComponents(patternStack, savedAutomaticPattern)) {
+                && ItemStack.isSameItemSameTags(patternStack, savedAutomaticPattern)) {
             updateSleepState();
             return;
         }
@@ -404,9 +446,8 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     }
 
     private void sendCraftingAnimation(IGridNode node, ItemStack output) {
-        PacketDistributor.sendToPlayersNear(
+        PigmeeNetwork.sendToPlayersNear(
                 node.getLevel(),
-                null,
                 worldPosition.getX(),
                 worldPosition.getY(),
                 worldPosition.getZ(),
@@ -453,7 +494,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     }
 
     @Override
-    protected boolean readFromStream(RegistryFriendlyByteBuf data) {
+    protected boolean readFromStream(FriendlyByteBuf data) {
         boolean changed = super.readFromStream(data);
         boolean newPowered = data.readBoolean();
         if (newPowered != powered) {
@@ -464,20 +505,20 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     }
 
     @Override
-    protected void writeToStream(RegistryFriendlyByteBuf data) {
+    protected void writeToStream(FriendlyByteBuf data) {
         super.writeToStream(data);
         data.writeBoolean(powered);
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
+    public void saveAdditional(CompoundTag data) {
+        super.saveAdditional(data);
         if (automaticJob) {
             var patternStack = activePattern != null
                     ? activePattern.getDefinition().toStack()
                     : savedAutomaticPattern;
             if (!patternStack.isEmpty()) {
-                data.put(TAG_AUTOMATIC_PATTERN, patternStack.save(registries));
+                data.put(TAG_AUTOMATIC_PATTERN, patternStack.save(new CompoundTag()));
             }
         }
         Direction destination = automaticJob ? pushDirection : bufferedOutputDirection;
@@ -487,16 +528,14 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     }
 
     @Override
-    public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
-        super.loadTag(data, registries);
+    public void loadTag(CompoundTag data) {
+        super.loadTag(data);
         clearAutomaticJob();
         Direction destination = data.contains(TAG_PUSH_DIRECTION)
                 ? Direction.from3DDataValue(data.getInt(TAG_PUSH_DIRECTION)) : null;
         bufferedOutputDirection = itemInventory.getStackInSlot(OUTPUT_SLOT).isEmpty() ? null : destination;
         if (data.contains(TAG_AUTOMATIC_PATTERN)) {
-            var patternStack = ItemStack.parseOptional(
-                    registries,
-                    data.getCompound(TAG_AUTOMATIC_PATTERN));
+            var patternStack = ItemStack.of(data.getCompound(TAG_AUTOMATIC_PATTERN));
             if (!patternStack.isEmpty()) {
                 automaticJob = true;
                 savedAutomaticPattern = patternStack;

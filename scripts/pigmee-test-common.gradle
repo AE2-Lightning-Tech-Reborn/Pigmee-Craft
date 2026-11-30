@@ -1,21 +1,31 @@
 ext.pigmeeTest = [
     server: { String directory, Map properties = [:] ->
-        neoForge.runs.gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir(directory).get().asFile
-            properties.each { key, value -> systemProperty key, value }
+        minecraft.runs.gameTestServer {
+            workingDirectory project.layout.buildDirectory.dir(directory).get().asFile
+            properties.each { key, value -> property key, value }
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     },
     client: { String directory, Map properties = [:], String world = null ->
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir(directory).get().asFile
-            properties.each { key, value -> systemProperty key, value }
-            if (world != null) programArguments.addAll '--quickPlaySingleplayer', world
+        minecraft.runs.client {
+            workingDirectory project.layout.buildDirectory.dir(directory).get().asFile
+            properties.each { key, value -> property key, value }
+            if (world != null) args '--quickPlaySingleplayer', world
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     },
     retainRuntime: { boolean keepFiles = false ->
         configurations.runtimeOnly.dependencies.removeIf { dep ->
             !((dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794')
-                    || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
+                    || dep.group in ['appeng', 'com.moakiee.ae2lt', 'com.moakiee.thunderbolt', 'org.appliedenergistics']
                     || (keepFiles && dep instanceof org.gradle.api.artifacts.FileCollectionDependency))
         }
     }
@@ -25,7 +35,7 @@ ext.pigmeeTest = [
 // Inspect this invocation's server log, not just Gradle's process exit code or an old report.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     def previousStamp
-    def logFile = { new File(neoForge.runs.gameTestServer.gameDirectory.get().asFile, 'logs/latest.log') }
+    def logFile = { new File(minecraft.runs.gameTestServer.workingDirectory, 'logs/latest.log') }
     def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
     doFirst { previousStamp = stamp(logFile()) }
     doLast {

@@ -1,20 +1,27 @@
 package com.moakiee.pigmeecraft.workstation;
 
 import java.util.UUID;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
 
 /** Server-authored visual identity only. Never grants ownership or control. */
-public record PigmeeIdentityPacket(UUID id, int variant) implements CustomPacketPayload {
-    public static final Type<PigmeeIdentityPacket> TYPE = new Type<>(ResourceLocation.parse("pigmeecraft:pigmee_identity"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PigmeeIdentityPacket> STREAM_CODEC =
-            StreamCodec.ofMember((value, buf) -> { buf.writeUUID(value.id); buf.writeVarInt(value.variant); },
-                    buf -> new PigmeeIdentityPacket(buf.readUUID(), buf.readVarInt()));
-    @Override public Type<PigmeeIdentityPacket> type() { return TYPE; }
-    public static void handle(PigmeeIdentityPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> com.moakiee.pigmeecraft.client.workstation.PigmeeClientIdentity.accept(packet));
+public record PigmeeIdentityPacket(UUID id, int variant) {
+    public static void encode(PigmeeIdentityPacket packet, FriendlyByteBuf buffer) {
+        buffer.writeUUID(packet.id);
+        buffer.writeVarInt(packet.variant);
+    }
+
+    public static PigmeeIdentityPacket decode(FriendlyByteBuf buffer) {
+        return new PigmeeIdentityPacket(buffer.readUUID(), buffer.readVarInt());
+    }
+
+    public static void handle(PigmeeIdentityPacket packet, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.moakiee.pigmeecraft.client.workstation.PigmeeClientIdentity.accept(packet)));
+        context.setPacketHandled(true);
     }
 }

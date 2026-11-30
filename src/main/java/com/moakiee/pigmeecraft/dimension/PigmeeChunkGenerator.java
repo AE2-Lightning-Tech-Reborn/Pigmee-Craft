@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.dimension;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
@@ -73,7 +74,7 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
     public Palette palette() { return palette; }
     public void setPalette(Palette palette) { this.palette = palette; }
 
-    @Override protected MapCodec<? extends ChunkGenerator> codec() { return CODEC; }
+    @Override protected Codec<? extends ChunkGenerator> codec() { return CODEC.codec(); }
 
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> lookup, RandomState random, long seed) {
@@ -92,8 +93,12 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random,
-            StructureManager structures, ChunkAccess chunk) {
+    public CompletableFuture<ChunkAccess> fillFromNoise(java.util.concurrent.Executor executor, Blender blender,
+            RandomState random, StructureManager structures, ChunkAccess chunk) {
+        return CompletableFuture.supplyAsync(() -> fillChunk(chunk), executor);
+    }
+
+    private ChunkAccess fillChunk(ChunkAccess chunk) {
         // One immutable snapshot per chunk; a concurrent palette edit cannot split its surface.
         var snapshot = palette;
         var pos = new BlockPos.MutableBlockPos();
@@ -112,7 +117,7 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        return CompletableFuture.completedFuture(chunk);
+        return chunk;
     }
 
     @Override public int getMinY() { return PigmeeDimensionLayout.MIN_Y; }

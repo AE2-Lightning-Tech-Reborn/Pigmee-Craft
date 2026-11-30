@@ -3,10 +3,10 @@ package com.moakiee.pigmeecraft.client;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensions;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import org.joml.Vector3f;
 
 /** Visual full brightness without changing the light used by monster/spawner rules. */

@@ -13,9 +13,14 @@ allprojects {
             if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep instanceof org.gradle.api.artifacts.FileCollectionDependency || dep.group in ['org.appliedenergistics', 'com.moakiee.thunderbolt'])
         }
-        neoForge.runs.server {
-            gameDirectory = project.layout.buildDirectory.dir('server').get().asFile
-            systemProperty 'pigmee.dollWorldMode', mode
+        minecraft.runs.server {
+            workingDirectory project.layout.buildDirectory.dir('server').get().asFile
+            property 'pigmee.dollWorldMode', mode
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
+            }
         }
     }
 }

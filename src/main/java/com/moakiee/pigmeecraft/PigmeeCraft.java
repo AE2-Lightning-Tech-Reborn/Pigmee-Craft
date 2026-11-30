@@ -17,14 +17,14 @@ import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 @Mod(PigmeeCraft.MODID)
 public final class PigmeeCraft {
@@ -32,7 +32,7 @@ public final class PigmeeCraft {
     // New content belongs to pigmeecraft; LegacyPigmeeIds remaps the old LT entries.
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> PIGMEE_TAB =
+    public static final RegistryObject<CreativeModeTab> PIGMEE_TAB =
             CREATIVE_MODE_TABS.register(
                     "pigmee",
                     () ->
@@ -45,10 +45,10 @@ public final class PigmeeCraft {
                                                             .getDefaultInstance())
                                     .displayItems(
                                             (parameters, output) -> {
-                                                if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
+                                                if (net.minecraftforge.fml.ModList.get().isLoaded("guideme"))
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
-                                                output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL);
+                                                output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
                                                 output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
                                                 output.accept(PigmeeItems.WOODEN_PIGMEE_WINGS.get());
@@ -56,58 +56,60 @@ public final class PigmeeCraft {
                                                 output.accept(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get());
                                                 output.accept(
                                                         PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
-                                                output.accept(PigmeeItems.DYE_BASE);
+                                                output.accept(PigmeeItems.DYE_BASE.get());
                                                 output.accept(
                                                         PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM
                                                                 .get());
 
                                                 output.accept(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
-                                                output.accept(PigmeeBlocks.PIGMEE_BANK);
-                                                output.accept(PigmeeBlocks.PIGMEE_TANK);
-                                                output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION);
-                                                output.accept(PigmeeBlocks.PIGMEE_EVEN_DIMENSION);
-                                                output.accept(PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION);
+                                                output.accept(PigmeeBlocks.PIGMEE_BANK.get());
+                                                output.accept(PigmeeBlocks.PIGMEE_TANK.get());
+                                                output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION.get());
+                                                output.accept(PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get());
+                                                output.accept(PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get());
                                                 if (PigmeeCompat.hasCreate())
                                                     output.accept(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ITEM.get());
-                                                output.accept(PigmeeBlocks.PIGMEE_BUILDING_BLOCK);
-                                                output.accept(PigmeeBlocks.PIGMEE_BUILDING_SLAB);
+                                                output.accept(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get());
+                                                output.accept(PigmeeBlocks.PIGMEE_BUILDING_SLAB.get());
                                                 for (var color :
                                                         net.minecraft.world.item.DyeColor
                                                                 .values()) {
                                                     output.accept(
                                                             PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(
-                                                                    color));
+                                                                    color).get());
                                                     output.accept(
                                                             PigmeeBlocks
                                                                     .PIGMEE_FRAMED_BUILDING_PANELS
-                                                                    .get(color));
+                                                                    .get(color).get());
                                                     output.accept(
                                                             PigmeeBlocks.PIGMEE_BUILDING_SLABS.get(
-                                                                    color));
+                                                                    color).get());
                                                     output.accept(
                                                             PigmeeBlocks
                                                                     .PIGMEE_FRAMED_BUILDING_SLABS
-                                                                    .get(color));
+                                                                    .get(color).get());
                                                 }
                                                 if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.creativeItems(output);
-                                                output.accept(PigmeeItems.PIGMEE_CORE);
-                                                if (net.neoforged.fml.ModList.get().isLoaded("productivebees")) {
+                                                output.accept(PigmeeItems.PIGMEE_CORE.get());
+                                                if (net.minecraftforge.fml.ModList.get().isLoaded("productivebees")) {
                                                     com.moakiee.pigmeecraft.integration.productivebees.PigBeeIntegration.addCreativeItems(output);
                                                 }
                                             })
                                     .build());
 
     public static net.minecraft.resources.ResourceLocation id(String path) {
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, path);
+        return new net.minecraft.resources.ResourceLocation(MODID, path);
     }
 
-    public PigmeeCraft(IEventBus bus, ModContainer container) {
+    public PigmeeCraft() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        com.moakiee.pigmeecraft.network.PigmeeNetwork.register();
         com.moakiee.pigmeecraft.config.PigmeeConfigMigration.runIfNeeded();
         PigmeeFumos.register();
         if (PigmeeCompat.hasCreate())
             com.moakiee.pigmeecraft.integration.create.CreateIntegration.register(bus);
         if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.initialize(bus);
-        com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registerAliases();
+        com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registerMissingMappingHandler();
         PigmeeBlocks.BLOCKS.register(bus);
         PigmeeItems.ITEMS.register(bus);
         PigmeeBlockEntities.BLOCK_ENTITY_TYPES.register(bus);
@@ -119,16 +121,10 @@ public final class PigmeeCraft {
         com.moakiee.pigmeecraft.dimension.PigmeeDimensions.GENERATORS.register(bus);
         CREATIVE_MODE_TABS.register(bus);
         bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
-        container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
-        bus.addListener(this::capabilities);
-        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
+        bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(com.moakiee.pigmeecraft.firework.PigmeeFireworks::registerIngredient));
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();
     }
 
-    private void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PigmeeBlockEntities.PIGMEE_TANK.get(),
-                (blockEntity, side) -> blockEntity);
-        if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.capabilities(event);
-    }
 }

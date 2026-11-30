@@ -4,8 +4,8 @@ import com.moakiee.pigmeecraft.PigmeeCraft;
 import cy.jdkdigital.productivebees.client.render.entity.ProductiveBeeRenderer;
 import cy.jdkdigital.productivebees.init.ModEntities;
 import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 /** PB uses a native renderer without GeckoLib, and its own data-driven Gecko renderer with it. */
 public final class PigBeeClient {

@@ -4,7 +4,7 @@ allprojects {
     afterEvaluate {
         sourceSets.jdb.java.setIncludes(['**/PigmeeDimensionGameTests.java', '**/PigmeeDimensionClientProbe.java'])
         pigmeeTest.retainRuntime(true)
-        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.server('gametest', ['forge.enabledGameTestNamespaces': 'pigmeecraft'])
         pigmeeTest.client('client', ['pigmeecraft.pigmeeDimensionClientProbe': 'true'])
     }
 }

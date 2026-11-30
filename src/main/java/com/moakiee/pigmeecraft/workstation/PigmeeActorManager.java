@@ -23,7 +23,9 @@ import net.minecraft.server.level.ServerPlayer;
 
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.neoforge.common.IOUtilities;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.file.StandardOpenOption;
 
 /** Server-thread lifecycle. Does not call PlayerList.placeNewPlayer/remove/save. */
 public final class PigmeeActorManager {
@@ -44,7 +46,7 @@ public final class PigmeeActorManager {
         savePath = data.resolve(PigmeeActorStore.KEY + ".dat");
         runningMarker = data.resolve(PigmeeActorStore.KEY + ".running");
         var storage = server.overworld().getDataStorage();
-        var loaded = storage.get(PigmeeActorStore.FACTORY, PigmeeActorStore.KEY);
+        var loaded = storage.get(PigmeeActorStore::load, PigmeeActorStore.KEY);
         if (loaded == null && Files.exists(savePath)) {
             throw new IllegalStateException("Unreadable Pigmee save; refusing to overwrite " + savePath);
         }
@@ -110,11 +112,11 @@ public final class PigmeeActorManager {
         }
         if (server.getPlayerList().getPlayer(id) != null) throw new IllegalStateException("UUID in login list");
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION,
-                ResourceLocation.parse(record.playerData.getString("Dimension"))));
+                new ResourceLocation(record.playerData.getString("Dimension"))));
         if (level == null) throw new IllegalStateException("Saved dimension unavailable");
         if (record.origin != null) {
             ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION,
-                    ResourceLocation.parse(record.origin.getString("Dimension"))));
+                    new ResourceLocation(record.origin.getString("Dimension"))));
             if (originLevel == null || PigmeeVariant.fromBlock(originLevel.getBlockState(
                     BlockPos.of(record.origin.getLong("Pos")))) != null) {
                 record.state = PigmeeActorStore.State.QUARANTINED;
@@ -173,7 +175,7 @@ public final class PigmeeActorManager {
             store.snapshot(record, actor);
             actor.detach(); // Native tracking removal releases only this body's loading source.
             server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(record.id)));
-            net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new PigmeeIdentityPacket(record.id, -1));
+            com.moakiee.pigmeecraft.network.PigmeeNetwork.sendToAllPlayers(new PigmeeIdentityPacket(record.id, -1));
         }
         record.state = state;
         store.setDirty();
@@ -231,7 +233,7 @@ public final class PigmeeActorManager {
         }
         store.cleanShutdown = true;
         store.setDirty();
-        cleanSnapshot = store.save(new CompoundTag(), server.registryAccess());
+        cleanSnapshot = store.save(new CompoundTag());
     }
 
     private void markRunning() {
@@ -239,7 +241,11 @@ public final class PigmeeActorManager {
         try {
             Files.createDirectories(runningMarker.getParent());
             // Flush a crash guard BEFORE a saved inventory can become an active body.
-            IOUtilities.atomicWrite(runningMarker, out -> out.write(new byte[] {1}));
+            try (FileChannel marker = FileChannel.open(runningMarker, StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+                marker.write(ByteBuffer.wrap(new byte[] {1}));
+                marker.force(true);
+            }
             markedRunning = true;
         } catch (IOException failure) {
             throw new UncheckedIOException("Cannot establish Pigmee crash guard", failure);
@@ -248,10 +254,12 @@ public final class PigmeeActorManager {
 
     void finishedStopping() {
         if (cleanSnapshot == null || !store.writable()) return;
-        IOUtilities.waitUntilIOWorkerComplete();
         try {
             // SavedData reports write failures only in logs. Read back before releasing the guard.
-            CompoundTag disk = NbtIo.readCompressed(savePath, NbtAccounter.unlimitedHeap());
+            CompoundTag disk;
+            try (var input = Files.newInputStream(savePath)) {
+                disk = NbtIo.readCompressed(input);
+            }
             if (cleanSnapshot.equals(disk.getCompound("data"))) Files.deleteIfExists(runningMarker);
         } catch (IOException failure) {
             // Keep the guard. Recovery remains quarantined rather than restoring stale inventory.

@@ -5,15 +5,14 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.item.PigmeeEquipment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 
 /** Client-only colour animation; no server ticking or block updates are needed. */
 @EventBusSubscriber(modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -28,7 +27,7 @@ public final class RainbowPigmeeColors {
     static double animationTicks() {
         var minecraft = Minecraft.getInstance();
         return minecraft.level == null ? 0 : minecraft.level.getGameTime() % 24000L
-                + minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+                + minecraft.getFrameTime();
     }
 
     /** Vanilla's dye sequence and 25-tick crossfade, lifted for the darker Pigmee texture. */
@@ -36,8 +35,8 @@ public final class RainbowPigmeeColors {
         double ticks = animationTicks();
         int index = (int) (ticks / 25.0);
         return FastColor.ARGB32.lerp((float) (ticks % 25.0 / 25.0),
-                brighten(Sheep.getColor(DyeColor.byId(index % 16))),
-                brighten(Sheep.getColor(DyeColor.byId((index + 1) % 16))));
+                brighten(DyeColor.byId(index % 16).getFireworkColor()),
+                brighten(DyeColor.byId((index + 1) % 16).getFireworkColor()));
     }
 
     private static int brighten(int color) {
@@ -62,7 +61,8 @@ public final class RainbowPigmeeColors {
     @SubscribeEvent
     public static void itemColors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, index) -> currentColor(), PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get());
-        event.register((stack, index) -> PigmeeEquipment.matchesRainbowName(
-                stack.get(DataComponents.CUSTOM_NAME)) ? sheepColor() : -1, PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+        event.register((stack, index) -> stack.hasCustomHoverName()
+                && PigmeeEquipment.matchesRainbowName(stack.getHoverName()) ? sheepColor() : -1,
+                PigmeeFumos.PIGMEE_FUMO_ITEM.get());
     }
 }

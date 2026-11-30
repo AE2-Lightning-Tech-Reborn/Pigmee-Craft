@@ -4,58 +4,33 @@ import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.block.AEBaseEntityBlock;
 import appeng.blockentity.AEBaseBlockEntity;
-import appeng.blockentity.grid.AENetworkedBlockEntity;
-import com.moakiee.ae2lt.api.cell.MysteriousCellRewards;
-import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
-import com.moakiee.ae2lt.registry.ModAttachmentTypes;
-import com.moakiee.pigmeecraft.block.PigmeeCrystalCatalyzerBlock;
+import appeng.blockentity.grid.AENetworkBlockEntity;
+import com.moakiee.ae2lt.util.NaturalLightningOrigin;
 import com.moakiee.pigmeecraft.block.PigmeeMentalmathUnitBlock;
-import com.moakiee.pigmeecraft.blockentity.PigmeeCrystalCatalyzerBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMentalmathUnitBlockEntity;
-import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.event.PigmeeLightningEvents;
-import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 
 /** Do not load this class unless Lightning Tech is installed. */
 public final class LightningTechIntegration {
     private LightningTechIntegration() {}
 
-    public static Block createCatalyzerBlock() { return new PigmeeCrystalCatalyzerBlock(); }
     public static AEBaseEntityBlock<?> createMentalmathBlock() { return new PigmeeMentalmathUnitBlock(); }
-    public static AEBaseBlockEntity createCatalyzerEntity(BlockPos pos, BlockState state) {
-        return new PigmeeCrystalCatalyzerBlockEntity(pos, state);
-    }
-    public static AENetworkedBlockEntity createMentalmathEntity(BlockPos pos, BlockState state) {
+    public static AENetworkBlockEntity createMentalmathEntity(BlockPos pos, BlockState state) {
         return new PigmeeMentalmathUnitBlockEntity(pos, state);
     }
     public static boolean isNaturalLightning(LightningBolt bolt) {
-        return Boolean.TRUE.equals(bolt.getExistingDataOrNull(ModAttachmentTypes.NATURAL_LIGHTNING));
+        return bolt instanceof NaturalLightningOrigin origin && origin.ae2lt$isNaturalWeatherLightning();
     }
     public static void registerEvents() {
-        NeoForge.EVENT_BUS.register(PigmeeLightningEvents.class);
-    }
-    public static void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
-                (entity, side) -> ((CrystalCatalyzerBlockEntity) entity).getAutomationInventory());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
-                (entity, side) -> ((CrystalCatalyzerBlockEntity) entity).getFluidHandlerCapability(side));
+        MinecraftForge.EVENT_BUS.register(PigmeeLightningEvents.class);
     }
     @SuppressWarnings("unchecked")
     public static void setup() {
-        MysteriousCellRewards.registerRareReward(new MysteriousCellRewards.Reward(
-                "research_note", PigmeeCommonConfig::easterEggWeight, () -> PigmeeItems.RESEARCH_NOTE.toStack()));
-        var catalyst = (PigmeeCrystalCatalyzerBlock) Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get();
-        var catalystType = (BlockEntityType<CrystalCatalyzerBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get();
-        catalyst.setBlockEntity(CrystalCatalyzerBlockEntity.class, catalystType, null, CrystalCatalyzerBlockEntity::serverTick);
-        AEBaseBlockEntity.registerBlockEntityItem(catalystType, catalyst.asItem());
         var mental = (PigmeeMentalmathUnitBlock) Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get();
         var mentalType = (BlockEntityType<PigmeeMentalmathUnitBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get();
         mental.setBlockEntity(PigmeeMentalmathUnitBlockEntity.class, mentalType, null, null);

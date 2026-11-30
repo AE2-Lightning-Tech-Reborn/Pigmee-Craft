@@ -8,8 +8,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.BlockEvent;
 
 /**
  * Admin-only P1 conversion probe. No controller debit/refund rules are selected here.
@@ -29,10 +29,11 @@ public final class PigmeeFumoActivation {
     private static PigmeeServerPlayer activate(ServerPlayer owner, BlockPos pos, boolean creativeEntry) {
         var level = owner.serverLevel();
         if (!PigmeeWorkstationRuntime.enabled() || !owner.server.isSameThread()
-                || owner.isFakePlayer() || (creativeEntry ? !owner.isCreative() : !owner.hasPermissions(2))) {
+                || PigmeePlayers.isFake(owner) || (creativeEntry ? !owner.isCreative() : !owner.hasPermissions(2))) {
             throw new IllegalStateException("Only a real administrator may use the experimental activation entry");
         }
-        if (!level.hasChunkAt(pos) || !level.mayInteract(owner, pos) || !owner.canInteractWithBlock(pos, 0)) {
+        if (!level.hasChunkAt(pos) || !owner.mayInteract(level, pos)
+                || owner.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 36) {
             throw new IllegalStateException("Activation target is unloaded, protected or out of reach");
         }
         var source = level.getBlockState(pos);
@@ -43,13 +44,13 @@ public final class PigmeeFumoActivation {
                 || !level.noCollision(new AABB(feet.x - .3, feet.y, feet.z - .3, feet.x + .3, feet.y + 1.8, feet.z + .3))) {
             throw new IllegalStateException("No safe player-sized activation space above Fumo");
         }
-        if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, source, owner)).isCanceled()) {
+        if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, source, owner))) {
             throw new IllegalStateException("Activation denied by block protection event");
         }
         // Event handlers can change the source. Never overwrite that change.
         if (!level.getBlockState(pos).equals(source)) throw new IllegalStateException("Activation source changed");
         var be = level.getBlockEntity(pos);
-        CompoundTag sourceData = be == null ? new CompoundTag() : be.saveWithFullMetadata(level.registryAccess());
+        CompoundTag sourceData = be == null ? new CompoundTag() : be.saveWithFullMetadata();
         var manager = PigmeeWorkstationRuntime.manager(owner.server);
         Direction facing = source.getValue(FumoBlock.FACING);
         var record = manager.prepare(owner.getUUID(), level, feet, facing.toYRot(), variant);
@@ -76,7 +77,7 @@ public final class PigmeeFumoActivation {
             if (removed && level.getBlockState(pos).equals(replacement) && manager.active(record.id) == null) {
                 level.setBlock(pos, source, Block.UPDATE_ALL);
                 var restored = level.getBlockEntity(pos);
-                if (restored != null) restored.loadWithComponents(sourceData, level.registryAccess());
+                if (restored != null) restored.load(sourceData);
             }
             throw failed;
         }

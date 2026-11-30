@@ -34,10 +34,10 @@ class LegacyPigmeeIdsTest {
             for (var entry : manifest.getAsJsonArray(key)) {
                 String path = entry.getAsString();
                 paths.add(path);
-                assertEquals(ResourceLocation.fromNamespaceAndPath("pigmeecraft", path),
-                        remap.apply(ResourceLocation.fromNamespaceAndPath("ae2lt", path)), path);
+                assertEquals(new ResourceLocation("pigmeecraft", path),
+                        remap.apply(new ResourceLocation("ae2lt", path)), path);
                 for (String namespace : new String[] {"pigmeecraft", "minecraft", "another_mod"}) {
-                    var id = ResourceLocation.fromNamespaceAndPath(namespace, path);
+                    var id = new ResourceLocation(namespace, path);
                     assertEquals(id, remap.apply(id));
                 }
             }
@@ -48,7 +48,7 @@ class LegacyPigmeeIdsTest {
         }
         for (String path : new String[] {"unrelated_content", "pigmee_running_wheel", "advanced_pigmee_storage_cell",
                 "main/thunderstorm_generator", "main/observable_black_hole", "main/multidimensional_expansion"}) {
-            var id = ResourceLocation.fromNamespaceAndPath("ae2lt", path);
+            var id = new ResourceLocation("ae2lt", path);
             assertEquals(id, remap.apply(id));
         }
     }

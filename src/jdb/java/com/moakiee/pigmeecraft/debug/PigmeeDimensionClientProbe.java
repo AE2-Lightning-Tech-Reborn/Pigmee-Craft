@@ -5,6 +5,7 @@ import com.moakiee.pigmeecraft.client.PigmeeDimensionScreen;
 import com.moakiee.pigmeecraft.dimension.*;
 import com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu;
 import com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import java.nio.file.Files;
 import net.minecraft.client.Minecraft;
@@ -22,14 +23,13 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /** Opt-in isolated client acceptance. Run twice to test an actual process restart. */
-@EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
 public final class PigmeeDimensionClientProbe {
     private static final String WORLD = "PigmeeDimensionReview";
     private static final BlockPos ODD = new BlockPos(0, -59, 0), EVEN = new BlockPos(2, -59, 0), CUSTOM = new BlockPos(4, -59, 0);
@@ -40,7 +40,8 @@ public final class PigmeeDimensionClientProbe {
     private static volatile boolean ready;
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         if (!Boolean.getBoolean("pigmeecraft.pigmeeDimensionClientProbe") || done) return;
         var mc = Minecraft.getInstance();
         mc.options.pauseOnLostFocus = false;
@@ -49,7 +50,7 @@ public final class PigmeeDimensionClientProbe {
                 opening = true;
                 reloading = Files.exists(mc.gameDirectory.toPath().resolve("pigmee-dimension-stage1.txt"));
                 if (Files.exists(mc.gameDirectory.toPath().resolve("saves/" + WORLD + "/level.dat"))) {
-                    mc.createWorldOpenFlows().openWorld(WORLD, () -> report("FAIL: world open"));
+                    mc.createWorldOpenFlows().loadLevel(mc.screen, WORLD);
                 } else {
                     var rules = new GameRules();
                     rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
@@ -57,7 +58,7 @@ public final class PigmeeDimensionClientProbe {
                             new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
                             new WorldOptions(71231, false, false),
                             registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
-                                    .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+                                    .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
                 }
                 return;
             }
@@ -85,7 +86,7 @@ public final class PigmeeDimensionClientProbe {
                     });
                     phase++;
                 } else if (ready && mc.level.dimension() == Level.OVERWORLD && mc.player.containerMenu instanceof PigmeeDimensionMenu restoredMenu && restoredMenu.custom()) {
-                    verifyCustom(restoredMenu.entries().getFirst().palette());
+                    verifyCustom(restoredMenu.entries().get(0).palette());
                     report("PASS: gap borders; three dimension kinds; actual 16x16 grid clicks, drag, color picker, fill, cancel and resize; malformed grid rejection; custom generation; process restart, in-dimension login, persisted custom pattern, building and entrance binding");
                     done = true;
                     mc.stop();
@@ -217,12 +218,12 @@ public final class PigmeeDimensionClientProbe {
                 }
                 case 14 -> {
                     require(menu().bound() == 3, "custom created through actual editor controls");
-                    verifyCustom(menu().entries().getFirst().palette());
-                    var pattern = PigmeeDimensionPattern.encode(menu().entries().getFirst().palette().cells());
-                    PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu().containerId, PigmeeDimensionActionPacket.CONFIGURE,
+                    verifyCustom(menu().entries().get(0).palette());
+                    var pattern = PigmeeDimensionPattern.encode(menu().entries().get(0).palette().cells());
+                    PigmeeNetwork.sendToServer(new PigmeeDimensionActionPacket(menu().containerId, PigmeeDimensionActionPacket.CONFIGURE,
                             3, "forged-grid", 0, 0, false, "", (byte) 0, new byte[255]));
                     pattern[255] = (byte) 255;
-                    PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu().containerId, PigmeeDimensionActionPacket.CONFIGURE,
+                    PigmeeNetwork.sendToServer(new PigmeeDimensionActionPacket(menu().containerId, PigmeeDimensionActionPacket.CONFIGURE,
                             3, "forged-grid", 0, 0, false, "", (byte) 0, pattern));
                 }
                 case 15 -> {
@@ -291,7 +292,7 @@ public final class PigmeeDimensionClientProbe {
     }
     private static void send(int action, int id, String name, int offset) {
         var materials = PigmeeDimensionMaterials.all();
-        PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu().containerId + offset, action, id, name,
+        PigmeeNetwork.sendToServer(new PigmeeDimensionActionPacket(menu().containerId + offset, action, id, name,
                 materials.indexOf(PigmeeDimensionMaterials.defaultFrame().getBlock()),
                 materials.indexOf(PigmeeDimensionMaterials.defaultCenter().getBlock()), false, "", (byte) 0));
     }

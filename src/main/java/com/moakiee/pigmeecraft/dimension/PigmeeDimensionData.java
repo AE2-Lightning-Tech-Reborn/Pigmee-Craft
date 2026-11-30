@@ -8,7 +8,6 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -89,10 +88,10 @@ public final class PigmeeDimensionData extends SavedData {
 
     public static PigmeeDimensionData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(PigmeeDimensionData::new, PigmeeDimensionData::load), NAME);
+                PigmeeDimensionData::load, PigmeeDimensionData::new, NAME);
     }
 
-    public static PigmeeDimensionData load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static PigmeeDimensionData load(CompoundTag tag) {
         var data = new PigmeeDimensionData();
         data.nextId = Math.max(1, tag.getInt("NextId"));
         var list = tag.getList("Dimensions", Tag.TAG_COMPOUND);
@@ -167,7 +166,7 @@ public final class PigmeeDimensionData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         tag.putInt("NextId", nextId);
         var list = new ListTag();
         entries.values().forEach(entry -> list.add(entry.save()));

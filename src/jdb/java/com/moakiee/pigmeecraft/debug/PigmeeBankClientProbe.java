@@ -24,21 +24,22 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fml.common.Mod;
 
 /** Isolated real packet/UI probe; it never enters the release jar. */
-@EventBusSubscriber(modid="pigmeecraft",value=Dist.CLIENT)
+@Mod.EventBusSubscriber(modid="pigmeecraft",value=Dist.CLIENT)
 public final class PigmeeBankClientProbe {
     private static final BlockPos BANK=new BlockPos(0,101,0), TANK=new BlockPos(2,101,0);
     private static int ticks,phase;
     private static boolean done;
     private static volatile Throwable serverFailure;
-    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         if(!Boolean.getBoolean("pigmee.bankClientProbe")||done)return;
         var mc=Minecraft.getInstance();mc.options.pauseOnLostFocus=false;mc.getToasts().clear();
         if(mc.player==null||mc.getSingleplayerServer()==null||++ticks%20!=0)return;
@@ -75,11 +76,11 @@ public final class PigmeeBankClientProbe {
                     Screenshot.grab(mc.gameDirectory,"pigmee-bank-partial.png",mc.getMainRenderTarget(),ignored->{});
                     onServer(()->{
                         var bank=(PigmeeBankBlockEntity)mc.getSingleplayerServer().overworld().getBlockEntity(BANK);
-                        var tag=bank.saveWithoutMetadata(bank.getLevel().registryAccess());
+                        var tag=bank.saveWithoutMetadata();
                         tag.getCompound("Ledger").putString("RateNumerator","4");
                         tag.getCompound("Ledger").putString("RateDenominator","5");
                         tag.getCompound("Ledger").putLong("Time",bank.getLevel().getGameTime());
-                        bank.loadWithComponents(tag,bank.getLevel().registryAccess());
+                        bank.load(tag);
                         mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()).getInventory().setItem(0,new ItemStack(Items.DIAMOND,64));
                     });
                 }
@@ -114,7 +115,7 @@ public final class PigmeeBankClientProbe {
                     require(mc.player.getInventory().getItem(3).is(Items.WATER_BUCKET),"Shift empty bucket must withdraw");
                     double principal=Double.parseDouble(menu(mc).principalText().replace(" B",""));
                     require(principal>=8190&&principal<8190.1,"Taking one B at 50% must debit about two B principal");
-                    require(menu(mc).snapshot().fluid().is(Fluids.WATER),"Fluid identity must synchronize");
+                    require(menu(mc).snapshot().fluid().isFluidEqual(new FluidStack(Fluids.WATER, 1)),"Fluid identity must synchronize");
                     org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(),10,10);
                 }
                 case 16 -> {
@@ -152,7 +153,7 @@ public final class PigmeeBankClientProbe {
     private static void checkModels(Minecraft mc,String name){
         var block=name.equals("pigmee_bank")?PigmeeBlocks.PIGMEE_BANK.get():PigmeeBlocks.PIGMEE_TANK.get();
         var state=block.defaultBlockState();var world=mc.getBlockRenderer().getBlockModel(state);
-        var item=mc.getModelManager().getModel(ModelResourceLocation.inventory(PigmeeCraft.id(name)));
+        var item=mc.getModelManager().getModel(new ModelResourceLocation(PigmeeCraft.id(name), "inventory"));
         for(var model:new net.minecraft.client.resources.model.BakedModel[]{world,item}){
             require(model!=mc.getModelManager().getMissingModel(),"Missing model: "+name);
             var quads=new java.util.ArrayList<>(model.getQuads(state,null,RandomSource.create(42)));

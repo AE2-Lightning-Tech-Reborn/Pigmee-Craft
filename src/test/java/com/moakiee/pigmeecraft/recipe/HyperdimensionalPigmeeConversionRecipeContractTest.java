@@ -23,7 +23,7 @@ class HyperdimensionalPigmeeConversionRecipeContractTest {
         String renderers = Files.readString(Path.of(
                 "src/main/java/com/moakiee/pigmeecraft/client/render/PigmeeRenderers.java"));
         var recipe = JsonParser.parseString(Files.readString(Path.of(
-                "src/main/resources/data/pigmeecraft/recipe/hyperdimensional_pigmee_conversion.json")))
+                "src/main/resources/data/pigmeecraft/recipes/hyperdimensional_pigmee_conversion.json")))
                 .getAsJsonObject();
 
         assertTrue(fumos.contains("\"hyperdimensional_pigmee_fumo\""));
@@ -38,7 +38,7 @@ class HyperdimensionalPigmeeConversionRecipeContractTest {
         assertTrue(Files.exists(Path.of(
                 "src/main/resources/assets/pigmeecraft/models/item/hyperdimensional_pigmee_fumo.json")));
         assertTrue(Files.exists(Path.of(
-                "src/main/resources/data/pigmeecraft/loot_table/blocks/hyperdimensional_pigmee_fumo.json")));
+                "src/main/resources/data/pigmeecraft/loot_tables/blocks/hyperdimensional_pigmee_fumo.json")));
     }
 
     @Test
@@ -57,7 +57,7 @@ class HyperdimensionalPigmeeConversionRecipeContractTest {
     @Test
     void completingAConversionGrantsTheHiddenTruePigmeeCraftnologyAdvancement() throws Exception {
         String advancement = Files.readString(Path.of(
-                "src/main/resources/data/pigmeecraft/advancement/main/true_pigmee_technology.json"));
+                "src/main/resources/data/pigmeecraft/advancements/main/true_pigmee_technology.json"));
 
         assertTrue(advancement.contains("\"parent\": \"pigmeecraft:main/pigmee_technology\""));
         assertTrue(advancement.contains("\"trigger\": \"minecraft:recipe_crafted\""));

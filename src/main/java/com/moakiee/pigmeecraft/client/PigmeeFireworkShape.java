@@ -1,10 +1,9 @@
 package com.moakiee.pigmeecraft.client;
 
 import com.moakiee.pigmeecraft.firework.PigmeeFireworks;
-import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.particle.FireworkParticles;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.client.FireworkShapeFactoryRegistry;
+import net.minecraftforge.client.FireworkShapeFactoryRegistry;
 
 /** Front silhouette of the Pigmee doll: square body, short feet, eyes and rectangular snout. */
 public final class PigmeeFireworkShape {
@@ -29,8 +28,6 @@ public final class PigmeeFireworkShape {
     private static void build(FireworkParticles.Starter starter, boolean trail, boolean flicker,
                               int[] colors, int[] fadeColors) {
         var origin = starter.getPos();
-        var palette = IntList.of(colors);
-        var fades = IntList.of(fadeColors);
         double angle = RANDOM.nextDouble() * Math.PI;
         // Like the creeper shape, use three closely spaced planes. All facial strokes share a plane.
         for (int plane = 0; plane < 3; plane++) {
@@ -45,7 +42,7 @@ public final class PigmeeFireworkShape {
                         double x = (from[0] + (to[0] - from[0]) * t) * SPEED;
                         double y = (from[1] + (to[1] - from[1]) * t) * SPEED;
                         starter.createParticle(origin.x, origin.y, origin.z,
-                                x * Math.cos(yaw), y, x * Math.sin(yaw), palette, fades, trail, flicker);
+                                x * Math.cos(yaw), y, x * Math.sin(yaw), colors, fadeColors, trail, flicker);
                     }
                 }
             }

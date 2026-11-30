@@ -7,7 +7,6 @@ import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -27,11 +26,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("pigmeecraft")
 @PrefixGameTestTemplate(false)
@@ -103,7 +103,7 @@ public final class PigmeeDimensionGameTests {
         helper.assertTrue(!data.changeMember(third, first.id(), third.getUUID(), PigmeeDimensionAccess.MEMBERSHIP_TRANSFER_OWNERSHIP), "stranger cannot self-promote");
         helper.assertTrue(!data.configure(third, first.id(), "stolen", palette(), true), "stranger cannot change materials or privacy");
         helper.assertTrue(!data.changeMember(owner, second.id(), owner.getUUID(), PigmeeDimensionAccess.MEMBERSHIP_CANCEL), "last owner cannot leave an orphan");
-        var restored = PigmeeDimensionData.load(data.save(new CompoundTag(), helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+        var restored = PigmeeDimensionData.load(data.save(new CompoundTag()));
         helper.assertTrue(restored.countOwned(guest.getUUID()) == 2 && restored.countOwned(owner.getUUID()) == 2, "ACL and owner quota survive saved data reload");
         helper.succeed();
     }
@@ -122,7 +122,7 @@ public final class PigmeeDimensionGameTests {
         helper.assertTrue(level.getBlockState(old).equals(palette().frame()), "existing blocks never rewritten");
         helper.assertTrue(level.getBlockState(new BlockPos(175, 20, -160)).equals(replacement.frame()), "new positive/negative chunk uses selected frame in its gap");
         helper.assertTrue(level.getBlockState(new BlockPos(167, 20, -153)).equals(replacement.center()), "new chunk uses selected center");
-        var restored = PigmeeDimensionData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess()).find(entry.id());
+        var restored = PigmeeDimensionData.load(data.save(new CompoundTag())).find(entry.id());
         helper.assertTrue(restored.palette().equals(replacement) && restored.generated(), "settings and generated identity survive reload");
         helper.assertTrue(PigmeeDimensionMaterials.all().size() == 33, "all 33 Pigmee materials offered");
         helper.assertTrue(!PigmeeDimensionMaterials.accepts(Blocks.DIAMOND_BLOCK), "arbitrary world resources rejected");
@@ -146,7 +146,7 @@ public final class PigmeeDimensionGameTests {
         helper.assertTrue(data.countOwned(player.getUUID()) == 2
                 && data.create(player, "too many", PigmeeDimensionKind.CUSTOM, custom, false) == null, "custom and preset dimensions share owner quota");
         cells.set(0, green);
-        helper.assertTrue(custom.cells().getFirst().equals(red), "pattern retains an immutable copy of submitted cells");
+        helper.assertTrue(custom.cells().get(0).equals(red), "pattern retains an immutable copy of submitted cells");
         var level = PigmeeDimensions.getOrCreate(player.server, entry);
         for (int offset : new int[] {0, -16, 16}) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
             helper.assertTrue(level.getBlockState(new BlockPos(offset + x, 20, offset + z)).equals(custom.cells().get(z * 16 + x)),
@@ -157,15 +157,15 @@ public final class PigmeeDimensionGameTests {
         helper.assertTrue(data.configure(player, entry.id(), "custom changed", changed, false), "owner may change pattern");
         helper.assertTrue(level.getBlockState(new BlockPos(0, 20, 0)).equals(red), "old custom chunks unchanged");
         helper.assertTrue(level.getBlockState(new BlockPos(160, 20, -160)).equals(green), "new chunks use changed cell");
-        var restored = PigmeeDimensionData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess()).find(entry.id());
+        var restored = PigmeeDimensionData.load(data.save(new CompoundTag())).find(entry.id());
         helper.assertTrue(restored.kind() == PigmeeDimensionKind.CUSTOM && restored.palette().equals(changed), "all cell material IDs survive saved data reload");
         var compact = entry.saveForMenu();
         helper.assertTrue(compact.getByteArray("CellIndices").length == 256 && !compact.contains("Cells")
                 && PigmeeDimensionData.Entry.load(compact).palette().equals(changed), "menu lists use 256-byte grids without losing material choices");
         var generator = (PigmeeChunkGenerator) level.getChunkSource().getGenerator();
         var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, level.registryAccess());
-        var encoded = PigmeeChunkGenerator.CODEC.codec().encodeStart(ops, generator).getOrThrow();
-        var decoded = PigmeeChunkGenerator.CODEC.codec().parse(ops, encoded).getOrThrow();
+        var encoded = PigmeeChunkGenerator.CODEC.codec().encodeStart(ops, generator).result().orElseThrow();
+        var decoded = PigmeeChunkGenerator.CODEC.codec().parse(ops, encoded).result().orElseThrow();
         helper.assertTrue(decoded.palette().equals(changed) && decoded.surfaceAt(-16, -16).equals(green), "worldgen codec preserves the custom grid");
         helper.succeed();
     }
@@ -176,8 +176,8 @@ public final class PigmeeDimensionGameTests {
         var request = new com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket(12, 0, 0, "custom", 0, 0, false, "", (byte) 0, pattern);
         var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         try {
-            com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket.STREAM_CODEC.encode(buffer, request);
-            var restored = com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket.STREAM_CODEC.decode(buffer);
+            com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket.encode(request, buffer);
+            var restored = com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket.decode(buffer);
             helper.assertTrue(java.util.Arrays.equals(pattern, restored.pattern()), "all 256 cells survive the network codec");
             pattern[0] = (byte) 255;
             helper.assertTrue(Byte.toUnsignedInt(request.pattern()[0]) < 33, "packet retains its own grid snapshot");
@@ -197,16 +197,16 @@ public final class PigmeeDimensionGameTests {
         for (var reason : MobSpawnType.values()) {
             var check = new MobSpawnEvent.SpawnPlacementCheck(EntityType.ZOMBIE, level, reason,
                     new BlockPos(5, 21, 5), RandomSource.create(1), true);
-            NeoForge.EVENT_BUS.post(check);
+            MinecraftForge.EVENT_BUS.post(check);
             boolean blocked = reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION
                     || reason == MobSpawnType.PATROL || reason == MobSpawnType.STRUCTURE;
-            helper.assertTrue(check.getResult() == (blocked ? MobSpawnEvent.SpawnPlacementCheck.Result.FAIL
-                    : MobSpawnEvent.SpawnPlacementCheck.Result.DEFAULT), "spawn reason policy: " + reason);
+            helper.assertTrue(check.getResult() == (blocked ? Event.Result.DENY
+                    : Event.Result.DEFAULT), "spawn reason policy: " + reason);
         }
         var overworld = new MobSpawnEvent.SpawnPlacementCheck(EntityType.ZOMBIE, helper.getLevel(), MobSpawnType.NATURAL,
                 helper.absolutePos(BlockPos.ZERO), RandomSource.create(1), true);
-        NeoForge.EVENT_BUS.post(overworld);
-        helper.assertTrue(overworld.getResult() == MobSpawnEvent.SpawnPlacementCheck.Result.DEFAULT, "other dimensions unaffected");
+        MinecraftForge.EVENT_BUS.post(overworld);
+        helper.assertTrue(overworld.getResult() == Event.Result.DEFAULT, "other dimensions unaffected");
         helper.succeed();
     }
 
@@ -243,7 +243,7 @@ public final class PigmeeDimensionGameTests {
                 helper.assertTrue(level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL, "spawner non-peaceful difficulty");
                 helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(EntityType.ZOMBIE, level,
                         MobSpawnType.SPAWNER, spawnPos, level.random), "ordinary spawner rules; sky=" + level.getBrightness(LightLayer.SKY, spawnPos));
-                helper.assertTrue(level.noCollision(EntityType.ZOMBIE.getSpawnAABB(5.5, 21, 4.5)), "spawner spawn box clear");
+                helper.assertTrue(level.noCollision(EntityType.ZOMBIE.getDimensions().makeBoundingBox(5.5, 21, 4.5)), "spawner spawn box clear");
                 spawner.serverTick(level, pos);
                 helper.assertTrue(!level.getEntities(EntityType.ZOMBIE, new AABB(1, 21, 1, 7, 25, 7), entity1 -> true).isEmpty(), "real spawner produces a zombie");
                 level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
@@ -263,11 +263,16 @@ public final class PigmeeDimensionGameTests {
         var entry = create(helper, player, false);
         be.setPlacer(player.getUUID()); be.bind(entry.id());
         var drops = Block.getDrops(be.getBlockState(), origin, pos, be);
-        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.CUSTOM_DATA).copyTag().getInt("DimensionId") == entry.id(), "dropped entrance retains dimension ID");
+        helper.assertTrue(drops.size() == 1, "entrance drops one item");
+        var saved = drops.get(0).getTagElement("BlockEntityTag");
+        helper.assertTrue(saved != null && saved.getInt("DimensionId") == entry.id(), "dropped entrance retains dimension ID");
+        helper.assertTrue(saved.hasUUID("Placer") && saved.getUUID("Placer").equals(player.getUUID()), "dropped entrance retains owner");
         var replacement = pos.east();
         origin.setBlockAndUpdate(replacement, PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().defaultBlockState());
-        PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().setPlacedBy(origin, replacement, origin.getBlockState(replacement), player, drops.getFirst());
-        helper.assertTrue(((PigmeeDimensionBlockEntity) origin.getBlockEntity(replacement)).dimensionId() == entry.id(), "placing dropped entrance binds same dimension without consuming quota");
+        PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().setPlacedBy(origin, replacement, origin.getBlockState(replacement), null, drops.get(0));
+        var restored = (PigmeeDimensionBlockEntity) origin.getBlockEntity(replacement);
+        helper.assertTrue(restored.dimensionId() == entry.id(), "placing dropped entrance binds same dimension without consuming quota");
+        helper.assertTrue(player.getUUID().equals(restored.placer()), "placing dropped entrance restores original owner");
         helper.succeed();
     }
 }

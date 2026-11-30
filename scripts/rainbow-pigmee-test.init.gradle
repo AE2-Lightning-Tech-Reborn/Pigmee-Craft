@@ -8,15 +8,20 @@ allprojects {
             !(dep.group == null || dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics',
                     'de.mari_023', 'top.theillusivec4.curios', 'mezz.jei'] || dep.name == 'jei-238222')
         }
-        pigmeeTest.server('rainbow-pigmee-gametest', ['neoforge.enabledGameTestNamespaces': 'ae2lt'])
+        pigmeeTest.server('rainbow-pigmee-gametest', ['forge.enabledGameTestNamespaces': 'ae2lt'])
         if (project.hasProperty('rainbowClientProbe') || project.hasProperty('rainbowManualTest')) {
-            neoForge.runs.client {
-                systemProperty 'ae2lt.rainbowClientProbe', 'true'
-                systemProperty 'ae2lt.rainbowManualTest', project.hasProperty('rainbowManualTest').toString()
-                systemProperty 'ae2lt.rainbowFlowCapture', project.hasProperty('rainbowFlowCapture').toString()
-                jvmArguments.set(jvmArguments.get().findAll { !it.startsWith('-agentlib:jdwp=') })
-                gameDirectory = project.layout.buildDirectory.dir('rainbow-pigmee-client').get().asFile
-                programArguments.addAll '--quickPlaySingleplayer', 'RainbowPigmeeTest'
+            minecraft.runs.client {
+                property 'ae2lt.rainbowClientProbe', 'true'
+                property 'ae2lt.rainbowManualTest', project.hasProperty('rainbowManualTest').toString()
+                property 'ae2lt.rainbowFlowCapture', project.hasProperty('rainbowFlowCapture').toString()
+                jvmArgs = jvmArgs.findAll { !it.startsWith('-agentlib:jdwp=') }
+                workingDirectory project.layout.buildDirectory.dir('rainbow-pigmee-client').get().asFile
+                args '--quickPlaySingleplayer', 'RainbowPigmeeTest'
+                mods {
+                    pigmeecraft {
+                        source sourceSets.jdb
+                    }
+                }
             }
         }
     }

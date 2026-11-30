@@ -21,13 +21,13 @@ allprojects {
             }
             def cuttingBoardJar = providers.gradleProperty('pigmeeCuttingBoardJar').orNull
             if (cuttingBoardJar == null || !file(cuttingBoardJar).isFile()) {
-                throw new GradleException('Set -PpigmeeCuttingBoardJar to a Farmer\'s Delight 1.21.1 jar.')
+                throw new GradleException('Set -PpigmeeCuttingBoardJar to a Farmer\'s Delight 1.20.1 jar.')
             }
             dependencies.add('runtimeOnly', files(cuttingBoardJar))
         }
         pigmeeTest.server(project.hasProperty('pigmeeHarvestReload')
                 ? 'pigmee-harvest-gametest' : 'pigmee-regression-v2-gametest', [
-                'neoforge.enabledGameTestNamespaces': '',
+                'forge.enabledGameTestNamespaces': '',
                 'ae2lt.pigmeeStorageRegression': 'true',
                 'ae2lt.pigmeeSenseWithCurios': providers.gradleProperty('pigmeeUiMods').getOrElse('false'),
                 'pigmee.flightTestWithCurios': providers.gradleProperty('pigmeeUiMods').getOrElse('false')])

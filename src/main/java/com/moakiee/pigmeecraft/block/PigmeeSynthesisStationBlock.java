@@ -7,6 +7,7 @@ import com.moakiee.pigmeecraft.blockentity.PigmeeSynthesisStationBlockEntity;
 import com.moakiee.pigmeecraft.menu.PigmeeSynthesisStationMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,12 +26,14 @@ public final class PigmeeSynthesisStationBlock
     }
 
     @Override
-    protected InteractionResult useWithoutItem(
+    public InteractionResult use(
             BlockState state,
             Level level,
             BlockPos pos,
             Player player,
+            InteractionHand hand,
             BlockHitResult hitResult) {
+        if (!player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
         var blockEntity = getBlockEntity(level, pos);
         if (blockEntity == null) {
             return InteractionResult.PASS;

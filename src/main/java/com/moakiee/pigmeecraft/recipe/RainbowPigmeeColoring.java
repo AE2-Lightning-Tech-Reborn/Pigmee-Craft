@@ -10,20 +10,18 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
@@ -38,26 +36,32 @@ public final class RainbowPigmeeColoring {
             .sorted(Comparator.comparingInt((DyeColor color) -> color.getName().length()).reversed())
             .toArray(DyeColor[]::new);
     private static final Map<Item, Optional<Variant>> COLORED_VARIANTS = new ConcurrentHashMap<>();
-    public static final RainbowPigmeeColoring EMPTY = new RainbowPigmeeColoring(List.of(), null);
-    private final List<RecipeHolder<CraftingRecipe>> recipes;
-    private final HolderLookup.Provider registries;
+    public static final RainbowPigmeeColoring EMPTY = new RainbowPigmeeColoring(List.of());
+    private final List<CraftingRecipe> recipes;
+    private volatile RegistryAccess registries;
     private volatile Map<Item, Variant> uncolored;
 
-    private RainbowPigmeeColoring(List<RecipeHolder<CraftingRecipe>> recipes, HolderLookup.Provider registries) {
+    private RainbowPigmeeColoring(List<CraftingRecipe> recipes) {
         this.recipes = recipes;
-        this.registries = registries;
     }
 
     /** Each reload/network sync gives its own recipe objects a fresh, shared coloring context. */
-    public static void bindRecipes(RecipeManager manager, HolderLookup.Provider registries) {
+    public static void bindRecipes(RecipeManager manager) {
         var recipes = manager.getAllRecipesFor(RecipeType.CRAFTING);
-        var coloring = new RainbowPigmeeColoring(recipes, registries);
-        for (var holder : recipes) {
-            if (holder.value() instanceof RainbowPigmeeColorCycleRecipe cycle) {
+        var coloring = new RainbowPigmeeColoring(recipes);
+        for (var recipe : recipes) {
+            if (recipe instanceof RainbowPigmeeColorCycleRecipe cycle) {
                 cycle.setColoring(coloring);
-            } else if (holder.value() instanceof RainbowPigmeeDyeRecipe dye) {
+            } else if (recipe instanceof RainbowPigmeeDyeRecipe dye) {
                 dye.setColoring(coloring);
             }
+        }
+    }
+
+    void bindRegistries(RegistryAccess registries) {
+        if (this.registries != registries) {
+            this.registries = registries;
+            uncolored = null;
         }
     }
 
@@ -65,16 +69,18 @@ public final class RainbowPigmeeColoring {
         if (input.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        if (input.is(ItemTags.DYEABLE)) {
-            var dyed = input.get(DataComponents.DYED_COLOR);
-            return color(input, dyed == null ? DyeColor.WHITE : nextColor(nearestColor(dyed.rgb())), 1);
+        if (input.getItem() instanceof DyeableLeatherItem leather) {
+            int current = leather.hasCustomColor(input) ? leather.getColor(input) : colorRgb(DyeColor.WHITE);
+            return color(input, nextColor(nearestColor(current)), 1);
         }
         if (input.is(Items.SHIELD)) {
-            var current = input.get(DataComponents.BASE_COLOR);
-            return color(input, current == null ? DyeColor.WHITE : nextColor(current), 1);
+            var blockEntityTag = input.getTagElement("BlockEntityTag");
+            var current = blockEntityTag != null && blockEntityTag.contains("Base")
+                    ? DyeColor.byId(blockEntityTag.getInt("Base")) : DyeColor.WHITE;
+            return color(input, nextColor(current), 1);
         }
         return variant(input.getItem())
-                .map(variant -> input.transmuteCopy(variant.items()[variant.color() == null
+                .map(variant -> transmute(input, variant.items()[variant.color() == null
                         ? DyeColor.WHITE.getId() : nextColor(variant.color()).getId()], 1))
                 .orElse(ItemStack.EMPTY);
     }
@@ -84,17 +90,15 @@ public final class RainbowPigmeeColoring {
             return ItemStack.EMPTY;
         }
         ItemStack result;
-        if (input.is(ItemTags.DYEABLE)) {
+        if (input.getItem() instanceof DyeableLeatherItem leather) {
             result = input.copyWithCount(count);
-            var previous = input.get(DataComponents.DYED_COLOR);
-            result.set(DataComponents.DYED_COLOR, new DyedItemColor(color.getTextureDiffuseColor() & 0xFFFFFF,
-                    previous == null || previous.showInTooltip()));
+            leather.setColor(result, colorRgb(color));
         } else if (input.is(Items.SHIELD)) {
             result = input.copyWithCount(count);
-            result.set(DataComponents.BASE_COLOR, color);
+            result.getOrCreateTagElement("BlockEntityTag").putInt("Base", color.getId());
         } else {
             result = variant(input.getItem())
-                    .map(variant -> input.transmuteCopy(variant.items()[color.getId()], count))
+                    .map(variant -> transmute(input, variant.items()[color.getId()], count))
                     .orElse(ItemStack.EMPTY);
         }
         // A single crafting result cannot safely hold four non-stackable containers or tools.
@@ -105,11 +109,24 @@ public final class RainbowPigmeeColoring {
         return DyeColor.byId((color.getId() + 1) % COLORS.length);
     }
 
+    private static ItemStack transmute(ItemStack input, Item item, int count) {
+        var result = new ItemStack(item, count);
+        if (input.hasTag()) result.setTag(input.getTag().copy());
+        return result;
+    }
+
+    private static int colorRgb(DyeColor color) {
+        var diffuse = color.getTextureDiffuseColors();
+        return (Math.round(diffuse[0] * 255) << 16)
+                | (Math.round(diffuse[1] * 255) << 8)
+                | Math.round(diffuse[2] * 255);
+    }
+
     private static DyeColor nearestColor(int rgb) {
         DyeColor nearest = DyeColor.WHITE;
         int distance = Integer.MAX_VALUE;
         for (var color : COLORS) {
-            int candidate = color.getTextureDiffuseColor();
+            int candidate = colorRgb(color);
             int red = ((rgb >> 16) & 255) - ((candidate >> 16) & 255);
             int green = ((rgb >> 8) & 255) - ((candidate >> 8) & 255);
             int blue = (rgb & 255) - (candidate & 255);
@@ -157,7 +174,7 @@ public final class RainbowPigmeeColoring {
                 result = uncolored;
                 if (result == null) {
                     // Resolve lazily: client recipes may arrive before their ingredient tags.
-                    uncolored = result = discoverUncolored();
+                    uncolored = result = registries == null ? Map.of() : discoverUncolored();
                 }
             }
         }
@@ -167,8 +184,7 @@ public final class RainbowPigmeeColoring {
     private Map<Item, Variant> discoverUncolored() {
         var result = new HashMap<Item, Variant>();
         var ambiguous = new HashSet<Item>();
-        for (var holder : recipes) {
-            var recipe = holder.value();
+        for (var recipe : recipes) {
             // This vanilla special recipe has no advertised ingredients/result. Its only base
             // is the uncolored shulker; recognize it only while the actual recipe is installed.
             if (recipe instanceof ShulkerBoxColoring) {
@@ -182,7 +198,7 @@ public final class RainbowPigmeeColoring {
             }
             var output = recipe.getResultItem(registries);
             var colored = coloredVariant(output.getItem());
-            if (output.isEmpty() || colored.isEmpty() || !output.getComponentsPatch().isEmpty()) {
+            if (output.isEmpty() || colored.isEmpty()) {
                 continue;
             }
             DyeColor dye = colored.get().color();
@@ -208,7 +224,7 @@ public final class RainbowPigmeeColoring {
             }
             // An ingredient tag may accept several items, but every occupied material slot
             // must accept the SAME item. n input items must yield exactly n colored items.
-            for (var candidate : materials.getFirst().getItems()) {
+            for (var candidate : materials.get(0).getItems()) {
                 if (coloredVariant(candidate.getItem()).isEmpty()
                         && materials.stream().allMatch(ingredient -> ingredient.test(candidate))) {
                     addUncolored(result, ambiguous, candidate.getItem(), colored.get());
@@ -233,7 +249,7 @@ public final class RainbowPigmeeColoring {
     private static Optional<Variant> family(String namespace, String prefix, String suffix, DyeColor current) {
         var items = new Item[COLORS.length];
         for (var color : COLORS) {
-            var id = ResourceLocation.fromNamespaceAndPath(namespace, prefix + color.getName() + suffix);
+            var id = new ResourceLocation(namespace, prefix + color.getName() + suffix);
             var item = BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
             if (item == Items.AIR) {
                 return Optional.empty();

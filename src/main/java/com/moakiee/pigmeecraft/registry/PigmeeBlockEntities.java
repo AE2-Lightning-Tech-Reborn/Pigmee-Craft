@@ -2,27 +2,27 @@ package com.moakiee.pigmeecraft.registry;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class PigmeeBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(
                     Registries.BLOCK_ENTITY_TYPE, com.moakiee.pigmeecraft.PigmeeCraft.MODID);
 
-    public static final DeferredHolder<BlockEntityType<?>,
+    public static final RegistryObject<
             BlockEntityType<com.moakiee.pigmeecraft.blockentity.PigmeeBankBlockEntity>> PIGMEE_BANK =
             BLOCK_ENTITY_TYPES.register("pigmee_bank", () -> BlockEntityType.Builder.of(
                     com.moakiee.pigmeecraft.blockentity.PigmeeBankBlockEntity::new,
                     PigmeeBlocks.PIGMEE_BANK.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>,
+    public static final RegistryObject<
             BlockEntityType<com.moakiee.pigmeecraft.blockentity.PigmeeTankBlockEntity>> PIGMEE_TANK =
             BLOCK_ENTITY_TYPES.register("pigmee_tank", () -> BlockEntityType.Builder.of(
                     com.moakiee.pigmeecraft.blockentity.PigmeeTankBlockEntity::new,
                     PigmeeBlocks.PIGMEE_TANK.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.moakiee.pigmeecraft.blockentity.FumoBlockEntity>> FUMO =
+    public static final RegistryObject< BlockEntityType<com.moakiee.pigmeecraft.blockentity.FumoBlockEntity>> FUMO =
             BLOCK_ENTITY_TYPES.register("fumo", () -> {
                 var blocks = new java.util.ArrayList<net.minecraft.world.level.block.Block>();
                 blocks.add(PigmeeFumos.PIGMEE_FUMO.get());
@@ -36,7 +36,7 @@ public final class PigmeeBlockEntities {
                         blocks.toArray(net.minecraft.world.level.block.Block[]::new)).build(null);
             });
 
-    public static final DeferredHolder<BlockEntityType<?>,
+    public static final RegistryObject<
             BlockEntityType<com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity>> PIGMEE_DIMENSION =
             BLOCK_ENTITY_TYPES.register("pigmee_dimension", () -> BlockEntityType.Builder.of(
                     com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity::new,

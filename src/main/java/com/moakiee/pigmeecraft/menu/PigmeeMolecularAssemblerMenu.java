@@ -6,6 +6,7 @@ import appeng.menu.AEBaseMenu;
 import appeng.menu.SlotSemantics;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.MenuTypeBuilder;
+import com.moakiee.pigmeecraft.integration.ae2.PigmeeMenuTypeBuilder;
 import appeng.menu.interfaces.IProgressProvider;
 import appeng.menu.slot.AppEngSlot;
 import appeng.menu.slot.IOptionalSlot;
@@ -22,12 +23,10 @@ import net.minecraft.world.item.ItemStack;
 public final class PigmeeMolecularAssemblerMenu
         extends AEBaseMenu
         implements IProgressProvider {
-    public static final MenuType<PigmeeMolecularAssemblerMenu> TYPE = MenuTypeBuilder
-            .create(PigmeeMolecularAssemblerMenu::new, PigmeeMolecularAssemblerBlockEntity.class)
-            .withMenuTitle(host -> Component.translatable(
-                    "block.pigmeecraft.pigmee_molecular_assembler"))
-            .buildUnregistered(ResourceLocation.fromNamespaceAndPath(
-                    com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_molecular_assembler"));
+    public static final MenuType<PigmeeMolecularAssemblerMenu> TYPE = PigmeeMenuTypeBuilder.build(
+            MenuTypeBuilder.create(PigmeeMolecularAssemblerMenu::new, PigmeeMolecularAssemblerBlockEntity.class)
+                    .withMenuTitle(host -> Component.translatable("block.pigmeecraft.pigmee_molecular_assembler")),
+            new ResourceLocation(com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_molecular_assembler"));
 
     private final PigmeeMolecularAssemblerBlockEntity molecularAssembler;
     private Slot encodedPatternSlot;

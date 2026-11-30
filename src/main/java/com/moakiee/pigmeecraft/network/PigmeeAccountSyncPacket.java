@@ -1,48 +1,50 @@
 package com.moakiee.pigmeecraft.network;
 
-import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.menu.PigmeeBankMenu;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.network.NetworkEvent;
 
-/** Decimal strings preserve unlimited item counts across the network without long/int truncation. */
 public record PigmeeAccountSyncPacket(int menuId, String principalUnits, String balanceUnits,
-        int rate, boolean discardDust, ItemStack item, FluidStack fluid) implements CustomPacketPayload {
-    public static final Type<PigmeeAccountSyncPacket> TYPE = new Type<>(PigmeeCraft.id("pigmee_account"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PigmeeAccountSyncPacket> STREAM_CODEC =
-            StreamCodec.ofMember(PigmeeAccountSyncPacket::write, PigmeeAccountSyncPacket::read);
+        int rate, boolean discardDust, ItemStack item, FluidStack fluid) {
     public static PigmeeAccountSyncPacket empty(int id) {
         return new PigmeeAccountSyncPacket(id, "0", "0", 0, false, ItemStack.EMPTY, FluidStack.EMPTY);
     }
-    private void write(RegistryFriendlyByteBuf buffer) {
-        buffer.writeVarInt(menuId);
-        buffer.writeUtf(principalUnits);
-        buffer.writeUtf(balanceUnits);
-        buffer.writeVarInt(rate);
-        buffer.writeBoolean(discardDust);
-        ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, item);
-        FluidStack.OPTIONAL_STREAM_CODEC.encode(buffer, fluid);
+
+    public static void encode(PigmeeAccountSyncPacket packet, FriendlyByteBuf buffer) {
+        buffer.writeVarInt(packet.menuId);
+        buffer.writeUtf(packet.principalUnits);
+        buffer.writeUtf(packet.balanceUnits);
+        buffer.writeVarInt(packet.rate);
+        buffer.writeBoolean(packet.discardDust);
+        buffer.writeItem(packet.item);
+        packet.fluid.writeToPacket(buffer);
     }
-    private static PigmeeAccountSyncPacket read(RegistryFriendlyByteBuf buffer) {
+
+    public static PigmeeAccountSyncPacket decode(FriendlyByteBuf buffer) {
         return new PigmeeAccountSyncPacket(buffer.readVarInt(), buffer.readUtf(), buffer.readUtf(),
-                buffer.readVarInt(), buffer.readBoolean(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer),
-                FluidStack.OPTIONAL_STREAM_CODEC.decode(buffer));
+                buffer.readVarInt(), buffer.readBoolean(), buffer.readItem(), FluidStack.readFromPacket(buffer));
     }
+
     public boolean sameValues(PigmeeAccountSyncPacket other) {
         return other != null && principalUnits.equals(other.principalUnits) && balanceUnits.equals(other.balanceUnits)
                 && rate == other.rate && discardDust == other.discardDust
-                && ItemStack.matches(item, other.item) && FluidStack.matches(fluid, other.fluid);
+                && ItemStack.matches(item, other.item) && fluid.isFluidEqual(other.fluid)
+                && fluid.getAmount() == other.fluid.getAmount();
     }
-    public static void handle(PigmeeAccountSyncPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player().containerMenu instanceof PigmeeBankMenu menu && menu.containerId == packet.menuId) {
-                menu.acceptSnapshot(packet);
-            }
-        });
+
+    public static void handle(PigmeeAccountSyncPacket packet, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            var player = Minecraft.getInstance().player;
+            if (player != null && player.containerMenu instanceof PigmeeBankMenu menu
+                    && menu.containerId == packet.menuId) menu.acceptSnapshot(packet);
+        }));
+        context.setPacketHandled(true);
     }
-    @Override public Type<PigmeeAccountSyncPacket> type() { return TYPE; }
 }

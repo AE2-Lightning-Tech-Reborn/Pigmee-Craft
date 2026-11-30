@@ -16,7 +16,7 @@ public enum PigmeeVariant {
     private final GameType gameType;
 
     PigmeeVariant(String path, GameType gameType) {
-        this.blockId = ResourceLocation.fromNamespaceAndPath("pigmeecraft", path);
+        this.blockId = new ResourceLocation("pigmeecraft", path);
         this.gameType = gameType;
     }
 

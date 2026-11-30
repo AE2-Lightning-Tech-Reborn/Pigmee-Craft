@@ -3,16 +3,16 @@ package com.moakiee.pigmeecraft.recipe;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 
 final class PigmeeRecipeInputs {
     private PigmeeRecipeInputs() {}
 
     /** Requires exactly one occupied catalyst slot and one occupied target slot. */
-    static ItemStack findTarget(CraftingInput input, Item catalyst) {
+    static ItemStack findTarget(CraftingContainer input, Item catalyst) {
         ItemStack target = ItemStack.EMPTY;
         boolean foundCatalyst = false;
-        for (var stack : input.items()) {
+        for (var stack : input.getItems()) {
             if (stack.isEmpty()) continue;
             if (stack.is(catalyst)) {
                 if (foundCatalyst) return ItemStack.EMPTY;
@@ -26,9 +26,9 @@ final class PigmeeRecipeInputs {
         return foundCatalyst ? target : ItemStack.EMPTY;
     }
 
-    static NonNullList<ItemStack> returnCatalysts(CraftingInput input, Item catalyst,
+    static NonNullList<ItemStack> returnCatalysts(CraftingContainer input, Item catalyst,
             NonNullList<ItemStack> remaining) {
-        for (int slot = 0; slot < input.size(); slot++) {
+        for (int slot = 0; slot < input.getContainerSize(); slot++) {
             var stack = input.getItem(slot);
             if (stack.is(catalyst)) remaining.set(slot, stack.copyWithCount(1));
         }

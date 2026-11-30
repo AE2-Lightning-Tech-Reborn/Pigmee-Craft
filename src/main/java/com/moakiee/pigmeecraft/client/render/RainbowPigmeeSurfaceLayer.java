@@ -16,13 +16,14 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 
 /** Reuses the Pigmee silhouette with model-aligned pixel colour bands. */
 final class RainbowPigmeeSurfaceLayer {
     private static final float SURFACE_OFFSET = 0.002F;
-    private static final RenderType SURFACE = RenderType.create("ae2lt_rainbow_pigmee",
+    private static final RenderType SURFACE = RenderType.create("pigmeecraft_rainbow_pigmee",
             DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 4096,
+            false, false,
             RenderType.CompositeState.builder().setShaderState(
                     new RenderStateShard.ShaderStateShard(RainbowPigmeeShader::get))
                     .createCompositeState(false));
@@ -88,10 +89,11 @@ final class RainbowPigmeeSurfaceLayer {
             case NORTH, SOUTH -> 0.80F;
             case EAST, WEST -> 0.60F;
         };
-        consumer.addVertex(pose.pose(), x + side.getStepX() * SURFACE_OFFSET,
+        consumer.vertex(pose.pose(), x + side.getStepX() * SURFACE_OFFSET,
                 y + side.getStepY() * SURFACE_OFFSET, z + side.getStepZ() * SURFACE_OFFSET)
-                .setUv(u, v).setColor(shade, shade, shade, 1.0F)
-                // UV2 carries model-local depth and height for diagonal colour flow.
-                .setUv2(Math.round(depth * 4096.0F), Math.round(y * 4096.0F));
+                .color(shade, shade, shade, 1.0F)
+                .uv(u, v)
+                .uv2(Math.round(depth * 4096.0F), Math.round(y * 4096.0F))
+                .endVertex();
     }
 }

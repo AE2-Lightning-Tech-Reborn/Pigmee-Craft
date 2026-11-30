@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "tag": "pigmeecraft:pigmee_finished_building_panels"
+    }
+  ],
+  "result": {
+    "item": "pigmeecraft:pigmee_building_block",
+    "count": 1
+  }
+}

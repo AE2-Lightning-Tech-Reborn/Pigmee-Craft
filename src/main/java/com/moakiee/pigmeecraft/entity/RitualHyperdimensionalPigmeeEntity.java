@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 
 /**
  * The real ritual reward. It remains an ItemEntity, so normal pickup, saving and automation rules
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class RitualHyperdimensionalPigmeeEntity extends ItemEntity {
     private static final ResourceLocation PICKUP_ADVANCEMENT =
-            ResourceLocation.fromNamespaceAndPath("pigmeecraft", "main/hyperdimensional_pigmee");
+            new ResourceLocation("pigmeecraft", "main/hyperdimensional_pigmee");
     private static final String PICKUP_CRITERION = "claim_ritual_pigmee";
     private static final String TAG_CEREMONY_END = "CeremonyEndGameTime";
     private static final EntityDataAccessor<Long> DATA_CEREMONY_END =
@@ -53,9 +53,9 @@ public final class RitualHyperdimensionalPigmeeEntity extends ItemEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_CEREMONY_END, 0L);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_CEREMONY_END, 0L);
     }
 
     @Override
@@ -132,7 +132,7 @@ public final class RitualHyperdimensionalPigmeeEntity extends ItemEntity {
 
     private void broadcastItemBurst(byte stage) {
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            PacketDistributor.sendToPlayersTrackingChunk(
+            PigmeeNetwork.sendToPlayersTrackingChunk(
                     serverLevel,
                     chunkPosition(),
                     new RitualItemBurstPacket(getId(), stage));
@@ -140,7 +140,7 @@ public final class RitualHyperdimensionalPigmeeEntity extends ItemEntity {
     }
 
     private static void awardPickupAdvancement(ServerPlayer player) {
-        var advancement = player.server.getAdvancements().get(PICKUP_ADVANCEMENT);
+        var advancement = player.server.getAdvancements().getAdvancement(PICKUP_ADVANCEMENT);
         if (advancement != null) {
             player.getAdvancements().award(advancement, PICKUP_CRITERION);
         }

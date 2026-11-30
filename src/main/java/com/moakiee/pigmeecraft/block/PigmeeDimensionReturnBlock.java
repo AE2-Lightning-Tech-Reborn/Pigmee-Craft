@@ -4,6 +4,7 @@ import com.moakiee.pigmeecraft.dimension.PigmeeDimensionTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -18,7 +19,8 @@ public final class PigmeeDimensionReturnBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer) PigmeeDimensionTravel.leave(serverPlayer);
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

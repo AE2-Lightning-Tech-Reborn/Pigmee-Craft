@@ -4,7 +4,6 @@ import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.logic.bank.PigmeeBankLedger;
 import java.math.BigInteger;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -71,7 +70,7 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
     public ItemStack settledDrop() {
         ItemStack stack = new ItemStack(getBlockState().getBlock());
         if (level == null) return stack;
-        CompoundTag data = saveWithoutMetadata(level.registryAccess());
+        CompoundTag data = saveWithoutMetadata();
         var payout = available();
         if (payout.signum() == 0 && data.getCompound("Input").isEmpty()) return stack;
         data.remove("Ledger");
@@ -82,8 +81,8 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         migrateLegacy();
         tag.putString("Payout", settled.toString());
         if (legacyDeposits != null) {
@@ -102,8 +101,8 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         ledger.clear();
         legacyDeposits = null;
         settled = tag.contains("Payout", Tag.TAG_STRING) ? nonnegative(tag.getString("Payout"))
@@ -145,8 +144,8 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
         catch (NumberFormatException ignored) { return BigInteger.ZERO; }
     }
 
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+    @Override public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);

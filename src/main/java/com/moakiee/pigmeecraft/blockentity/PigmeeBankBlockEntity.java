@@ -5,7 +5,6 @@ import com.moakiee.pigmeecraft.logic.bank.PigmeeBankLedger;
 import com.moakiee.pigmeecraft.menu.PigmeeBankMenu;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -27,8 +26,8 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
     @Override public boolean hasContents() { return hasFunds() || !legacyInput.isEmpty(); }
     public boolean accepts(ItemStack stack) {
         return !stack.isEmpty() && settled.signum() == 0
-                && (storedType.isEmpty() || ItemStack.isSameItemSameComponents(storedType, stack))
-                && (legacyInput.isEmpty() || ItemStack.isSameItemSameComponents(legacyInput, stack));
+                && (storedType.isEmpty() || ItemStack.isSameItemSameTags(storedType, stack))
+                && (legacyInput.isEmpty() || ItemStack.isSameItemSameTags(legacyInput, stack));
     }
 
     /** Takes ownership of the stack only after the account accepted it. */
@@ -69,16 +68,16 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
         if (!hasFunds()) storedType = ItemStack.EMPTY;
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!storedType.isEmpty()) tag.put("StoredType", storedType.save(registries));
-        if (!legacyInput.isEmpty()) tag.put("Input", legacyInput.save(registries));
+    @Override protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        if (!storedType.isEmpty()) tag.put("StoredType", storedType.save(new CompoundTag()));
+        if (!legacyInput.isEmpty()) tag.put("Input", legacyInput.save(new CompoundTag()));
     }
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        storedType = ItemStack.parseOptional(registries, tag.getCompound("StoredType"));
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
+        storedType = ItemStack.of(tag.getCompound("StoredType"));
         if (!storedType.isEmpty()) storedType.setCount(1);
-        legacyInput = ItemStack.parseOptional(registries, tag.getCompound("Input"));
+        legacyInput = ItemStack.of(tag.getCompound("Input"));
     }
     @Override public Component getDisplayName() { return Component.translatable("block.pigmeecraft.pigmee_bank"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {

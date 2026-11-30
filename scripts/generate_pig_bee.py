@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Crop the existing Pigmee and Minecraft 1.21.1 bee into both Pigbee renderers.
+"""Crop the existing Pigmee and Minecraft 1.20.1 bee into both Pigbee renderers.
 
 Requires Pillow, the Minecraft client resources jar and the mapped sources jar.
 No face, stripe, wing or leg pixels are drawn by this script.

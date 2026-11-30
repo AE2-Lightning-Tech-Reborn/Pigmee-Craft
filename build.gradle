@@ -1,26 +1,35 @@
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.140'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = mod_version
+apply plugin: 'org.spongepowered.mixin'
+
 group = 'com.moakiee.pigmeecraft'
-base { archivesName = 'pigmee-craft' }
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+version = mod_version
+base { archivesName = "pigmee-craft-forge-${minecraft_version}" }
 
-repositories {
-    mavenLocal()
-    mavenCentral()
-    maven { url = 'https://modmaven.dev/' }
-    maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
-    maven { url = 'https://maven.theillusivec4.top/' }
-    maven { url = 'https://maven.blamejared.com' }
-    maven { url = 'https://repo.sleeping.town/'; content { includeGroup 'dev.emi' } }
-    maven { url = 'https://maven.ipn-mod.org/releases' }
-    maven { url = 'https://maven.createmod.net' }
-    maven { url = 'https://maven.ithundxr.dev/snapshots'; content { includeGroup 'com.tterrag.registrate' } }
-}
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+def githubPackagesUser = System.getenv('GITHUB_ACTOR') ?: findProperty('gpr.user')
+def githubPackagesToken = System.getenv('GITHUB_PACKAGES_TOKEN') ?: System.getenv('GITHUB_TOKEN') ?: findProperty('gpr.key')
+def withLightningTech = providers.gradleProperty('pigmeeWithLightningTech').map { it.toBoolean() }.getOrElse(false)
+def withAe2 = withLightningTech || providers.gradleProperty('pigmeeWithAe2').map { it.toBoolean() }.getOrElse(false)
+def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
+def withCreate = providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)
+def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
+def withUiMods = providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)
 
 sourceSets {
     jdb {
@@ -28,98 +37,144 @@ sourceSets {
         runtimeClasspath += output + sourceSets.main.runtimeClasspath
     }
 }
+
 configurations {
     jdbImplementation.extendsFrom implementation
     jdbCompileOnly.extendsFrom compileOnly
     jdbRuntimeOnly.extendsFrom runtimeOnly
 }
 
-apply from: 'scripts/pigmee-test-common.gradle'
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
 
-tasks.named('compileJdbJava', JavaCompile) {
-    // Keep development commands available even when a probe selects a narrower source set.
-    source('src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java')
-}
-
-neoForge {
-    version = neo_version
     runs {
-        client {
-            client()
-            if (System.getProperty('os.name').toLowerCase().contains('mac')) {
-                jvmArgument '-XstartOnFirstThread'
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            mods {
+                pigmeecraft {
+                    source sourceSets.main
+                }
             }
         }
-        server { server(); programArgument '--nogui' }
-        gameTestServer {
-            gameDirectory = project.layout.buildDirectory.dir('migration-gametest').get().asFile
-            type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
+
+        client {
+            property 'forge.enabledGameTestNamespaces', 'pigmeecraft'
         }
-    }
-    mods {
-        pigmeecraft {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.jdb
+
+        server {
+            args '--nogui'
+        }
+
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', 'pigmeecraft'
         }
     }
 }
 
-def withLightningTech = providers.gradleProperty("pigmeeWithLightningTech").map { it.toBoolean() }.getOrElse(false)
-def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
+apply from: 'scripts/pigmee-test-common.gradle'
+def gameTestIntegrations = [ae2: withAe2, lt: withLightningTech, guideme: withGuideMe && !withAe2,
+                            create: withCreate, productivebees: withProductiveBees, ui: withUiMods]
+        .findAll { id, enabled -> enabled }.keySet().join('-')
+pigmeeTest.server("gametest/${gameTestIntegrations ?: 'core'}")
 
-def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map { it.toBoolean() }.getOrElse(false)
-def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
-def withUiMods = providers.gradleProperty("pigmeeUiMods").map { it.toBoolean() }.getOrElse(false)
+mixin {
+    add sourceSets.main, 'pigmeecraft.refmap.json'
+    config 'pigmeecraft.mixins.json'
+}
 
-dependencies {
-    // Optional Create integration. Keep the development runtime opt-in as well.
-    compileOnly('com.simibubi.create:create-1.21.1:6.0.1-22') { transitive = false }
-    compileOnly('com.tterrag.registrate:Registrate:MC1.21-1.3.0+62') { transitive = false }
-    compileOnly('net.createmod.ponder:ponder-neoforge:1.0.81+mc1.21.1') { transitive = false }
-    if (providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)) {
-        if (providers.gradleProperty('pigmeeCreateJar').isPresent()) {
-            // Production Create distributions include their own matching Ponder/Registrate/Flywheel jars.
-            runtimeOnly files(providers.gradleProperty('pigmeeCreateJar').get())
-        } else {
-            runtimeOnly('com.simibubi.create:create-1.21.1:6.0.1-22') { transitive = false }
-            runtimeOnly('com.tterrag.registrate:Registrate:MC1.21-1.3.0+62') { transitive = false }
-            runtimeOnly('net.createmod.ponder:ponder-neoforge:1.0.81+mc1.21.1') { transitive = false }
-            runtimeOnly('dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6') { transitive = false }
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven { url = 'https://modmaven.dev/' }
+    maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { url = 'https://maven.theillusivec4.top/'; content { includeGroup 'top.theillusivec4.curios' } }
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://repo.sleeping.town/'; content { includeGroup 'dev.emi' } }
+    maven {
+        url = 'https://maven.createmod.net'
+        content {
+            includeGroup 'com.simibubi.create'
+            includeGroup 'net.createmod.ponder'
+            includeGroup 'dev.engine-room.flywheel'
         }
     }
-    // Use the matching extraction build; the ordinary 2.1.3 LT jar still owns this content.
+    maven { url = 'https://maven.ithundxr.dev/snapshots'; content { includeGroup 'com.tterrag.registrate' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    if (githubPackagesUser && githubPackagesToken) {
+        maven {
+            url = uri('https://maven.pkg.github.com/ae2lt/Thunderbolt-Core')
+            credentials {
+                username = githubPackagesUser
+                password = githubPackagesToken
+            }
+            content { includeGroup 'com.moakiee.thunderbolt' }
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
+    implementation fg.deobf('io.github.llamalad7:mixinextras-forge:0.4.1')
+    jarJar(group: 'io.github.llamalad7', name: 'mixinextras-forge', version: '[0.4.1,)') {
+        jarJar.pin(it, '0.4.1')
+    }
+
+    compileOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+    if (withAe2) runtimeOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+
     if (providers.gradleProperty('lightningTechJar').isPresent()) {
         compileOnly files(providers.gradleProperty('lightningTechJar').get())
         if (withLightningTech) runtimeOnly files(providers.gradleProperty('lightningTechJar').get())
     } else {
-        compileOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
-        if (withLightningTech) runtimeOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
+        compileOnly fg.deobf("com.moakiee.ae2lt:ae2lt-forge-1.20.1:${lt_version}")
+        if (withLightningTech) runtimeOnly fg.deobf("com.moakiee.ae2lt:ae2lt-forge-1.20.1:${lt_version}")
     }
-    compileOnly 'curse.maven:applied-energistics-2-223794:7027323'
-    if (withAe2) runtimeOnly 'curse.maven:applied-energistics-2-223794:7027323'
-    compileOnly("org.appliedenergistics:guideme:${guideme_version}") { transitive = false }
-    if (withGuideMe) runtimeOnly "org.appliedenergistics:guideme:${guideme_version}"
+
     if (providers.gradleProperty('thunderboltJar').isPresent()) {
         compileOnly files(providers.gradleProperty('thunderboltJar').get())
         if (withLightningTech) runtimeOnly files(providers.gradleProperty('thunderboltJar').get())
     } else {
-        compileOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
-        if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
+        compileOnly fg.deobf("com.moakiee.thunderbolt:thunderbolt-reborn-forge-1.20.1:${thunderbolt_version}")
+        if (withLightningTech) runtimeOnly fg.deobf("com.moakiee.thunderbolt:thunderbolt-reborn-forge-1.20.1:${thunderbolt_version}")
     }
-    compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
-    if (withUiMods) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
-    compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
-    if (withUiMods) runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
-    compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1:api'
-    compileOnly 'curse.maven:jade-324717:6291517'
-    compileOnly 'curse.maven:ae2-jei-integration-1074338:7727898'
-    compileOnly('org.anti_ad.mc:InventoryProfilesNext-neoforge-1.21.1:2.2.5') { transitive = false }
+
+    compileOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
+    if (withGuideMe) runtimeOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
+
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
+    if (withUiMods) runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+    if (withUiMods) runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+
+    compileOnly fg.deobf("dev.emi:emi-forge:${emi_version}:api")
+    if (withUiMods) runtimeOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
+
+    compileOnly fg.deobf('curse.maven:jade-324717:8479276')
+    compileOnly fg.deobf('maven.modrinth:inventory-profiles-next:forge-1.20.1-1.10.20')
+
     def productiveBees = providers.gradleProperty('productiveBeesJar').isPresent()
             ? files(providers.gradleProperty('productiveBeesJar').get())
-            : 'curse.maven:productivebees-377897:8987967'
+            : fg.deobf('curse.maven:productivebees-377897:5566102')
     compileOnly productiveBees
     if (withProductiveBees) runtimeOnly productiveBees
+
+    compileOnly fg.deobf('com.simibubi.create:create-1.20.1:6.0.8-291:all')
+    compileOnly fg.deobf('net.createmod.ponder:Ponder-Forge-1.20.1:1.0.80')
+    if (withCreate) {
+        runtimeOnly fg.deobf('com.simibubi.create:create-1.20.1:6.0.8-291:all')
+        runtimeOnly fg.deobf('net.createmod.ponder:Ponder-Forge-1.20.1:1.0.80')
+    }
+
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -127,27 +182,51 @@ dependencies {
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 tasks.named('test', Test) { useJUnitPlatform() }
+
+def generatedRefmap = layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json')
+tasks.named('compileJava', JavaCompile) {
+    options.incremental = false
+    outputs.file(generatedRefmap).withPropertyName('mixinRefmap')
+}
+
+tasks.named('processResources', ProcessResources) {
+    dependsOn tasks.named('compileJava')
+    from(generatedRefmap) { rename { 'pigmeecraft.refmap.json' } }
+    inputs.property 'mod_version', project.version
+    inputs.property 'mod_id', 'pigmeecraft'
+    filesMatching('META-INF/mods.toml') {
+        expand mod_version: project.version, mod_id: 'pigmeecraft'
+    }
+}
+
 tasks.named('jar', Jar) {
+    archiveClassifier = 'slim'
+}
+
+tasks.named('jarJar', Jar) {
+    archiveClassifier = ''
+    finalizedBy 'reobfJarJar'
+}
+
+tasks.withType(Jar).matching { it.name in ['jar', 'jarJar'] }.configureEach {
     from('LICENSE') { into 'META-INF' }
     from('THIRD_PARTY_NOTICES.md') { into 'META-INF' }
+    filesMatching('pigmeecraft.refmap.json') { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+    manifest.attributes(['MixinConfigs': 'pigmeecraft.mixins.json'])
 }
 
-def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    def replacements = [mod_version: project.version, lt_version: lt_version, guideme_version: guideme_version]
-    inputs.properties replacements
-    expand replacements
-    from 'src/main/templates'
-    into layout.buildDirectory.dir('generated/modMetadata')
+publishing {
+    publications {
+        mavenJava(MavenPublication) { artifact(tasks.named('jarJar')) }
+    }
 }
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
-publishing { publications { mavenJava(MavenPublication) { from components.java } } }
 
-// Compile focused development probes only when explicitly selected.
+tasks.withType(PublishToMavenRepository).configureEach { dependsOn 'reobfJarJar' }
+tasks.withType(PublishToMavenLocal).configureEach { dependsOn 'reobfJarJar' }
+
 if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
-    if (!withLightningTech) throw new GradleException('pigmeeMigrationTest requires -PpigmeeWithLightningTech=true')
     sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
-} else if (!withAe2) {
-    sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
-            '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java'])
+} else {
+    sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeDataPackGameTests.java',
+            '**/PigmeeDimensionGameTests.java'])
 }

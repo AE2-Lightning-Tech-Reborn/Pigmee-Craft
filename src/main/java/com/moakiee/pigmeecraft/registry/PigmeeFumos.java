@@ -7,24 +7,23 @@ import com.moakiee.pigmeecraft.item.HakimiItem;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class PigmeeFumos {
-    public static DeferredBlock<FumoBlock> PIGMEE_FUMO;
-    public static DeferredItem<FumoBlockItem> PIGMEE_FUMO_ITEM;
-    public static DeferredBlock<FumoBlock> HAKIMI_FUMO;
-    public static DeferredItem<HakimiItem> HAKIMI_FUMO_ITEM;
-    public static DeferredBlock<FumoBlock> RAINBOW_PIGMEE_FUMO;
-    public static DeferredBlock<FumoBlock> CREATIVE_PIGMEE_FUMO;
-    public static DeferredBlock<FumoBlock> HYPERDIMENSIONAL_PIGMEE_FUMO;
-    public static DeferredBlock<FumoBlock> FLYING_PIGMEE_FUMO;
-    public static DeferredBlock<FumoBlock> WINGED_PIGMEE_FUMO;
-    public static DeferredItem<FumoBlockItem> RAINBOW_PIGMEE_FUMO_ITEM;
-    public static DeferredItem<FumoBlockItem> CREATIVE_PIGMEE_FUMO_ITEM;
-    public static DeferredItem<FumoBlockItem> HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM;
-    public static DeferredItem<FumoBlockItem> FLYING_PIGMEE_FUMO_ITEM;
-    public static DeferredItem<FumoBlockItem> WINGED_PIGMEE_FUMO_ITEM;
+    public static RegistryObject<FumoBlock> PIGMEE_FUMO;
+    public static RegistryObject<FumoBlockItem> PIGMEE_FUMO_ITEM;
+    public static RegistryObject<FumoBlock> HAKIMI_FUMO;
+    public static RegistryObject<HakimiItem> HAKIMI_FUMO_ITEM;
+    public static RegistryObject<FumoBlock> RAINBOW_PIGMEE_FUMO;
+    public static RegistryObject<FumoBlock> CREATIVE_PIGMEE_FUMO;
+    public static RegistryObject<FumoBlock> HYPERDIMENSIONAL_PIGMEE_FUMO;
+    public static RegistryObject<FumoBlock> FLYING_PIGMEE_FUMO;
+    public static RegistryObject<FumoBlock> WINGED_PIGMEE_FUMO;
+    public static RegistryObject<FumoBlockItem> RAINBOW_PIGMEE_FUMO_ITEM;
+    public static RegistryObject<FumoBlockItem> CREATIVE_PIGMEE_FUMO_ITEM;
+    public static RegistryObject<FumoBlockItem> HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM;
+    public static RegistryObject<FumoBlockItem> FLYING_PIGMEE_FUMO_ITEM;
+    public static RegistryObject<FumoBlockItem> WINGED_PIGMEE_FUMO_ITEM;
 
     public static void register() {
         PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("pigmee_fumo", FumoBlock::new);

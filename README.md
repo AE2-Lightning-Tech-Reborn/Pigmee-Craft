@@ -1,8 +1,10 @@
 # Pigmee Craft / 猪咪工艺
 
-Minecraft 1.21.1 / NeoForge 独立模组，mod ID：`pigmeecraft`。本体不强制依赖 AE2、Lightning Tech 或 Thunderbolt。
+Minecraft 1.20.1 / Forge 47.1.47, Java 17 独立模组，mod ID：`pigmeecraft`。本体不强制依赖 AE2、Lightning Tech 或 Thunderbolt。
 
-AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 19.2.17**；安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4-alpha.2 或更高版本**及其需要的 AE2 和 Thunderbolt，不能与仍注册猪咪内容的旧 LT 版本同时使用。
+当前 `1.20` 分支是 Forge 移植版；历史 NeoForge 客户端与 GameTest 记录不代表此分支已完成游戏内验证。
+
+AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 15.4.10**；安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4 或更高版本**及其需要的 AE2 和 Thunderbolt，不能与仍注册猪咪内容的旧 LT 版本同时使用。
 
 | 内容 | 仅本体 | 安装 AE2 | 安装 AE2 + LT |
 | --- | --- | --- | --- |
@@ -31,7 +33,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 ## 猪咪工艺手册（GuideME）
 
-可选安装 **GuideME 21.1.22–21.1.x**，用 **书 + 粉红色染料** 无序合成《猪咪工艺手册》，右键打开。手册也放在猪咪创造栏首位。将鼠标停在猪咪工艺物品上，长按 GuideME 的物品指南键（默认 G），可跳转到对应页面。
+可选安装 **GuideME 20.1.15–20.1.x**，用 **书 + 粉红色染料** 无序合成《猪咪工艺手册》，右键打开。手册也放在猪咪创造栏首位。将鼠标停在猪咪工艺物品上，长按 GuideME 的物品指南键（默认 G），可跳转到对应页面。
 
 手册独立于 AE2/LT 的指南，维护简体中文与英文。左侧目录分为「入门」「猪咪玩法」「建造与储存」「联动」。展开「联动」后，Applied Energistics 2、AE2 Lightning Tech、Create、Productive Bees、Curios API 各自拥有可折叠的目录，再展开模组名称查看具体页面：AE2 存储、自动合成、合成站，LT 闪电与研究、水晶催化器，Create 跑步轮，PB 猪bee，Curios 佩戴说明。对应模组未安装时，整个目录及其页面不进入导航、搜索与物品索引。
 
@@ -113,24 +115,24 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 创造栏同时提供木棍翅膀、未激活猪咪和已激活飞天猪咪。新内容只使用 `pigmeecraft:` ID，旧 LT 内容的迁移映射保持不变。
 
-飞行和激活测试：`./gradlew -I scripts/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。真实客户端探针位于 `src/jdb`，不会进入发布 jar。
+飞行和激活测试：`./gradlew -I scripts/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。真实客户端探针位于 `src/jdb`，不会进入发布 jar。
 
 ## 猪bee（Productive Bees 联动）
 
-安装可选前置 **Productive Bees 1.21.1-13.14.0 或更高兼容版本**后，给普通原版蜜蜂喂食 **1 个普通猪咪**即可转化为「猪bee」。猪咪消耗，蜜蜂替换为 PB 的自定义蜜蜂 `pigmeecraft:pig_bee`；创造栏也提供对应刷怪蛋。
+安装可选前置 **Productive Bees 1.20.1-12.6.x**后，给普通原版蜜蜂喂食 **1 个普通猪咪**即可转化为「猪bee」。猪咪消耗，蜜蜂替换为 PB 的自定义蜜蜂 `pigmeecraft:pig_bee`；创造栏也提供对应刷怪蛋。
 
 **猪咪核心是采粉物**：将核心放入 PB 的喂食台（Feeding Slab），猪bee 会从中采粉，核心不消耗。普通猪咪仅用于转化，不作为花。资源产物暂未决定，本版本不添加猪bee 蜜脾、蜂箱资源产出或离心配方。
 
-外观从已有普通猪咪模型裁剪：保留原脸、鼻子和四条短腿，将主体从 13 单位深缩为 10 单位；粉色头部占前 5 单位，完整保留两侧耳朵的原始像素。后腹、翅膀、尾针与扇翅动作取自 Minecraft 1.21.1 原版蜜蜂。猪咪脸部像素直接复用，蜂身条纹与翅膀像素直接裁自原版贴图。未装 GeckoLib 时使用原生模型；装有 GeckoLib 时使用 PB 的 Gecko 模型加载方式，GeckoLib 并非必需。不安装 PB 时不加载联动代码或转化配方，原有猪咪内容照常使用。
+外观从已有普通猪咪模型裁剪：保留原脸、鼻子和四条短腿，将主体从 13 单位深缩为 10 单位；粉色头部占前 5 单位，完整保留两侧耳朵的原始像素。后腹、翅膀、尾针与扇翅动作取自 Minecraft 1.20.1 原版蜜蜂。猪咪脸部像素直接复用，蜂身条纹与翅膀像素直接裁自原版贴图。未装 GeckoLib 时使用原生模型；装有 GeckoLib 时使用 PB 的 Gecko 模型加载方式，GeckoLib 并非必需。不安装 PB 时不加载联动代码或转化配方，原有猪咪内容照常使用。
 
-开发验证入口为 `scripts/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。客户端探针位于 `src/jdb`，不进入发布包。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 NeoForge 开发构建生成的 sources jar。
+开发验证入口为 `scripts/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。客户端探针位于 `src/jdb`，不进入发布包。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 Forge 开发构建生成的 sources jar。
 
-客户端探针会改造测试世界，须先在对应 `build/pig-bee-native/client/saves/PigBeeReview`、`build/pig-bee-gecko/client/saves/PigBeeReview` 或 `build/pig-bee-absent/client/saves/PigBeeReview` 准备可丢弃的隔离存档。当前验证版本为 PB `1.21.1-13.14.0`、GeckoLib `4.9.3`；未覆盖所有整合包。
+客户端探针会改造测试世界，须先在对应 `build/pig-bee-native/client/saves/PigBeeReview`、`build/pig-bee-gecko/client/saves/PigBeeReview` 或 `build/pig-bee-absent/client/saves/PigBeeReview` 准备可丢弃的隔离存档。当前验证版本为 PB 目标版本为 `1.20.1-12.6.x`；当前 Forge 移植尚未完成 PB 客户端运行验证。
 
 ## 猪咪银行与猪咪储罐
 
 - **猪咪银行** `pigmeecraft:pigmee_bank`：只存一种物品，组件也必须相同，不设容量上限；账本使用大整数。界面里 Shift 点击背包直接存入，Shift 点击左侧输出槽直接取出；普通点击、右键半组和数字键取出也可用。背包满时不扣款。
-- **猪咪储罐** `pigmeecraft:pigmee_tank`：单种流体，容量 **8192 B = 8192000 mB**，按剩余本金占用容量。由 **空猪咪银行 + 炼药锅** 无序合成；安装 AE2 时也接受空陨石储罐（`ae2:sky_stone_tank`）；有余款的银行不能用于合成。支持右键桶、界面容器按钮、Shift 点击背包容器及各面的 NeoForge 流体接口。桶取出须有1000 mB可取量，较小余额可通过管道提取。
+- **猪咪储罐** `pigmeecraft:pigmee_tank`：单种流体，容量 **8192 B = 8192000 mB**，按剩余本金占用容量。由 **空猪咪银行 + 炼药锅** 无序合成；安装 AE2 时也接受空陨石储罐（`ae2:sky_stone_tank`）；有余款的银行不能用于合成。支持右键桶、界面容器按钮、Shift 点击背包容器及各面的 Forge 流体能力。桶取出须有1000 mB可取量，较小余额可通过管道提取。
 
 存入立即收取 **50% 保管费**。新款以50%的返还比例按本金加权并入，所以已有存款的整体比例会下降。取出只扣除 `取出量 ÷ 当前返还比例` 的本金，**返还比例及后续计息进度不变**；本金中的小数会保留。例如存100件，在50%时取25件，剩50件本金，随后仍可增长到接近47.5件的返还量。
 
@@ -162,16 +164,18 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 ### 本地构建
 
-使用 JDK 21。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。开发运行默认只加载本体；添加 `-PpigmeeWithAe2=true` 加载 AE2，添加 `-PpigmeeWithLightningTech=true` 加载 AE2、LT 和 Thunderbolt。`-PpigmeeUiMods=true` 添加 JEI 与 Curios。
+使用 JDK 17。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。开发运行默认只加载本体；添加 `-PpigmeeWithAe2=true` 加载 AE2，添加 `-PpigmeeWithLightningTech=true` 加载 AE2、LT 和 Thunderbolt。`-PpigmeeUiMods=true` 添加 JEI 与 Curios。
+
+安装时使用 `build/libs/pigmee-craft-forge-1.20.1-<版本>.jar`（内含 MixinExtras），不要使用 `-slim.jar`。`runGameTestServer` 在 `build/gametest` 下按联动组合隔离银行、数据包和维度回归的测试世界；也可用 `scripts/pigmee-bank-test.init.gradle` 或 `scripts/pigmee-dimension-test.init.gradle` 单独运行。
 
 ```sh
-./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
-./gradlew runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeMigrationTest -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
+./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
+./gradlew runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeMigrationTest -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
 ./gradlew -I scripts/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true \
-  -PpigmeeCuttingBoardJar=/absolute/path/to/FarmersDelight-1.21.1.jar \
-  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
+  -PpigmeeCuttingBoardJar=/absolute/path/to/FarmersDelight-1.20.1.jar \
+  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
 ./gradlew -I scripts/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeHarvestReload \
-  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
+  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
 ```
 
 `scripts/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。

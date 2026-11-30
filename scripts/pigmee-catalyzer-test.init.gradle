@@ -13,11 +13,16 @@ allprojects {
                             || dep.name in ['jei-238222', 'ae2-jei-integration-1074338', 'jade-324717'])))
         }
         pigmeeTest.server('pigmee-catalyzer-gametest')
-        neoForge.runs.client {
-            gameDirectory = project.layout.buildDirectory.dir('pigmee-catalyzer-client').get().asFile
-            systemProperty 'ae2lt.pigmeeCatalyzerClientProbe', 'true'
+        minecraft.runs.client {
+            workingDirectory project.layout.buildDirectory.dir('pigmee-catalyzer-client').get().asFile
+            property 'ae2lt.pigmeeCatalyzerClientProbe', 'true'
             if (project.hasProperty('pigmeeQuickPlay')) {
-                programArguments.addAll '--quickPlaySingleplayer', 'PigmeeCatalyzerTest'
+                args '--quickPlaySingleplayer', 'PigmeeCatalyzerTest'
+            }
+            mods {
+                pigmeecraft {
+                    source sourceSets.jdb
+                }
             }
         }
     }

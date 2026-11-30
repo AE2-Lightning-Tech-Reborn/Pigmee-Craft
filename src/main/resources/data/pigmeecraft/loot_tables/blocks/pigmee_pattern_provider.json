@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:tag",
+          "name": "pigmeecraft:optional_block_drops/pigmee_pattern_provider",
+          "expand": false
+        }
+      ],
+      "rolls": 1.0
+    }
+  ]
+}

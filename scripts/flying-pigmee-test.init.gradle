@@ -4,7 +4,7 @@ allprojects {
         def withCurios = providers.gradleProperty('pigmeeFlightWithCurios').getOrElse('true').toBoolean()
         sourceSets.jdb.java.setIncludes(['**/FlyingPigmeeGameTests.java', '**/FlyingPigmeeClientProbe.java',
                 '**/PigmeeMigrationGameTests.java', '**/PigmeeWingActivationGameTests.java'])
-        if (withCurios) dependencies.add('runtimeOnly', 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1')
+        if (withCurios) dependencies.add('runtimeOnly', 'top.theillusivec4.curios:curios-forge:5.14.1+1.20.1')
         configurations.runtimeOnly.dependencies.removeIf { dep ->
             if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
             !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics']
@@ -12,7 +12,7 @@ allprojects {
         }
         pigmeeTest.server('flying-pigmee-gametest-' + withCurios, [
                 'pigmee.flightTestWithCurios': withCurios.toString(),
-                'neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+                'forge.enabledGameTestNamespaces': 'pigmeecraft'])
         pigmeeTest.client('flying-pigmee-client', ['pigmee.flightClientProbe': 'true'], 'FlyingPigmeeReview')
     }
 }

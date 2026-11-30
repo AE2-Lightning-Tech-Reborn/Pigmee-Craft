@@ -103,11 +103,12 @@ def write_png(path, pixels):
 
 
 def unlock(recipe_name, ingredient):
-    write_json(DATA / f"advancement/recipes/pigmee_building/{recipe_name}.json", {
+    predicate = {"tag": ingredient[1:]} if ingredient.startswith("#") else {"items": [ingredient]}
+    write_json(DATA / f"advancements/recipes/pigmee_building/{recipe_name}.json", {
         "parent": "minecraft:recipes/root",
         "criteria": {
             "has_material": {"trigger": "minecraft:inventory_changed", "conditions": {
-                "items": [{"items": ingredient}]}},
+                "items": [predicate]}},
             "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {
                 "recipe": f"pigmeecraft:{recipe_name}"}}},
         "requirements": [["has_material", "has_the_recipe"]],
@@ -115,9 +116,9 @@ def unlock(recipe_name, ingredient):
 
 
 def stonecut(name, ingredient, output):
-    write_json(DATA / f"recipe/{name}.json", {"type": "minecraft:stonecutting",
+    write_json(DATA / f"recipes/{name}.json", {"type": "minecraft:stonecutting",
         "ingredient": {"tag": ingredient[1:]} if ingredient.startswith("#") else {"item": ingredient},
-        "result": {"id": output, "count": 1}})
+        "result": output, "count": 1})
     unlock(name, ingredient)
 
 
@@ -134,8 +135,8 @@ def generate():
             write_json(ASSETS / f"blockstates/{name}.json", {
                 "variants": {"": {"model": f"pigmeecraft:block/{name}"}}})
             write_json(ASSETS / f"models/block/{name}.json", {
-                "parent": "minecraft:block/block", "loader": "ae2lt:connected_texture",
-                "render_type": "minecraft:solid", "connection": "ae2lt:same_block",
+                "parent": "minecraft:block/block", "loader": "pigmeecraft:connected_texture",
+                "render_type": "minecraft:solid", "connection": "pigmeecraft:same_block",
                 "textures": {"base": texture_path, "ctm": texture_path + "_ctm", "particle": texture_path}})
             # Native cube transforms in hands/GUI; world-only connectivity has no meaning for an item.
             write_json(ASSETS / f"models/item/{name}.json", {
@@ -143,7 +144,7 @@ def generate():
             for ctm in (False, True):
                 write_png(ASSETS / f"textures/block/pigmee_building/{name}{'_ctm' if ctm else ''}.png",
                           texture(rgb(hex_value), framed, ctm))
-            write_json(DATA / f"loot_table/blocks/{name}.json", {"type": "minecraft:block",
+            write_json(DATA / f"loot_tables/blocks/{name}.json", {"type": "minecraft:block",
                 "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": identifier}],
                            "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
             stonecut(name + "_stonecutting", "#pigmeecraft:pigmee_building_materials", identifier)
@@ -153,18 +154,18 @@ def generate():
     for framed in (False, True):
         tag = "pigmee_framed_building_panels" if framed else "pigmee_building_panels"
         ids = [f"pigmeecraft:{panel_id(color, framed)}" for color, _, _ in PALETTE]
-        for registry in ("item", "block"):
+        for registry in ("items", "blocks"):
             write_json(DATA / f"tags/{registry}/{tag}.json", {"replace": False, "values": ids})
-    write_json(DATA / "tags/item/pigmee_building_materials.json", {"replace": False,
+    write_json(DATA / "tags/items/pigmee_building_materials.json", {"replace": False,
         "values": ["pigmeecraft:pigmee_building_block", "#pigmeecraft:pigmee_finished_building_panels"]})
-    write_json(DATA / "tags/item/pigmee_finished_building_panels.json", {"replace": False,
+    write_json(DATA / "tags/items/pigmee_finished_building_panels.json", {"replace": False,
         "values": ["#pigmeecraft:pigmee_building_panels", "#pigmeecraft:pigmee_framed_building_panels"]})
     restore_recipe = "pigmee_building_block_from_panels"
-    write_json(DATA / f"recipe/{restore_recipe}.json", {"type": "minecraft:crafting_shapeless",
+    write_json(DATA / f"recipes/{restore_recipe}.json", {"type": "minecraft:crafting_shapeless",
         "category": "building", "ingredients": [{"tag": "pigmeecraft:pigmee_finished_building_panels"}],
-        "result": {"id": "pigmeecraft:pigmee_building_block", "count": 1}})
+        "result": {"item": "pigmeecraft:pigmee_building_block", "count": 1}})
     unlock(restore_recipe, "#pigmeecraft:pigmee_finished_building_panels")
-    pickaxe_path = RES / "data/minecraft/tags/block/mineable/pickaxe.json"
+    pickaxe_path = RES / "data/minecraft/tags/blocks/mineable/pickaxe.json"
     pickaxe = json.loads(pickaxe_path.read_text())
     for identifier in all_ids:
         if identifier not in pickaxe["values"]:

@@ -29,6 +29,7 @@ public final class PigBeeRenderLayer extends RenderLayer<ProductiveBee, Producti
         getParentModel().copyPropertiesTo(model);
         model.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
         model.setupAnim(entity, limbSwing, limbSwingAmount, age, headYaw, headPitch);
-        renderColoredCutoutModel(model, getTextureLocation(entity), pose, buffers, light, entity, -1);
+        renderColoredCutoutModel(model, getTextureLocation(entity), pose, buffers, light, entity,
+                1.0F, 1.0F, 1.0F);
     }
 }

@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.workstation;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -15,7 +14,7 @@ public record PigmeeDeathRecord(UUID eventId, UUID actorId, UUID ownerId, Pigmee
         Component reason, long gameTime) {
     public BlockPos position() { return BlockPos.containing(exactPosition); }
 
-    CompoundTag save(HolderLookup.Provider registries) {
+    CompoundTag save() {
         var tag = new CompoundTag();
         tag.putUUID("Event", eventId);
         tag.putUUID("Actor", actorId);
@@ -23,16 +22,16 @@ public record PigmeeDeathRecord(UUID eventId, UUID actorId, UUID ownerId, Pigmee
         tag.putString("Variant", variant.name());
         tag.putString("Dimension", dimension.toString());
         tag.putDouble("X", exactPosition.x); tag.putDouble("Y", exactPosition.y); tag.putDouble("Z", exactPosition.z);
-        tag.putString("Name", Component.Serializer.toJson(name, registries));
+        tag.putString("Name", Component.Serializer.toJson(name));
         tag.putString("OwnerName", ownerName);
-        tag.putString("Reason", Component.Serializer.toJson(reason, registries));
+        tag.putString("Reason", Component.Serializer.toJson(reason));
         tag.putLong("Time", gameTime);
         return tag;
     }
 
-    static PigmeeDeathRecord load(CompoundTag tag, HolderLookup.Provider registries) {
-        var name = Component.Serializer.fromJson(tag.getString("Name"), registries);
-        var reason = Component.Serializer.fromJson(tag.getString("Reason"), registries);
+    static PigmeeDeathRecord load(CompoundTag tag) {
+        var name = Component.Serializer.fromJson(tag.getString("Name"));
+        var reason = Component.Serializer.fromJson(tag.getString("Reason"));
         if (name == null || reason == null || !tag.contains("OwnerName", Tag.TAG_STRING)
                 || !tag.contains("Time", Tag.TAG_LONG)) throw new IllegalArgumentException("Malformed death record");
         for (String axis : new String[] {"X", "Y", "Z"}) {
@@ -41,7 +40,7 @@ public record PigmeeDeathRecord(UUID eventId, UUID actorId, UUID ownerId, Pigmee
             }
         }
         return new PigmeeDeathRecord(tag.getUUID("Event"), tag.getUUID("Actor"), tag.getUUID("Owner"),
-                PigmeeVariant.valueOf(tag.getString("Variant")), ResourceLocation.parse(tag.getString("Dimension")),
+                PigmeeVariant.valueOf(tag.getString("Variant")), new ResourceLocation(tag.getString("Dimension")),
                 new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")),
                 name, tag.getString("OwnerName"), reason, tag.getLong("Time"));
     }

@@ -3,35 +3,35 @@ package com.moakiee.pigmeecraft.recipe;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 import java.math.BigInteger;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.FluidUtil;
 
 /** Do not consume stored payouts or fluid when upgrading the two empty containers. */
 public final class PigmeeTankRecipe extends CustomRecipe {
-    private static final ResourceLocation SKY_TANK = ResourceLocation.fromNamespaceAndPath("ae2", "sky_stone_tank");
-    public PigmeeTankRecipe(CraftingBookCategory category) { super(category); }
-    @Override public boolean matches(CraftingInput input, Level level) { return valid(input); }
-    private boolean valid(CraftingInput input) {
+    private static final ResourceLocation SKY_TANK = new ResourceLocation("ae2", "sky_stone_tank");
+    public PigmeeTankRecipe(ResourceLocation id, CraftingBookCategory category) { super(id, category); }
+    @Override public boolean matches(CraftingContainer input, Level level) { return valid(input); }
+    private boolean valid(CraftingContainer input) {
         boolean bank = false, tank = false;
-        for (ItemStack stack : input.items()) {
+        for (ItemStack stack : input.getItems()) {
             if (stack.isEmpty()) continue;
             if (stack.is(PigmeeBlocks.PIGMEE_BANK.get().asItem()) && !bank) bank = true;
             else if (isEmptyTankIngredient(stack) && !tank) tank = true;
             else return false;
-            var tag = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
+            CompoundTag tag = stack.getTagElement("BlockEntityTag");
+            if (tag == null) tag = new CompoundTag();
             if (!tag.getCompound("Input").isEmpty() || !tag.getCompound("tank").isEmpty()
                     || !tag.getList("Deposits", Tag.TAG_COMPOUND).isEmpty()) return false;
             try {
@@ -44,10 +44,10 @@ public final class PigmeeTankRecipe extends CustomRecipe {
         }
         return bank && tank;
     }
-    @Override public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    @Override public ItemStack assemble(CraftingContainer input, RegistryAccess registries) {
         return valid(input) ? getResultItem(registries) : ItemStack.EMPTY;
     }
-    @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return new ItemStack(PigmeeBlocks.PIGMEE_TANK.get()); }
+    @Override public ItemStack getResultItem(RegistryAccess registries) { return new ItemStack(PigmeeBlocks.PIGMEE_TANK.get()); }
     @Override public NonNullList<Ingredient> getIngredients() {
         return NonNullList.of(Ingredient.EMPTY, Ingredient.of(PigmeeBlocks.PIGMEE_BANK.get()),
                 tankIngredient());

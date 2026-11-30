@@ -13,33 +13,33 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("pigmeecraft")
 @PrefixGameTestTemplate(false)
@@ -57,7 +57,7 @@ public final class PigmeeBankGameTests {
         player.getInventory().setItem(9,new ItemStack(Items.GOLD_INGOT,64));
         menu.clicked(2,0,ClickType.QUICK_MOVE,player);
         h.assertTrue(player.getInventory().getItem(9).getCount()==64,"Second item type must stay in inventory");
-        var named=new ItemStack(Items.DIAMOND); named.set(DataComponents.CUSTOM_NAME,Component.literal("other"));
+        var named=new ItemStack(Items.DIAMOND); named.setHoverName(Component.literal("other"));
         h.assertTrue(!bank.deposit(named) && named.getCount()==1,"Components must also match");
         h.succeed();
     }
@@ -97,15 +97,15 @@ public final class PigmeeBankGameTests {
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void hugeAmountsRoundTripThroughSaveAndNetwork(GameTestHelper h) {
         var bank=bank(h); deposit(h,bank,64);
-        var tag=bank.saveWithoutMetadata(h.getLevel().registryAccess());
+        var tag=bank.saveWithoutMetadata();
         String huge=BigInteger.TEN.pow(80).multiply(PigmeeBankLedger.UNIT).toString();
         tag.getCompound("Ledger").putString("Principal",huge);
-        bank.loadWithComponents(tag,h.getLevel().registryAccess());
+        bank.load(tag);
         h.assertTrue(bank.principalUnits().toString().equals(huge),"NBT must preserve values above long range");
         var packet=new PigmeeAccountSyncPacket(1,huge,bank.expectedUnits().toString(),bank.returnRate(),false,bank.storedType(),FluidStack.EMPTY);
-        var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),h.getLevel().registryAccess());
-        PigmeeAccountSyncPacket.STREAM_CODEC.encode(buffer,packet);
-        var decoded=PigmeeAccountSyncPacket.STREAM_CODEC.decode(buffer); buffer.release();
+        var buffer=new FriendlyByteBuf(Unpooled.buffer());
+        PigmeeAccountSyncPacket.encode(packet,buffer);
+        var decoded=PigmeeAccountSyncPacket.decode(buffer); buffer.release();
         h.assertTrue(decoded.sameValues(packet),"Network must preserve unlimited counts");
         h.assertTrue(bank.extract(64).getCount()==64,"Huge balance must remain withdrawable");
         h.succeed();
@@ -113,23 +113,23 @@ public final class PigmeeBankGameTests {
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void legacyDepositsAndStagedInputMigrateWithoutLoss(GameTestHelper h) {
         var bank=bank(h); var tag=new CompoundTag();
-        tag.put("StoredType",new ItemStack(Items.DIAMOND).save(h.getLevel().registryAccess()));
-        tag.put("Input",new ItemStack(Items.DIAMOND,7).save(h.getLevel().registryAccess()));
+        tag.put("StoredType",new ItemStack(Items.DIAMOND).save(new CompoundTag()));
+        tag.put("Input",new ItemStack(Items.DIAMOND,7).save(new CompoundTag()));
         var entries=new ListTag(); var entry=new CompoundTag();
         entry.putInt("Count",100);entry.putLong("DepositedAt",h.getLevel().getGameTime());entry.putLong("TimeScaleTicks",24000);
         entries.add(entry);tag.put("Deposits",entries);tag.putInt("Payout",0);
-        bank.loadWithComponents(tag,h.getLevel().registryAccess());
+        bank.load(tag);
         h.assertTrue(bank.available().intValueExact()==50 && bank.extract(64).getCount()==7,"Staged input must return without a fee");
         h.assertTrue(bank.principalUnits().equals(units(100)),"Returning legacy input must not debit saved principal");
         var stagedOnly = new CompoundTag();
-        stagedOnly.put("Input",new ItemStack(Items.DIAMOND,7).save(h.getLevel().registryAccess()));
-        bank.loadWithComponents(stagedOnly,h.getLevel().registryAccess());
+        stagedOnly.put("Input",new ItemStack(Items.DIAMOND,7).save(new CompoundTag()));
+        bank.load(stagedOnly);
         var creative = player(h); creative.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         bank.getBlockState().getBlock().playerWillDestroy(h.getLevel(),bank.getBlockPos(),bank.getBlockState(),creative);
         h.getLevel().setBlockAndUpdate(bank.getBlockPos(),Blocks.AIR.defaultBlockState());
         var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(bank.getBlockPos()).inflate(1));
-        h.assertTrue(drops.size()==1 && drops.getFirst().getItem().get(DataComponents.BLOCK_ENTITY_DATA)
-                .copyTag().getCompound("Input").getInt("count")==7,
+        h.assertTrue(drops.size()==1 && drops.get(0).getItem().getTagElement("BlockEntityTag")
+                .getCompound("Input").getByte("Count")==7,
                 "Creative breaking must also preserve a legacy staging slot without principal");
         h.succeed();
     }
@@ -138,7 +138,7 @@ public final class PigmeeBankGameTests {
         var bank = bank(h);
         var registries = h.getLevel().registryAccess();
         var old = new CompoundTag();
-        old.put("StoredType", new ItemStack(Items.DIAMOND).save(registries));
+        old.put("StoredType", new ItemStack(Items.DIAMOND).save(new CompoundTag()));
         var entry = new CompoundTag();
         entry.putInt("Count", 100);
         entry.putLong("DepositedAt", h.getLevel().getGameTime());
@@ -148,16 +148,16 @@ public final class PigmeeBankGameTests {
         old.put("Deposits", entries);
         old.putInt("Payout", 5);
         var detached = new PigmeeBankBlockEntity(bank.getBlockPos(), bank.getBlockState());
-        detached.loadWithComponents(old, registries);
-        var saved = detached.saveWithoutMetadata(registries);
+        detached.load(old);
+        var saved = detached.saveWithoutMetadata();
         h.assertTrue(saved.contains("Deposits") && !saved.contains("Ledger"), "write only the pending format");
         // Older affected versions already wrote both formats. That shape must remain recoverable.
-        saved.put("Ledger", bank.saveWithoutMetadata(registries).getCompound("Ledger"));
-        bank.loadWithComponents(saved, registries);
+        saved.put("Ledger", bank.saveWithoutMetadata().getCompound("Ledger"));
+        bank.load(saved);
         h.assertTrue(bank.principalUnits().equals(units(100)) && bank.available().intValueExact() == 55,
                 "Saving before level attachment must preserve both pending deposits and settled payout");
-        var migrated = bank.saveWithoutMetadata(registries);
-        bank.loadWithComponents(migrated, registries);
+        var migrated = bank.saveWithoutMetadata();
+        bank.load(migrated);
         h.assertTrue(bank.extract(64).getCount() == 55 && !bank.hasFunds(), "Migrate and pay out exactly once");
         h.succeed();
     }
@@ -167,11 +167,11 @@ public final class PigmeeBankGameTests {
         var bank=bank(h); deposit(h,bank,64); deposit(h,bank,36);
         h.getLevel().destroyBlock(bank.getBlockPos(),true);
         var entities=h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(h.absolutePos(POS)).inflate(1));
-        h.assertTrue(entities.size()==1 && entities.getFirst().getItem().is(PigmeeBlocks.PIGMEE_BANK.get().asItem()),
+        h.assertTrue(entities.size()==1 && entities.get(0).getItem().is(PigmeeBlocks.PIGMEE_BANK.get().asItem()),
                 "Break must drop one bank, not a storm of item entities");
         var player=player(h); var destination=h.absolutePos(new BlockPos(3,1,1));
         h.getLevel().setBlockAndUpdate(destination.below(),Blocks.STONE.defaultBlockState());
-        player.setItemInHand(InteractionHand.MAIN_HAND,entities.getFirst().getItem().copy());
+        player.setItemInHand(InteractionHand.MAIN_HAND,entities.get(0).getItem().copy());
         var hit=new BlockHitResult(destination.below().getCenter(),Direction.UP,destination.below(),false);
         player.getMainHandItem().useOn(new UseOnContext(player,InteractionHand.MAIN_HAND,hit));
         h.assertTrue(h.getLevel().getBlockEntity(destination) instanceof PigmeeBankBlockEntity,"Dropped bank must place normally");
@@ -184,18 +184,18 @@ public final class PigmeeBankGameTests {
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void fluidCapabilityCapacitySimulationAndTypeLock(GameTestHelper h) {
         var tank=tank(h);
-        var capability=h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,tank.getBlockPos(),Direction.UP);
+        var capability=tank.getCapability(ForgeCapabilities.FLUID_HANDLER,Direction.UP).orElse(null);
         h.assertTrue(capability==tank,"All-side fluid capability must expose the account");
-        var before=tank.saveWithoutMetadata(h.getLevel().registryAccess());
+        var before=tank.saveWithoutMetadata();
         h.assertTrue(tank.fill(new FluidStack(Fluids.WATER,Integer.MAX_VALUE),FluidAction.SIMULATE)==8_192_000,"Capacity must be 8192 B");
-        h.assertTrue(before.equals(tank.saveWithoutMetadata(h.getLevel().registryAccess())),"Simulation must not mutate the account");
+        h.assertTrue(before.equals(tank.saveWithoutMetadata()),"Simulation must not mutate the account");
         h.assertTrue(tank.fill(new FluidStack(Fluids.WATER,Integer.MAX_VALUE),FluidAction.EXECUTE)==8_192_000,"Fill must stop at capacity");
         h.assertTrue(tank.getFluidInTank(0).getAmount()==4_096_000,"Immediate return must be 50%");
         h.assertTrue(tank.fill(new FluidStack(Fluids.LAVA,1000),FluidAction.EXECUTE)==0,"Cannot mix fluids");
         h.assertTrue(tank.fill(new FluidStack(Fluids.WATER,1),FluidAction.EXECUTE)==0,"Cannot exceed capacity");
-        before=tank.saveWithoutMetadata(h.getLevel().registryAccess());
+        before=tank.saveWithoutMetadata();
         h.assertTrue(tank.drain(1000,FluidAction.SIMULATE).getAmount()==1000,"Simulated drain must report available volume");
-        h.assertTrue(before.equals(tank.saveWithoutMetadata(h.getLevel().registryAccess())),"Simulated drain must not charge principal");
+        h.assertTrue(before.equals(tank.saveWithoutMetadata()),"Simulated drain must not charge principal");
         h.succeed();
     }
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
@@ -203,8 +203,8 @@ public final class PigmeeBankGameTests {
         var tank=tank(h);tank.fill(new FluidStack(Fluids.WATER,100_000),FluidAction.EXECUTE);
         h.assertTrue(tank.drain(25_000,FluidAction.EXECUTE).getAmount()==25_000,"Drain 25 B");
         h.assertTrue(tank.principalUnits().equals(units(50_000)) && tank.returnRate()==500_000,"Leave 50 B principal at 50%");
-        var saved=tank.saveWithoutMetadata(h.getLevel().registryAccess());
-        tank.loadWithComponents(saved,h.getLevel().registryAccess());
+        var saved=tank.saveWithoutMetadata();
+        tank.load(saved);
         h.assertTrue(tank.available().intValueExact()==25_000,"Reload must preserve proportional accounting");
         tank.drain(25_000,FluidAction.EXECUTE);
         h.assertTrue(tank.fill(new FluidStack(Fluids.LAVA,1000),FluidAction.EXECUTE)==1000,"Empty tank may change type");
@@ -224,16 +224,21 @@ public final class PigmeeBankGameTests {
     }
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void tankRecipeUsesBankAndSkyStoneTankAndProtectsStoredPayouts(GameTestHelper h) {
-        var recipe=h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("pigmee_tank")).orElseThrow().value();
-        var crafting=(net.minecraft.world.item.crafting.CraftingRecipe)recipe;
+        var recipe=(com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe)h.getLevel().getRecipeManager()
+                .byKey(PigmeeCraft.id("pigmee_tank")).orElseThrow();
         var sky = com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()
-                ? new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("ae2", "sky_stone_tank")))
+                ? new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("ae2", "sky_stone_tank")))
                 : new ItemStack(Items.CAULDRON);
-        var input=CraftingInput.of(2,1,List.of(new ItemStack(PigmeeBlocks.PIGMEE_BANK.get()),sky));
-        h.assertTrue(crafting.matches(input,h.getLevel()) && crafting.assemble(input,h.getLevel().registryAccess()).is(PigmeeBlocks.PIGMEE_TANK.get().asItem()),"Requested recipe must craft");
+        var craftingMenu=new CraftingMenu(0,player(h).getInventory());
+        CraftingContainer input=new net.minecraft.world.inventory.TransientCraftingContainer(craftingMenu,2,1);
+        input.setItem(0,new ItemStack(PigmeeBlocks.PIGMEE_BANK.get()));
+        input.setItem(1,sky);
+        h.assertTrue(recipe.matches(input,h.getLevel()) && recipe.assemble(input,h.getLevel().registryAccess()).is(PigmeeBlocks.PIGMEE_TANK.get().asItem()),"Requested recipe must craft");
         var bank=bank(h);deposit(h,bank,64);
-        var filled=CraftingInput.of(2,1,List.of(bank.settledDrop(),sky));
-        h.assertTrue(!crafting.matches(filled,h.getLevel()),"Crafting must not consume bank payouts");
+        input.clearContent();
+        input.setItem(0,bank.settledDrop());
+        input.setItem(1,sky);
+        h.assertTrue(!recipe.matches(input,h.getLevel()),"Crafting must not consume bank payouts");
         h.succeed();
     }
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
