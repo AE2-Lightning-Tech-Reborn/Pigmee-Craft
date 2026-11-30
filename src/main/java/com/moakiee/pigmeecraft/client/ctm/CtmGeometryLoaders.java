@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.client.ctm;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -17,6 +16,6 @@ public final class CtmGeometryLoaders {
 
     @SubscribeEvent
     public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
-        event.register(PigmeeCraft.MODID + ":connected_texture", new ConnectedTextureLoader());
+        event.register("connected_texture", new ConnectedTextureLoader());
     }
 }

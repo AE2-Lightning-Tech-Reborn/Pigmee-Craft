@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
@@ -24,10 +23,7 @@ import net.minecraftforge.client.model.data.ModelData;
 
 public final class PigmeeMolecularAssemblerRenderer
         implements BlockEntityRenderer<PigmeeMolecularAssemblerBlockEntity> {
-    public static final ModelResourceLocation LIGHTS_MODEL = new ModelResourceLocation(
-            new ResourceLocation(
-                    com.moakiee.pigmeecraft.PigmeeCraft.MODID,
-                    "block/pigmee_molecular_assembler_lights"), "standalone");
+    public static final ResourceLocation LIGHTS_MODEL = com.moakiee.pigmeecraft.PigmeeCraft.id("block/pigmee_molecular_assembler_lights");
 
     private final RandomSource particleRandom = RandomSource.create();
 

@@ -10,20 +10,20 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.model.data.ModelData;
 
 public final class RunningWheelRenderer implements BlockEntityRenderer<RunningWheelBlockEntity> {
-    public static final ModelResourceLocation WHEEL = model("wheel");
-    public static final ModelResourceLocation BODY = model("pigmee_body");
-    public static final ModelResourceLocation[] LEGS = {model("pigmee_leg_0"), model("pigmee_leg_1"),
+    public static final ResourceLocation WHEEL = model("wheel");
+    public static final ResourceLocation BODY = model("pigmee_body");
+    public static final ResourceLocation[] LEGS = {model("pigmee_leg_0"), model("pigmee_leg_1"),
             model("pigmee_leg_2"), model("pigmee_leg_3")};
 
-    private static ModelResourceLocation model(String part) {
-        return new ModelResourceLocation(PigmeeCraft.id("block/running_wheel/" + part), "inventory");
+    private static ResourceLocation model(String part) {
+        return PigmeeCraft.id("block/running_wheel/" + part);
     }
 
     public RunningWheelRenderer(BlockEntityRendererProvider.Context context) {}
@@ -71,7 +71,7 @@ public final class RunningWheelRenderer implements BlockEntityRenderer<RunningWh
         poses.popPose();
     }
 
-    private static void renderPart(ModelResourceLocation part, PoseStack poses, MultiBufferSource buffers,
+    private static void renderPart(ResourceLocation part, PoseStack poses, MultiBufferSource buffers,
             int light, int overlay) {
         var mc = Minecraft.getInstance();
         mc.getBlockRenderer().getModelRenderer().renderModel(poses.last(), buffers.getBuffer(RenderType.cutoutMipped()),

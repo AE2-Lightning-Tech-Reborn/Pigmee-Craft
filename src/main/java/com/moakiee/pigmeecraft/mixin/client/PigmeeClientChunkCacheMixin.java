@@ -53,7 +53,9 @@ public abstract class PigmeeClientChunkCacheMixin implements PigmeeRemoteChunkAc
         }
     }
     @Inject(method = "drop", at = @At("HEAD"))
-    private void pigmeecraft$remoteDrop(ChunkPos pos, CallbackInfo ci) { pigmeecraft$remote.drop(pos); }
+    private void pigmeecraft$remoteDrop(int chunkX, int chunkZ, CallbackInfo ci) {
+        pigmeecraft$remote.drop(new ChunkPos(chunkX, chunkZ));
+    }
     @Inject(method = "getLoadedChunksCount", at = @At("RETURN"), cancellable = true)
     private void pigmeecraft$count(CallbackInfoReturnable<Integer> cir) { cir.setReturnValue(cir.getReturnValue() + pigmeecraft$remote.count()); }
 }
