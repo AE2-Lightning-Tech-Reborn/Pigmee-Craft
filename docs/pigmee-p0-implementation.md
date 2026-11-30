@@ -17,7 +17,7 @@
 - 完整 `build` 成功；JUnit 共 1478 项，1474 通过、4 项既有跳过。
 - 五个隔离世界分别运行动作、P0 身体、P1 激活、P2 租约、死亡 GameTest，共 **11/11** 必需用例通过。动作用例实测保护事件拒绝后无扣料、正常放置只消耗一块自身石头、序号/限流/非法朝向与格号拒绝、断心跳停止进食、同 tick 松手、墙体遮挡攻击、原生伤害、hook 内撤销及旁观者退出。
 - 真实客户端通过原生遥控器打开接管界面，键盘选格后收到服务端九格库存快照，鼠标放置石头后客户端方块与库存同步减少一件；本体库存及逻辑相机身份保持独立。截图实际检查操作提示与快捷栏。
-- 测试入口：`scripts/pigmee-p0-test.init.gradle`；GameTest 的 `pigmeeTestNamespace` 分别取 `pigmeecraft_pigmee_actions`、`pigmeecraft_pigmee_p0`、`pigmeecraft_pigmee_p1`、`pigmeecraft_pigmee_p2`、`pigmeecraft_pigmee_death`，各自使用新的 `pigmeeGameTestDirectory`。客户端用 `-PpigmeeActionClientProbe=true -PpigmeeClientDirectory=... runPigmeeClient`，只对可丢弃的 `PigmeeQA` 存档运行。
+- 测试入口：`scripts/neoforge-1.21/pigmee-p0-test.init.gradle`；GameTest 的 `pigmeeTestNamespace` 分别取 `pigmeecraft_pigmee_actions`、`pigmeecraft_pigmee_p0`、`pigmeecraft_pigmee_p1`、`pigmeecraft_pigmee_p2`、`pigmeecraft_pigmee_death`，各自使用新的 `pigmeeGameTestDirectory`。客户端用 `-PpigmeeActionClientProbe=true -PpigmeeClientDirectory=... runPigmeeClient`，只对可丢弃的 `PigmeeQA` 存档运行。
 - 本机日志/截图位于忽略目录 `build/verification/`、`build/pigmee-action-client-final/`，不进入提交；测试源与最小结构模板已随代码保存，产品 jar 不包含测试探针。
 
 基础工作站仍需 `-Dpigmeecraft.pigmeeP0=true`，远端视野仍需另开 `-Dpigmeecraft.pigmeeRemoteView=true`。本轮客户端验收是近距离接管，未重复远端长时间测试，也未新增双真人、真实重连或第三方保护模组兼容性结论。AI/HTTP/MCP、生存激活成本、完整工具和容器流程继续留在后续阶段。
@@ -57,7 +57,7 @@ Java 21，使用仓库 Gradle wrapper：
 
 ```sh
 ./gradlew --no-daemon --max-workers=2 --no-configuration-cache \
-  -I scripts/pigmee-p0-test.init.gradle runGameTestServer
+  -I scripts/neoforge-1.21/pigmee-p0-test.init.gradle runGameTestServer
 ```
 
 如果 Thunderbolt 依赖存放在独立本地 Maven 仓库，额外设置 `-PpigmeeLocalMaven=/path/to/repository`。初始化脚本只裁剪本次开发测试的 jdb 和可选运行依赖，不更改正式依赖版本。测试世界位于 `build/pigmee-p0-gametest`。
@@ -68,9 +68,9 @@ Java 21，使用仓库 Gradle wrapper：
 
 ```sh
 ./gradlew --no-daemon --max-workers=2 --no-configuration-cache \
-  -I scripts/pigmee-p0-test.init.gradle -PpigmeeRestartPhase=prepare runServer
+  -I scripts/neoforge-1.21/pigmee-p0-test.init.gradle -PpigmeeRestartPhase=prepare runServer
 ./gradlew --no-daemon --max-workers=2 --no-configuration-cache \
-  -I scripts/pigmee-p0-test.init.gradle -PpigmeeRestartPhase=verify runServer
+  -I scripts/neoforge-1.21/pigmee-p0-test.init.gradle -PpigmeeRestartPhase=verify runServer
 ```
 
 每个进程完成后自行正常停止。通过以日志中明确的 `PIGMEE_*_PASS` 标记及对应断言为准；Gradle 退出成功本身不能证明探针通过，`PIGMEE_RESTART_FAIL` 必须视为失败。

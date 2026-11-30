@@ -79,15 +79,15 @@ for name, elements in parts.items():
     part.pop("display", None)
     write(ASSETS / f"models/block/running_wheel/{name}.json", part)
 
-write(ROOT / "data/pigmeecraft/recipe/pigmee_running_wheel.json", {
-    "forge:conditions": [{"type": "forge:mod_loaded", "modid": "create"}],
+write(ROOT / "data/pigmeecraft/recipes/pigmee_running_wheel.json", {
+    "conditions": [{"type": "forge:mod_loaded", "modid": "create"}],
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PPP", "S S", "ILI"],
     "key": {"P": {"tag": "minecraft:planks"}, "S": {"item": "create:shaft"},
             "I": {"item": "minecraft:iron_ingot"}, "L": {"item": "create:andesite_alloy"}},
-    "result": {"id": "pigmeecraft:pigmee_running_wheel", "count": 1}})
-write(ROOT / "data/pigmeecraft/loot_table/blocks/pigmee_running_wheel.json", {
-    "forge:conditions": [{"type": "forge:mod_loaded", "modid": "create"}],
-    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item",
-    "name": "pigmeecraft:pigmee_running_wheel"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-write(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"replace": False,
+    "result": {"item": "pigmeecraft:pigmee_running_wheel", "count": 1}})
+write(ROOT / "data/pigmeecraft/loot_tables/blocks/pigmee_running_wheel.json", {
+    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:tag",
+    "name": "pigmeecraft:optional_block_drops/pigmee_running_wheel", "expand": False}],
+    "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+write(ROOT / "data/minecraft/tags/blocks/mineable/axe.json", {"replace": False,
     "values": [{"id": "pigmeecraft:pigmee_running_wheel", "required": False}]})

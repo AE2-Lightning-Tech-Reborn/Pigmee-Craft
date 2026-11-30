@@ -5,7 +5,7 @@ allprojects {
         def probeRoot = file(providers.gradleProperty('pigmeeProbeRoot').getOrElse(project.projectDir.absolutePath))
         def mode = providers.gradleProperty('pigmeeWorldMode').getOrElse('verify')
         if (!(mode in ['create', 'verify'])) throw new GradleException('pigmeeWorldMode must be create or verify')
-        sourceSets.jdb.java.setSrcDirs([new File(probeRoot, 'src/jdb/java')])
+        sourceSets.jdb.java.setSrcDirs([new File(probeRoot, 'src/jdb-neoforge-1.21/java')])
         sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeWorldMigrationProbe.java'])
         sourceSets.jdb.resources.setSrcDirs([])
         minecraft.runs.server {

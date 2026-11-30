@@ -30,6 +30,20 @@ def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map {
 def withCreate = providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)
 def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)
+def localModJars = ['lightningTechJar', 'thunderboltJar']
+        .collect { providers.gradleProperty(it) }
+        .findAll { it.isPresent() }
+        .collect { file(it.get()) }
+def localModDependency = { String propertyName ->
+    def jarFile = file(providers.gradleProperty(propertyName).get())
+    def artifactMatcher = jarFile.name =~ /^(.+)-(\d+(?:\.\d+)+(?:[-+][A-Za-z0-9.-]+)?)\.jar$/
+    if (!artifactMatcher.matches()) {
+        throw new GradleException("${propertyName} must use an artifact-version.jar filename for ForgeGradle remapping")
+    }
+    def artifactName = artifactMatcher.group(1)
+    def version = artifactMatcher.group(2)
+    "local:${artifactName}:${version}"
+}
 
 sourceSets {
     jdb {
@@ -86,6 +100,9 @@ mixin {
 }
 
 repositories {
+    if (!localModJars.isEmpty()) {
+        flatDir { dirs localModJars.collect { it.parentFile }.unique() }
+    }
     mavenLocal()
     mavenCentral()
     maven { url = 'https://modmaven.dev/' }
@@ -130,16 +147,18 @@ dependencies {
     if (withAe2) runtimeOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
 
     if (providers.gradleProperty('lightningTechJar').isPresent()) {
-        compileOnly files(providers.gradleProperty('lightningTechJar').get())
-        if (withLightningTech) runtimeOnly files(providers.gradleProperty('lightningTechJar').get())
+        def lightningTechDependency = fg.deobf(localModDependency('lightningTechJar'))
+        compileOnly lightningTechDependency
+        if (withLightningTech) runtimeOnly lightningTechDependency
     } else {
         compileOnly fg.deobf("com.moakiee.ae2lt:ae2lt-forge-1.20.1:${lt_version}")
         if (withLightningTech) runtimeOnly fg.deobf("com.moakiee.ae2lt:ae2lt-forge-1.20.1:${lt_version}")
     }
 
     if (providers.gradleProperty('thunderboltJar').isPresent()) {
-        compileOnly files(providers.gradleProperty('thunderboltJar').get())
-        if (withLightningTech) runtimeOnly files(providers.gradleProperty('thunderboltJar').get())
+        def thunderboltDependency = fg.deobf(localModDependency('thunderboltJar'))
+        compileOnly thunderboltDependency
+        if (withLightningTech) runtimeOnly thunderboltDependency
     } else {
         compileOnly fg.deobf("com.moakiee.thunderbolt:thunderbolt-reborn-forge-1.20.1:${thunderbolt_version}")
         if (withLightningTech) runtimeOnly fg.deobf("com.moakiee.thunderbolt:thunderbolt-reborn-forge-1.20.1:${thunderbolt_version}")

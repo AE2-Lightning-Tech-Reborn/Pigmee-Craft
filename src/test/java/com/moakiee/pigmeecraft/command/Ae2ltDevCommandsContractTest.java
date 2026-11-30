@@ -12,7 +12,9 @@ class Ae2ltDevCommandsContractTest {
     @Test
     void giveRitualExistsOnlyInDevelopmentAndUsesTheHeldGeneratedNote() throws Exception {
         String source = Files.readString(Path.of(
-                "src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java"));
+                "src/jdb-neoforge-1.21/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java"));
+        assertFalse(Files.exists(Path.of(
+                "src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java")));
         assertFalse(Files.exists(Path.of("src/main/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java")));
 
         assertTrue(source.contains("if (FMLEnvironment.production ||"));

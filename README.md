@@ -2,7 +2,7 @@
 
 Minecraft 1.20.1 / Forge 47.1.47, Java 17 独立模组，mod ID：`pigmeecraft`。本体不强制依赖 AE2、Lightning Tech 或 Thunderbolt。
 
-当前 `1.20` 分支是 Forge 移植版；历史 NeoForge 客户端与 GameTest 记录不代表此分支已完成游戏内验证。
+当前 `1.20` 分支是 Forge 移植版。历史 NeoForge 1.21 测试源码、结构模板和初始化脚本分别归档在 `src/jdb-neoforge-1.21` 与 `scripts/neoforge-1.21`，不参与本分支构建。历史验证记录不代表此分支已完成相同的游戏内验证。
 
 AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 15.4.10**；安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4 或更高版本**及其需要的 AE2 和 Thunderbolt，不能与仍注册猪咪内容的旧 LT 版本同时使用。
 
@@ -39,7 +39,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 彩虹猪咪来源、口算实现等说明随当前环境显示，搜索也只索引条件段落中实际显示的文字。超维猪咪研究日志继续通过物品指南键访问，不进入普通目录。普通合成图读取当前配方；染色布局、飞行激活、复制和仪式按实际步骤说明。
 
-开发时添加 `-PpigmeeWithGuideMe=true` 可只加载 GuideME。`scripts/pigmee-guide-test.init.gradle` 提供隔离的 `runGameTestServer` 和 `runClient`；客户端探针须先在对应 `build/guide-*/client/saves/PigmeeGuideReview` 准备可丢弃的测试存档。探针检查中英文全部页面编译、书本配方与打开、条件目录/搜索、物品索引和实际截图，不进入发布包。
+开发时添加 `-PpigmeeWithGuideMe=true` 可只加载 GuideME。`scripts/neoforge-1.21/pigmee-guide-test.init.gradle` 提供隔离的 `runGameTestServer` 和 `runClient`；客户端探针须先在对应 `build/guide-*/client/saves/PigmeeGuideReview` 准备可丢弃的测试存档。探针检查中英文全部页面编译、书本配方与打开、条件目录/搜索、物品索引和实际截图，不进入发布包。
 
 ## 猪咪跑步轮（Create 联动）
 
@@ -67,7 +67,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 铁合铁
 ```
 
-验证入口：`./gradlew -I scripts/pigmee-wheel-test.init.gradle runGameTestServer -PpigmeeWithCreate=true`；省略 `-PpigmeeWithCreate=true` 验证 Create 缺席时的启动与注册。可用 `-PpigmeeCreateJar=/path/to/create.jar` 验证其他 6.0.x 发布包。仍需按下方构建说明提供 LT/Thunderbolt 的编译依赖。测试包含真实动力网络、喂食倍率/期限、刷新与降级规则、取出/拆除返还、组件存档及合成；客户端探针另验实际交互包、转速同步和模型。`src/jdb` 不进入发布 jar。模型由 `scripts/generate_running_wheel_models.py` 生成，猪咪部件沿用既有模型与贴图署名。
+验证入口：`./gradlew -I scripts/neoforge-1.21/pigmee-wheel-test.init.gradle runGameTestServer -PpigmeeWithCreate=true`；省略 `-PpigmeeWithCreate=true` 验证 Create 缺席时的启动与注册。可用 `-PpigmeeCreateJar=/path/to/create.jar` 验证其他 6.0.x 发布包。仍需按下方构建说明提供 LT/Thunderbolt 的编译依赖。测试包含真实动力网络、喂食倍率/期限、刷新与降级规则、取出/拆除返还、组件存档及合成；客户端探针另验实际交互包、转速同步和模型。`src/jdb` 不进入发布 jar。模型由 `scripts/generate_running_wheel_models.py` 生成，猪咪部件沿用既有模型与贴图署名。
 
 此前通过 40 项单元测试、Create 6.0.10 下的 20 项跑步轮 GameTest、无 Create 的 1 项注册/启动 GameTest，以及有、无 Create 的真实客户端探针。20 项跑步轮测试还在仅有 Create、无 AE2/无 LT 的环境通过。客户端实际验证了钓竿扣耐久、工作/罢工/恢复同步、禁止重复诱导、金胡萝卜不能解除罢工、取出重放后继续罢工。本次复工更新通过 36 项单元测试、Create 6.0.10 + AE2 环境的 21 项 GameTest 和真实客户端探针；验证一根胡萝卜恢复基础转速、没有加速计时、解除实际网络过载，以及存读档和取出重放后保持复工。四台机械动力冲压机的实测覆盖了“普通胡萝卜仍然过载、金胡萝卜提高单位容量后恢复运转”。钓竿测试覆盖耐久附魔、主手/副手最后一次耐久损坏消失、创造模式、实际网络的供给转负载及过载恢复、存档和玩偶掉落的周期保留。计时验证检查配置刻数、存档截止刻和加速到期边界，未额外等待完整 5/10/30 分钟；本轮运行环境未加载 LT，不代表任意整合包兼容性验证。
 
@@ -77,13 +77,13 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 沿用原版烟火规则：合成时可加钻石获得拖尾、荧石粉获得闪烁；成品可再加染料设置渐变色，再与纸、火药合成烟花火箭。爆炸粒子描出猪咪的方形身体、短脚、眼睛和猪鼻。创造栏提供粉色猪咪烟火之星。
 
-验证：`./gradlew -I scripts/pigmee-firework-test.init.gradle runGameTestServer`；同一脚本的 `runClient` 验证粒子工厂与本地化。测试探针不进入发布 jar。
+验证：`./gradlew -I scripts/neoforge-1.21/pigmee-firework-test.init.gradle runGameTestServer`；同一脚本的 `runClient` 验证粒子工厂与本地化。测试探针不进入发布 jar。
 
 ## 哈基咪
 
 蜂蜜瓶 + 普通猪咪无序合成一个「哈基咪」（`pigmeecraft:hakimi_fumo`），返还玻璃瓶。手持右键朝准星方向吐出原版羊驼口水，同时播放原版猪灵愤怒音效（`minecraft:entity.piglin.angry`），命中造成 1 点伤害（半颗心），冷却 10 游戏刻（正常 TPS 下半秒），不消耗哈基咪或额外蜂蜜。主手、副手共用冷却；潜行右键方块可摆放，摆放后沿用猪咪的右键旋转，也支持头盔槽和 Curios 头部槽。
 
-哈基咪验证：`./gradlew -I scripts/hakimi-test.init.gradle runGameTestServer`（编译依赖 jar 参数同下文）。六项 GameTest 覆盖无序合成返瓶、主副手冷却、重复使用、潜行摆放及掉落、真实命中和墙体碰撞。`HakimiClientProbe` 在隔离的 `HakimiReview` 世界中检查客户端模型、实际发射/摆放数据包、猪灵愤怒音效的实际采样和播放次数；测试代码不会进入发布 jar。
+哈基咪验证：`./gradlew -I scripts/neoforge-1.21/hakimi-test.init.gradle runGameTestServer`（编译依赖 jar 参数同下文）。六项 GameTest 覆盖无序合成返瓶、主副手冷却、重复使用、潜行摆放及掉落、真实命中和墙体碰撞。`HakimiClientProbe` 在隔离的 `HakimiReview` 世界中检查客户端模型、实际发射/摆放数据包、猪灵愤怒音效的实际采样和播放次数；测试代码不会进入发布 jar。
 
 ## 猪猪之友
 
@@ -95,7 +95,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 /effect give @s pigmeecraft:pig_friendship 180 0
 ```
 
-设计与交互规则见 [猪猪之友设计](docs/design/pig-friendship.md)。验证入口：`./gradlew -I scripts/pig-friendship-test.init.gradle runGameTestServer`，编译依赖参数同下文。
+设计与交互规则见 [猪猪之友设计](docs/design/pig-friendship.md)。验证入口：`./gradlew -I scripts/neoforge-1.21/pig-friendship-test.init.gradle runGameTestServer`，编译依赖参数同下文。
 
 ## 飞天猪咪
 
@@ -115,7 +115,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 创造栏同时提供木棍翅膀、未激活猪咪和已激活飞天猪咪。新内容只使用 `pigmeecraft:` ID，旧 LT 内容的迁移映射保持不变。
 
-飞行和激活测试：`./gradlew -I scripts/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。真实客户端探针位于 `src/jdb`，不会进入发布 jar。
+飞行和激活测试：`./gradlew -I scripts/neoforge-1.21/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。真实客户端探针位于 `src/jdb`，不会进入发布 jar。
 
 ## 猪bee（Productive Bees 联动）
 
@@ -125,7 +125,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 外观从已有普通猪咪模型裁剪：保留原脸、鼻子和四条短腿，将主体从 13 单位深缩为 10 单位；粉色头部占前 5 单位，完整保留两侧耳朵的原始像素。后腹、翅膀、尾针与扇翅动作取自 Minecraft 1.20.1 原版蜜蜂。猪咪脸部像素直接复用，蜂身条纹与翅膀像素直接裁自原版贴图。未装 GeckoLib 时使用原生模型；装有 GeckoLib 时使用 PB 的 Gecko 模型加载方式，GeckoLib 并非必需。不安装 PB 时不加载联动代码或转化配方，原有猪咪内容照常使用。
 
-开发验证入口为 `scripts/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。客户端探针位于 `src/jdb`，不进入发布包。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 Forge 开发构建生成的 sources jar。
+开发验证入口为 `scripts/neoforge-1.21/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。客户端探针位于 `src/jdb`，不进入发布包。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 Forge 开发构建生成的 sources jar。
 
 客户端探针会改造测试世界，须先在对应 `build/pig-bee-native/client/saves/PigBeeReview`、`build/pig-bee-gecko/client/saves/PigBeeReview` 或 `build/pig-bee-absent/client/saves/PigBeeReview` 准备可丢弃的隔离存档。当前验证版本为 PB 目标版本为 `1.20.1-12.6.x`；当前 Forge 移植尚未完成 PB 客户端运行验证。
 
@@ -171,22 +171,22 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 ```sh
 ./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
 ./gradlew runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeMigrationTest -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
-./gradlew -I scripts/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true \
+./gradlew -I scripts/neoforge-1.21/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true \
   -PpigmeeCuttingBoardJar=/absolute/path/to/FarmersDelight-1.20.1.jar \
   -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
-./gradlew -I scripts/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeHarvestReload \
+./gradlew -I scripts/neoforge-1.21/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeHarvestReload \
   -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
 ```
 
-`scripts/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。
+`scripts/neoforge-1.21/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。
 
-旧的 `scripts/pigmee-independence-test.init.gradle` 在额外指定 `-PpigmeeWithAe2=true` 时，分别使用 `build/standalone-validation` 和 `build/with-lt-validation`，验证两种环境的注册、合成 CPU 实际执行、普通猪咪迁移、首登赠送、复制、银行储罐和真实客户端显示。`-PpigmeeUiMods=true` 同时加载 JEI、EMI、Jade、Curios；`-PpigmeeCuttingBoardJar=/path/to/FarmersDelight.jar` 加入相邻储存完整回归。
+旧的 `scripts/neoforge-1.21/pigmee-independence-test.init.gradle` 在额外指定 `-PpigmeeWithAe2=true` 时，分别使用 `build/standalone-validation` 和 `build/with-lt-validation`，验证两种环境的注册、合成 CPU 实际执行、普通猪咪迁移、首登赠送、复制、银行储罐和真实客户端显示。`-PpigmeeUiMods=true` 同时加载 JEI、EMI、Jade、Curios；`-PpigmeeCuttingBoardJar=/path/to/FarmersDelight.jar` 加入相邻储存完整回归。
 
 可选联动与固定提示验证：36 项本体单元测试通过；仅本体 35 项、AE2 环境 41 项、AE2 + LT 环境 46 项、仅 Create（无 AE2）环境 46 项 GameTest 通过，包含各环境固定物品提示、Curios 功能槽与外观槽、跑步轮与烟火之星回归。雷击彩蛋的 4 项显示状态、范围与网络包测试随实现保留在 LT。真实客户端分别验证了仅本体、仅本体 + JEI/EMI/Jade/Curios、AE2 环境的银行储罐交互及全部已注册模型，AE2 客户端另验证合成站界面；LT 客户端验证了自然闪电标记同步、佩戴时的粉色闪电及人工闪电保持原色。JEI 与 EMI 同装时存在重复配方 ID 日志，未影响上述操作。
 
 此前 AE2 必需版本的验证记录：40 项单元测试、41 项无 LT GameTest、120 项有 LT GameTest 全部通过。两种环境的真实客户端都验证了银行、储罐的存取和计数同步、合成站界面以及已注册方块/物品的模型；另分别加载 JEI、EMI、Jade、Curios 验证客户端启动与这些操作。以上不代表任意整合包中的所有交互均已覆盖。
 
-`scripts/pigmee-doll-world-test.init.gradle` 使用旧 Pigmee `1.0.0-alpha.2` + LT `2.1.4-alpha.1` 生成隔离存档；新版本在有、无 LT 两种环境中各加载并保存两次，五种猪咪的物品名称、已放置方块朝向、名称和旋转状态均保留。五种为普通、彩虹、创造、装翅膀和飞天猪咪。此前 81 种物品、74 种方块的全面迁移结果属于最初拆分版本，并未在本轮重新生成全套旧世界。此探针通过 `-PpigmeeFixtureBuild=build/独立目录` 隔离构建及世界，旧版本使用 `-PpigmeeWorldMode=create -PpigmeeProbeRoot=/path/to/new/Pigmee-Craft`，新版本使用默认 `verify` 模式。
+`scripts/neoforge-1.21/pigmee-doll-world-test.init.gradle` 使用旧 Pigmee `1.0.0-alpha.2` + LT `2.1.4-alpha.1` 生成隔离存档；新版本在有、无 LT 两种环境中各加载并保存两次，五种猪咪的物品名称、已放置方块朝向、名称和旋转状态均保留。五种为普通、彩虹、创造、装翅膀和飞天猪咪。此前 81 种物品、74 种方块的全面迁移结果属于最初拆分版本，并未在本轮重新生成全套旧世界。此探针通过 `-PpigmeeFixtureBuild=build/独立目录` 隔离构建及世界，旧版本使用 `-PpigmeeWorldMode=create -PpigmeeProbeRoot=/path/to/new/Pigmee-Craft`，新版本使用默认 `verify` 模式。
 
 GameTest、客户端探针和世界迁移探针位于 `src/jdb`，不会进入发布 jar。重载掉落表测试需要独立世界，不能与其他催化器测试同时执行。
 
@@ -198,4 +198,4 @@ GameTest、客户端探针和世界迁移探针位于 `src/jdb`，不会进入�
 
 容量 256 KiB、256 种物品，每种类型占用 512 字节。由猪咪元件外壳、猪咪存储组件和 AE2 256k 存储组件无序合成；空元件可拆回材料。仅在运行中的 ME 驱动器／ME 箱内，每 20 个运行刻固定吃掉自身的 1 根胡萝卜，口粮总量只能为 1～64 根，其他元件不代供。每个运行刻先检查口粮：0 根饿死，超过 64 根撑死；吃完最后一根也立即饿死。两者都会永久销毁元件与全部内容，不会只截断或吞掉多余胡萝卜。不同名称的胡萝卜合并计数。新合成的元件默认内置 8 根胡萝卜，提供约 8 秒运行缓冲；空元件可先用 ME IO 端口装入 1～64 根口粮再投入运行。自动供粮须控制上限。断电、取出和卸载时暂停，不补扣离线时间，零碎计时保留；有内部电量的 ME 箱也计时。金胡萝卜不是口粮。
 
-高级元件专用验证：`scripts/advanced-pigmee-cell-test.init.gradle`，使用 `-PpigmeeWithAe2=true` 运行 AE2 场景；不带该属性验证无 AE2 的注册与启动边界。开发测试和客户端探针不进入发布 jar。
+高级元件专用验证：`scripts/neoforge-1.21/advanced-pigmee-cell-test.init.gradle`，使用 `-PpigmeeWithAe2=true` 运行 AE2 场景；不带该属性验证无 AE2 的注册与启动边界。开发测试和客户端探针不进入发布 jar。
