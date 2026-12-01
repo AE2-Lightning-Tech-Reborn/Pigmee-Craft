@@ -2,7 +2,7 @@
 
 Minecraft 1.20.1 / Forge 47.1.47, Java 17 独立模组，mod ID：`pigmeecraft`。本体不强制依赖 AE2、Lightning Tech 或 Thunderbolt。
 
-当前 `1.20` 分支是 Forge 移植版。历史 NeoForge 1.21 测试源码、结构模板和初始化脚本分别归档在 `src/jdb-neoforge-1.21` 与 `scripts/neoforge-1.21`，不参与本分支构建。历史验证记录不代表此分支已完成相同的游戏内验证。
+当前 `1.20` 分支是 Forge 移植版。历史 NeoForge 1.21 测试源码、结构模板和初始化脚本分别归档在 `src/jdb-neoforge-1.21` 与 `scripts/neoforge-1.21`，供历史版本参考。本文中引用这些脚本的测试描述均属于 NeoForge 1.21 历史记录，不能用于本分支的 Forge 测试；本分支测试入口见“本地构建”。
 
 AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 15.4.10**；安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4 或更高版本**及其需要的 AE2 和 Thunderbolt，不能与仍注册猪咪内容的旧 LT 版本同时使用。
 
@@ -67,7 +67,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 铁合铁
 ```
 
-验证入口：`./gradlew -I scripts/neoforge-1.21/pigmee-wheel-test.init.gradle runGameTestServer -PpigmeeWithCreate=true`；省略 `-PpigmeeWithCreate=true` 验证 Create 缺席时的启动与注册。可用 `-PpigmeeCreateJar=/path/to/create.jar` 验证其他 6.0.x 发布包。仍需按下方构建说明提供 LT/Thunderbolt 的编译依赖。测试包含真实动力网络、喂食倍率/期限、刷新与降级规则、取出/拆除返还、组件存档及合成；客户端探针另验实际交互包、转速同步和模型。`src/jdb` 不进入发布 jar。模型由 `scripts/generate_running_wheel_models.py` 生成，猪咪部件沿用既有模型与贴图署名。
+NeoForge 1.21 历史验证入口：`./gradlew -I scripts/neoforge-1.21/pigmee-wheel-test.init.gradle runGameTestServer -PpigmeeWithCreate=true`；省略 `-PpigmeeWithCreate=true` 验证 Create 缺席时的启动与注册。可用 `-PpigmeeCreateJar=/path/to/create.jar` 验证其他 6.0.x 发布包。历史测试包含真实动力网络、喂食倍率/期限、刷新与降级规则、取出/拆除返还、组件存档及合成；客户端探针另验实际交互包、转速同步和模型。模型由 `scripts/generate_running_wheel_models.py` 生成，猪咪部件沿用既有模型与贴图署名。
 
 此前通过 40 项单元测试、Create 6.0.10 下的 20 项跑步轮 GameTest、无 Create 的 1 项注册/启动 GameTest，以及有、无 Create 的真实客户端探针。20 项跑步轮测试还在仅有 Create、无 AE2/无 LT 的环境通过。客户端实际验证了钓竿扣耐久、工作/罢工/恢复同步、禁止重复诱导、金胡萝卜不能解除罢工、取出重放后继续罢工。本次复工更新通过 36 项单元测试、Create 6.0.10 + AE2 环境的 21 项 GameTest 和真实客户端探针；验证一根胡萝卜恢复基础转速、没有加速计时、解除实际网络过载，以及存读档和取出重放后保持复工。四台机械动力冲压机的实测覆盖了“普通胡萝卜仍然过载、金胡萝卜提高单位容量后恢复运转”。钓竿测试覆盖耐久附魔、主手/副手最后一次耐久损坏消失、创造模式、实际网络的供给转负载及过载恢复、存档和玩偶掉落的周期保留。计时验证检查配置刻数、存档截止刻和加速到期边界，未额外等待完整 5/10/30 分钟；本轮运行环境未加载 LT，不代表任意整合包兼容性验证。
 
@@ -95,7 +95,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 /effect give @s pigmeecraft:pig_friendship 180 0
 ```
 
-设计与交互规则见 [猪猪之友设计](docs/design/pig-friendship.md)。验证入口：`./gradlew -I scripts/neoforge-1.21/pig-friendship-test.init.gradle runGameTestServer`，编译依赖参数同下文。
+设计与交互规则见 [猪猪之友设计](docs/design/pig-friendship.md)。NeoForge 1.21 历史验证入口：`./gradlew -I scripts/neoforge-1.21/pig-friendship-test.init.gradle runGameTestServer`。
 
 ## 飞天猪咪
 
@@ -115,7 +115,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 创造栏同时提供木棍翅膀、未激活猪咪和已激活飞天猪咪。新内容只使用 `pigmeecraft:` ID，旧 LT 内容的迁移映射保持不变。
 
-飞行和激活测试：`./gradlew -I scripts/neoforge-1.21/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。真实客户端探针位于 `src/jdb`，不会进入发布 jar。
+NeoForge 1.21 历史飞行和激活测试：`./gradlew -I scripts/neoforge-1.21/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。历史客户端探针位于 `src/jdb-neoforge-1.21`。
 
 ## 猪bee（Productive Bees 联动）
 
@@ -125,7 +125,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 外观从已有普通猪咪模型裁剪：保留原脸、鼻子和四条短腿，将主体从 13 单位深缩为 10 单位；粉色头部占前 5 单位，完整保留两侧耳朵的原始像素。后腹、翅膀、尾针与扇翅动作取自 Minecraft 1.20.1 原版蜜蜂。猪咪脸部像素直接复用，蜂身条纹与翅膀像素直接裁自原版贴图。未装 GeckoLib 时使用原生模型；装有 GeckoLib 时使用 PB 的 Gecko 模型加载方式，GeckoLib 并非必需。不安装 PB 时不加载联动代码或转化配方，原有猪咪内容照常使用。
 
-开发验证入口为 `scripts/neoforge-1.21/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。客户端探针位于 `src/jdb`，不进入发布包。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 Forge 开发构建生成的 sources jar。
+NeoForge 1.21 历史验证入口为 `scripts/neoforge-1.21/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。历史测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。历史客户端探针位于 `src/jdb-neoforge-1.21`。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 Forge 开发构建生成的 sources jar。
 
 客户端探针会改造测试世界，须先在对应 `build/pig-bee-native/client/saves/PigBeeReview`、`build/pig-bee-gecko/client/saves/PigBeeReview` 或 `build/pig-bee-absent/client/saves/PigBeeReview` 准备可丢弃的隔离存档。当前验证版本为 PB 目标版本为 `1.20.1-12.6.x`；当前 Forge 移植尚未完成 PB 客户端运行验证。
 
@@ -156,7 +156,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 ## 构建与测试
 
-### 开发版下载
+### NeoForge 1.21 开发版下载记录
 
 推送到 `alpha` 后，GitHub Actions 自动构建并运行单元测试，成功后更新 [开发版 Release](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/tag/dev)。登录具有仓库读取权限的 GitHub 账号后，可使用 [固定下载链接](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/download/dev/pigmee-craft-dev.jar) 获取最新成功构建，将旧版本替换为下载的 jar。构建失败时保留上一版；各次成功构建的 Actions Artifact 保留 14 天。
 
@@ -164,19 +164,26 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 ### 本地构建
 
-使用 JDK 17。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。开发运行默认只加载本体；添加 `-PpigmeeWithAe2=true` 加载 AE2，添加 `-PpigmeeWithLightningTech=true` 加载 AE2、LT 和 Thunderbolt。`-PpigmeeUiMods=true` 添加 JEI 与 Curios。
+使用 JDK 17。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。本地 LT 和 Thunderbolt JAR 使用 `名称-版本.jar` 格式。开发运行默认只加载本体；添加 `-PpigmeeWithAe2=true` 加载 AE2，添加 `-PpigmeeWithLightningTech=true` 加载 AE2、LT 和 Thunderbolt。`-PpigmeeUiMods=true` 添加 JEI、EMI 与 Curios。
 
 安装时使用 `build/libs/pigmee-craft-forge-1.20.1-<版本>.jar`（内含 MixinExtras），不要使用 `-slim.jar`。`runGameTestServer` 在 `build/gametest` 下按联动组合隔离银行、数据包和维度回归的测试世界；也可用 `scripts/pigmee-bank-test.init.gradle` 或 `scripts/pigmee-dimension-test.init.gradle` 单独运行。
 
 ```sh
-./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
-./gradlew runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeMigrationTest -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
-./gradlew -I scripts/neoforge-1.21/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true \
-  -PpigmeeCuttingBoardJar=/absolute/path/to/FarmersDelight-1.20.1.jar \
-  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
-./gradlew -I scripts/neoforge-1.21/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeHarvestReload \
-  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar
+./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar \
+  -PthunderboltJar=/absolute/path/to/thunderbolt-2.0.5.jar
+./gradlew runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar \
+  -PthunderboltJar=/absolute/path/to/thunderbolt-2.0.5.jar
+./gradlew runGameTestServer -PpigmeeWithCreate=true \
+  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar \
+  -PthunderboltJar=/absolute/path/to/thunderbolt-2.0.5.jar
+./gradlew runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeMigrationTest \
+  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4.jar \
+  -PthunderboltJar=/absolute/path/to/thunderbolt-2.0.5.jar
 ```
+
+切换 `-PpigmeeMigrationTest` 或 `-PpigmeeWithCreate` 时先运行 `./gradlew cleanCompileJdbJava`，以清除上一次测试模式留下的编译类。
+
+### NeoForge 1.21 历史验证记录
 
 `scripts/neoforge-1.21/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。
 
@@ -188,7 +195,7 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 `scripts/neoforge-1.21/pigmee-doll-world-test.init.gradle` 使用旧 Pigmee `1.0.0-alpha.2` + LT `2.1.4-alpha.1` 生成隔离存档；新版本在有、无 LT 两种环境中各加载并保存两次，五种猪咪的物品名称、已放置方块朝向、名称和旋转状态均保留。五种为普通、彩虹、创造、装翅膀和飞天猪咪。此前 81 种物品、74 种方块的全面迁移结果属于最初拆分版本，并未在本轮重新生成全套旧世界。此探针通过 `-PpigmeeFixtureBuild=build/独立目录` 隔离构建及世界，旧版本使用 `-PpigmeeWorldMode=create -PpigmeeProbeRoot=/path/to/new/Pigmee-Craft`，新版本使用默认 `verify` 模式。
 
-GameTest、客户端探针和世界迁移探针位于 `src/jdb`，不会进入发布 jar。重载掉落表测试需要独立世界，不能与其他催化器测试同时执行。
+历史 GameTest、客户端探针和世界迁移探针位于 `src/jdb-neoforge-1.21`。Forge 1.20 GameTest 位于 `src/jdb`，测试源码均不进入发布 jar。重载掉落表测试需要独立世界，不能与其他催化器测试同时执行。
 
 ## 来源与许可证
 

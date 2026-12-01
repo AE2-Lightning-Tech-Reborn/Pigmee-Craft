@@ -1,5 +1,7 @@
 # 猪咪工作站 P0 玩家代理
 
+本文记录 NeoForge 1.21 的历史实现和测试。归档的测试脚本与探针适用于对应的历史版本，Forge 1.20 分支的测试入口见仓库 README。
+
 ## 2026-10-15：接管快捷栏与有限原生交互
 
 本节是继续开发后的当前状态；后文保留原阶段验收记录。功能分支为 `feat/pigmee-workstation-p0-20261013`，目标仓库为 `AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn`。
