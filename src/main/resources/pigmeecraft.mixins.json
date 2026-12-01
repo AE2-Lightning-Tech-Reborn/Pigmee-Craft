@@ -33,6 +33,7 @@
     "client.PigmeeVerticalFlightSpeedMixin",
     "client.PigmeeRenderCameraMixin",
     "client.PigmeeRenderOriginMixin",
+    "client.PigmeeRenderReloadMixin",
     "client.PigmeeClientChunkCacheMixin"
   ],
   "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
