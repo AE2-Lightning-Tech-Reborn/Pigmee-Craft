@@ -7,7 +7,7 @@ issueTrackerURL = "https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/iss
 modId = "pigmeecraft"
 enumExtensions = "META-INF/enumextensions.json"
 version = "${mod_version}"
-displayName = "Pigmee Craft / 猪咪工艺"
+displayName = "Pigmee Craft"
 authors = "MOAKIEE,CystrySU,gjmhmm8,_leng,TedXenon,MHanHanBing"
 description = '''An independent Pigmee mod with dolls, flight, building blocks and storage, plus optional AE2 and Lightning Tech integration.'''
 
