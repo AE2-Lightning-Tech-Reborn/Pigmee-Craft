@@ -183,6 +183,10 @@ NeoForge 1.21 历史验证入口为 `scripts/neoforge-1.21/pig-bee-test.init.gra
 
 切换 `-PpigmeeMigrationTest` 或 `-PpigmeeWithCreate` 时先运行 `./gradlew cleanCompileJdbJava`，以清除上一次测试模式留下的编译类。
 
+Forge 客户端探针使用独立目录。维度探针由 `./gradlew -I scripts/pigmee-dimension-test.init.gradle runClient` 启动两次以验证重启，在 `build/dimension-validation/client/config/pigmeecraft-common.toml` 中将 `pigmeeDimensions.maxOwnedPerPlayer` 设为 3，供测试创建三种维度。银行探针使用 `scripts/pigmee-bank-test.init.gradle`，需要在 `build/bank-validation/client/saves` 中准备可丢弃的 `PigmeeBankReview` 世界。
+
+跑步轮客户端探针使用 `scripts/pigmee-wheel-client-test.init.gradle`，需要在 `build/wheel-client-validation/client/saves` 中准备可丢弃的 `PigmeeWheelReview` 世界。运行 `./gradlew -I scripts/pigmee-wheel-client-test.init.gradle runClient -PpigmeeWithCreate=true`，并提供上面的 LT/Thunderbolt 编译依赖参数。探针会修改测试世界中的方块和玩家物品，并检查真实交互、转速同步和渲染模型。
+
 ### NeoForge 1.21 历史验证记录
 
 `scripts/neoforge-1.21/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。

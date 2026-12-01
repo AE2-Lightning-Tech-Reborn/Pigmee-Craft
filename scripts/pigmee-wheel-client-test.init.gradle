@@ -1,0 +1,27 @@
+allprojects {
+    layout.buildDirectory.set(file('build/wheel-client-validation'))
+    afterEvaluate {
+        if (!project.hasProperty('pigmeeWithCreate') || !project.property('pigmeeWithCreate').toBoolean()) {
+            throw new GradleException('The wheel client test requires -PpigmeeWithCreate=true')
+        }
+        sourceSets.jdb.java.setIncludes(['**/RunningWheelClientProbe.java'])
+        pigmeeTest.client('client', ['pigmee.wheelClientProbe': 'true'], 'PigmeeWheelReview')
+        tasks.matching { it.name == 'runClient' }.configureEach {
+            def clientDirectory = layout.buildDirectory.dir('client').get().asFile
+            def result = new File(clientDirectory, 'pigmee-wheel-result.txt')
+            def previousStamp
+            def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
+            doFirst {
+                if (!new File(clientDirectory, 'saves/PigmeeWheelReview/level.dat').isFile()) {
+                    throw new GradleException('Prepare a disposable PigmeeWheelReview world in the wheel client test directory')
+                }
+                previousStamp = stamp(result)
+            }
+            doLast {
+                if (!result.isFile() || stamp(result) == previousStamp || !result.getText('UTF-8').startsWith('PASS:')) {
+                    throw new GradleException("Wheel client probe did not pass: ${result}")
+                }
+            }
+        }
+    }
+}
