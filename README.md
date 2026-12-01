@@ -187,6 +187,10 @@ Forge 客户端探针使用独立目录。维度探针由 `./gradlew -I scripts/
 
 跑步轮客户端探针使用 `scripts/pigmee-wheel-client-test.init.gradle`，需要在 `build/wheel-client-validation/client/saves` 中准备可丢弃的 `PigmeeWheelReview` 世界。运行 `./gradlew -I scripts/pigmee-wheel-client-test.init.gradle runClient -PpigmeeWithCreate=true`，并提供上面的 LT/Thunderbolt 编译依赖参数。探针会修改测试世界中的方块和玩家物品，并检查真实交互、转速同步和渲染模型。
 
+远程视角客户端探针使用 `./gradlew -I scripts/pigmee-render-client-test.init.gradle runClient`，并提供上面的 LT/Thunderbolt 编译依赖参数。添加 `-PpigmeeRenderWithEmbeddium=true` 可在 Embeddium 0.3.31 环境运行。两种环境分别使用 `build/render-client-validation/vanilla/client` 和 `build/render-client-validation/embeddium/client`，自动创建或复用可丢弃的 `PigmeeRenderReview` 世界，并修改其中的方块和玩家物品。运行时保持游戏窗口处于前台。
+
+探针启用实验性猪咪遥控功能，验证英文模组显示名、遥控器真实交互、远处区块与视角、渲染区块重载及退出后返回本体。结果写入测试目录的 `pigmee-render-result.txt`，重载前后截图保存在 `screenshots` 中；缺少本次运行的通过报告会使 Gradle 任务失败。
+
 ### NeoForge 1.21 历史验证记录
 
 `scripts/neoforge-1.21/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。

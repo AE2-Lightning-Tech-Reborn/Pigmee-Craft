@@ -20,6 +20,8 @@ public final class PigmeeMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith("PigmeeCellDisassemblyMixin")) return loaded("ae2");
         if (mixinClassName.endsWith("IpnContainerClickerMixin"))
             return loaded("ae2") && loaded("inventoryprofilesnext");
+        if (mixinClassName.endsWith("PigmeeRenderOriginMixin"))
+            return !loaded("sodium") && !loaded("embeddium");
         return true;
     }
     private static boolean loaded(String id) {
