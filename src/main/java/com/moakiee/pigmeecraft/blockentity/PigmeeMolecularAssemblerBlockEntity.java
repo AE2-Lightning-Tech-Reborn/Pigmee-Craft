@@ -50,6 +50,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
 import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,6 +82,9 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkBlockEnt
             new FilteredInternalInventory(itemInventory, new CraftingGridFilter());
     private final InternalInventory combinedInventory =
             new CombinedInternalInventory(itemInventory, patternInventory);
+    private LazyOptional<IItemHandler> itemCapability =
+            LazyOptional.of(exposedInventory::toItemHandler);
+    private LazyOptional<PigmeeMolecularAssemblerBlockEntity> machineCapability = LazyOptional.of(() -> this);
 
     private @Nullable IMolecularAssemblerSupportedPattern activePattern;
     private ItemStack savedAutomaticPattern = ItemStack.EMPTY;
@@ -175,15 +179,29 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkBlockEnt
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
         if (capability == ForgeCapabilities.ITEM_HANDLER) {
-            return LazyOptional.of(exposedInventory::toItemHandler).cast();
+            return itemCapability.cast();
         }
         if (capability == Capabilities.CRAFTING_MACHINE) {
-            return LazyOptional.of(() -> this).cast();
+            return machineCapability.cast();
         }
         if (capability == Capabilities.IN_WORLD_GRID_NODE_HOST) {
-            return LazyOptional.of(() -> this).cast();
+            return machineCapability.cast();
         }
         return super.getCapability(capability, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        itemCapability.invalidate();
+        machineCapability.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        itemCapability = LazyOptional.of(exposedInventory::toItemHandler);
+        machineCapability = LazyOptional.of(() -> this);
     }
 
     public int getCraftingProgress() {

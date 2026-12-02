@@ -156,11 +156,11 @@ NeoForge 1.21 历史验证入口为 `scripts/neoforge-1.21/pig-bee-test.init.gra
 
 ## 构建与测试
 
-### NeoForge 1.21 开发版下载记录
+### Forge 1.20.1 开发版
 
-推送到 `alpha` 后，GitHub Actions 自动构建并运行单元测试，成功后更新 [开发版 Release](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/tag/dev)。登录具有仓库读取权限的 GitHub 账号后，可使用 [固定下载链接](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/download/dev/pigmee-craft-dev.jar) 获取最新成功构建，将旧版本替换为下载的 jar。构建失败时保留上一版；各次成功构建的 Actions Artifact 保留 14 天。
+推送到 `1.20` 后，GitHub Actions 构建并运行单元测试，成功后更新 [Forge 开发版 Release](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/tag/dev-1.20.1)。[固定下载链接](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/download/dev-1.20.1/pigmee-craft-dev.jar) 对应这一分支最近成功发布的产物。各次成功构建的 Actions Artifact 保留 14 天。
 
-`dev` 是滚动标签，Release 标记为 Pre-release，不参与正式版 Latest。版本、源码提交、构建时间及 SHA-256 记录在 Release 和 `build-info.json` 中。CI 使用固定提交的 LT 编译 API 和经过 SHA-256 校验的 Thunderbolt 发布包；它们不会打入猪咪工艺 jar，也不会变为运行时必需依赖。更新 `lt_version` 时同步更新 `.github/workflows/dev-build.yml` 的 `LT_COMMIT`；更新 `thunderbolt_version` 时同步更新 `THUNDERBOLT_SHA256`。开发版 Release 必须允许修改标签和附件。
+`dev-1.20.1` 为滚动 Pre-release 标签。版本、源码提交、构建时间及 SHA-256 记录在 Release 和 `build-info.json` 中。CI 使用 Java 17，并下载固定版本的 Forge LT 与 Thunderbolt 发布包，核对 SHA-256 及 Forge 元数据后作为编译 API。更新 `lt_version` 或 `thunderbolt_version` 时，同步更新 `.github/workflows/dev-build.yml` 的 `LIGHTNING_TECH_SHA256` 或 `THUNDERBOLT_SHA256`。
 
 ### 本地构建
 
@@ -181,7 +181,9 @@ NeoForge 1.21 历史验证入口为 `scripts/neoforge-1.21/pig-bee-test.init.gra
   -PthunderboltJar=/absolute/path/to/thunderbolt-2.0.5.jar
 ```
 
-切换 `-PpigmeeMigrationTest` 或 `-PpigmeeWithCreate` 时先运行 `./gradlew cleanCompileJdbJava`，以清除上一次测试模式留下的编译类。
+JDB 编译会自动清理该任务的旧类输出，切换迁移、Create 或专项探针时会按本次源集重新编译。
+
+合成站专项使用 `./gradlew -I scripts/pigmee-station-gametest.init.gradle runGameTestServer -PpigmeeWithAe2=true`。客户端交互与 EMI 填充验证使用 `scripts/pigmee-station-client.init.gradle`，添加 `-PpigmeeWithAe2=true -PpigmeeUiMods=true` 并执行 `runClient`，会在独立目录创建测试世界并写入结果。IPN 验证见 [合成站与 IPN 回归](scripts/pigmee-ipn-client.md)。以上命令使用与本地构建相同的 LT 和 Thunderbolt 编译 API 参数。
 
 Forge 客户端探针使用独立目录。维度探针由 `./gradlew -I scripts/pigmee-dimension-test.init.gradle runClient` 启动两次以验证重启，在 `build/dimension-validation/client/config/pigmeecraft-common.toml` 中将 `pigmeeDimensions.maxOwnedPerPlayer` 设为 3，供测试创建三种维度。银行探针使用 `scripts/pigmee-bank-test.init.gradle`，需要在 `build/bank-validation/client/saves` 中准备可丢弃的 `PigmeeBankReview` 世界。
 

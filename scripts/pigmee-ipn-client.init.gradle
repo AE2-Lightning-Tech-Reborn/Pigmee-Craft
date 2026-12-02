@@ -1,0 +1,21 @@
+allprojects {
+    def mode = providers.gradleProperty('pigmeeIpnMode').getOrElse('fixed')
+    layout.buildDirectory.set(file("build/ipn-client-validation/${mode}"))
+    afterEvaluate {
+        if (!(mode in ['fixed', 'absent'])) {
+            throw new GradleException('The IPN client test supports -PpigmeeIpnMode=fixed or absent')
+        }
+        if (!(project.findProperty('pigmeeWithAe2')?.toBoolean()
+                || project.findProperty('pigmeeWithLightningTech')?.toBoolean())) {
+            throw new GradleException('The IPN client test requires -PpigmeeWithAe2=true')
+        }
+        if (mode == 'fixed') {
+            dependencies.add('runtimeOnly', fg.deobf('maven.modrinth:inventory-profiles-next:forge-1.20.1-1.10.20'))
+            dependencies.add('runtimeOnly', fg.deobf('maven.modrinth:libipn:forge-1.20-4.0.2'))
+            dependencies.add('runtimeOnly', fg.deobf('maven.modrinth:kotlin-for-forge:4.12.0'))
+        }
+        sourceSets.jdb.java.setIncludes(['**/PigmeeIpnClientProbe.java', '**/PigmeeClientTestWorld.java'])
+        pigmeeTest.client('client', ['ae2lt.pigmeeIpnMode': mode])
+        pigmeeTest.verifyClientResult("pigmee-ipn-${mode}.txt")
+    }
+}

@@ -202,6 +202,8 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 tasks.named('test', Test) { useJUnitPlatform() }
 
+tasks.named('compileJdbJava') { dependsOn 'cleanCompileJdbJava' }
+
 def generatedRefmap = layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json')
 tasks.named('compileJava', JavaCompile) {
     options.incremental = false

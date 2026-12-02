@@ -15,6 +15,7 @@ public final class PigmeeMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith("LightningBoltRendererMixin")) return loaded("ae2") && loaded("ae2lt");
         if (mixinClassName.endsWith("PigmeeResearchRitualMixin")) return loaded("ae2lt");
         if (mixinClassName.endsWith("PigmeeRecipeTransferStorageMixin")) return loaded("ae2");
+        if (mixinClassName.endsWith("PigmeeStationPowerSourceMixin")) return loaded("ae2");
         if (mixinClassName.endsWith("PigmeeMenuTypeBuilderAccessor")) return loaded("ae2");
         if (mixinClassName.endsWith("AdvancedPigmeeCellTypeLimitMixin")) return loaded("ae2");
         if (mixinClassName.endsWith("PigmeeCellDisassemblyMixin")) return loaded("ae2");

@@ -5,17 +5,17 @@ const crypto = require('node:crypto');
 // Upload replacements first and retain the old assets until the update commits.
 module.exports = async function publish({github, context, core}) {
   const repo = context.repo;
-  const tag = 'dev';
+  const tag = 'dev-1.20.1';
   const directory = '.ci/dev-release';
   const info = JSON.parse(fs.readFileSync(path.join(directory, 'build-info.json'), 'utf8'));
   if (info.commit !== context.sha) throw new Error('Artifact commit does not match workflow commit');
   const digest = crypto.createHash('sha256')
     .update(fs.readFileSync(path.join(directory, 'pigmee-craft-dev.jar'))).digest('hex');
   if (digest !== info.sha256) throw new Error('Development JAR checksum mismatch');
-  const isCurrent = async () => (await github.rest.git.getRef({...repo, ref: 'heads/alpha'}))
+  const isCurrent = async () => (await github.rest.git.getRef({...repo, ref: 'heads/1.20'}))
     .data.object.sha === context.sha;
   if (!await isCurrent()) {
-    core.notice('Skipping publication: alpha has a newer commit.');
+    core.notice('Skipping publication: 1.20 has a newer commit.');
     return;
   }
   const optional = async (operation) => {
@@ -46,7 +46,7 @@ module.exports = async function publish({github, context, core}) {
         headers: {'content-type': 'application/octet-stream', 'content-length': data.length}})).data;
       uploaded.push({id: asset.id, name});
     }
-    if (!await isCurrent()) throw new Error('alpha changed while preparing the release; retaining previous build');
+    if (!await isCurrent()) throw new Error('1.20 changed while preparing the release; retaining previous build');
     for (const asset of uploaded) {
       const old = assets.find(candidate => candidate.name === asset.name);
       if (old) {
@@ -96,5 +96,5 @@ module.exports = async function publish({github, context, core}) {
     catch (error) { core.warning(`Could not remove previous asset ${asset.id}: ${error.message}`); }
   }
   await core.summary.addLink('Download latest development JAR',
-    `https://github.com/${repo.owner}/${repo.repo}/releases/download/dev/pigmee-craft-dev.jar`).write();
+    `https://github.com/${repo.owner}/${repo.repo}/releases/download/${tag}/pigmee-craft-dev.jar`).write();
 };

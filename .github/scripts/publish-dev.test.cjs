@@ -39,7 +39,7 @@ async function scenario({existing = true, fail, stale = false, changesDuringUplo
   };
   const github = {rest: {git: {
     getRef: api('getRef', ({ref}) => {
-      if (ref === 'heads/alpha') {
+      if (ref === 'heads/1.20') {
         branchReads++;
         return {object: {sha: stale || (changesDuringUpload && branchReads > 1) ? previous : sha}};
       }
@@ -86,6 +86,8 @@ test('creates a prerelease with a fixed download asset and matching tag', async 
   assert.equal(result.release.draft, false);
   assert.equal(result.release.prerelease, true);
   assert.equal(result.release.make_latest, 'false');
+  assert.equal(result.release.tag_name, 'dev-1.20.1');
+  assert(result.calls.some(call => call.name === 'getRef' && call.args.ref === 'heads/1.20'));
   assert.deepEqual(result.assets.map(asset => asset.name).sort(), [...names].sort());
 });
 
@@ -129,9 +131,9 @@ for (const phase of ['updateReleaseAsset', 'updateRef', 'updateRelease']) {
   });
 }
 
-test('discards staged uploads when alpha advances during upload', async () => {
+test('discards staged uploads when 1.20 advances during upload', async () => {
   const result = await scenario({changesDuringUpload: true});
-  assert.match(result.error.message, /alpha changed/);
+  assert.match(result.error.message, /1\.20 changed/);
   assert.equal(result.tag, previous);
   assert(result.assets.every(asset => asset.id < 10));
 });

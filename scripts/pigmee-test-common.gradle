@@ -22,10 +22,31 @@ ext.pigmeeTest = [
             }
         }
     },
+    verifyClientResult: { String filename ->
+        tasks.matching { it.name == 'runClient' }.configureEach {
+            def clientDirectory = project.file(minecraft.runs.client.workingDirectory)
+            def report = new File(clientDirectory, filename)
+            def previousStamp
+            def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
+            doFirst {
+                def options = new File(clientDirectory, 'options.txt')
+                if (!options.isFile()) {
+                    clientDirectory.mkdirs()
+                    options.setText('onboardAccessibility:false\n', 'UTF-8')
+                }
+                previousStamp = stamp(report)
+            }
+            doLast {
+                if (!report.isFile() || stamp(report) == previousStamp || !report.getText('UTF-8').startsWith('PASS')) {
+                    throw new GradleException("Client probe did not pass: ${report}")
+                }
+            }
+        }
+    },
     retainRuntime: { boolean keepFiles = false ->
         configurations.runtimeOnly.dependencies.removeIf { dep ->
             !((dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794')
-                    || dep.group in ['appeng', 'com.moakiee.ae2lt', 'com.moakiee.thunderbolt', 'org.appliedenergistics']
+                    || dep.group in ['appeng', 'com.moakiee.ae2lt', 'com.moakiee.thunderbolt', 'org.appliedenergistics', 'local']
                     || (keepFiles && dep instanceof org.gradle.api.artifacts.FileCollectionDependency))
         }
     }

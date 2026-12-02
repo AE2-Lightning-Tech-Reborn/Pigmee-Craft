@@ -2,7 +2,13 @@
 // This changes development runtime dependencies, not the published jar.
 allprojects {
     afterEvaluate {
+        if (!(project.findProperty('pigmeeWithAe2')?.toBoolean()
+                || project.findProperty('pigmeeWithLightningTech')?.toBoolean())) {
+            throw new GradleException('The station GameTests require -PpigmeeWithAe2=true')
+        }
+        sourceSets.jdb.java.setIncludes(['**/PigmeeSynthesisStationGameTests.java'])
         pigmeeTest.retainRuntime()
-        pigmeeTest.server('pigmee-gametest')
+        def integration = project.findProperty('pigmeeWithLightningTech')?.toBoolean() ? 'lt' : 'ae2'
+        pigmeeTest.server("gametest/station-${integration}")
     }
 }

@@ -1,23 +1,13 @@
-// Isolated client runtime with AE2, Thunderbolt, JEI and EMI.
 allprojects {
+    layout.buildDirectory.set(file('build/station-client-validation'))
     afterEvaluate {
-        configurations.runtimeOnly.dependencies.removeIf { dep ->
-            if (dep.group == 'curse.maven' && dep.name == 'applied-energistics-2-223794') return false
-            !(dep.group in ['com.moakiee.thunderbolt', 'org.appliedenergistics', 'dev.emi', 'mezz.jei']
-                || dep.name in ['jei-238222', 'ae2-jei-integration-1074338'])
+        if (!(project.findProperty('pigmeeWithAe2')?.toBoolean()
+                || project.findProperty('pigmeeWithLightningTech')?.toBoolean())
+                || !project.findProperty('pigmeeUiMods')?.toBoolean()) {
+            throw new GradleException('The station client test requires -PpigmeeWithAe2=true -PpigmeeUiMods=true')
         }
-        minecraft.runs.client {
-            workingDirectory project.layout.buildDirectory.dir('pigmee-client').get().asFile
-            if (project.hasProperty('pigmeeClientProbe')) {
-                property 'ae2lt.pigmeeClientProbe', 'true'
-                args '--quickPlaySingleplayer',
-                        project.findProperty('pigmeeProbeWorld') ?: 'PigmeeClientTest'
-            }
-            mods {
-                pigmeecraft {
-                    source sourceSets.jdb
-                }
-            }
-        }
+        sourceSets.jdb.java.setIncludes(['**/PigmeeStationClientProbe.java', '**/PigmeeClientTestWorld.java'])
+        pigmeeTest.client('client', ['ae2lt.pigmeeClientProbe': 'true'])
+        pigmeeTest.verifyClientResult('pigmee-client-probe.txt')
     }
 }

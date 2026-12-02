@@ -17,6 +17,7 @@
     "integration.ae2.PigmeeCellDisassemblyMixin",
     "RainbowPigmeeRecipeManagerMixin",
     "PigmeeRecipeTransferStorageMixin",
+    "PigmeeStationPowerSourceMixin",
     "AdvancedPigmeeCellTypeLimitMixin",
     "LegacyAdvancementProgressMixin",
     "LegacyRecipeLookupMixin",

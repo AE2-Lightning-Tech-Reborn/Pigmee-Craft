@@ -73,6 +73,9 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkBlockEntity
     };
     private final PigmeePatternProviderReturnInventory returnInventory =
             new PigmeePatternProviderReturnInventory(this::onReturnInventoryChanged);
+    private LazyOptional<PigmeePatternProviderReturnInventory> returnInventoryCapability =
+            LazyOptional.of(() -> returnInventory);
+    private LazyOptional<PigmeePatternProviderBlockEntity> nodeCapability = LazyOptional.of(() -> this);
     private final List<IPatternDetails> patterns = new ArrayList<>(PATTERN_SLOT_COUNT);
     private final List<GenericStack> pendingDispatch = new ArrayList<>();
     private @Nullable Direction pendingDirection;
@@ -308,12 +311,26 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkBlockEntity
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
         if (capability == Capabilities.GENERIC_INTERNAL_INV) {
-            return LazyOptional.of(() -> returnInventory).cast();
+            return returnInventoryCapability.cast();
         }
         if (capability == Capabilities.IN_WORLD_GRID_NODE_HOST) {
-            return LazyOptional.of(() -> this).cast();
+            return nodeCapability.cast();
         }
         return super.getCapability(capability, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        returnInventoryCapability.invalidate();
+        nodeCapability.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        returnInventoryCapability = LazyOptional.of(() -> returnInventory);
+        nodeCapability = LazyOptional.of(() -> this);
     }
 
     @Override

@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 public final class PigmeeTankBlockEntity extends PigmeeAccountBlockEntity implements IFluidHandler {
     public static final int CAPACITY = 8192 * 1000;
     private FluidStack storedType = FluidStack.EMPTY;
+    private LazyOptional<IFluidHandler> fluidCapability = LazyOptional.of(() -> this);
 
     public PigmeeTankBlockEntity(BlockPos pos, BlockState state) {
         super(PigmeeBlockEntities.PIGMEE_TANK.get(), pos, state, new PigmeeBankLedger(CAPACITY));
@@ -29,8 +30,16 @@ public final class PigmeeTankBlockEntity extends PigmeeAccountBlockEntity implem
     public FluidStack storedType() { return storedType.copy(); }
     @Override public int getTanks() { return 1; }
     @Override public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.FLUID_HANDLER) return LazyOptional.of(() -> this).cast();
+        if (capability == ForgeCapabilities.FLUID_HANDLER) return fluidCapability.cast();
         return super.getCapability(capability, side);
+    }
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        fluidCapability.invalidate();
+    }
+    @Override public void reviveCaps() {
+        super.reviveCaps();
+        fluidCapability = LazyOptional.of(() -> this);
     }
     @Override public int getTankCapacity(int tank) { return CAPACITY; }
     @Override public FluidStack getFluidInTank(int tank) {

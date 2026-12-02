@@ -58,6 +58,7 @@ public final class PigmeeSynthesisStationBlockEntity extends AEBaseBlockEntity
     private final IConfigManager configManager = createConfigManager();
 
     private final StationAdjacentStorage terminalStorage = new StationAdjacentStorage(this, this::saveChanges);
+    private LazyOptional<StationAdjacentStorage> storageCapability = LazyOptional.of(() -> terminalStorage);
 
     private IConfigManager createConfigManager() {
         var manager = new ConfigManager(this::saveChanges);
@@ -130,9 +131,21 @@ public final class PigmeeSynthesisStationBlockEntity extends AEBaseBlockEntity
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
         if (capability == Capabilities.STORAGE) {
-            return LazyOptional.of(() -> terminalStorage).cast();
+            return storageCapability.cast();
         }
         return super.getCapability(capability, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        storageCapability.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        storageCapability = LazyOptional.of(() -> terminalStorage);
     }
 
     @Override

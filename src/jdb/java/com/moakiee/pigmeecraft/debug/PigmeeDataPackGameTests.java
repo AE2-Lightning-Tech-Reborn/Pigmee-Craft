@@ -10,6 +10,7 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -23,9 +24,12 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -128,6 +132,21 @@ public final class PigmeeDataPackGameTests {
     }
 
     private static final class Ae2Checks {
+        private static void checkCapabilityLifecycle(GameTestHelper helper) {
+            var position = new BlockPos(1, 2, 1);
+            helper.setBlock(position, BuiltInRegistries.BLOCK.get(PigmeeCraft.id("pigmee_molecular_assembler")));
+            assertCapabilityLifecycle(helper, helper.getBlockEntity(position), List.of(ForgeCapabilities.ITEM_HANDLER,
+                    appeng.capabilities.Capabilities.CRAFTING_MACHINE,
+                    appeng.capabilities.Capabilities.IN_WORLD_GRID_NODE_HOST));
+            helper.setBlock(position, BuiltInRegistries.BLOCK.get(PigmeeCraft.id("pigmee_pattern_provider")));
+            assertCapabilityLifecycle(helper, helper.getBlockEntity(position),
+                    List.of(appeng.capabilities.Capabilities.GENERIC_INTERNAL_INV,
+                            appeng.capabilities.Capabilities.IN_WORLD_GRID_NODE_HOST));
+            helper.setBlock(position, BuiltInRegistries.BLOCK.get(PigmeeCraft.id("pigmee_synthesis_station")));
+            assertCapabilityLifecycle(helper, helper.getBlockEntity(position),
+                    List.of(appeng.capabilities.Capabilities.STORAGE));
+        }
+
         private static long carrotsInCell(ItemStack cell) {
             var inventory = BasicCellInventory.createInventory(cell, null);
             return inventory.getAvailableStacks().get(AEItemKey.of(Items.CARROT));
@@ -156,6 +175,43 @@ public final class PigmeeDataPackGameTests {
                 helper.assertTrue(inventory.countItem(AEItems.CELL_COMPONENT_256K.asItem()) == (cell == advanced ? 1 : 0),
                         "only the advanced cell returns a 256k component");
             }
+        }
+    }
+
+    @GameTest(template = "pigmee_station_empty")
+    public static void exposedCapabilitiesFollowBlockEntityLifecycle(GameTestHelper helper) {
+        var position = new BlockPos(1, 2, 1);
+        helper.setBlock(position, com.moakiee.pigmeecraft.registry.PigmeeBlocks.PIGMEE_TANK.get());
+        assertCapabilityLifecycle(helper, helper.getBlockEntity(position), List.of(ForgeCapabilities.FLUID_HANDLER));
+        if (ModList.get().isLoaded("ae2")) Ae2Checks.checkCapabilityLifecycle(helper);
+        helper.succeed();
+    }
+
+    private static void assertCapabilityLifecycle(GameTestHelper helper, BlockEntity entity,
+            List<Capability<?>> capabilities) {
+        var handles = capabilities.stream().map(capability -> entity.getCapability(capability, Direction.NORTH)).toList();
+        var invalidations = new AtomicInteger();
+        for (var handle : handles) {
+            helper.assertTrue(handle.isPresent(), "Capability is available before invalidation: " + entity.getType());
+            handle.addListener(ignored -> invalidations.incrementAndGet());
+        }
+        entity.invalidateCaps();
+        for (var handle : handles) {
+            helper.assertTrue(!handle.isPresent(), "Old capability expires on invalidation: " + entity.getType());
+        }
+        helper.assertTrue(invalidations.get() == handles.size(), "Consumers receive capability invalidation");
+        for (var capability : capabilities) {
+            helper.assertTrue(!entity.getCapability(capability, Direction.SOUTH).isPresent(),
+                    "Invalidated capability stays unavailable");
+        }
+        entity.reviveCaps();
+        var revived = capabilities.stream().map(capability -> entity.getCapability(capability, Direction.SOUTH)).toList();
+        for (var handle : revived) {
+            helper.assertTrue(handle.isPresent(), "Capability is restored after revival");
+        }
+        helper.getLevel().removeBlock(entity.getBlockPos(), false);
+        for (var handle : revived) {
+            helper.assertTrue(!handle.isPresent(), "Restored capability expires when block entity is removed");
         }
     }
 }
