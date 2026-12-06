@@ -337,5 +337,6 @@
   "screen.pigmeecraft.pigmee_action.cooldown": "攻击尚在冷却",
   "screen.pigmeecraft.pigmee_action.attacked": "已执行攻击",
   "screen.pigmeecraft.pigmee_action.used": "已使用物品 / 方块",
-  "screen.pigmeecraft.pigmee_action.container_unavailable": "暂未开放容器接管"
+  "screen.pigmeecraft.pigmee_action.container_unavailable": "暂未开放容器接管",
+  "tooltip.pigmeecraft.pigmee_remote_control.wip": "开发中"
 }

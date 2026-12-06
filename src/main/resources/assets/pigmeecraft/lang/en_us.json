@@ -337,5 +337,6 @@
   "screen.pigmeecraft.pigmee_action.cooldown": "Attack is recovering",
   "screen.pigmeecraft.pigmee_action.attacked": "Attack sent",
   "screen.pigmeecraft.pigmee_action.used": "Item / block used",
-  "screen.pigmeecraft.pigmee_action.container_unavailable": "Container control is not available yet"
+  "screen.pigmeecraft.pigmee_action.container_unavailable": "Container control is not available yet",
+  "tooltip.pigmeecraft.pigmee_remote_control.wip": "In Development"
 }

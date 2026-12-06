@@ -134,8 +134,8 @@ def generate():
             write_json(ASSETS / f"blockstates/{name}.json", {
                 "variants": {"": {"model": f"pigmeecraft:block/{name}"}}})
             write_json(ASSETS / f"models/block/{name}.json", {
-                "parent": "minecraft:block/block", "loader": "ae2lt:connected_texture",
-                "render_type": "minecraft:solid", "connection": "ae2lt:same_block",
+                "parent": "minecraft:block/block", "loader": "pigmeecraft:connected_texture",
+                "render_type": "minecraft:solid", "connection": "pigmeecraft:same_block",
                 "textures": {"base": texture_path, "ctm": texture_path + "_ctm", "particle": texture_path}})
             # Native cube transforms in hands/GUI; world-only connectivity has no meaning for an item.
             write_json(ASSETS / f"models/item/{name}.json", {
