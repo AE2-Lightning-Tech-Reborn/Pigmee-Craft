@@ -1,9 +1,12 @@
 package com.moakiee.pigmeecraft.blockentity;
 
+import com.moakiee.pigmeecraft.item.PigmeeEquipment;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Nameable;
 import org.jetbrains.annotations.Nullable;
@@ -14,6 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelProperty;
 
 public class FumoBlockEntity extends BlockEntity implements Nameable {
 
@@ -21,8 +26,14 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
 
     private static final String TAG_SPINNING = "Spinning";
 
+    /** Set while the renderer, rather than the chunk mesh, draws this Pigmee. */
+    public static final ModelProperty<Boolean> ANIMATED = new ModelProperty<>();
+    private static final ModelData ANIMATED_DATA = ModelData.builder().with(ANIMATED, true).build();
+    private static final ModelData STATIC_DATA = ModelData.builder().with(ANIMATED, false).build();
+
     @Nullable
     private Component customName;
+    private boolean rainbowName;
 
     private boolean spinning;
     private float yRot;
@@ -45,12 +56,34 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
 
     public void setCustomName(@Nullable Component name) {
         customName = name;
+        rainbowName = PigmeeEquipment.matchesRainbowName(name);
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     public boolean isSpinning() {
         return spinning;
+    }
+
+    /** Spinning and the jeb_ colour cycle change every frame, so they cannot be meshed. */
+    public boolean isAnimated() {
+        return spinning || rainbowName && getBlockState().is(PigmeeFumos.PIGMEE_FUMO.get());
+    }
+
+    @Override
+    public ModelData getModelData() {
+        return isAnimated() ? ANIMATED_DATA : STATIC_DATA;
+    }
+
+    @Override
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet) {
+        boolean wasAnimated = isAnimated();
+        super.onDataPacket(connection, packet);
+        if (level != null && wasAnimated != isAnimated()) {
+            // Rebuild the section on the main thread so the mesh and renderer swap in the same frame.
+            requestModelDataUpdate();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
+        }
     }
 
     public float getRenderYRot(float partialTick) {
@@ -84,6 +117,7 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     public void load(CompoundTag tag) {
         super.load(tag);
         customName = tag.contains("CustomName", 8) ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
+        rainbowName = PigmeeEquipment.matchesRainbowName(customName);
         spinning = tag.getBoolean(TAG_SPINNING);
     }
 

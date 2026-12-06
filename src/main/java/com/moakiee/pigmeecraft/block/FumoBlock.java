@@ -2,6 +2,7 @@ package com.moakiee.pigmeecraft.block;
 
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -124,9 +125,15 @@ public class FumoBlock extends Block implements EntityBlock {
         };
     }
 
+    /** Rainbow and Hyperdimensional Pigmees draw shader layers, so only their renderer can show them. */
+    public static boolean usesShaderLayers(BlockState state) {
+        return state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get()) || state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
+    }
+
     @Override
     public @NotNull RenderShape getRenderShape(@NotNull BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        // Other Pigmees stay in the chunk mesh until they animate; see FumoBlockEntity#isAnimated.
+        return usesShaderLayers(state) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }
 
     @Override

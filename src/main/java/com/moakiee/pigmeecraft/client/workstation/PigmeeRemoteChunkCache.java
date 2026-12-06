@@ -29,7 +29,7 @@ public final class PigmeeRemoteChunkCache {
     public boolean accepts(int x, int z) {
         return active && Math.abs((long)x - this.x) <= PigmeeRemoteView.RADIUS && Math.abs((long)z - this.z) <= PigmeeRemoteView.RADIUS;
     }
-    public LevelChunk get(int x, int z) { return chunks.get(ChunkPos.asLong(x, z)); }
+    public LevelChunk get(int x, int z) { return chunks.isEmpty() ? null : chunks.get(ChunkPos.asLong(x, z)); }
     public int count() { return chunks.size(); }
     public LevelChunk replace(int x, int z, FriendlyByteBuf buffer, CompoundTag heightmaps,
             Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities) {

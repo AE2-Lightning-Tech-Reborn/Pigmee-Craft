@@ -38,6 +38,9 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
     public void render(FumoBlockEntity blockEntity, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         BlockState state = blockEntity.getBlockState();
+        Level level = blockEntity.getLevel();
+        // In a level, still Pigmees are drawn by the chunk mesh (FumoBlockBakedModel).
+        if (level != null && !blockEntity.isAnimated() && !FumoBlock.usesShaderLayers(state)) return;
         boolean spinning = blockEntity.isSpinning();
 
         BlockState renderState = spinning && state.hasProperty(FumoBlock.FACING)
@@ -54,7 +57,6 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         BakedModel model = dispatcher.getBlockModel(renderState);
         ModelData modelData = ModelData.EMPTY;
-        Level level = blockEntity.getLevel();
         BlockPos pos = blockEntity.getBlockPos();
 
         if (state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get())) {

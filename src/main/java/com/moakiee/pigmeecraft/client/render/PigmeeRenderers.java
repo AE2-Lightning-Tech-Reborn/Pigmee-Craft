@@ -4,8 +4,10 @@ import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
+import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -53,6 +55,18 @@ public final class PigmeeRenderers {
         wrapFumoItemModel(event, "rainbow_pigmee_fumo");
         wrapFumoItemModel(event, "creative_pigmee_fumo");
         wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");
+        wrapFumoBlockModels(event, PigmeeFumos.PIGMEE_FUMO.get());
+        wrapFumoBlockModels(event, PigmeeFumos.HAKIMI_FUMO.get());
+        wrapFumoBlockModels(event, PigmeeFumos.FLYING_PIGMEE_FUMO.get());
+        wrapFumoBlockModels(event, PigmeeFumos.WINGED_PIGMEE_FUMO.get());
+        wrapFumoBlockModels(event, PigmeeFumos.CREATIVE_PIGMEE_FUMO.get());
+    }
+
+    private static void wrapFumoBlockModels(ModelEvent.ModifyBakingResult event, Block block) {
+        for (var state : block.getStateDefinition().getPossibleStates()) {
+            event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
+                    (ignored, model) -> new FumoBlockBakedModel(model));
+        }
     }
 
     @SubscribeEvent
