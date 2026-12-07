@@ -55,7 +55,9 @@ public final class PigmeeFumoActivation {
         // Event handlers can change the source. Never overwrite that change.
         if (!level.getBlockState(pos).equals(source)) throw new IllegalStateException("Activation source changed");
         var be = level.getBlockEntity(pos);
-        CompoundTag sourceData = be == null ? new CompoundTag() : be.saveWithFullMetadata(level.registryAccess());
+        if (!(be instanceof com.moakiee.pigmeecraft.blockentity.FumoBlockEntity fumo)) throw new IllegalStateException("Activation source block entity unavailable");
+        fumo.workstationSourceId();
+        CompoundTag sourceData = be.saveWithFullMetadata(level.registryAccess());
         var manager = PigmeeWorkstationRuntime.manager(owner.server);
         Direction facing = source.getValue(FumoBlock.FACING);
         var record = manager.prepare(owner.getUUID(), level, feet, facing.toYRot(), variant);

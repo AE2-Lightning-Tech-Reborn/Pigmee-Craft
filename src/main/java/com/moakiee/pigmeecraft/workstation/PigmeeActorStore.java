@@ -12,6 +12,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 /** One authoritative save file; bodies are never restored from vanilla playerdata. */
 final class PigmeeActorStore extends SavedData {
     static final String KEY = "pigmeecraft_pigmee_p0";
+    static final int MAX_RECORDS = 4096;
+    static final int SCHEMA = 4;
     static final Factory<PigmeeActorStore> FACTORY = new Factory<>(PigmeeActorStore::new, PigmeeActorStore::load);
     enum State { ACTIVE, DORMANT, DEAD, QUARANTINED }
 
@@ -45,10 +47,10 @@ final class PigmeeActorStore extends SavedData {
     private static PigmeeActorStore load(CompoundTag tag, HolderLookup.Provider registries) {
         PigmeeActorStore store = new PigmeeActorStore();
         try {
-            if (tag.getInt("Schema") < 1 || tag.getInt("Schema") > 3) throw new IllegalArgumentException("unsupported schema");
+            if (tag.getInt("Schema") < 1 || tag.getInt("Schema") > SCHEMA) throw new IllegalArgumentException("unsupported schema");
             if (!tag.contains("CleanShutdown", Tag.TAG_BYTE)) throw new IllegalArgumentException("missing shutdown state");
             ListTag actorRows = requireList(tag, "Actors", Tag.TAG_COMPOUND);
-            if (actorRows.size() > 8) throw new IllegalArgumentException("unsupported actor count");
+            if (actorRows.size() > (tag.getInt("Schema") < 4 ? 8 : MAX_RECORDS)) throw new IllegalArgumentException("unsupported actor count");
             for (Tag entry : actorRows) {
                 CompoundTag row = (CompoundTag) entry;
                 UUID id = row.getUUID("Id");
@@ -78,6 +80,8 @@ final class PigmeeActorStore extends SavedData {
                             || !origin.contains("Pos", Tag.TAG_LONG) || !origin.contains("Block", Tag.TAG_STRING)
                             || !record.variant.blockId().toString().equals(origin.getString("Block"))
                             || !origin.contains("BlockEntity", Tag.TAG_COMPOUND)) throw new IllegalArgumentException("incomplete activation origin");
+                    String sourceKey = com.moakiee.pigmeecraft.blockentity.FumoBlockEntity.TAG_WORKSTATION_SOURCE_ID;
+                    if (origin.getCompound("BlockEntity").contains(sourceKey) && !origin.getCompound("BlockEntity").hasUUID(sourceKey)) throw new IllegalArgumentException("malformed activation source identity");
                     record.origin = origin.copy();
                 }
                 if (record.state == State.ACTIVE && !tag.getBoolean("CleanShutdown")) {
@@ -146,7 +150,7 @@ final class PigmeeActorStore extends SavedData {
         if (unreadable != null) return unreadable.copy();
         // Serialize on world save, not every tick. Snapshots cannot be spent as inventories.
         live.forEach((id, player) -> snapshot(records.get(id), player));
-        tag.putInt("Schema", 3);
+        tag.putInt("Schema", SCHEMA);
         tag.putBoolean("CleanShutdown", cleanShutdown);
         ListTag actors = new ListTag();
         for (Record record : records.values()) {

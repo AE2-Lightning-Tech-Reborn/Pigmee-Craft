@@ -63,6 +63,9 @@ public final class PigmeeCommonConfig {
         return VALUES.easterEggWeight.get();
     }
 
+    public static int maxOwnedWorkstationActors() { return VALUES.maxOwnedWorkstationActors.get(); }
+    public static int maxActiveWorkstationActors() { return VALUES.maxActiveWorkstationActors.get(); }
+
     public static Map<ResourceLocation, Integer> easterEggWeights() {
         Map<ResourceLocation, Integer> parsed = new LinkedHashMap<>();
         for (String entry : VALUES.easterEggWeights.get()) {
@@ -125,8 +128,16 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
         private final ModConfigSpec.IntValue bankTimeScaleTicks;
         private final ModConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
+        private final ModConfigSpec.IntValue maxOwnedWorkstationActors;
+        private final ModConfigSpec.IntValue maxActiveWorkstationActors;
 
         Values(ModConfigSpec.Builder builder) {
+            builder.push("workstation");
+            maxOwnedWorkstationActors = builder.comment("Maximum active, dormant or quarantined workstation identities per owner. Death records do not consume this quota.")
+                    .defineInRange("maxOwnedActors", 8, 1, 256);
+            maxActiveWorkstationActors = builder.comment("Maximum concurrently active workstation bodies across this server.")
+                    .defineInRange("maxActiveActors", 64, 1, 1024);
+            builder.pop();
             builder.push("pigmeeDimensions");
             maxOwnedPigmeeDimensionsPerPlayer = builder
                     .comment("Maximum Pigmee dimensions in which a player has OWNER access. Co-ownership also counts.")

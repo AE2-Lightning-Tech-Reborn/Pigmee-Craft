@@ -3,8 +3,9 @@ param(
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
     [ValidateSet('core', 'ae2', 'lt')][string[]]$Modes = @('core', 'ae2', 'lt'),
-    [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions'),
+    [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions', 'identity'),
     [switch]$Restart,
+    [switch]$CapacityRestart,
     [switch]$Build
 )
 
@@ -53,12 +54,12 @@ try {
             default { @() }
         }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|p2|death|actions|compat|tools|menus|menu_interactions)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|p2|death|actions|compat|tools|menus|menu_interactions|identity)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }
     }
-    if ($Restart) {
+    if ($Restart -or $CapacityRestart) {
         $directory = "restart-$stamp"
         $serverDirectory = Join-Path $repo "build/p0-validation/$directory"
         New-Item -ItemType Directory -Path $serverDirectory -Force | Out-Null
@@ -70,8 +71,19 @@ try {
             @{ phase = 'crash'; marker = 'PIGMEE_CRASH_INJECTION_EXPECTED_EXIT_86'; exit = 86 },
             @{ phase = 'verify_crash'; marker = 'PIGMEE_CRASH_RECOVERY_PASS'; exit = 0 }
         )
-        foreach ($phase in $phases) {
-            Invoke-Validation "restart-$($phase.phase)" ($init + @("-PpigmeeRestartDirectory=$directory", "-PpigmeeRestartPhase=$($phase.phase)", 'runServer')) $phase.marker $phase.exit
+        if ($Restart) {
+            foreach ($phase in $phases) {
+                Invoke-Validation "restart-$($phase.phase)" ($init + @("-PpigmeeRestartDirectory=$directory", "-PpigmeeRestartPhase=$($phase.phase)", 'runServer')) $phase.marker $phase.exit
+            }
+        }
+        $capacityDirectory = "$directory-capacity"
+        $capacityServerDirectory = Join-Path $repo "build/p0-validation/$capacityDirectory"
+        New-Item -ItemType Directory -Path $capacityServerDirectory -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Destination $capacityServerDirectory
+        Copy-Item -LiteralPath (Join-Path $serverDirectory 'server.properties') -Destination $capacityServerDirectory
+        foreach ($capacityPhase in @('prepare_capacity', 'verify_capacity')) {
+            $marker = if ($capacityPhase -eq 'prepare_capacity') { 'PIGMEE_CAPACITY_RESTART_PREPARE_PASS' } else { 'PIGMEE_CAPACITY_RESTART_VERIFY_PASS' }
+            Invoke-Validation "restart-$capacityPhase" ($init + @("-PpigmeeRestartDirectory=$capacityDirectory", "-PpigmeeRestartPhase=$capacityPhase", 'runServer')) $marker
         }
     }
     Write-Host "All $($results.Count) validations passed. Report: $reportDirectory/results.json"

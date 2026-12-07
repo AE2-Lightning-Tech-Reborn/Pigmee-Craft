@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -35,6 +36,8 @@ public final class PigmeeActorManager {
     private final Path runningMarker;
     private boolean markedRunning;
     private CompoundTag cleanSnapshot;
+    private final java.util.Set<UUID> activating = new java.util.HashSet<>();
+    private final Map<UUID, Integer> preparingOwners = new java.util.HashMap<>();
     boolean drainingShutdown;
     boolean reportedShutdownYield;
 
@@ -73,27 +76,33 @@ public final class PigmeeActorManager {
 
     PigmeeActorStore.Record prepare(UUID owner, ServerLevel level, Vec3 pos, float yaw, PigmeeVariant variant) {
         checkThread();
-        if (store.records.size() >= 8) throw new IllegalStateException("P0 limit: eight identities per test world");
-        markRunning();
+        if (owner == null || level == null || level.getServer() != server || variant == null || pos == null
+                || !Double.isFinite(pos.x) || !Double.isFinite(pos.y) || !Double.isFinite(pos.z) || !Float.isFinite(yaw)
+                || Math.abs(pos.x) > 30_000_000 || Math.abs(pos.z) > 30_000_000 || Math.abs(pos.y) > 20_000_000) throw new IllegalArgumentException("Invalid workstation owner, level or pose");
+        if (store.records.size() + preparingOwners.values().stream().mapToInt(Integer::intValue).sum() >= PigmeeActorStore.MAX_RECORDS) throw new IllegalStateException("Workstation save identity limit reached");
+        if (store.records.values().stream().filter(record -> record.owner.equals(owner) && record.state != PigmeeActorStore.State.DEAD).count()
+                + preparingOwners.getOrDefault(owner, 0)
+                >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxOwnedWorkstationActors()) throw new IllegalStateException("Owner workstation identity limit reached");
+        checkActiveCapacity();
         UUID id;
         do { id = UUID.randomUUID(); } while (id.equals(owner) || store.records.containsKey(id));
-        PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, owner, variant);
-        actor.moveTo(pos.x, pos.y, pos.z, yaw, 0);
-        actor.setGameMode(variant.gameType());
-        if (actor.gameMode.getGameModeForPlayer() != variant.gameType()) {
-            actor.getAdvancements().stopListening();
-            actor.getTextFilter().leave();
-            throw new IllegalStateException("Game mode change denied by native hook");
+        preparingOwners.merge(owner, 1, Integer::sum);
+        PigmeeServerPlayer actor = null;
+        try {
+            markRunning();
+            actor = new PigmeeServerPlayer(level, id, owner, variant);
+            actor.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+            actor.setGameMode(variant.gameType());
+            if (actor.gameMode.getGameModeForPlayer() != variant.gameType()) throw new IllegalStateException("Game mode change denied by native hook");
+            var record = new PigmeeActorStore.Record(id, owner, variant, PigmeeActorStore.State.DORMANT, actor.saveWithoutId(new CompoundTag()));
+            var principal = server.getPlayerList().getPlayer(owner);
+            record.ownerName = principal == null ? owner.toString() : principal.getGameProfile().getName();
+            store.records.put(id, record); store.setDirty();
+            return record;
+        } finally {
+            try { if (actor != null) { actor.getAdvancements().stopListening(); actor.getTextFilter().leave(); } }
+            finally { preparingOwners.compute(owner, (key, count) -> count == 1 ? null : count - 1); }
         }
-        var record = new PigmeeActorStore.Record(id, owner, variant, PigmeeActorStore.State.DORMANT,
-                actor.saveWithoutId(new CompoundTag()));
-        var principal = server.getPlayerList().getPlayer(owner);
-        record.ownerName = principal == null ? owner.toString() : principal.getGameProfile().getName();
-        store.records.put(id, record);
-        actor.getAdvancements().stopListening();
-        actor.getTextFilter().leave();
-        store.setDirty();
-        return record;
     }
 
     public PigmeeServerPlayer activate(UUID id) {
@@ -101,56 +110,71 @@ public final class PigmeeActorManager {
         markRunning();
         PigmeeServerPlayer existing = store.live.get(id);
         if (existing != null) return existing;
+        if (activating.contains(id)) throw new IllegalStateException("Workstation activation already in progress");
         var record = require(id);
         if (record.state == PigmeeActorStore.State.DEAD || record.state == PigmeeActorStore.State.QUARANTINED) {
             throw new IllegalStateException("Cannot activate " + record.state + ": " + record.diagnostic);
         }
-        for (ServerLevel world : server.getAllLevels()) {
-            if (world.getEntity(id) != null) throw new IllegalStateException("UUID already exists in world");
-        }
-        if (server.getPlayerList().getPlayer(id) != null) throw new IllegalStateException("UUID in login list");
-        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION,
-                ResourceLocation.parse(record.playerData.getString("Dimension"))));
-        if (level == null) throw new IllegalStateException("Saved dimension unavailable");
-        if (record.origin != null) {
-            ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION,
-                    ResourceLocation.parse(record.origin.getString("Dimension"))));
-            if (originLevel == null || PigmeeVariant.fromBlock(originLevel.getBlockState(
-                    BlockPos.of(record.origin.getLong("Pos")))) != null) {
-                record.state = PigmeeActorStore.State.QUARANTINED;
-                record.diagnostic = "Activation source still present or dimension missing; inspect before recovery";
-                store.setDirty();
-                throw new IllegalStateException(record.diagnostic);
-            }
-        }
-        PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, record.owner, record.variant);
-        actor.load(record.playerData.copy());
-        if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
-        actor.setGameMode(record.variant.gameType());
-        if (actor.gameMode.getGameModeForPlayer() != record.variant.gameType()) {
-            actor.getAdvancements().stopListening();
-            actor.getTextFilter().leave();
-            throw new IllegalStateException("Game mode change denied by native hook");
-        }
-        actor.setDeltaMovement(Vec3.ZERO);
-        actor.initInventoryMenu();
+        checkActiveCapacity();
+        activating.add(id);
         try {
-            sendProfile(actor);
-            level.addNewPlayer(actor); // Tracking installs native DistanceManager player tickets.
-            if (level.getEntity(id) != actor) throw new IllegalStateException("EntityJoinLevelEvent denied actor");
-        } catch (RuntimeException | Error failed) {
-            actor.detach();
-            record.state = PigmeeActorStore.State.QUARANTINED;
-            record.diagnostic = "World admission failed: " + failed.getMessage();
+            for (ServerLevel world : server.getAllLevels()) {
+                if (world.getEntity(id) != null) throw new IllegalStateException("UUID already exists in world");
+            }
+            if (server.getPlayerList().getPlayer(id) != null) throw new IllegalStateException("UUID in login list");
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION,
+                    ResourceLocation.parse(record.playerData.getString("Dimension"))));
+            if (level == null) throw new IllegalStateException("Saved dimension unavailable");
+            if (record.origin != null) {
+                ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION,
+                        ResourceLocation.parse(record.origin.getString("Dimension"))));
+                if (originLevel == null || sourceRestored(originLevel, record.origin)) {
+                    record.state = PigmeeActorStore.State.QUARANTINED;
+                    record.diagnostic = "Activation source still present or dimension missing; inspect before recovery";
+                    store.setDirty();
+                    throw new IllegalStateException(record.diagnostic);
+                }
+            }
+            PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, record.owner, record.variant);
+            try {
+                actor.load(record.playerData.copy());
+                if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
+                actor.setGameMode(record.variant.gameType());
+                if (actor.gameMode.getGameModeForPlayer() != record.variant.gameType()) throw new IllegalStateException("Game mode change denied by native hook");
+                actor.setDeltaMovement(Vec3.ZERO);
+                actor.initInventoryMenu();
+                sendProfile(actor);
+                level.addNewPlayer(actor); // Tracking installs native DistanceManager player tickets.
+                if (level.getEntity(id) != actor) throw new IllegalStateException("EntityJoinLevelEvent denied actor");
+            } catch (RuntimeException | Error failed) {
+                actor.detach();
+                record.state = PigmeeActorStore.State.QUARANTINED;
+                record.diagnostic = "World admission failed: " + failed.getMessage();
+                store.setDirty();
+                server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(id)));
+                throw failed;
+            }
+            store.live.put(id, actor);
+            record.state = PigmeeActorStore.State.ACTIVE;
+            store.cleanShutdown = false;
             store.setDirty();
-            server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(id)));
-            throw failed;
-        }
-        store.live.put(id, actor);
-        record.state = PigmeeActorStore.State.ACTIVE;
-        store.cleanShutdown = false;
-        store.setDirty();
-        return actor;
+            return actor;
+        } finally { activating.remove(id); }
+    }
+
+    private static boolean sourceRestored(ServerLevel level, CompoundTag origin) {
+        var pos = BlockPos.of(origin.getLong("Pos"));
+        if (PigmeeVariant.fromBlock(level.getBlockState(pos)) == null) return false;
+        var saved = origin.getCompound("BlockEntity");
+        String key = com.moakiee.pigmeecraft.blockentity.FumoBlockEntity.TAG_WORKSTATION_SOURCE_ID;
+        // Legacy records cannot distinguish a replacement from their original source.
+        if (!saved.hasUUID(key) || !(level.getBlockEntity(pos) instanceof com.moakiee.pigmeecraft.blockentity.FumoBlockEntity current)) return true;
+        try { return saved.getUUID(key).equals(current.workstationSourceId()); }
+        catch (IllegalStateException malformed) { return true; }
+    }
+
+    private void checkActiveCapacity() {
+        if (store.live.size() + activating.size() >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxActiveWorkstationActors()) throw new IllegalStateException("Active workstation body limit reached");
     }
 
     public void deactivate(UUID id) {

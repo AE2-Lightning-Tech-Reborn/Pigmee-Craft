@@ -146,8 +146,8 @@ public final class PigmeeP0GameTests {
     private static void verifyStoreFailures(GameTestHelper helper, PigmeeActorManager manager) {
         var registries = helper.getLevel().registryAccess();
         CompoundTag snapshot = manager.store.save(new CompoundTag(), registries);
-        helper.assertTrue(snapshot.getInt("Schema") == 3, "death-capable snapshots use a schema old code will preserve");
-        for (int schema : new int[] {1, 2}) {
+        helper.assertTrue(snapshot.getInt("Schema") == 4, "expanded identity snapshots use a schema old code will preserve");
+        for (int schema : new int[] {1, 2, 3}) {
             var legacy = snapshot.copy(); legacy.putInt("Schema", schema);
             for (Tag entry : legacy.getList("Actors", Tag.TAG_COMPOUND)) {
                 var row = (CompoundTag) entry; row.remove("OwnerName"); row.remove("Death");

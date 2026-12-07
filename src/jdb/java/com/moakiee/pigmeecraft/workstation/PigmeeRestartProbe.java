@@ -33,6 +33,9 @@ public final class PigmeeRestartProbe {
             var manager = PigmeeWorkstationRuntime.manager(server);
             var level = server.overworld();
             check(server.getPlayerList().getPlayerCount() == 0, "real login list stays empty");
+            if (phase.equals("prepare_capacity") || phase.equals("verify_capacity")) {
+                capacity(phase, manager, level); return;
+            }
             if (phase.equals("prepare")) {
                 if (ticks == 1) {
                     check(manager.ids().isEmpty(), "prepare requires a fresh isolated test world");
@@ -131,5 +134,69 @@ public final class PigmeeRestartProbe {
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
+    }
+
+    private static void capacity(String phase, PigmeeActorManager manager, net.minecraft.server.level.ServerLevel level) throws java.io.IOException {
+        var server = level.getServer(); var file = server.getWorldPath(LevelResource.ROOT).resolve("pigmee-capacity-probe.txt");
+        if (phase.equals("prepare_capacity")) {
+            if (ticks == 1) {
+                check(manager.ids().isEmpty(), "capacity restart uses a fresh world");
+                for (int x = 12000; x < 12032; x++) for (int z = 12000; z < 12008; z++) {
+                    level.setBlockAndUpdate(new BlockPos(x, 95, z), Blocks.STONE.defaultBlockState());
+                    for (int y = 96; y <= 102; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+                var rows = new java.util.ArrayList<String>(); var secondOwner = UUID.fromString("756002d4-7317-425e-9d4d-2b9ddaa71151");
+                for (int i = 0; i < 10; i++) {
+                    var owner = i % 2 == 0 ? OWNER : secondOwner; var variant = PigmeeVariant.values()[i % 3];
+                    PigmeeServerPlayer actor;
+                    if (i == 0) {
+                        var source = new BlockPos(12004, 96, 12002); level.setBlockAndUpdate(source, com.moakiee.pigmeecraft.registry.PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState());
+                        var principal = new CapacityPrincipal(level); principal.moveTo(12004.5, 96, 12000.5, 0, 0);
+                        try { actor = PigmeeFumoActivation.activate(principal, source); }
+                        finally { principal.getAdvancements().stopListening(); principal.getTextFilter().leave(); }
+                        level.setBlockAndUpdate(source, com.moakiee.pigmeecraft.registry.PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState());
+                        var replacement = (com.moakiee.pigmeecraft.blockentity.FumoBlockEntity) level.getBlockEntity(source);
+                        replacement.setCustomName(net.minecraft.network.chat.Component.literal("Capacity replacement")); replacement.toggleSpinning();
+                    } else actor = manager.activate(manager.prepare(owner, level, new Vec3(12004.5 + i * 2, 96, 12002.5), 0, variant).id);
+                    actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND, i + 1));
+                    if (i >= 8) manager.deactivate(actor.getUUID());
+                    rows.add(actor.getUUID() + "\t" + owner + "\t" + variant + "\t" + (i + 1) + "\t" + (i >= 8 ? "DORMANT" : "ACTIVE"));
+                }
+                Files.write(file, rows);
+            }
+            if (ticks == 100) {
+                check(manager.ids().size() == 10 && manager.activeCount() == 8, "ten identities, eight active and two dormant before disk save");
+                System.out.println("PIGMEE_CAPACITY_RESTART_PREPARE_PASS: ten identities, two owners, three variants, distinct inventory counts, eight active and two dormant"); server.halt(false);
+            }
+        } else {
+            if (ticks == 100) {
+                var rows = Files.readAllLines(file); check(rows.size() == 10 && manager.ids().size() == 10 && manager.activeCount() == 8, "expanded schema restores exactly eight bodies and ten records");
+                for (var row : rows) {
+                    var fields = row.split("\t"); var id = UUID.fromString(fields[0]); var owner = UUID.fromString(fields[1]);
+                    check(manager.status(id).contains(fields[4]), "saved active/dormant status survives restart");
+                    var actor = manager.activate(id);
+                    check(actor.getUUID().equals(id) && level.getEntity(id) == actor && manager.activate(id) == actor, "stable UUID has one admitted body");
+                    check(actor.owner().equals(owner) && actor.variant() == PigmeeVariant.valueOf(fields[2]), "owner and variant remain separate across ten identities");
+                    check(actor.getInventory().getItem(0).is(Items.DIAMOND) && actor.getInventory().getItem(0).getCount() == Integer.parseInt(fields[3]), "each inventory count survives real disk restart");
+                    check(!Files.exists(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(id + ".dat")), "ten identities have no vanilla playerdata duplicate");
+                }
+                check(manager.activeCount() == 10, "both dormant identities reactivate within active quota"); manager.ids().forEach(manager::deactivate);
+                var replacement = (com.moakiee.pigmeecraft.blockentity.FumoBlockEntity) level.getBlockEntity(new BlockPos(12004, 96, 12002));
+                var original = manager.store.records.get(UUID.fromString(rows.getFirst().split("\t")[0])).origin.getCompound("BlockEntity");
+                check(replacement != null && replacement.isSpinning() && replacement.getCustomName().getString().equals("Capacity replacement")
+                        && !replacement.workstationSourceId().equals(original.getUUID(com.moakiee.pigmeecraft.blockentity.FumoBlockEntity.TAG_WORKSTATION_SOURCE_ID)), "new Fumo source identity and contents survive disk restart without quarantining original actor");
+            }
+            if (ticks == 180) {
+                check(manager.activeCount() == 0, "all ten loading sources detached");
+                System.out.println("PIGMEE_CAPACITY_RESTART_VERIFY_PASS: ten stable UUIDs, two owners, three variants, exact inventory counts, active/dormant recovery, one body each"); server.halt(false);
+            }
+        }
+        if (ticks > 400) throw new AssertionError("capacity restart exceeded tick budget");
+    }
+
+    private static final class CapacityPrincipal extends net.minecraft.server.level.ServerPlayer {
+        CapacityPrincipal(net.minecraft.server.level.ServerLevel level) { super(level.getServer(), level, new com.mojang.authlib.GameProfile(OWNER, "CapacityQA"), net.minecraft.server.level.ClientInformation.createDefault()); }
+        @Override protected int getPermissionLevel() { return 2; }
+        @Override public BlockPos adjustSpawnLocation(net.minecraft.server.level.ServerLevel level, BlockPos pos) { return pos; }
     }
 }

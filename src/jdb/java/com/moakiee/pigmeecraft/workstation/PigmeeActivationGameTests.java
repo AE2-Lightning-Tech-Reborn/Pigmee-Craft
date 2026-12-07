@@ -115,13 +115,14 @@ public final class PigmeeActivationGameTests {
         helper.assertTrue(level.getBlockState(target).equals(normal) && manager.activeCount() == 0, "failed admission restores source without a body");
         var afterRollback = (FumoBlockEntity) level.getBlockEntity(target);
         helper.assertTrue(afterRollback.isSpinning() && afterRollback.getCustomName() != null
-                && afterRollback.getCustomName().getString().equals("rollback-fixture"), "rollback preserves block entity metadata");
+                && afterRollback.getCustomName().getString().equals("rollback-fixture") && afterRollback.workstationSourceId().equals(beforeRollback.workstationSourceId()), "rollback preserves block entity metadata and source identity");
         helper.assertTrue(manager.status(manager.ids().getLast()).contains("QUARANTINED"), "failed activation retained for diagnosis");
         owner.moveTo(target.getX() + 100, target.getY(), target.getZ(), 0, 0);
         expectDenied(helper, () -> PigmeeFumoActivation.activate(owner, target), "out of reach");
         // Reappearance of an activation source never silently makes a second spendable copy.
         UUID first = manager.ids().getFirst();
         level.setBlockAndUpdate(base, normal);
+        level.getBlockEntity(base).loadWithComponents(manager.store.records.get(first).origin.getCompound("BlockEntity"), level.registryAccess());
         expectDenied(helper, () -> manager.activate(first), "source/actor conflict on recovery");
         helper.assertTrue(manager.status(first).contains("QUARANTINED"), "source conflict quarantines identity");
         helper.assertTrue(level.getServer().getPlayerList().getPlayerCount() == 0, "fixture does not spoof login");
