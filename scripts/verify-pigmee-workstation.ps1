@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
     [ValidateSet('core', 'ae2', 'lt')][string[]]$Modes = @('core', 'ae2', 'lt'),
-    [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools'),
+    [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions'),
     [switch]$Restart,
     [switch]$Build
 )
@@ -52,7 +52,7 @@ try {
             default { @() }
         }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|p2|death|actions|compat|tools)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|p2|death|actions|compat|tools|menus|menu_interactions)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }

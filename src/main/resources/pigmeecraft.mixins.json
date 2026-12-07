@@ -26,6 +26,7 @@
     "PigmeeDeathMessageMixin",
     "PigmeeNativeActionGuardMixin",
     "PigmeeEntityActionGuardMixin",
+    "PigmeeMenuActionGuardMixin",
     "PigmeeSleepStatusMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",

@@ -21,7 +21,9 @@ public final class PigmeeControlLeases {
         public final ServerPlayer controller;
         public final PigmeeServerPlayer actor;
         private PigmeeRemoteView remote;
+        final PigmeeMenuBridge menus = new PigmeeMenuBridge(this);
         private int actionSequence = -1, lastActionTick = -1, lastReleaseTick = -1;
+        private int menuRequestTick = -1, menuRequests;
         String actionResult = "ready";
         private int deadline, sequence = -1, lastInputTick = -1;
         private Lease(ServerPlayer controller, PigmeeServerPlayer actor) { this.controller = controller; this.actor = actor; deadline = controller.server.getTickCount() + 40; }
@@ -73,7 +75,7 @@ public final class PigmeeControlLeases {
         int now = owner.server.getTickCount();
         if (lease.lastInputTick == now) return false; // At most one movement update per server tick.
         lease.sequence = sequence; lease.lastInputTick = now; lease.deadline = now + 40;
-        lease.actor.controlInput(flags, yaw, pitch);
+        lease.actor.controlInput(lease.menus.visible() ? 0 : flags, yaw, pitch);
         return true;
     }
     /** Actions have a separate replay counter and never renew a movement heartbeat lease. */
@@ -84,27 +86,64 @@ public final class PigmeeControlLeases {
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
         if (lease.actor.processingAction()) return false;
-        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.STOP_BREAK
+        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.CLOSE_MENU
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
+        if (lease.menus.visible() && action != PigmeeNativeActions.OPEN_INVENTORY && action != PigmeeNativeActions.CLOSE_MENU
+                && action != PigmeeNativeActions.RELEASE_USE && action != PigmeeNativeActions.STOP_BREAK) return false;
         // An explicit release must not get lost behind another action in the same tick.
         if (action == PigmeeNativeActions.RELEASE_USE || action == PigmeeNativeActions.STOP_BREAK) {
             if (lease.lastReleaseTick == now) return false;
             lease.lastReleaseTick = now;
         } else if (lease.lastActionTick == now) return false;
         lease.actionSequence = sequence;
-        lease.lastActionTick = now;
+        if (action != PigmeeNativeActions.RELEASE_USE && action != PigmeeNativeActions.STOP_BREAK) lease.lastActionTick = now;
         lease.actor.setYRot(net.minecraft.util.Mth.wrapDegrees(yaw));
         lease.actor.setYHeadRot(lease.actor.getYRot());
         lease.actor.setXRot(net.minecraft.util.Mth.clamp(pitch, -90, 90));
         lease.actor.beginAction(() -> owners.get(owner.getUUID()) == lease && authorized(owner, lease.actor) && validRange(lease));
         try {
-            lease.actionResult = PigmeeNativeActions.perform(lease.actor, action, slot, lease.actor::nativeActionCurrent);
+            if (action == PigmeeNativeActions.OPEN_INVENTORY) { lease.menus.inventory(); lease.actionResult = "menu_opened"; }
+            else if (action == PigmeeNativeActions.CLOSE_MENU) { lease.menus.close(); lease.actionResult = "released"; }
+            else lease.actionResult = PigmeeNativeActions.perform(lease.actor, action, slot, lease.actor::nativeActionCurrent);
+            if (lease.actor.nativeActionCurrent() && !lease.menus.visible()) lease.menus.adopt();
         } finally {
             lease.actor.endAction();
         }
-        if (owners.get(owner.getUUID()) == lease && owner.connection != null)
-            PacketDistributor.sendToPlayer(owner, PigmeeControlStatePacket.of(lease, true));
+        if (isCurrent(owner, lease.token)) {
+            if (!authorized(owner, lease.actor)) release(lease); else sendState(lease, true);
+        }
         return true;
+    }
+
+    public boolean menuClick(ServerPlayer owner, PigmeeMenuClickPacket packet) {
+        checkThread(owner);
+        var lease = owners.get(owner.getUUID());
+        if (lease == null || lease.controller != owner || !lease.token.equals(packet.token())) return false;
+        int now = owner.server.getTickCount();
+        if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
+        if (lease.actor.processingAction()) return false;
+        if (lease.menuRequestTick != now) { lease.menuRequestTick = now; lease.menuRequests = 0; }
+        if (++lease.menuRequests > 8) return false;
+        boolean accepted = false;
+        lease.actor.beginAction(() -> isCurrent(owner, lease.token) && authorized(owner, lease.actor) && validRange(lease));
+        try {
+            lease.menus.refresh();
+            if (lease.actor.nativeActionCurrent() && packet.sequence() >= 0 && packet.sequence() > lease.actionSequence
+                    && lease.lastActionTick != now && lease.menus.accepts(packet)) {
+                lease.actionSequence = packet.sequence(); lease.lastActionTick = now;
+                lease.menus.click(packet); accepted = true;
+            }
+        } finally { lease.actor.endAction(); }
+        if (isCurrent(owner, lease.token)) {
+            if (!authorized(owner, lease.actor)) release(lease); else sendState(lease, true);
+        }
+        return accepted;
+    }
+    private void sendState(Lease lease, boolean active) {
+        if (lease.controller.connection != null) {
+            PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, active));
+            PacketDistributor.sendToPlayer(lease.controller, lease.menus.snapshot());
+        }
     }
 
     public void release(ServerPlayer owner, UUID token) {
@@ -122,9 +161,9 @@ public final class PigmeeControlLeases {
         releasingActors.add(lease.actor.getUUID());
         try {
             lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel();
-            try { lease.actor.closeContainer(); }
+            try { lease.menus.close(); }
             finally { if (lease.remote != null) lease.remote.close(); }
-            if (lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, false));
+            sendState(lease, false);
         } finally { releasingActors.remove(lease.actor.getUUID()); }
     }
     void tick() {
@@ -143,7 +182,10 @@ public final class PigmeeControlLeases {
                 } finally { lease.actor.endAction(); }
             }
             if (owners.get(lease.controller.getUUID()) != lease) continue;
-            if (now % 10 == 0 && lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, true));
+            lease.actor.beginAction(() -> isCurrent(lease.controller, lease.token) && authorized(lease.controller, lease.actor) && validRange(lease));
+            boolean changed;
+            try { changed = lease.menus.refresh(); } finally { lease.actor.endAction(); }
+            if (isCurrent(lease.controller, lease.token) && (changed || now % 10 == 0)) sendState(lease, true);
         }
     }
     PigmeeRemoteView remoteView(ServerPlayer viewer) {

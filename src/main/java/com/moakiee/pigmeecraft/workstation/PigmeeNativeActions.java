@@ -10,7 +10,7 @@ import net.minecraft.world.phys.HitResult;
 
 /** Small native action surface. Targets and item stacks are resolved exclusively on the server. */
 final class PigmeeNativeActions {
-    static final int SELECT_SLOT = 0, USE_MAIN = 1, USE_OFF = 2, RELEASE_USE = 3, ATTACK = 4, START_BREAK = 5, STOP_BREAK = 6;
+    static final int SELECT_SLOT = 0, USE_MAIN = 1, USE_OFF = 2, RELEASE_USE = 3, ATTACK = 4, START_BREAK = 5, STOP_BREAK = 6, OPEN_INVENTORY = 7, CLOSE_MENU = 8;
     private PigmeeNativeActions() {}
 
     static String perform(PigmeeServerPlayer actor, int action, int slot, java.util.function.BooleanSupplier current) {
@@ -93,8 +93,7 @@ final class PigmeeNativeActions {
     }
     private static String finish(PigmeeServerPlayer actor, InteractionHand hand, InteractionResult result) {
         if (result.shouldSwing()) actor.swing(hand, true);
-        // Container forwarding needs its own menu/session contract; never leave an invisible open menu.
-        if (actor.containerMenu != actor.inventoryMenu) { actor.closeContainer(); return "container_unavailable"; }
+        if (actor.containerMenu != actor.inventoryMenu) return "menu_opened";
         return result.consumesAction() ? "used" : "blocked";
     }
 }

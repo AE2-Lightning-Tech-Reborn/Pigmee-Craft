@@ -221,7 +221,8 @@ public final class PigmeeActorManager {
     }
 
     void shutdown() {
-        drainingShutdown |= !store.live.isEmpty();
+        // Dormant/dead bodies may still have generation and save callbacks to unload.
+        drainingShutdown |= markedRunning;
         for (var record : new ArrayList<>(store.records.values())) {
             var actor = store.live.get(record.id);
             if (actor != null) {

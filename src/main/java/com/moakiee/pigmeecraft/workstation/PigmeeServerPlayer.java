@@ -33,7 +33,10 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     private java.util.function.BooleanSupplier actionGuard;
     private boolean blockUseDenied;
     private boolean blockBreakDenied;
+    private boolean deferredMenuClose;
+    private boolean finalizingAction;
     final PigmeeBlockBreaking breaking = new PigmeeBlockBreaking(this);
+    private Component currentMenuTitle = Component.translatable("container.inventory");
     private net.minecraft.resources.ResourceLocation deathDimension;
     private Vec3 deathPosition;
     private Component deathReason;
@@ -67,8 +70,11 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     void beginAction(java.util.function.BooleanSupplier guard) { actionGuard = guard; blockUseDenied = false; blockBreakDenied = false; }
     void endAction() {
         boolean valid = nativeActionCurrent();
-        actionGuard = null;
-        if (!valid) { clearControlInput(); stopUsingItem(); breaking.cancel(); closeContainer(); }
+        finalizingAction = true;
+        try {
+            if (!valid) { clearControlInput(); stopUsingItem(); breaking.cancel(); closeContainer(); }
+            else if (deferredMenuClose) closeContainer();
+        } finally { finalizingAction = false; actionGuard = null; }
     }
     public boolean nativeActionCurrent() {
         return actionGuard == null || (!deactivationRequested && isAlive() && !isRemoved() && actionGuard.getAsBoolean());
@@ -77,6 +83,19 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     boolean blockUseDenied() { return blockUseDenied; }
     public void denyBlockBreak() { blockBreakDenied = true; }
     boolean blockBreakDenied() { return blockBreakDenied; }
+    Component menuTitle() { return containerMenu == inventoryMenu ? Component.translatable("container.inventory") : currentMenuTitle; }
+    @Override public void closeContainer() {
+        // A hook may revoke a lease before clicked() has finished assigning the cursor.
+        if (processingAction() && !finalizingAction && !nativeActionCurrent()) { deferredMenuClose = true; return; }
+        deferredMenuClose = false;
+        super.closeContainer();
+    }
+    @Override public java.util.OptionalInt openMenu(net.minecraft.world.MenuProvider provider,
+            java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extraDataWriter) {
+        var result = super.openMenu(provider, extraDataWriter);
+        if (result.isPresent() && provider != null) currentMenuTitle = provider.getDisplayName().copy();
+        return result;
+    }
 
     @Override
     public boolean isFakePlayer() { return true; }

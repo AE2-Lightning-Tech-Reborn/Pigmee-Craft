@@ -16,9 +16,16 @@ public final class PigmeeNetwork {
         registrar.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket::handle);
-        event.registrar("pigmee-actions-2").playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.TYPE,
+        event.registrar("pigmee-actions-3").playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket::handle);
+        var menus = event.registrar("pigmee-menu-1");
+        menus.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket.TYPE,
+                com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket.STREAM_CODEC,
+                com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket::handle);
+        menus.playToServer(com.moakiee.pigmeecraft.workstation.PigmeeMenuClickPacket.TYPE,
+                com.moakiee.pigmeecraft.workstation.PigmeeMenuClickPacket.STREAM_CODEC,
+                com.moakiee.pigmeecraft.workstation.PigmeeMenuClickPacket::handle);
         registrar.playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket::handle);

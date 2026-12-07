@@ -2,6 +2,8 @@ package com.moakiee.pigmeecraft.client.workstation;
 
 import com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket;
+import com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket;
+import com.moakiee.pigmeecraft.workstation.PigmeeMenuClickPacket;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +24,9 @@ public final class PigmeeControlScreen extends Screen {
     private boolean closed;
     private boolean ready;
     private boolean miningHeld;
+    private PigmeeMenuStatePacket menu;
+    private int menuPage;
+    private double menuMouseX, menuMouseY;
     private int waitingTicks;
     private net.minecraft.client.CameraType previousCameraType;
     private PigmeeControlScreen(PigmeeControlStatePacket state) { super(Component.translatable("screen.pigmeecraft.pigmee_control")); this.state = state; yaw = state.yaw(); pitch = state.pitch(); }
@@ -42,6 +47,15 @@ public final class PigmeeControlScreen extends Screen {
             if (actor != null) return actor;
         }
         return original;
+    }
+    public static void receiveMenu(PigmeeMenuStatePacket packet) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token()) && !screen.closed) {
+            if (packet.visible()) {
+                if (screen.menu == null || !screen.menu.menuToken().equals(packet.menuToken())) screen.menuPage = 0;
+                screen.menu = packet; screen.held.clear(); screen.miningHeld = false;
+            } else screen.menu = null;
+        }
     }
     @Override protected void init() {
         var actor = minecraft.level.getPlayerByUUID(state.actor());
@@ -67,7 +81,7 @@ public final class PigmeeControlScreen extends Screen {
             return;
         }
         if (!ready) { yaw = actor.getYRot(); pitch = actor.getXRot(); ready = true; }
-        int flags = bit(GLFW.GLFW_KEY_W, 1) | bit(GLFW.GLFW_KEY_S, 2) | bit(GLFW.GLFW_KEY_A, 4) | bit(GLFW.GLFW_KEY_D, 8)
+        int flags = menu != null ? 0 : bit(GLFW.GLFW_KEY_W, 1) | bit(GLFW.GLFW_KEY_S, 2) | bit(GLFW.GLFW_KEY_A, 4) | bit(GLFW.GLFW_KEY_D, 8)
                 | bit(GLFW.GLFW_KEY_SPACE, 16) | bit(GLFW.GLFW_KEY_LEFT_SHIFT, 32) | bit(GLFW.GLFW_KEY_LEFT_CONTROL, 64);
         yaw += bit(GLFW.GLFW_KEY_RIGHT, 4) - bit(GLFW.GLFW_KEY_LEFT, 4);
         pitch = Mth.clamp(pitch + bit(GLFW.GLFW_KEY_DOWN, 3) - bit(GLFW.GLFW_KEY_UP, 3), -90, 90);
@@ -81,11 +95,19 @@ public final class PigmeeControlScreen extends Screen {
                 state.token(), actionSequence++, action, slot, yaw, pitch));
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        if (menu != null) {
+            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_I) action(8, 0);
+            int slot = menuSlot(menuMouseX, menuMouseY);
+            if (slot >= 0 && key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9) menuClick(slot, key - GLFW.GLFW_KEY_1, net.minecraft.world.inventory.ClickType.SWAP);
+            if (slot >= 0 && key == GLFW.GLFW_KEY_Q) menuClick(slot, hasShiftDown() ? 1 : 0, net.minecraft.world.inventory.ClickType.THROW);
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
         if (!held.add(key)) return true;
         if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9) action(0, key - GLFW.GLFW_KEY_1);
         if (key == GLFW.GLFW_KEY_E) action(1, 0);
         if (key == GLFW.GLFW_KEY_R) action(2, 0);
+        if (key == GLFW.GLFW_KEY_I) action(7, 0);
         return true;
     }
     @Override public boolean keyReleased(int key, int scan, int modifiers) {
@@ -94,16 +116,25 @@ public final class PigmeeControlScreen extends Screen {
         return true;
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (menu != null) {
+            int slot = menuSlot(x, y);
+            if (button == 0 || button == 1) menuClick(slot < 0 ? -999 : slot, button,
+                    hasShiftDown() && slot >= 0 ? net.minecraft.world.inventory.ClickType.QUICK_MOVE : net.minecraft.world.inventory.ClickType.PICKUP);
+            else if (button == 2 && slot >= 0) menuClick(slot, 2, net.minecraft.world.inventory.ClickType.CLONE);
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) { miningHeld = true; action(5, 0); }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) action(1, 0);
         return true;
     }
     @Override public boolean mouseReleased(double x, double y, int button) {
+        if (menu != null) return true;
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) action(3, 0);
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) { miningHeld = false; action(6, 0); }
         return true;
     }
     @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (menu != null) return true;
         if (button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) return true;
         yaw += (float) dx * .25F; pitch = Mth.clamp(pitch + (float) dy * .25F, -90, 90); return true;
     }
@@ -113,6 +144,7 @@ public final class PigmeeControlScreen extends Screen {
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_keys"), width / 2, 20, 0xFFFFFF);
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_health", state.health(), state.food(), minecraft.player == null ? 0 : minecraft.player.getHealth()), width / 2, 33, 0xFFDD88);
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_actions"), width / 2, 46, 0xFFFFFF);
+        if (menu != null) { renderMenu(graphics, mouseX, mouseY); return; }
         int left = width / 2 - 90, bottom = height - 25;
         graphics.fill(left - 6, bottom - 21, left + 186, height, 0xE0000000);
         String actionKey = switch (state.actionResult()) {
@@ -128,6 +160,52 @@ public final class PigmeeControlScreen extends Screen {
             graphics.renderItemDecorations(font, stack, x, bottom);
         }
         graphics.drawCenteredString(font, ready ? Component.literal("+") : Component.translatable("screen.pigmeecraft.pigmee_loading"), width / 2, height / 2 - 4, 0xFFFFFF);
+    }
+    private int menuColumns() { return Mth.clamp((width - 24) / 22, 1, 9); }
+    private int menuRows() { return Mth.clamp((height - 140) / 22, 1, 8); }
+    private int pageSize() { return menuColumns() * menuRows(); }
+    private int menuSlot(double x, double y) {
+        if (menu == null) return -1;
+        int left = (width - menuColumns() * 22) / 2;
+        int column = (int) Math.floor((x - left) / 22), row = (int) Math.floor((y - 96) / 22);
+        if (column < 0 || column >= menuColumns() || row < 0 || row >= menuRows()) return -1;
+        int slot = menuPage * pageSize() + row * menuColumns() + column;
+        return slot < menu.slots().size() ? slot : -1;
+    }
+    private void menuClick(int slot, int button, net.minecraft.world.inventory.ClickType type) {
+        if (closed || menu == null) return;
+        PacketDistributor.sendToServer(new PigmeeMenuClickPacket(state.token(), menu.menuToken(), menu.revision(), actionSequence++, slot, button, type.ordinal()));
+    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (menu != null) menuPage = Mth.clamp(menuPage + (vertical < 0 ? 1 : -1), 0, Math.max(0, (menu.slots().size() - 1) / pageSize()));
+        return true;
+    }
+    private void renderMenu(GuiGraphics graphics, int mouseX, int mouseY) {
+        menuMouseX = mouseX; menuMouseY = mouseY;
+        int left = (width - menuColumns() * 22) / 2;
+        int pages = Math.max(1, (menu.slots().size() + pageSize() - 1) / pageSize());
+        menuPage = Mth.clamp(menuPage, 0, pages - 1);
+        graphics.fill(left - 8, 65, left + menuColumns() * 22 + 8, 96 + menuRows() * 22 + 28, 0xEE111111);
+        graphics.drawCenteredString(font, font.plainSubstrByWidth(menu.title().getString(), Math.max(20, width - 30)), width / 2, 69, 0xFFFFFF);
+        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_keys"), width / 2, 82, 0xCCCCCC);
+        int hovered = menuSlot(mouseX, mouseY);
+        for (int offset = 0; offset < pageSize() && menuPage * pageSize() + offset < menu.slots().size(); offset++) {
+            int slot = menuPage * pageSize() + offset;
+            int x = left + offset % menuColumns() * 22, y = 96 + offset / menuColumns() * 22;
+            var view = menu.slots().get(slot);
+            graphics.renderOutline(x, y, 20, 20, slot == hovered ? 0xFFFFFF55 : view.inventoryIndex() < 0 ? 0xFFAAAAAA : 0xFF6699BB);
+            graphics.renderItem(view.stack(), x + 2, y + 2); graphics.renderItemDecorations(font, view.stack(), x + 2, y + 2);
+        }
+        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_page", menuPage + 1, pages), width / 2, 100 + menuRows() * 22, 0xCCCCCC);
+        if (hovered >= 0) {
+            var view = menu.slots().get(hovered);
+            graphics.drawCenteredString(font, Component.translatable(view.inventoryIndex() < 0 ? "screen.pigmeecraft.pigmee_menu_container_slot" : "screen.pigmeecraft.pigmee_menu_inventory_slot",
+                    view.inventoryIndex() < 0 ? hovered + 1 : view.inventoryIndex() + 1), width / 2, 111 + menuRows() * 22, 0x88CCFF);
+            if (menu.carried().isEmpty() && !view.stack().isEmpty()) graphics.renderTooltip(font, view.stack(), mouseX, mouseY);
+        }
+        if (!menu.carried().isEmpty()) {
+            graphics.renderItem(menu.carried(), mouseX - 8, mouseY - 8); graphics.renderItemDecorations(font, menu.carried(), mouseX - 8, mouseY - 8);
+        }
     }
     @Override public void onClose() { removed(); if (minecraft != null && minecraft.screen == this) minecraft.setScreen(null); }
     @Override public void removed() {

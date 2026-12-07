@@ -49,7 +49,8 @@ public final class PigmeeToolGameTests {
             h.assertTrue(f.actor.getMainHandItem().getDamageValue() == 1, "native pickaxe durability consumed once");
             int drops = f.level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(f.target).inflate(3)).stream()
                     .filter(e -> e.getItem().is(Items.COBBLESTONE)).mapToInt(e -> e.getItem().getCount()).sum();
-            h.assertTrue(drops == 1, "exactly one native cobblestone drop"); f.finish();
+            int pickedUp = f.actor.getInventory().items.stream().filter(i -> i.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
+            h.assertTrue(drops + pickedUp == 1, "exactly one native cobblestone across world drops and body pickup: drops=" + drops + ", inventory=" + pickedUp); f.finish();
         });
     }
 
@@ -130,14 +131,16 @@ public final class PigmeeToolGameTests {
         cow.moveTo(f.base.getX() + .5, 100, f.base.getZ() + 2.5, 0, 0); f.level.addFreshEntity(cow);
         f.actor.getInventory().setItem(0, new ItemStack(Items.BUCKET));
         ENTITY.put(f.actor.getUUID(), e -> { e.setCanceled(true); e.setCancellationResult(InteractionResult.PASS); });
-        f.action(PigmeeNativeActions.USE_MAIN, 0);
-        h.assertTrue(f.actor.getMainHandItem().is(Items.BUCKET), "cancelled entity PASS does not milk cow");
-        h.runAfterDelay(2, () -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(f.level.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class,
+                f.actor.getBoundingBox().inflate(4)).contains(cow), "cow admitted to native entity query"))
+        .thenExecute(() -> {
+            f.action(PigmeeNativeActions.USE_MAIN, 0);
+            h.assertTrue(f.actor.getMainHandItem().is(Items.BUCKET), "cancelled entity PASS does not milk cow");
+        }).thenIdle(2).thenExecute(() -> {
             ENTITY.remove(f.actor.getUUID()); f.action(PigmeeNativeActions.USE_MAIN, 1);
             h.assertTrue(f.actor.getMainHandItem().is(Items.MILK_BUCKET), "native main hand milking returns milk");
             f.actor.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BUCKET));
-        });
-        h.runAfterDelay(4, () -> {
+        }).thenIdle(2).thenExecute(() -> {
             f.action(PigmeeNativeActions.USE_OFF, 2);
             h.assertTrue(f.actor.getOffhandItem().is(Items.MILK_BUCKET), "native offhand milking isolated from controller");
             h.assertTrue(f.owner.getMainHandItem().getItem() instanceof PigmeeRemoteControlItem, "controller inventory independent");
