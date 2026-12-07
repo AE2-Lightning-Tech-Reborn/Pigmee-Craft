@@ -45,7 +45,7 @@ Surround one <ItemLink id="pigmeecraft:pigmee_core" /> with eight Pink Wool to c
 ## Placing & Wearing
 
 - **Placement**: Right-click a surface to place the Pigmee as a waterloggable plushie. Right-click a placed Pigmee with an empty hand to toggle spinning.
-- **Wearing**: Equip it in the vanilla helmet slot. A standard Pigmee does not grant flight; see [Flying Pigmee](pigmees/flight.md) to unlock flight.
+- **Wearing**: Equip it in the vanilla helmet slot. Head spinning is off by default and can be toggled via the unbound **Toggle Head Pigmee Spin** keybind (or client config). A standard Pigmee does not grant flight; see [Flying Pigmee](pigmees/flight.md) to unlock flight.
 
 <OptionalSection modId="curios">
 

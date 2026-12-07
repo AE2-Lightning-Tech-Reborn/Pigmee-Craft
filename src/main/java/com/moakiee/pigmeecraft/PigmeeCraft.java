@@ -4,6 +4,7 @@ import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 import com.moakiee.pigmeecraft.integration.lt.LightningTechIntegration;
 
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
+import com.moakiee.pigmeecraft.config.PigmeeClientConfig;
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.registry.PigmeeSounds;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
@@ -122,6 +123,7 @@ public final class PigmeeCraft {
         CREATIVE_MODE_TABS.register(bus);
         bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, PigmeeClientConfig.SPEC);
         bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(com.moakiee.pigmeecraft.firework.PigmeeFireworks::registerIngredient));
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();

@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.client.render;
 
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeecraft.config.PigmeeClientConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -19,7 +20,7 @@ public class SpinningFumoBakedModel extends BakedModelWrapper<BakedModel> {
     public BakedModel applyTransform(ItemDisplayContext displayContext, PoseStack poseStack,
                                      boolean leftHand) {
         originalModel.applyTransform(displayContext, poseStack, leftHand);
-        if (displayContext == ItemDisplayContext.HEAD) {
+        if (displayContext == ItemDisplayContext.HEAD && PigmeeClientConfig.headPigmeeSpin()) {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.level != null) {
                 float partialTick = minecraft.getFrameTime();

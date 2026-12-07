@@ -5,6 +5,7 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -32,6 +33,7 @@ public final class PigmeeClientSetup {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
+        MinecraftForge.EVENT_BUS.addListener(PigmeeClientKeybinds::onClientTick);
         event.enqueueWork(
                 () -> {
                     PigmeeScreens.register();
