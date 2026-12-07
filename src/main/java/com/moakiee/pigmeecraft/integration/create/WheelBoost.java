@@ -1,8 +1,8 @@
 package com.moakiee.pigmeecraft.integration.create;
 
-/** Speeds are relative to one hand crank; golden carrots and a lure provide 32 SU/RPM. */
+/** Speed multipliers are relative to the Create hand crank. */
 public enum WheelBoost {
-    NONE(1, 0), CARROT(2, 5 * 60 * 20), GOLDEN_CARROT(4, 10 * 60 * 20),
+    NONE(1, 0), CARROT(2, 5 * 60 * 20), HONEY_GLAZED_CARROT(3, 10 * 60 * 20), GOLDEN_CARROT(4, 10 * 60 * 20),
     LURED(4, 30 * 60 * 20), STRIKE(0, 10 * 60 * 20);
 
     public final int speedMultiplier;
@@ -15,6 +15,7 @@ public enum WheelBoost {
 
     public float capacityPerRpm(float handCrankCapacity) {
         return switch (this) {
+            case HONEY_GLAZED_CARROT -> 16;
             case GOLDEN_CARROT, LURED -> 32;
             case STRIKE -> 0;
             default -> handCrankCapacity;
@@ -22,7 +23,8 @@ public enum WheelBoost {
     }
 
     public boolean accepts(WheelBoost meal) {
-        return this != LURED && this != STRIKE && (meal == CARROT || meal == GOLDEN_CARROT)
+        return this != LURED && this != STRIKE
+                && (meal == CARROT || meal == HONEY_GLAZED_CARROT || meal == GOLDEN_CARROT)
                 && meal.ordinal() >= ordinal();
     }
 

@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.integration.create;
 
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
+import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.moakiee.pigmeecraft.item.PigmeeItemData;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
@@ -62,16 +63,23 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
             return true;
         }
         WheelBoost meal = held.is(Items.GOLDEN_CARROT) ? WheelBoost.GOLDEN_CARROT
+                : held.is(PigmeeItems.HONEY_GLAZED_CARROT.get()) ? WheelBoost.HONEY_GLAZED_CARROT
                 : held.is(Items.CARROT) ? WheelBoost.CARROT : WheelBoost.NONE;
         boolean lure = held.is(Items.CARROT_ON_A_STICK);
         if (!hasPigmee() || (meal == WheelBoost.NONE && !lure)) return false;
         if (!level.isClientSide) {
             if (advanceBoost()) changedOutput();
-            if (isStriking() && meal == WheelBoost.CARROT) {
+            if (isStriking() && (meal == WheelBoost.CARROT || meal == WheelBoost.HONEY_GLAZED_CARROT)) {
                 clearLureCycle();
+                if (meal == WheelBoost.HONEY_GLAZED_CARROT) {
+                    boost = meal;
+                    boostEndsAt = level.getGameTime() + meal.durationTicks;
+                }
                 held.shrink(1);
                 changedOutput();
-                player.displayClientMessage(Component.translatable("message.pigmeecraft.running_wheel.resumed"), true);
+                player.displayClientMessage(meal == WheelBoost.HONEY_GLAZED_CARROT
+                        ? Component.translatable("message.pigmeecraft.running_wheel.resumed_honey", meal.durationTicks / 20)
+                        : Component.translatable("message.pigmeecraft.running_wheel.resumed"), true);
                 return true;
             }
             if (boost == WheelBoost.LURED || isStriking()) {
