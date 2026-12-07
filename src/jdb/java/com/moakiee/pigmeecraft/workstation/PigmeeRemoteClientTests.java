@@ -28,7 +28,7 @@ public final class PigmeeRemoteClientTests {
     private static final Vec3 TARGET = new Vec3(720.5, 100, .5);
     private static final Vec3 BODY = new Vec3(3.5, 100, .5);
     private static final BlockPos MARKER = new BlockPos(723, 100, 3);
-    private static int ticks, phase, loadingSamples;
+    private static int ticks, phase, loadingSamples, movementSamples;
     private static boolean done, waitingForNativeStop;
     private static ClientLevel originalLevel;
     private static volatile UUID id, cowId;
@@ -133,6 +133,8 @@ public final class PigmeeRemoteClientTests {
                                 + " allowed=" + (actor != null && PigmeeRemoteView.allowed(p, actor)) + " held=" + p.getMainHandItem()
                                 + " chunk=" + (actor == null ? "no actor" : actor.serverLevel().getChunkSource().chunkMap.getChunkToSend(actor.chunkPosition().toLong())));
                     });
+                    System.out.println("PIGMEE_REMOTE_RENDER marker=" + mc.level.getBlockState(MARKER)
+                            + " sections=" + mc.levelRenderer.countRenderedSections() + " stats=" + mc.levelRenderer.getSectionStatistics());
                     require(++loadingSamples < 7, "remote startup did not complete in 12 seconds");
                     if (!(mc.screen instanceof PigmeeControlScreen) || mc.level.getPlayerByUUID(id) == null
                             || !mc.level.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK) || mc.levelRenderer.countRenderedSections() == 0) return;
@@ -140,6 +142,7 @@ public final class PigmeeRemoteClientTests {
                     require(mc.gameRenderer.getMainCamera().getEntity() == mc.level.getPlayerByUUID(id), "render camera observes distant actor");
                     require(mc.level.getBlockState(new BlockPos(3, 99, 0)).is(Blocks.STONE), "body collision chunk still present despite modulo-ring distance");
                     require(remoteCount() > 0 && remoteCount() <= 25 && mc.levelRenderer.countRenderedSections() > 0, "bounded distant chunks are rendered");
+                    require(rendererFarChunks() != 0, "optional renderer admits distant chunk data and light");
                     require(mc.level.getEntity(cowRuntimeId) != null, "native distant entity pairing");
                     capture("pigmee-remote-terrain.png");
                     if (Boolean.getBoolean("pigmeecraft.pigmeeRemoteShutdownProbe")) {
@@ -163,6 +166,10 @@ public final class PigmeeRemoteClientTests {
                 }
                 case 4 -> {
                     require(mc.screen instanceof PigmeeControlScreen, "remote view remains active across movement");
+                    if (mc.level.getPlayerByUUID(id).chunkPosition().x <= 45) {
+                        require(++movementSamples < 7, "remote movement did not cross chunk boundary: " + mc.level.getPlayerByUUID(id).position());
+                        return;
+                    }
                     mc.screen.keyReleased(org.lwjgl.glfw.GLFW.GLFW_KEY_W, 0, 0);
                     require(mc.level.getPlayerByUUID(id).chunkPosition().x > 45 && remoteCount() <= 25, "remote player crosses chunk boundary with bounded moving window");
                     server(() -> {
@@ -186,6 +193,7 @@ public final class PigmeeRemoteClientTests {
                 }
                 case 6 -> {
                     require(mc.screen == null && remoteCount() == 0 && mc.level.getChunkSource().getChunk(46, 0, false) == null, "exit releases supplemental chunks");
+                    require(rendererFarChunks() <= 0, "exit removes distant ready chunks from optional renderer tracker");
                     require(mc.level.getPlayerByUUID(id) == null && mc.level.getEntity(cowRuntimeId) == null, "exit unpairs distant entities");
                     require(mc.level == originalLevel && mc.getCameraEntity() == mc.player && mc.level.getBlockState(new BlockPos(3, 93, 0)).is(Blocks.STONE), "body world/camera/collision remain intact after release");
                     server(() -> {
@@ -205,6 +213,16 @@ public final class PigmeeRemoteClientTests {
         } catch (Throwable problem) { finish(problem); }
     }
     private static int remoteCount() { return ((PigmeeRemoteChunkAccess) Minecraft.getInstance().level.getChunkSource()).pigmeecraft$remoteChunks().count(); }
+    private static long rendererFarChunks() throws Exception {
+        String prefix;
+        if (net.neoforged.fml.ModList.get().isLoaded("sodium")) prefix = "net.caffeinemc.mods.sodium.client.render.chunk.map.";
+        else if (net.neoforged.fml.ModList.get().isLoaded("embeddium")) prefix = "org.embeddedt.embeddium.impl.render.chunk.map.";
+        else return -1;
+        var tracker = Class.forName(prefix + "ChunkTrackerHolder").getMethod("get", ClientLevel.class).invoke(null, Minecraft.getInstance().level);
+        var chunks = (it.unimi.dsi.fastutil.longs.LongCollection) tracker.getClass().getMethod("getReadyChunks").invoke(tracker);
+        return chunks.longStream().filter(key -> Math.abs(net.minecraft.world.level.ChunkPos.getX(key) - 45) <= 8
+                && Math.abs(net.minecraft.world.level.ChunkPos.getZ(key)) <= 8).count();
+    }
     private static void server(Runnable task) { Minecraft.getInstance().getSingleplayerServer().execute(() -> { try { task.run(); } catch (Throwable problem) { failure = problem; } }); }
     private static void require(boolean value, String reason) { if (!value) throw new AssertionError(reason); }
     private static void capture(String name) throws Exception { var mc = Minecraft.getInstance(); try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(mc.gameDirectory.toPath().resolve(name)); } }
@@ -212,6 +230,7 @@ public final class PigmeeRemoteClientTests {
         done = true; var mc = Minecraft.getInstance();
         String result = problem == null ? "PIGMEE_REMOTE_CLIENT_PASS: 720-block distant terrain/entities/block updates, moving bounded window, unchanged logical body/world with native fall/knockback sync, exit releases client/server view and actor stop unloads chunk" : "PIGMEE_REMOTE_CLIENT_FAIL phase=" + phase + ": " + problem;
         System.out.println(result); if (problem != null) problem.printStackTrace();
+        if (problem != null) try { capture("pigmee-remote-failure.png"); } catch (Exception ignored) { }
         try { Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-remote-result.txt"), result); } catch (Exception ignored) { }
         mc.stop();
     }

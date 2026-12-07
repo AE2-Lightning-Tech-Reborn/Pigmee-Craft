@@ -38,6 +38,7 @@ public final class PigmeeRemoteChunkCache {
         var chunk = chunks.computeIfAbsent(pos.toLong(), key -> new LevelChunk(level, pos));
         chunk.replaceWithPacketData(buffer, heightmaps, blockEntities);
         level.onChunkLoaded(pos);
+        PigmeeRendererChunkBridge.loaded(level, x, z);
         NeoForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, false));
         return chunk;
     }

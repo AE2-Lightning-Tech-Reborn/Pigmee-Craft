@@ -111,9 +111,14 @@ public final class PigmeeMenuInteractionTests {
         h.runAfterDelay(2, () -> {
             for (int i = 0; i < 36; i++) f.actor.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
             f.lease.menus.refresh(); h.assertTrue(f.click(1, 0, 0, ClickType.PICKUP), "pickup with full inventory");
+            for (int x = 10; x <= 15; x++) for (int z = -3; z <= 4; z++) {
+                f.level.setBlockAndUpdate(f.base.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+                for (int y = 0; y < 4; y++) f.level.setBlockAndUpdate(f.base.offset(x, y, z), Blocks.AIR.defaultBlockState());
+            }
             f.actor.teleportTo(f.base.getX() + 12.5, 100, f.base.getZ() + .5);
         });
-        h.runAfterDelay(4, () -> {
+        h.startSequence().thenIdle(4).thenWaitUntil(() -> h.assertTrue(f.dropped(Items.DIAMOND) == 7,
+                "native dropped cursor becomes queryable: count=" + f.dropped(Items.DIAMOND))).thenExecute(() -> {
             h.assertTrue(f.manager.controls().isCurrent(f.owner, f.lease.token) && !f.lease.menus.visible(), "native chest range closes menu while local control stays valid");
             h.assertTrue(f.dropped(Items.DIAMOND) == 7 && f.actor.inventoryMenu.getCarried().isEmpty(), "full inventory drops native cursor once"); f.finish();
         });
