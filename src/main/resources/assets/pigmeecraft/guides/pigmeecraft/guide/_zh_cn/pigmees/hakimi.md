@@ -16,7 +16,7 @@ item_ids:
 
 ## 合成方式
 
-使用 1 瓶蜂蜜与 1 只普通 <ItemLink id="pigmeecraft:pigmee_fumo" /> 无序合成，合成后返还空玻璃瓶。
+使用 1 根 <ItemLink id="pigmeecraft:honey_glazed_carrot" />（由 8 瓶蜂蜜围绕 1 根胡萝卜合成，返还空玻璃瓶）与 1 只普通 <ItemLink id="pigmeecraft:pigmee_fumo" /> 无序合成。
 
 <RecipeFor id="pigmeecraft:hakimi_fumo" />
 

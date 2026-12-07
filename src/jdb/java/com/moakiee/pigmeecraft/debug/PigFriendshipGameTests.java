@@ -1,7 +1,9 @@
 package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
+import com.moakiee.pigmeecraft.item.HoneyGlazedCarrotItem;
 import com.moakiee.pigmeecraft.registry.PigmeeEffects;
+import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.UUID;
@@ -12,12 +14,15 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -46,6 +51,41 @@ public final class PigFriendshipGameTests {
         } finally {
             player.discard();
         }
+    }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void honeyGlazedCarrotCraftsGrantsFriendshipCuresPoisonAndFeedsPigs(GameTestHelper h) {
+        var honey = new ItemStack(Items.HONEY_BOTTLE);
+        var input = CraftingInput.of(3, 3, List.of(
+                honey.copy(), honey.copy(), honey.copy(),
+                honey.copy(), new ItemStack(Items.CARROT), honey.copy(),
+                honey.copy(), honey.copy(), honey.copy()));
+        var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow().value();
+        var crafted = recipe.assemble(input, h.getLevel().registryAccess());
+        h.assertTrue(crafted.is(PigmeeItems.HONEY_GLAZED_CARROT) && crafted.getCount() == 1,
+                "8 honey bottles around 1 carrot must craft 1 honey-glazed carrot");
+        var remaining = recipe.getRemainingItems(input);
+        for (int slot = 0; slot < 9; slot++) {
+            if (slot == 4) {
+                h.assertTrue(remaining.get(slot).isEmpty(), "Center carrot must not leave a remainder");
+            } else {
+                h.assertTrue(remaining.get(slot).is(Items.GLASS_BOTTLE), "Honey bottle slot " + slot + " must return glass bottle");
+            }
+        }
+        withPlayer(h, player -> {
+            player.getFoodData().setFoodLevel(20);
+            player.addEffect(new MobEffectInstance(MobEffects.POISON, 400));
+            var food = PigmeeItems.HONEY_GLAZED_CARROT.toStack();
+            h.assertTrue(player.canEat(food.getFoodProperties(player).canAlwaysEat()),
+                    "Honey-glazed carrot must remain edible when full");
+            food.finishUsingItem(h.getLevel(), player);
+            var effect = player.getEffect(PigmeeEffects.PIG_FRIENDSHIP);
+            h.assertTrue(effect != null && effect.getDuration() == HoneyGlazedCarrotItem.PIG_FRIENDSHIP_DURATION_TICKS,
+                    "Eating honey-glazed carrot must grant 3 minutes of Pig Friendship");
+            h.assertTrue(!player.hasEffect(MobEffects.POISON), "Eating honey-glazed carrot must cure Poison");
+            h.assertTrue(pig(h).isFood(PigmeeItems.HONEY_GLAZED_CARROT.toStack()),
+                    "Vanilla pigs must recognize honey-glazed carrot as pig food");
+        });
     }
 
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")

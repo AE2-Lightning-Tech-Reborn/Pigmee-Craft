@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.debug;
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.integration.create.*;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
+import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
@@ -56,12 +57,22 @@ public final class RunningWheelGameTests {
         assertOutput(h, wheel, 2, handCrankCapacity());
         h.runAfterDelay(5, () -> {
             h.assertTrue(shaft(h).getSpeed() == 64, "Carrot must drive the shaft at 64 RPM");
-            feed(h, wheel, player, Items.GOLDEN_CARROT);
-            h.assertTrue(wheel.remainingBoostTicks() == 12000, "Golden carrot must last exactly ten minutes");
-            assertOutput(h, wheel, 4, 32);
+            feed(h, wheel, player, PigmeeItems.HONEY_GLAZED_CARROT.get());
+            h.assertTrue(wheel.remainingBoostTicks() == 12000, "Honey-glazed carrot must last exactly ten minutes");
+            assertOutput(h, wheel, 3, 16);
             h.runAfterDelay(5, () -> {
-                h.assertTrue(shaft(h).getSpeed() == 128, "Golden carrot must drive the shaft at 128 RPM");
-                h.succeed();
+                h.assertTrue(shaft(h).getSpeed() == 96, "Honey-glazed carrot must drive the shaft at 96 RPM");
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CARROT, 3));
+                interact(wheel, player);
+                h.assertTrue(player.getMainHandItem().getCount() == 3 && wheel.boost() == WheelBoost.HONEY_GLAZED_CARROT,
+                        "Regular carrot must not downgrade honey-glazed carrot");
+                feed(h, wheel, player, Items.GOLDEN_CARROT);
+                h.assertTrue(wheel.remainingBoostTicks() == 12000, "Golden carrot must last exactly ten minutes");
+                assertOutput(h, wheel, 4, 32);
+                h.runAfterDelay(5, () -> {
+                    h.assertTrue(shaft(h).getSpeed() == 128, "Golden carrot must drive the shaft at 128 RPM");
+                    h.succeed();
+                });
             });
         });
     }

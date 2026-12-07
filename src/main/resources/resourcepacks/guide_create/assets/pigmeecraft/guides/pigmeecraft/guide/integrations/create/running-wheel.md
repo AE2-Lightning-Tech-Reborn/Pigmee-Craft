@@ -24,17 +24,18 @@ Default configuration values:
 | --- | --- | --- | --- |
 | Normal Running | 32 RPM | 256 SU | Continuous |
 | Carrot | 64 RPM | 512 SU | 5 minutes |
+| <ItemLink id="pigmeecraft:honey_glazed_carrot" /> | 96 RPM | 1,536 SU | 10 minutes |
 | Golden Carrot | 128 RPM | 4,096 SU | 10 minutes |
 | Carrot on a Stick Lure | 128 RPM | 4,096 SU | 30 minutes |
 
-- Normal and Carrot tiers scale their SU/RPM with Create's Hand Crank setting; Golden Carrot and Lure tiers are fixed at **32 SU/RPM**.
-- Feeding the same food refreshes its timer. Golden Carrots override regular Carrots; regular Carrots cannot downgrade an active Golden Carrot boost and are not consumed.
+- Normal and Carrot tiers scale their SU/RPM with Create's Hand Crank setting; Honey-Glazed Carrot is fixed at **16 SU/RPM**; Golden Carrot and Lure tiers are fixed at **32 SU/RPM**.
+- Feeding the same food refreshes its timer. Higher-tier foods override lower-tier ones; weaker foods cannot downgrade an active boost and are not consumed.
 
 ## Luring & Striking
 
 - **Luring**: Right-click an occupied wheel with a Carrot on a Stick. Each activation costs **1 durability** (respecting Unbreaking; free in Creative). An active lure cannot be refreshed or overridden by food.
 - **Strike Penalty**: Once the 30-minute lure ends, the Pigmee goes on **strike for 10 minutes**. While striking, it stops generating stress and instead consumes **32 SU/RPM** from any connected network (e.g., 4,096 SU if driven at 128 RPM).
-- **Ending a Strike**: Feeding **1 regular Carrot** immediately ends the strike and restores normal 32 RPM running without granting a speed boost. Golden Carrots and Carrots on a Stick cannot end a strike. Waiting out the full 10 minutes also restores normal running.
+- **Ending a Strike**: Feeding **1 regular Carrot** immediately ends the strike and restores normal 32 RPM running without granting a speed boost. Feeding **1 <ItemLink id="pigmeecraft:honey_glazed_carrot" />** immediately ends the strike and activates the 96 RPM / 10-minute Honey-Glazed Carrot boost. Golden Carrots and Carrots on a Stick cannot end a strike. Waiting out the full 10 minutes also restores normal running.
 
 ## Removal & Time Tracking
 

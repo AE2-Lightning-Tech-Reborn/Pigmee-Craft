@@ -15,6 +15,8 @@ public final class PigBeeAbsentGameTests {
     public static void standaloneStillLoadsWithoutProductiveBees(GameTestHelper h) {
         h.assertTrue(!ModList.get().isLoaded("productivebees"), "fixture must exclude PB");
         h.assertTrue(h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("bee_conversion/pig_bee")).isEmpty(), "conversion must be conditionally excluded");
+        h.assertTrue(h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("bee_produce/pig_bee")).isEmpty(), "produce must be conditionally excluded");
+        h.assertTrue(h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("centrifuge/honeycomb_pig_bee")).isEmpty(), "centrifuge must be conditionally excluded");
         h.assertTrue(!PigmeeFumos.PIGMEE_FUMO_ITEM.toStack().isEmpty(), "ordinary Pigmee remains available");
         h.succeed();
     }

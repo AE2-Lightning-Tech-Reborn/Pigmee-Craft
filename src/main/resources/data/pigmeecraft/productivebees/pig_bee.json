@@ -8,7 +8,7 @@
   "beeTexture": "pigmeecraft:textures/entity/pig_bee/bee",
   "model": "pigmeecraft:geo/entity/pig_bee.geo.json",
   "animation": "pigmeecraft:animations/entity/pig_bee.animation.json",
-  "createComb": false,
+  "createComb": true,
   "conditions": [
     {
       "type": "neoforge:mod_loaded",

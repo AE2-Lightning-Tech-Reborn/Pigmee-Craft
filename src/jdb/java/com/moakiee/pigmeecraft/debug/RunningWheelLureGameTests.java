@@ -2,6 +2,7 @@ package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.integration.create.*;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
+import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -56,7 +57,7 @@ public final class RunningWheelLureGameTests {
             use(wheel, player, rod);
             h.assertTrue(rod.getDamageValue() == 1 && wheel.remainingBoostTicks() == remaining,
                     "Repeated use must neither damage the rod nor postpone the strike");
-            for (var item : new net.minecraft.world.item.Item[]{Items.CARROT, Items.GOLDEN_CARROT}) {
+            for (var item : new net.minecraft.world.item.Item[]{Items.CARROT, PigmeeItems.HONEY_GLAZED_CARROT.get(), Items.GOLDEN_CARROT}) {
                 var meal = new ItemStack(item, 3); use(wheel, player, meal);
                 h.assertTrue(meal.getCount() == 3 && wheel.remainingBoostTicks() == remaining,
                         "Food cannot overwrite or refresh a pending lure cycle");
@@ -166,6 +167,31 @@ public final class RunningWheelLureGameTests {
                         h.succeed();
                     });
                 });
+            });
+        });
+    }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void honeyGlazedCarrotEndsStrikeWithBoost(GameTestHelper h) {
+        var wheel = wheel(h); var player = player(h); insert(wheel, player);
+        use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
+        long now = h.getLevel().getGameTime();
+        setCycleTimes(wheel, now + 4, now + 12004);
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(wheel.isStriking() && wheel.getSpeed() == 0, "Worker must enter its scheduled strike");
+            var glazed = new ItemStack(PigmeeItems.HONEY_GLAZED_CARROT.get(), 2);
+            use(wheel, player, glazed);
+            h.assertTrue(glazed.getCount() == 1 && wheel.boost() == WheelBoost.HONEY_GLAZED_CARROT
+                    && wheel.remainingBoostTicks() == 12000 && wheel.getGeneratedSpeed() == 96
+                    && wheel.calculateAddedStressCapacity() == 16 && wheel.calculateStressApplied() == 0,
+                    "Honey-glazed carrot must clear strike and immediately grant its 96 RPM boost");
+            h.assertTrue(!wheel.pigmeeStack().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(CYCLE),
+                    "Recovery must clear the persisted strike cycle");
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(wheel.getSpeed() == 96
+                        && ((KineticBlockEntity) h.getBlockEntity(POS.east())).getSpeed() == 96,
+                        "Honey-glazed carrot recovery must drive the connected shaft at 96 RPM");
+                h.succeed();
             });
         });
     }

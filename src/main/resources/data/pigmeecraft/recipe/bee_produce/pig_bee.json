@@ -1,0 +1,22 @@
+{
+  "type": "productivebees:advanced_beehive",
+  "ingredient": "pigmeecraft:pig_bee",
+  "results": [
+    {
+      "item": {
+        "type": "productivebees:component",
+        "components": {
+          "productivebees:bee_type": "pigmeecraft:pig_bee"
+        },
+        "items": "productivebees:configurable_honeycomb"
+      },
+      "chance": 0.05
+    }
+  ],
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "productivebees"
+    }
+  ]
+}

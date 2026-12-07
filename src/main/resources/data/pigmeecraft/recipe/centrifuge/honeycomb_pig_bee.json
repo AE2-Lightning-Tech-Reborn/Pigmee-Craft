@@ -1,0 +1,52 @@
+{
+  "type": "productivebees:centrifuge",
+  "ingredient": {
+    "type": "productivebees:component",
+    "components": {
+      "productivebees:bee_type": "pigmeecraft:pig_bee"
+    },
+    "items": "productivebees:configurable_honeycomb"
+  },
+  "outputs": [
+    {
+      "item": {
+        "item": "minecraft:carrot"
+      },
+      "chance": 0.25
+    },
+    {
+      "item": {
+        "item": "minecraft:pink_wool"
+      },
+      "chance": 0.08
+    },
+    {
+      "item": {
+        "item": "pigmeecraft:dye_base"
+      },
+      "chance": 0.05
+    },
+    {
+      "item": {
+        "item": "pigmeecraft:honey_glazed_carrot"
+      },
+      "chance": 0.05
+    },
+    {
+      "item": {
+        "item": "pigmeecraft:pigmee_fumo"
+      },
+      "chance": 0.01
+    }
+  ],
+  "fluid": {
+    "fluid": "productivebees:honey",
+    "amount": 25
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "productivebees"
+    }
+  ]
+}

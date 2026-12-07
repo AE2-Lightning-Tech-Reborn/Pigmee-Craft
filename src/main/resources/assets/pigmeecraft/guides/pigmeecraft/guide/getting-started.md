@@ -7,6 +7,7 @@ navigation:
 item_ids:
   - pigmeecraft:pigmee_core
   - pigmeecraft:pigmee_fumo
+  - pigmeecraft:honey_glazed_carrot
 ---
 
 # Your First Pigmee
@@ -18,6 +19,10 @@ The <ItemLink id="pigmeecraft:pigmee_fumo" /> is the foundation of the mod. It c
 1. Place a **Block of Iron** and lead an **adult pig** onto it.
 2. Drop an **Anvil** from above so that the falling anvil strikes the pig.
 3. Upon impact, the pig vanishes and drops a single <ItemLink id="pigmeecraft:pigmee_core" />.
+
+> **Tip**: Craft a <ItemLink id="pigmeecraft:honey_glazed_carrot" /> by surrounding 1 Carrot with 8 Honey Bottles (empty bottles are returned). Eating it—even when full—cures Poison and grants 3 minutes of **Pig Friendship**, letting pigs follow you even while empty-handed or holding building blocks.
+
+<Recipe id="pigmeecraft:honey_glazed_carrot" />
 
 <GameScene zoom="4" interactive={true}>
   <Block id="minecraft:iron_block" x="0" y="0" z="0" />

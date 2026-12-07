@@ -124,6 +124,44 @@ class PigmeeRecipeContractTest {
         assertTrue(translations.contains("下落的铁砧"));
     }
 
+    @Test
+    void honeyGlazedCarrotHakimiAndLowYieldPigBeeRecipesStayAligned() throws Exception {
+        JsonObject carrot = readRecipe("honey_glazed_carrot.json");
+        assertEquals("minecraft:crafting_shaped", carrot.get("type").getAsString());
+        assertEquals("HHH", carrot.getAsJsonArray("pattern").get(0).getAsString());
+        assertEquals("HCH", carrot.getAsJsonArray("pattern").get(1).getAsString());
+        assertEquals("HHH", carrot.getAsJsonArray("pattern").get(2).getAsString());
+        assertEquals("minecraft:honey_bottle",
+                carrot.getAsJsonObject("key").getAsJsonObject("H").get("item").getAsString());
+        assertEquals("minecraft:carrot",
+                carrot.getAsJsonObject("key").getAsJsonObject("C").get("item").getAsString());
+        assertEquals(1, carrot.getAsJsonObject("result").get("count").getAsInt());
+
+        JsonObject hakimi = readRecipe("hakimi_fumo.json");
+        String hakimiJson = hakimi.toString();
+        assertTrue(hakimiJson.contains("pigmeecraft:honey_glazed_carrot"));
+        assertTrue(hakimiJson.contains("pigmeecraft:pigmee_fumo"));
+        assertFalse(hakimiJson.contains("minecraft:honey_bottle"));
+
+        JsonObject pigBeeData = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/data/pigmeecraft/productivebees/pig_bee.json"))).getAsJsonObject();
+        assertTrue(pigBeeData.get("createComb").getAsBoolean());
+
+        JsonObject produce = readRecipe("bee_produce/pig_bee.json");
+        assertEquals("productivebees:advanced_beehive", produce.get("type").getAsString());
+        assertEquals(0.05, produce.getAsJsonArray("results").get(0).getAsJsonObject().get("chance").getAsDouble(), 1e-6);
+
+        JsonObject centrifuge = readRecipe("centrifuge/honeycomb_pig_bee.json");
+        assertEquals("productivebees:centrifuge", centrifuge.get("type").getAsString());
+        String centJson = centrifuge.toString();
+        assertTrue(centJson.contains("minecraft:carrot"));
+        assertTrue(centJson.contains("minecraft:pink_wool"));
+        assertTrue(centJson.contains("pigmeecraft:dye_base"));
+        assertTrue(centJson.contains("pigmeecraft:honey_glazed_carrot"));
+        assertTrue(centJson.contains("pigmeecraft:pigmee_fumo"));
+        assertEquals(25, centrifuge.getAsJsonObject("fluid").get("amount").getAsInt());
+    }
+
     private static JsonObject readRecipe(String filename) throws Exception {
         return JsonParser.parseString(Files.readString(RECIPE_ROOT.resolve(filename))).getAsJsonObject();
     }

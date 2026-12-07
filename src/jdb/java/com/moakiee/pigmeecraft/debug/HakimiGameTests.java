@@ -4,6 +4,7 @@ import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.item.HakimiItem;
 import com.moakiee.pigmeecraft.item.PigmeeEquipment;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
+import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.UUID;
@@ -34,17 +35,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class HakimiGameTests {
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
-    public static void honeyRecipeReturnsBottleInEitherOrder(GameTestHelper h) {
+    public static void honeyGlazedCarrotRecipeWorksInEitherOrder(GameTestHelper h) {
         for (boolean reverse : new boolean[]{false, true}) {
-            var honey = new ItemStack(Items.HONEY_BOTTLE);
+            var carrot = PigmeeItems.HONEY_GLAZED_CARROT.toStack();
             var pigmee = PigmeeFumos.PIGMEE_FUMO_ITEM.toStack();
-            var input = CraftingInput.of(2, 1, reverse ? List.of(pigmee, honey) : List.of(honey, pigmee));
+            var input = CraftingInput.of(2, 1, reverse ? List.of(pigmee, carrot) : List.of(carrot, pigmee));
             var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow().value();
             var output = recipe.assemble(input, h.getLevel().registryAccess());
             h.assertTrue(output.is(PigmeeFumos.HAKIMI_FUMO_ITEM) && output.getCount() == 1, "Recipe must produce one Hakimi");
             var remaining = recipe.getRemainingItems(input);
-            h.assertTrue(remaining.get(reverse ? 1 : 0).is(Items.GLASS_BOTTLE)
-                    && remaining.get(reverse ? 0 : 1).isEmpty(), "Only the empty honey bottle should remain");
+            h.assertTrue(remaining.stream().allMatch(ItemStack::isEmpty), "Neither ingredient should leave a remainder");
         }
         h.succeed();
     }

@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.registry;
 
+import com.moakiee.pigmeecraft.item.HoneyGlazedCarrotItem;
 import com.moakiee.pigmeecraft.item.PigmeeCoreItem;
 import com.moakiee.pigmeecraft.item.ResearchNoteItem;
 import com.moakiee.pigmeecraft.item.WoodenPigmeeWingsItem;
@@ -13,6 +14,9 @@ public final class PigmeeItems {
             DeferredRegister.createItems(com.moakiee.pigmeecraft.PigmeeCraft.MODID);
 
     public static final DeferredItem<Item> DYE_BASE = ITEMS.registerSimpleItem("dye_base");
+
+    public static final DeferredItem<HoneyGlazedCarrotItem> HONEY_GLAZED_CARROT =
+            ITEMS.registerItem("honey_glazed_carrot", HoneyGlazedCarrotItem::new);
 
     public static final DeferredItem<WoodenPigmeeWingsItem> WOODEN_PIGMEE_WINGS =
             ITEMS.registerItem("wooden_pigmee_wings", WoodenPigmeeWingsItem::new);
