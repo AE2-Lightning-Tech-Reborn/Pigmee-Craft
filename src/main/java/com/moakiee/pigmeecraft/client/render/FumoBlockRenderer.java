@@ -63,6 +63,9 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
         } else if (state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get())) {
             HyperdimensionalPigmeePortalLayer.renderBlock(model, renderState, modelData, poseStack, buffer);
             HyperdimensionalPigmeeTextureLayer.renderBlock(renderState, poseStack, buffer, packedOverlay);
+        } else if (state.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get())) {
+            FlyingPigmeeRendererHelper.renderBlock(
+                    blockEntity, renderState, partialTick, poseStack, buffer, packedLight, packedOverlay);
         } else if (level != null) {
             ModelBlockRenderer modelRenderer = dispatcher.getModelRenderer();
             for (RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {

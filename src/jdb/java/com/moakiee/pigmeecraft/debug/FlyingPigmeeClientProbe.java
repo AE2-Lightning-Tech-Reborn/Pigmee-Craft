@@ -184,7 +184,7 @@ public final class FlyingPigmeeClientProbe {
             var quads = new java.util.ArrayList<>(model.getQuads(state, null, RandomSource.create(42)));
             for (var dir : Direction.values()) quads.addAll(model.getQuads(state, dir, RandomSource.create(42)));
             require(!quads.isEmpty(), "Empty Flying Pigmee model");
-            require(quads.stream().anyMatch(q -> q.getSprite().contents().name().toString().equals("minecraft:block/oak_planks")),
+            require(quads.stream().anyMatch(q -> q.getSprite().contents().name().toString().equals("pigmeecraft:block/flying_pigmee_wings")),
                     "Wing geometry missing");
             require(quads.stream().noneMatch(q -> q.getSprite().contents().name().getPath().equals("missingno")),
                     "Model contains missing textures");

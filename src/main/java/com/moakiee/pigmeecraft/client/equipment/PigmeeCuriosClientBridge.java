@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.client.equipment;
 
+import com.moakiee.pigmeecraft.client.render.FlyingPigmeeRendererHelper;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -71,17 +72,22 @@ public final class PigmeeCuriosClientBridge {
             headedModel.getHead().translateAndRotate(poseStack);
             boolean villagerHead = wearer instanceof Villager || wearer instanceof ZombieVillager;
             CustomHeadLayer.translateToHead(poseStack, villagerHead);
-            Minecraft.getInstance()
-                    .getEntityRenderDispatcher()
-                    .getItemInHandRenderer()
-                    .renderItem(
-                            wearer,
-                            stack,
-                            ItemDisplayContext.HEAD,
-                            false,
-                            poseStack,
-                            bufferSource,
-                            packedLight);
+            FlyingPigmeeRendererHelper.setWearerFlying(wearer);
+            try {
+                Minecraft.getInstance()
+                        .getEntityRenderDispatcher()
+                        .getItemInHandRenderer()
+                        .renderItem(
+                                wearer,
+                                stack,
+                                ItemDisplayContext.HEAD,
+                                false,
+                                poseStack,
+                                bufferSource,
+                                packedLight);
+            } finally {
+                FlyingPigmeeRendererHelper.clearWearerFlying();
+            }
             poseStack.popPose();
         }
     }

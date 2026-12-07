@@ -70,6 +70,7 @@ public final class PigmeeRenderers {
             com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.models(event);
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
         PigmeeTankBlockEntityRenderer.registerModels(event);
+        FlyingPigmeeRendererHelper.registerModels(event);
     }
 
     @SubscribeEvent
@@ -91,6 +92,23 @@ public final class PigmeeRenderers {
                 };
         event.registerItem(extensions, PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM);
         event.registerItem(extensions, PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM);
+
+        var flyingExtensions = new IClientItemExtensions() {
+                    private BlockEntityWithoutLevelRenderer renderer;
+
+                    @Override
+                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                        if (renderer == null) {
+                            Minecraft minecraft = Minecraft.getInstance();
+                            renderer =
+                                    new FlyingPigmeeItemRenderer(
+                                            minecraft.getBlockEntityRenderDispatcher(),
+                                            minecraft.getEntityModels());
+                        }
+                        return renderer;
+                    }
+                };
+        event.registerItem(flyingExtensions, PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM);
     }
 
     private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {
@@ -101,10 +119,15 @@ public final class PigmeeRenderers {
         event.getModels()
                 .computeIfPresent(
                         modelId,
-                        (ignored, model) ->
-                                (itemId.equals("hyperdimensional_pigmee_fumo")
-                                                || itemId.equals("rainbow_pigmee_fumo"))
-                                        ? new HyperdimensionalPigmeeBakedModel(model)
-                                        : new SpinningFumoBakedModel(model));
+                        (ignored, model) -> {
+                            if (itemId.equals("hyperdimensional_pigmee_fumo")
+                                    || itemId.equals("rainbow_pigmee_fumo")) {
+                                return new HyperdimensionalPigmeeBakedModel(model);
+                            }
+                            if (itemId.equals("flying_pigmee_fumo")) {
+                                return new FlyingPigmeeBakedModel(model);
+                            }
+                            return new SpinningFumoBakedModel(model);
+                        });
     }
 }
