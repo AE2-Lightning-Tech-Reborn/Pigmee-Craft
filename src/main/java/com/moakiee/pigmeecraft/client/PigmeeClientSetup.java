@@ -31,6 +31,7 @@ public final class PigmeeClientSetup {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PigmeeClientKeybinds::onClientTick);
         event.enqueueWork(
                 () -> {
                     PigmeeFireworkShape.register();

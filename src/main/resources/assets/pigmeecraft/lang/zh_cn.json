@@ -341,5 +341,9 @@
   "screen.pigmeecraft.pigmee_action.attacked": "已执行攻击",
   "screen.pigmeecraft.pigmee_action.used": "已使用物品 / 方块",
   "screen.pigmeecraft.pigmee_action.container_unavailable": "暂未开放容器接管",
-  "tooltip.pigmeecraft.pigmee_remote_control.wip": "开发中"
+  "tooltip.pigmeecraft.pigmee_remote_control.wip": "开发中",
+  "key.categories.pigmeecraft": "猪咪工艺",
+  "key.pigmeecraft.toggle_head_spin": "切换头顶猪咪旋转",
+  "message.pigmeecraft.head_spin.on": "头顶猪咪旋转：已开启",
+  "message.pigmeecraft.head_spin.off": "头顶猪咪旋转：已关闭"
 }

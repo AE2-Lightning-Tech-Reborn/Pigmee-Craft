@@ -120,6 +120,7 @@ public final class PigmeeCraft {
         CREATIVE_MODE_TABS.register(bus);
         bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
         container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, com.moakiee.pigmeecraft.config.PigmeeClientConfig.SPEC);
         bus.addListener(this::capabilities);
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(com.moakiee.pigmeecraft.firework.PigmeeFireworks::registerIngredient));

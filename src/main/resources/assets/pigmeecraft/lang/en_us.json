@@ -341,5 +341,9 @@
   "screen.pigmeecraft.pigmee_action.attacked": "Attack sent",
   "screen.pigmeecraft.pigmee_action.used": "Item / block used",
   "screen.pigmeecraft.pigmee_action.container_unavailable": "Container control is not available yet",
-  "tooltip.pigmeecraft.pigmee_remote_control.wip": "In Development"
+  "tooltip.pigmeecraft.pigmee_remote_control.wip": "In Development",
+  "key.categories.pigmeecraft": "Pigmee Craft",
+  "key.pigmeecraft.toggle_head_spin": "Toggle Head Pigmee Spin",
+  "message.pigmeecraft.head_spin.on": "Head Pigmee Spin: ON",
+  "message.pigmeecraft.head_spin.off": "Head Pigmee Spin: OFF"
 }
