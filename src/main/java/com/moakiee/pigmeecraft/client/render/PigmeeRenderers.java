@@ -39,6 +39,7 @@ public final class PigmeeRenderers {
             com.moakiee.pigmeecraft.integration.lt.LightningTechClientIntegration.registerRenderers(event);
         }
         event.registerBlockEntityRenderer(PigmeeBlockEntities.FUMO.get(), FumoBlockRenderer::new);
+        event.registerBlockEntityRenderer(PigmeeBlockEntities.PIGMEE_TANK.get(), PigmeeTankBlockEntityRenderer::new);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasCreate())
             event.registerBlockEntityRenderer(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ENTITY.get(),
                     com.moakiee.pigmeecraft.integration.create.client.RunningWheelRenderer::new);
@@ -79,6 +80,7 @@ public final class PigmeeRenderers {
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
             com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.models(event);
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
+        PigmeeTankBlockEntityRenderer.registerModels(event);
     }
 
     private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {
