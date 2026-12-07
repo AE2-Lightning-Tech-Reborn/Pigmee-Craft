@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.registry;
 
+import com.moakiee.pigmeecraft.item.HoneyGlazedCarrotItem;
 import com.moakiee.pigmeecraft.item.PigmeeCoreItem;
 import com.moakiee.pigmeecraft.item.ResearchNoteItem;
 import com.moakiee.pigmeecraft.item.WoodenPigmeeWingsItem;
@@ -12,6 +13,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class PigmeeItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, com.moakiee.pigmeecraft.PigmeeCraft.MODID);
+
+    public static final RegistryObject<HoneyGlazedCarrotItem> HONEY_GLAZED_CARROT =
+            ITEMS.register("honey_glazed_carrot", () -> new HoneyGlazedCarrotItem(new Item.Properties()));
 
     public static final RegistryObject<Item> DYE_BASE =
             ITEMS.register("dye_base", () -> new Item(new Item.Properties()));

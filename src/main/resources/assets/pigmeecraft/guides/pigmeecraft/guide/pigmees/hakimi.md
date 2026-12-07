@@ -16,7 +16,7 @@ item_ids:
 
 ## Crafting
 
-Shapelessly combine 1 Honey Bottle and 1 standard <ItemLink id="pigmeecraft:pigmee_fumo" />. The empty Glass Bottle is returned.
+Shapelessly combine 1 <ItemLink id="pigmeecraft:honey_glazed_carrot" /> (crafted from 8 Honey Bottles around 1 Carrot, returning empty Glass Bottles) and 1 standard <ItemLink id="pigmeecraft:pigmee_fumo" />.
 
 <RecipeFor id="pigmeecraft:hakimi_fumo" />
 

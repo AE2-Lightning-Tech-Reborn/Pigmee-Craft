@@ -11,6 +11,8 @@
     "requireAnnotations": true
   },
   "mixins": [
+    "LivingEntityJumpingAccessor",
+    "PigFriendshipRidingMixin",
     "PigFriendshipTemptGoalMixin",
     "FireworkStarRecipeAccessor",
     "integration.ae2.PigmeeMenuTypeBuilderAccessor",

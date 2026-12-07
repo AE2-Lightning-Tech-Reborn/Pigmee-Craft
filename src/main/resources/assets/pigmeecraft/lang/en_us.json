@@ -259,7 +259,7 @@
   "productivebees.pigmeecraft.pig_bee.description": "Feed a regular bee one ordinary Pigmee to transform it. Pollinates from a Pigmee Core in a feeding slab without consuming it.",
   "entity.productivebees.pig_bee": "Pigbee",
   "block.pigmeecraft.hakimi_fumo": "Hakimi",
-  "tooltip.pigmeecraft.hakimi_fumo.1": "A sweet mix of honey and Pigmee.",
+  "tooltip.pigmeecraft.hakimi_fumo.1": "A sweet mix of honey-glazed carrot and Pigmee.",
   "tooltip.pigmeecraft.hakimi_fumo.2": "Right-click while holding: spit like a llama, once every half second.",
   "tooltip.pigmeecraft.hakimi_fumo.3": "Sneak-right-click to place; can also be worn on your head.",
   "tooltip.pigmeecraft.hakimi_fumo.4": "Hakimi, hakimi... ptooey!",
@@ -345,5 +345,7 @@
   "key.categories.pigmeecraft": "Pigmee Craft",
   "key.pigmeecraft.toggle_head_spin": "Toggle Head Pigmee Spin",
   "message.pigmeecraft.head_spin.on": "Head Pigmee Spin: ON",
-  "message.pigmeecraft.head_spin.off": "Head Pigmee Spin: OFF"
+  "message.pigmeecraft.head_spin.off": "Head Pigmee Spin: OFF",
+  "item.pigmeecraft.honey_glazed_carrot": "Honey-Glazed Carrot",
+  "tooltip.pigmeecraft.honey_glazed_carrot": "Grants Pig Friendship and cures Poison."
 }

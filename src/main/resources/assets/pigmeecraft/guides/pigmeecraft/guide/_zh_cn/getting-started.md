@@ -5,6 +5,7 @@ navigation:
   position: 0
   parent: pigmeecraft:index.md
 item_ids:
+  - pigmeecraft:honey_glazed_carrot
   - pigmeecraft:pigmee_core
   - pigmeecraft:pigmee_fumo
 ---
@@ -18,6 +19,10 @@ item_ids:
 1. 准备一块 **铁块**，引导一只 **成年猪** 站立在铁块正上方。
 2. 在猪的正上方放置 **铁砧**，使其自由下落并砸中成年猪。
 3. 转化成功后，猪会消失并掉落一枚 <ItemLink id="pigmeecraft:pigmee_core" />。
+
+> **小技巧**：用 8 瓶蜂蜜围绕 1 根胡萝卜合成 <ItemLink id="pigmeecraft:honey_glazed_carrot" />（返还空瓶）。食用后（满饱食也可吃）可解除中毒并获得 3 分钟 **猪猪之友**：不仅空手或手持任意方块就能吸引猪跟随，骑上有鞍的猪时也不再需要胡萝卜钓竿，可以直接用 WASD、视角与空格像骑马一样操控。
+
+<Recipe id="pigmeecraft:honey_glazed_carrot" />
 
 <GameScene zoom="4" interactive={true}>
   <Block id="minecraft:iron_block" x="0" y="0" z="0" />

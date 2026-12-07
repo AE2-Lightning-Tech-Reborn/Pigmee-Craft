@@ -50,6 +50,7 @@ public final class PigmeeCraft {
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL.get());
+                                                output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
                                                 output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
                                                 output.accept(PigmeeItems.WOODEN_PIGMEE_WINGS.get());

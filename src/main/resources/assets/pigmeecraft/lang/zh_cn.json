@@ -259,7 +259,7 @@
   "productivebees.pigmeecraft.pig_bee.description": "给普通蜜蜂喂食一个普通猪咪即可转化。将猪咪核心放进喂食台即可作为采粉物，核心不会被消耗。",
   "entity.productivebees.pig_bee": "猪bee",
   "block.pigmeecraft.hakimi_fumo": "哈基咪",
-  "tooltip.pigmeecraft.hakimi_fumo.1": "蜂蜜和猪咪的甜蜜组合。",
+  "tooltip.pigmeecraft.hakimi_fumo.1": "蜜渍胡萝卜和猪咪的甜蜜组合。",
   "tooltip.pigmeecraft.hakimi_fumo.2": "手持右键：像羊驼一样吐口水，每半秒一次。",
   "tooltip.pigmeecraft.hakimi_fumo.3": "潜行右键放置，也可以戴在头上。",
   "tooltip.pigmeecraft.hakimi_fumo.4": "哈基咪哈基咪，呸！",
@@ -345,5 +345,7 @@
   "key.categories.pigmeecraft": "猪咪工艺",
   "key.pigmeecraft.toggle_head_spin": "切换头顶猪咪旋转",
   "message.pigmeecraft.head_spin.on": "头顶猪咪旋转：已开启",
-  "message.pigmeecraft.head_spin.off": "头顶猪咪旋转：已关闭"
+  "message.pigmeecraft.head_spin.off": "头顶猪咪旋转：已关闭",
+  "item.pigmeecraft.honey_glazed_carrot": "蜜渍胡萝卜",
+  "tooltip.pigmeecraft.honey_glazed_carrot": "食用获得猪猪之友并解毒。"
 }
