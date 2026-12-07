@@ -88,6 +88,9 @@
     "pigmeecraft:black_pigmee_building_slab",
     "pigmeecraft:black_pigmee_framed_building_slab",
     "pigmeecraft:pigmee_bank",
-    "pigmeecraft:pigmee_tank"
+    "pigmeecraft:pigmee_tank",
+    "pigmeecraft:pigmee_odd_dimension",
+    "pigmeecraft:pigmee_even_dimension",
+    "pigmeecraft:pigmee_custom_dimension"
   ]
 }

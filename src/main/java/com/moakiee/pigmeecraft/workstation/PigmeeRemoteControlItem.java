@@ -1,7 +1,9 @@
 package com.moakiee.pigmeecraft.workstation;
 
 import com.moakiee.pigmeecraft.item.PigmeeItemData;
+import java.util.List;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -11,12 +13,19 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /** Binding is a reference. Authority always comes from the world's owner record. */
 public final class PigmeeRemoteControlItem extends Item {
     private static final String ACTOR = "PigmeeActor";
     public PigmeeRemoteControlItem(Properties properties) { super(properties.stacksTo(1)); }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_remote_control.wip").withStyle(ChatFormatting.RED));
+    }
+
     public static UUID bound(ItemStack stack) {
         var tag = PigmeeItemData.read(stack);
         return tag.hasUUID(ACTOR) ? tag.getUUID(ACTOR) : null;
