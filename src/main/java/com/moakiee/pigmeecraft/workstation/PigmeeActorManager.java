@@ -36,6 +36,7 @@ public final class PigmeeActorManager {
     private final Path runningMarker;
     private boolean markedRunning;
     private CompoundTag cleanSnapshot;
+    private boolean stopping;
     private final java.util.Set<UUID> activating = new java.util.HashSet<>();
     private final Map<UUID, Integer> preparingOwners = new java.util.HashMap<>();
     boolean drainingShutdown;
@@ -70,12 +71,17 @@ public final class PigmeeActorManager {
         if (!store.writable()) throw new IllegalStateException("Pigmee save quarantined: unsupported or corrupt data");
     }
 
+    private void checkAdmission() {
+        checkThread();
+        if (stopping || !server.isRunning()) throw new IllegalStateException("Workstation admission unavailable while server stops");
+    }
+
     public PigmeeServerPlayer create(UUID owner, ServerLevel level, Vec3 pos, float yaw) {
         return activate(prepare(owner, level, pos, yaw, PigmeeVariant.NORMAL).id);
     }
 
     PigmeeActorStore.Record prepare(UUID owner, ServerLevel level, Vec3 pos, float yaw, PigmeeVariant variant) {
-        checkThread();
+        checkAdmission();
         if (owner == null || level == null || level.getServer() != server || variant == null || pos == null
                 || !Double.isFinite(pos.x) || !Double.isFinite(pos.y) || !Double.isFinite(pos.z) || !Float.isFinite(yaw)
                 || Math.abs(pos.x) > 30_000_000 || Math.abs(pos.z) > 30_000_000 || Math.abs(pos.y) > 20_000_000) throw new IllegalArgumentException("Invalid workstation owner, level or pose");
@@ -106,7 +112,7 @@ public final class PigmeeActorManager {
     }
 
     public PigmeeServerPlayer activate(UUID id) {
-        checkThread();
+        checkAdmission();
         markRunning();
         PigmeeServerPlayer existing = store.live.get(id);
         if (existing != null) return existing;
@@ -245,6 +251,7 @@ public final class PigmeeActorManager {
     }
 
     void shutdown() {
+        stopping = true;
         // Dormant/dead bodies may still have generation and save callbacks to unload.
         drainingShutdown |= markedRunning;
         for (var record : new ArrayList<>(store.records.values())) {

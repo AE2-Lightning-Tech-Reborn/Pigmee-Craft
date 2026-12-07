@@ -6,6 +6,7 @@ param(
     [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions', 'identity'),
     [switch]$Restart,
     [switch]$CapacityRestart,
+    [switch]$AdmissionRestart,
     [switch]$Build
 )
 
@@ -84,6 +85,20 @@ try {
         foreach ($capacityPhase in @('prepare_capacity', 'verify_capacity')) {
             $marker = if ($capacityPhase -eq 'prepare_capacity') { 'PIGMEE_CAPACITY_RESTART_PREPARE_PASS' } else { 'PIGMEE_CAPACITY_RESTART_VERIFY_PASS' }
             Invoke-Validation "restart-$capacityPhase" ($init + @("-PpigmeeRestartDirectory=$capacityDirectory", "-PpigmeeRestartPhase=$capacityPhase", 'runServer')) $marker
+        }
+    }
+    if ($Restart -or $AdmissionRestart) {
+        foreach ($admissionMode in $Modes) {
+            $admissionDirectory = "admission-$stamp-$admissionMode"
+            $admissionServerDirectory = Join-Path $repo "build/p0-validation/$admissionDirectory"
+            New-Item -ItemType Directory -Path $admissionServerDirectory -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $admissionServerDirectory 'eula.txt') -Value 'eula=true'
+            Set-Content -LiteralPath (Join-Path $admissionServerDirectory 'server.properties') -Value @('online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2', 'simulation-distance=2', 'level-type=minecraft:flat', 'level-seed=0')
+            $admissionRuntime = switch ($admissionMode) { 'ae2' { @('-PpigmeeWithAe2=true') } 'lt' { @('-PpigmeeWithLightningTech=true') } default { @() } }
+            foreach ($admissionPhase in @('prepare_admission','verify_admission')) {
+                $marker = if ($admissionPhase -eq 'prepare_admission') { 'PIGMEE_ADMISSION_SHUTDOWN_PREPARE_PASS' } else { 'PIGMEE_ADMISSION_SHUTDOWN_VERIFY_PASS' }
+                Invoke-Validation "$admissionMode-$admissionPhase" ($init + $admissionRuntime + @("-PpigmeeRestartDirectory=$admissionDirectory", "-PpigmeeRestartPhase=$admissionPhase", 'runServer')) $marker
+            }
         }
     }
     Write-Host "All $($results.Count) validations passed. Report: $reportDirectory/results.json"
