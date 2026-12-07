@@ -16,8 +16,9 @@ public record PigmeeMenuClickPacket(UUID token, UUID menuToken, int revision, in
     @Override public Type<PigmeeMenuClickPacket> type() { return TYPE; }
     public static void handle(PigmeeMenuClickPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (PigmeeWorkstationRuntime.enabled() && context.player() instanceof ServerPlayer owner && !owner.isFakePlayer())
-                PigmeeWorkstationRuntime.manager(owner.server).controls().menuClick(owner, packet);
+            if (!(context.player() instanceof ServerPlayer owner)) return;
+            var manager = PigmeeWorkstationRuntime.packetManager(owner);
+            if (manager != null) manager.controls().menuClick(owner, packet);
         });
     }
 }

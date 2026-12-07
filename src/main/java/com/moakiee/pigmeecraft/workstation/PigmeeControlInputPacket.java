@@ -16,8 +16,10 @@ public record PigmeeControlInputPacket(UUID token, int sequence, int flags, floa
     @Override public Type<PigmeeControlInputPacket> type() { return TYPE; }
     public static void handle(PigmeeControlInputPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!PigmeeWorkstationRuntime.enabled() || !(context.player() instanceof ServerPlayer owner) || owner.isFakePlayer()) return;
-            var leases = PigmeeWorkstationRuntime.manager(owner.server).controls();
+            if (!(context.player() instanceof ServerPlayer owner)) return;
+            var manager = PigmeeWorkstationRuntime.packetManager(owner);
+            if (manager == null) return;
+            var leases = manager.controls();
             if (packet.release) leases.release(owner, packet.token);
             else leases.input(owner, packet.token, packet.sequence, packet.flags, packet.yaw, packet.pitch);
         });

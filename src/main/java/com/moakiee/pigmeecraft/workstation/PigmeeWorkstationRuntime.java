@@ -30,6 +30,12 @@ public final class PigmeeWorkstationRuntime {
 
     public static boolean enabled() { return Boolean.getBoolean("pigmeecraft.pigmeeP0"); }
 
+    static PigmeeActorManager packetManager(ServerPlayer player) {
+        // Native enqueueWork can execute inline on Netty after the server stops accepting tasks.
+        if (!enabled() || player.isFakePlayer() || !player.server.isSameThread() || !player.server.isRunning()) return null;
+        return MANAGERS.get(player.server);
+    }
+
     public static PigmeeActorManager manager(MinecraftServer server) {
         if (!enabled() || !server.isSameThread()) throw new IllegalStateException("P0 disabled or not server thread");
         return MANAGERS.computeIfAbsent(server, PigmeeActorManager::new);

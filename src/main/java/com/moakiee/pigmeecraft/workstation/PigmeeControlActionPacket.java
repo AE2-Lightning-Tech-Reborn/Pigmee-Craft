@@ -16,8 +16,10 @@ public record PigmeeControlActionPacket(UUID token, int sequence, int action, in
     @Override public Type<PigmeeControlActionPacket> type() { return TYPE; }
     public static void handle(PigmeeControlActionPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!PigmeeWorkstationRuntime.enabled() || !(context.player() instanceof ServerPlayer owner) || owner.isFakePlayer()) return;
-            PigmeeWorkstationRuntime.manager(owner.server).controls().action(owner, packet.token, packet.sequence,
+            if (!(context.player() instanceof ServerPlayer owner)) return;
+            var manager = PigmeeWorkstationRuntime.packetManager(owner);
+            if (manager == null) return;
+            manager.controls().action(owner, packet.token, packet.sequence,
                     packet.action, packet.slot, packet.yaw, packet.pitch);
         });
     }
