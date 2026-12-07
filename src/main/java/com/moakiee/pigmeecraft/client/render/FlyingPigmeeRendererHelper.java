@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
@@ -146,7 +147,8 @@ public final class FlyingPigmeeRendererHelper {
         BakedModel leftEmissive = mc.getModelManager().getModel(WING_LEFT_EMISSIVE);
         BakedModel rightEmissive = mc.getModelManager().getModel(WING_RIGHT_EMISSIVE);
 
-        VertexConsumer cutout = buffers.getBuffer(RenderType.cutout());
+        // Pass 1: render ALL cutout geometry before switching RenderType (MC 1.21 BufferSource shares fallback builder)
+        VertexConsumer cutout = buffers.getBuffer(Sheets.cutoutBlockSheet());
         renderModelQuads(body, poseStack.last(), cutout, packedLight, packedOverlay, false);
 
         // Left wing rotates -liftDegrees around Z to lift upward
@@ -155,8 +157,6 @@ public final class FlyingPigmeeRendererHelper {
         poseStack.mulPose(Axis.ZP.rotationDegrees(-liftDegrees));
         poseStack.translate(-LEFT_PIVOT_X, -WING_PIVOT_Y, -WING_PIVOT_Z);
         renderModelQuads(leftWing, poseStack.last(), cutout, packedLight, packedOverlay, false);
-        VertexConsumer emissive = buffers.getBuffer(RenderType.entityTranslucentEmissive(TextureAtlas.LOCATION_BLOCKS));
-        renderModelQuads(leftEmissive, poseStack.last(), emissive, LightTexture.FULL_BRIGHT, packedOverlay, true);
         poseStack.popPose();
 
         // Right wing rotates +liftDegrees around Z to lift upward
@@ -165,6 +165,22 @@ public final class FlyingPigmeeRendererHelper {
         poseStack.mulPose(Axis.ZP.rotationDegrees(liftDegrees));
         poseStack.translate(-RIGHT_PIVOT_X, -WING_PIVOT_Y, -WING_PIVOT_Z);
         renderModelQuads(rightWing, poseStack.last(), cutout, packedLight, packedOverlay, false);
+        poseStack.popPose();
+
+        // Pass 2: render ALL emissive star-stone & feather-tip overlays together
+        VertexConsumer emissive = buffers.getBuffer(RenderType.entityTranslucentEmissive(TextureAtlas.LOCATION_BLOCKS));
+
+        poseStack.pushPose();
+        poseStack.translate(LEFT_PIVOT_X, WING_PIVOT_Y, WING_PIVOT_Z);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(-liftDegrees));
+        poseStack.translate(-LEFT_PIVOT_X, -WING_PIVOT_Y, -WING_PIVOT_Z);
+        renderModelQuads(leftEmissive, poseStack.last(), emissive, LightTexture.FULL_BRIGHT, packedOverlay, true);
+        poseStack.popPose();
+
+        poseStack.pushPose();
+        poseStack.translate(RIGHT_PIVOT_X, WING_PIVOT_Y, WING_PIVOT_Z);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(liftDegrees));
+        poseStack.translate(-RIGHT_PIVOT_X, -WING_PIVOT_Y, -WING_PIVOT_Z);
         renderModelQuads(rightEmissive, poseStack.last(), emissive, LightTexture.FULL_BRIGHT, packedOverlay, true);
         poseStack.popPose();
     }
