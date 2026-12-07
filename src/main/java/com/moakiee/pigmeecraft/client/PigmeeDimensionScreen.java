@@ -1,5 +1,10 @@
 package com.moakiee.pigmeecraft.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.moakiee.pigmeecraft.client.gui.PigmeeButton;
 import com.moakiee.pigmeecraft.client.gui.PigmeeUi;
 import com.moakiee.pigmeecraft.network.PigmeeNetwork;
@@ -13,7 +18,9 @@ import com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu;
 import com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -21,10 +28,18 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
+import net.minecraftforge.client.model.IQuadTransformer;
+import net.minecraftforge.client.model.data.ModelData;
 
 /** A small dimension list plus creation/settings form, using the same OWNER vocabulary as frequencies. */
 public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeDimensionMenu> {
@@ -33,6 +48,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     private final List<PigmeeButton> rows = new ArrayList<>();
     private final List<AbstractWidget> normalWidgets = new ArrayList<>(), editorWidgets = new ArrayList<>();
     private final List<MaterialButton> cells = new ArrayList<>();
+    private final Map<Block, MaterialPreview> materialPreviews = new HashMap<>();
     private int page, selected = -1, frame, center;
     private int brush, lastPainted = -1;
     private byte role;
@@ -184,11 +200,45 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
 
     private void drawMaterial(GuiGraphics graphics, Block block, int x, int y, int width, int height) {
         var state = block.defaultBlockState();
-        var sprite = minecraft.getBlockRenderer().getBlockModel(state).getParticleIcon();
-        int color = minecraft.getBlockColors().getColor(state, null, null, 0);
-        graphics.blit(x, y, 0, width, height, sprite, FastColor.ARGB32.red(color) / 255.0F,
-                FastColor.ARGB32.green(color) / 255.0F, FastColor.ARGB32.blue(color) / 255.0F, 1.0F);
+        var model = minecraft.getBlockRenderer().getBlockModel(state);
+        var preview = materialPreviews.get(block);
+        if (preview == null || preview.model() != model) {
+            var random = RandomSource.create(42L);
+            var quads = new ArrayList<>(model.getQuads(state, Direction.UP, random, ModelData.EMPTY, null));
+            random.setSeed(42L);
+            for (var quad : model.getQuads(state, null, random, ModelData.EMPTY, null)) {
+                if (quad.getDirection() == Direction.UP) quads.add(quad);
+            }
+            preview = new MaterialPreview(model, quads);
+            materialPreviews.put(block, preview);
+        }
+        if (preview.quads().isEmpty()) {
+            graphics.blit(x, y, 0, width, height, model.getParticleIcon(ModelData.EMPTY));
+            return;
+        }
+
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+        var pose = graphics.pose().last().pose();
+        var buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (var quad : preview.quads()) {
+            int color = quad.isTinted() ? minecraft.getBlockColors().getColor(state, null, null, quad.getTintIndex()) : -1;
+            int[] vertices = quad.getVertices();
+            for (int vertex = 0; vertex < vertices.length; vertex += IQuadTransformer.STRIDE) {
+                int pos = vertex + IQuadTransformer.POSITION;
+                int uv = vertex + IQuadTransformer.UV0;
+                buffer.vertex(pose, x + width * Float.intBitsToFloat(vertices[pos]),
+                                y + height * Float.intBitsToFloat(vertices[pos + 2]), 0)
+                        .uv(Float.intBitsToFloat(vertices[uv]), Float.intBitsToFloat(vertices[uv + 1]))
+                        .color(FastColor.ARGB32.red(color), FastColor.ARGB32.green(color), FastColor.ARGB32.blue(color), 255)
+                        .endVertex();
+            }
+        }
+        BufferUploader.drawWithShader(buffer.end());
     }
+
+    private record MaterialPreview(BakedModel model, List<BakedQuad> quads) {}
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
