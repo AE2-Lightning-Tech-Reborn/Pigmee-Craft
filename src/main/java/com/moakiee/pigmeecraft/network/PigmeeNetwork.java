@@ -16,7 +16,7 @@ public final class PigmeeNetwork {
         registrar.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket::handle);
-        registrar.playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.TYPE,
+        event.registrar("pigmee-actions-2").playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket::handle);
         registrar.playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket.TYPE,

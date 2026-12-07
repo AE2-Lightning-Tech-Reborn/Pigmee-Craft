@@ -32,6 +32,8 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     private boolean deactivationRequested;
     private java.util.function.BooleanSupplier actionGuard;
     private boolean blockUseDenied;
+    private boolean blockBreakDenied;
+    final PigmeeBlockBreaking breaking = new PigmeeBlockBreaking(this);
     private net.minecraft.resources.ResourceLocation deathDimension;
     private Vec3 deathPosition;
     private Component deathReason;
@@ -62,17 +64,19 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     void requestDeactivation() { deactivationRequested = true; }
     boolean deactivationRequested() { return deactivationRequested; }
     boolean processingAction() { return actionGuard != null; }
-    void beginAction(java.util.function.BooleanSupplier guard) { actionGuard = guard; blockUseDenied = false; }
+    void beginAction(java.util.function.BooleanSupplier guard) { actionGuard = guard; blockUseDenied = false; blockBreakDenied = false; }
     void endAction() {
         boolean valid = nativeActionCurrent();
         actionGuard = null;
-        if (!valid) { clearControlInput(); stopUsingItem(); closeContainer(); }
+        if (!valid) { clearControlInput(); stopUsingItem(); breaking.cancel(); closeContainer(); }
     }
     public boolean nativeActionCurrent() {
         return actionGuard == null || (!deactivationRequested && isAlive() && !isRemoved() && actionGuard.getAsBoolean());
     }
     public void denyBlockUse() { blockUseDenied = true; }
     boolean blockUseDenied() { return blockUseDenied; }
+    public void denyBlockBreak() { blockBreakDenied = true; }
+    boolean blockBreakDenied() { return blockBreakDenied; }
 
     @Override
     public boolean isFakePlayer() { return true; }
@@ -165,6 +169,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
 
     void detach() {
         clearControlInput();
+        breaking.cancel();
         closeContainer();
         getAdvancements().stopListening();
         getTextFilter().leave();

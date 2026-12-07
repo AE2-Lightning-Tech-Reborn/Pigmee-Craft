@@ -21,6 +21,7 @@ public final class PigmeeControlScreen extends Screen {
     private float yaw, pitch;
     private boolean closed;
     private boolean ready;
+    private boolean miningHeld;
     private int waitingTicks;
     private net.minecraft.client.CameraType previousCameraType;
     private PigmeeControlScreen(PigmeeControlStatePacket state) { super(Component.translatable("screen.pigmeecraft.pigmee_control")); this.state = state; yaw = state.yaw(); pitch = state.pitch(); }
@@ -71,6 +72,7 @@ public final class PigmeeControlScreen extends Screen {
         yaw += bit(GLFW.GLFW_KEY_RIGHT, 4) - bit(GLFW.GLFW_KEY_LEFT, 4);
         pitch = Mth.clamp(pitch + bit(GLFW.GLFW_KEY_DOWN, 3) - bit(GLFW.GLFW_KEY_UP, 3), -90, 90);
         PacketDistributor.sendToServer(new PigmeeControlInputPacket(state.token(), sequence++, flags, yaw, pitch, false));
+        if (miningHeld) action(5, 0);
     }
     private int bit(int key, int value) { return held.contains(key) ? value : 0; }
     private void action(int action, int slot) {
@@ -92,12 +94,13 @@ public final class PigmeeControlScreen extends Screen {
         return true;
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) action(4, 0);
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) { miningHeld = true; action(5, 0); }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) action(1, 0);
         return true;
     }
     @Override public boolean mouseReleased(double x, double y, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) action(3, 0);
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) { miningHeld = false; action(6, 0); }
         return true;
     }
     @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
@@ -128,7 +131,7 @@ public final class PigmeeControlScreen extends Screen {
     }
     @Override public void onClose() { removed(); if (minecraft != null && minecraft.screen == this) minecraft.setScreen(null); }
     @Override public void removed() {
-        if (closed) return; closed = true; held.clear();
+        if (closed) return; closed = true; held.clear(); miningHeld = false;
         if (minecraft != null) {
             if (previousCameraType != null) minecraft.options.setCameraType(previousCameraType);
             if (minecraft.getConnection() != null) PacketDistributor.sendToServer(new PigmeeControlInputPacket(state.token(), sequence, 0, yaw, pitch, true));

@@ -25,6 +25,7 @@
     "PigmeeDimensionServerAccessor",
     "PigmeeDeathMessageMixin",
     "PigmeeNativeActionGuardMixin",
+    "PigmeeEntityActionGuardMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",
     "PigmeeRemoteChunkTrackingMixin",

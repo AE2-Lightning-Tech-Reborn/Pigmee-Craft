@@ -75,10 +75,10 @@ public final class PigmeeControlLeases {
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
         if (lease.actor.processingAction()) return false;
-        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.ATTACK
+        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.STOP_BREAK
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         // An explicit release must not get lost behind another action in the same tick.
-        if (action == PigmeeNativeActions.RELEASE_USE) {
+        if (action == PigmeeNativeActions.RELEASE_USE || action == PigmeeNativeActions.STOP_BREAK) {
             if (lease.lastReleaseTick == now) return false;
             lease.lastReleaseTick = now;
         } else if (lease.lastActionTick == now) return false;
@@ -111,6 +111,7 @@ public final class PigmeeControlLeases {
         actors.remove(lease.actor.getUUID(), lease); owners.remove(lease.controller.getUUID(), lease);
         lease.actor.clearControlInput();
         lease.actor.stopUsingItem();
+        lease.actor.breaking.cancel();
         lease.actor.closeContainer();
         if (lease.remote != null) lease.remote.close();
         if (lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, false));
@@ -121,7 +122,16 @@ public final class PigmeeControlLeases {
             if (!authorized(lease.controller, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); continue; }
             if (lease.remote != null) lease.remote.tick();
             // Missing heartbeat stops intent promptly, while native gravity/hunger/damage continue.
-            if (now - lease.lastInputTick > 5) { lease.actor.clearControlInput(); lease.actor.stopUsingItem(); }
+            if (now - lease.lastInputTick > 5) { lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel(); }
+            else if (!lease.actor.processingAction()) {
+                lease.actor.beginAction(() -> owners.get(lease.controller.getUUID()) == lease
+                        && authorized(lease.controller, lease.actor) && validRange(lease));
+                try {
+                    var result = lease.actor.breaking.tick();
+                    if (result != null) lease.actionResult = result;
+                } finally { lease.actor.endAction(); }
+            }
+            if (owners.get(lease.controller.getUUID()) != lease) continue;
             if (now % 10 == 0 && lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, true));
         }
     }

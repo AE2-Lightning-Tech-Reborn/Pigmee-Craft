@@ -10,40 +10,39 @@ import net.minecraft.world.phys.HitResult;
 
 /** Small native action surface. Targets and item stacks are resolved exclusively on the server. */
 final class PigmeeNativeActions {
-    static final int SELECT_SLOT = 0, USE_MAIN = 1, USE_OFF = 2, RELEASE_USE = 3, ATTACK = 4;
+    static final int SELECT_SLOT = 0, USE_MAIN = 1, USE_OFF = 2, RELEASE_USE = 3, ATTACK = 4, START_BREAK = 5, STOP_BREAK = 6;
     private PigmeeNativeActions() {}
 
     static String perform(PigmeeServerPlayer actor, int action, int slot, java.util.function.BooleanSupplier current) {
         if (action == SELECT_SLOT) {
+            actor.breaking.cancel();
             if (actor.getInventory().selected != slot && actor.getUsedItemHand() == InteractionHand.MAIN_HAND) actor.stopUsingItem();
             actor.getInventory().selected = slot;
             return "selected";
         }
-        if (action == RELEASE_USE) { actor.releaseUsingItem(); return "released"; }
+        if (action == RELEASE_USE || action == STOP_BREAK) { actor.breaking.cancel(); actor.releaseUsingItem(); return "released"; }
         if (actor.isUsingItem()) return "busy";
+        if (action != START_BREAK) actor.breaking.cancel();
         var level = actor.serverLevel();
-        double reach = Math.min(6, action == ATTACK ? actor.entityInteractionRange() : actor.blockInteractionRange());
+        double reach = Math.min(6, action == ATTACK ? actor.entityInteractionRange()
+                : Math.max(actor.entityInteractionRange(), actor.blockInteractionRange()));
         if (!Double.isFinite(reach) || reach <= 0) return "out_of_reach";
+        var hit = blockHit(actor, reach);
+        if (hit == null) return "unloaded";
         var from = actor.getEyePosition();
         var to = from.add(actor.getLookAngle().scale(reach));
-        // Clip/vanilla item code may ask for block states. Check the entire small footprint first.
-        int minX = BlockPos.containing(Math.min(from.x, to.x) - 1, from.y, Math.min(from.z, to.z) - 1).getX() >> 4;
-        int maxX = BlockPos.containing(Math.max(from.x, to.x) + 1, from.y, Math.max(from.z, to.z) + 1).getX() >> 4;
-        int minZ = BlockPos.containing(from.x, from.y, Math.min(from.z, to.z) - 1).getZ() >> 4;
-        int maxZ = BlockPos.containing(from.x, from.y, Math.max(from.z, to.z) + 1).getZ() >> 4;
-        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++)
-            if (level.getChunkSource().getChunkNow(x, z) == null) return "unloaded";
-        var hit = level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, actor));
-        if (action == ATTACK) {
-            var target = ProjectileUtil.getEntityHitResult(actor, from, to,
-                    actor.getBoundingBox().expandTowards(to.subtract(from)).inflate(1),
-                    entity -> entity instanceof LivingEntity && entity != actor && entity.isAlive()
-                            && !entity.isSpectator() && entity.isPickable(), from.distanceToSqr(hit.getLocation()));
-            if (target == null || !actor.canInteractWithEntity(target.getEntity().getBoundingBox(), 0)
+        var target = ProjectileUtil.getEntityHitResult(actor, from, to,
+                actor.getBoundingBox().expandTowards(to.subtract(from)).inflate(1),
+                entity -> entity != actor && entity.isAlive() && !entity.isSpectator() && entity.isPickable(),
+                Math.min(from.distanceToSqr(hit.getLocation()), Math.pow(Math.min(6, actor.entityInteractionRange()), 2)));
+        if (action == ATTACK || action == START_BREAK) {
+            if (target == null && action == START_BREAK && hit.getType() == HitResult.Type.BLOCK) return actor.breaking.start(hit);
+            if (target == null || !(target.getEntity() instanceof LivingEntity) || !actor.canInteractWithEntity(target.getEntity().getBoundingBox(), 0)
                     || !level.getWorldBorder().isWithinBounds(target.getEntity().blockPosition())) return "no_target";
+            actor.breaking.cancel();
             if (!actor.getMainHandItem().isItemEnabled(level.enabledFeatures())) return "blocked";
             if (actor.getAttackStrengthScale(0) < 1) return "cooldown";
-            actor.attack(target.getEntity()); // Native damage, tool wear and NeoForge attack hooks.
+            actor.attack(target.getEntity());
             actor.swing(InteractionHand.MAIN_HAND, true);
             return "attacked";
         }
@@ -51,6 +50,19 @@ final class PigmeeNativeActions {
         var stack = actor.getItemInHand(hand);
         if (!stack.isItemEnabled(level.enabledFeatures())) return "blocked";
         InteractionResult result = InteractionResult.PASS;
+        if (target != null) {
+            if (!actor.canInteractWithEntity(target.getEntity().getBoundingBox(), 0)
+                    || !level.getWorldBorder().isWithinBounds(target.getEntity().blockPosition())) return "blocked";
+            var relative = target.getLocation().subtract(target.getEntity().position());
+            var cancelled = net.neoforged.neoforge.common.CommonHooks.onInteractEntityAt(actor, target.getEntity(), relative, hand);
+            if (!current.getAsBoolean()) return "blocked";
+            if (cancelled != null) result = cancelled;
+            else {
+                result = target.getEntity().interactAt(actor, relative, hand);
+                if (result == InteractionResult.PASS && current.getAsBoolean()) result = actor.interactOn(target.getEntity(), hand);
+            }
+            return finish(actor, hand, result);
+        }
         if (hit.getType() == HitResult.Type.BLOCK) {
             var pos = hit.getBlockPos();
             var adjacent = pos.relative(hit.getDirection());
@@ -60,11 +72,26 @@ final class PigmeeNativeActions {
             result = actor.gameMode.useItemOn(actor, level, stack, hand, hit);
         }
         if (result == InteractionResult.PASS && !actor.blockUseDenied() && current.getAsBoolean()) {
-            // A native block hook may replace the held item or revoke the lease synchronously.
             stack = actor.getItemInHand(hand);
-            if (!stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures()))
-                result = actor.gameMode.useItem(actor, level, stack, hand);
+            if (!stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures())) result = actor.gameMode.useItem(actor, level, stack, hand);
         }
+        return finish(actor, hand, result);
+    }
+
+    static net.minecraft.world.phys.BlockHitResult blockHit(PigmeeServerPlayer actor, double reach) {
+        if (!Double.isFinite(reach) || reach <= 0) return null;
+        var level = actor.serverLevel();
+        var from = actor.getEyePosition(); var to = from.add(actor.getLookAngle().scale(reach));
+        // Clip/vanilla item code may ask for block states. Check the entire small footprint first.
+        int minX = BlockPos.containing(Math.min(from.x, to.x) - 1, from.y, Math.min(from.z, to.z) - 1).getX() >> 4;
+        int maxX = BlockPos.containing(Math.max(from.x, to.x) + 1, from.y, Math.max(from.z, to.z) + 1).getX() >> 4;
+        int minZ = BlockPos.containing(from.x, from.y, Math.min(from.z, to.z) - 1).getZ() >> 4;
+        int maxZ = BlockPos.containing(from.x, from.y, Math.max(from.z, to.z) + 1).getZ() >> 4;
+        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++)
+            if (level.getChunkSource().getChunkNow(x, z) == null) return null;
+        return level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, actor));
+    }
+    private static String finish(PigmeeServerPlayer actor, InteractionHand hand, InteractionResult result) {
         if (result.shouldSwing()) actor.swing(hand, true);
         // Container forwarding needs its own menu/session contract; never leave an invisible open menu.
         if (actor.containerMenu != actor.inventoryMenu) { actor.closeContainer(); return "container_unavailable"; }
