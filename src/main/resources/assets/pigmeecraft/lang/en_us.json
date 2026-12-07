@@ -274,6 +274,7 @@
   "block.pigmeecraft.pigmee_odd_dimension": "Odd Pigmee Dimension Block",
   "block.pigmeecraft.pigmee_even_dimension": "Even Pigmee Dimension Block",
   "block.pigmeecraft.pigmee_dimension_return": "Pigmee Dimension Return Point",
+  "tooltip.pigmeecraft.pigmee_dimension.wip": "In Development",
   "tooltip.pigmeecraft.pigmee_dimension.use": "Empty-hand use to enter; sneak-use to manage dimensions, materials and binding.",
   "tooltip.pigmeecraft.pigmee_dimension.owner": "Quota counts dimensions you own, not entrance blocks.",
   "gui.pigmeecraft.pigmee_dimension.no_access": "Dimension missing or access denied.",

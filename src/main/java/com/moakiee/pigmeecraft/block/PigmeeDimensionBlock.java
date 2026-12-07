@@ -63,6 +63,7 @@ public final class PigmeeDimensionBlock extends Block implements EntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.wip").withStyle(ChatFormatting.RED));
         lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.use").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.owner").withStyle(ChatFormatting.GRAY));
     }

@@ -274,6 +274,7 @@
   "block.pigmeecraft.pigmee_odd_dimension": "奇数猪咪维度方块",
   "block.pigmeecraft.pigmee_even_dimension": "偶数猪咪维度方块",
   "block.pigmeecraft.pigmee_dimension_return": "猪咪维度返程点",
+  "tooltip.pigmeecraft.pigmee_dimension.wip": "开发中",
   "tooltip.pigmeecraft.pigmee_dimension.use": "空手右键进入；潜行右键管理维度、选材和绑定。",
   "tooltip.pigmeecraft.pigmee_dimension.owner": "维度按所有者名额计数；多个入口可绑定同一维度。",
   "gui.pigmeecraft.pigmee_dimension.no_access": "该维度不存在，或你没有进入权限。",
