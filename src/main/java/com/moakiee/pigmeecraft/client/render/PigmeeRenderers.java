@@ -39,6 +39,7 @@ public final class PigmeeRenderers {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(PigmeeBlockEntities.FUMO.get(), FumoBlockRenderer::new);
+        event.registerBlockEntityRenderer(PigmeeBlockEntities.PIGMEE_TANK.get(), PigmeeTankBlockEntityRenderer::new);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasCreate())
             event.registerBlockEntityRenderer(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ENTITY.get(),
                     com.moakiee.pigmeecraft.integration.create.client.RunningWheelRenderer::new);
@@ -68,6 +69,7 @@ public final class PigmeeRenderers {
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
             com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.models(event);
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
+        event.register(PigmeeTankBlockEntityRenderer.FLOATIE_MODEL);
     }
 
     @SubscribeEvent

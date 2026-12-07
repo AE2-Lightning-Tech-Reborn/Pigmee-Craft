@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "pigmeecraft:block/pigmee_tank"
+    },
+    "facing=east": {
+      "model": "pigmeecraft:block/pigmee_tank",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "pigmeecraft:block/pigmee_tank",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pigmeecraft:block/pigmee_tank",
+      "y": 270
     }
   }
 }
