@@ -2,9 +2,11 @@ package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.item.HoneyGlazedCarrotItem;
+import com.moakiee.pigmeecraft.mixin.LivingEntityJumpingAccessor;
 import com.moakiee.pigmeecraft.registry.PigmeeEffects;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -17,8 +19,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -209,6 +213,84 @@ public final class PigFriendshipGameTests {
                 player.discard();
             }
         });
+    }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void pigFriendshipAllowsHorseLikeRidingWithoutCarrotStick(GameTestHelper h) throws Exception {
+        floor(h);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var position = h.absolutePos(new BlockPos(4, 2, 2));
+        player.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
+        try {
+            var pig = h.spawn(EntityType.PIG, new Vec3(4.5, 2, 2.5));
+            pig.setOnGround(true);
+            h.assertTrue(player.startRiding(pig, true), "Player must mount the pig");
+            player.addEffect(new MobEffectInstance(PigmeeEffects.PIG_FRIENDSHIP, 600));
+            h.assertTrue(pig.getControllingPassenger() == null, "Unsaddled pig must not be controlled");
+
+            pig.equipSaddle(new ItemStack(Items.SADDLE), null);
+            h.assertTrue(pig.getControllingPassenger() == player,
+                    "Saddled pig must be controlled by a Pig Friendship rider without a carrot on a stick");
+            h.assertTrue(pig.maxUpStep() >= 1.0F, "Controlled pig must step up 1 full block like a horse");
+
+            Method getRiddenInput = Pig.class.getDeclaredMethod("getRiddenInput", Player.class, Vec3.class);
+            getRiddenInput.setAccessible(true);
+            Method getRiddenSpeed = Pig.class.getDeclaredMethod("getRiddenSpeed", Player.class);
+            getRiddenSpeed.setAccessible(true);
+            Method tickRidden = Pig.class.getDeclaredMethod("tickRidden", Player.class, Vec3.class);
+            tickRidden.setAccessible(true);
+
+            player.xxa = 0.0F;
+            player.zza = 0.0F;
+            h.assertTrue(Vec3.ZERO.equals(getRiddenInput.invoke(pig, player, Vec3.ZERO)),
+                    "Idle Pig Friendship rider must keep the pig stationary");
+            player.xxa = 1.0F;
+            player.zza = 1.0F;
+            Vec3 forwardStrafe = (Vec3) getRiddenInput.invoke(pig, player, Vec3.ZERO);
+            h.assertTrue(Math.abs(forwardStrafe.x - 0.5D) < 1e-4 && Math.abs(forwardStrafe.z - 1.0D) < 1e-4,
+                    "Forward and strafe input must match horse steering, got " + forwardStrafe);
+            player.xxa = 0.0F;
+            player.zza = -1.0F;
+            Vec3 backward = (Vec3) getRiddenInput.invoke(pig, player, Vec3.ZERO);
+            h.assertTrue(Math.abs(backward.z - (-0.25D)) < 1e-4,
+                    "Reverse input must scale by 0.25 like a horse, got " + backward);
+
+            float friendSpeed = (float) getRiddenSpeed.invoke(pig, player);
+            double expectedFriendSpeed = pig.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.65D;
+            h.assertTrue(Math.abs(friendSpeed - expectedFriendSpeed) < 1e-4,
+                    "Pig Friendship riding speed mismatch: " + friendSpeed);
+
+            player.setJumping(true);
+            pig.setOnGround(true);
+            pig.setDeltaMovement(Vec3.ZERO);
+            tickRidden.invoke(pig, player, Vec3.ZERO);
+            h.assertTrue(pig.getDeltaMovement().y > 0.2D,
+                    "Grounded pig must jump immediately inside tickRidden without waiting for aiStep delay");
+            h.assertTrue(!((LivingEntityJumpingAccessor) pig).pigmeecraft$isJumping(),
+                    "Grounded immediate jump must not leave pig.jumping stuck true");
+            player.setJumping(false);
+            tickRidden.invoke(pig, player, Vec3.ZERO);
+            h.assertTrue(!((LivingEntityJumpingAccessor) pig).pigmeecraft$isJumping(),
+                    "Releasing jump must keep the pig's jump flag clear");
+
+            player.removeEffect(PigmeeEffects.PIG_FRIENDSHIP);
+            h.assertTrue(pig.getControllingPassenger() == null,
+                    "Clearing Pig Friendship must remove stick-free control");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CARROT_ON_A_STICK));
+            h.assertTrue(pig.getControllingPassenger() == player,
+                    "Vanilla carrot-on-a-stick control must still work without Pig Friendship");
+            Vec3 vanillaInput = (Vec3) getRiddenInput.invoke(pig, player, Vec3.ZERO);
+            h.assertTrue(Math.abs(vanillaInput.z - 1.0D) < 1e-4 && Math.abs(vanillaInput.x) < 1e-4,
+                    "Vanilla carrot-on-a-stick must keep constant forward steering");
+            float vanillaSpeed = (float) getRiddenSpeed.invoke(pig, player);
+            double expectedVanillaSpeed = pig.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.225D;
+            h.assertTrue(Math.abs(vanillaSpeed - expectedVanillaSpeed) < 1e-4,
+                    "Vanilla carrot-on-a-stick speed must remain unchanged: " + vanillaSpeed);
+            h.succeed();
+        } finally {
+            player.stopRiding();
+            player.discard();
+        }
     }
 
     private static Pig pig(GameTestHelper h) {

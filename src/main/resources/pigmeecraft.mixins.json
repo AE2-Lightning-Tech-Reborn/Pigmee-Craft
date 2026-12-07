@@ -10,6 +10,8 @@
     "requireAnnotations": true
   },
   "mixins": [
+    "LivingEntityJumpingAccessor",
+    "PigFriendshipRidingMixin",
     "PigFriendshipTemptGoalMixin",
     "FireworkStarRecipeAccessor",
     "RainbowPigmeeRecipeManagerMixin",

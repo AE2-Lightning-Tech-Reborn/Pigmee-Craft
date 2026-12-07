@@ -39,9 +39,7 @@ public final class HoneyGlazedCarrotItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.pigmeecraft.honey_glazed_carrot.1")
-                .withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.pigmeecraft.honey_glazed_carrot.2")
+        tooltip.add(Component.translatable("tooltip.pigmeecraft.honey_glazed_carrot")
                 .withStyle(ChatFormatting.GRAY));
     }
 }
