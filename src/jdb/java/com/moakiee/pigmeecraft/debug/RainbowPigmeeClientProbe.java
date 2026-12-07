@@ -225,7 +225,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
         require(!info.isEmpty(),"JEI hint missing");
         var text=info.stream().flatMap(i->i.getDescription().stream()).map(net.minecraft.network.chat.FormattedText::getString).collect(java.util.stream.Collectors.joining());
         require(!text.contains("jeb_")&&!text.contains("Jeb_"),"JEI exposes the exact easter egg name");
-        require(manager.createRecipeLookup(RecipeTypes.CRAFTING).get().noneMatch(h->h.value().getResultItem(mc.level.registryAccess()).is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())),"Acquisition must not be a crafting recipe");
+        require(manager.createRecipeLookup(RecipeTypes.CRAFTING).get().anyMatch(h->h.value().getResultItem(mc.level.registryAccess()).is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())),"Rainbow Pigmee crafting recipe missing");
     }
 
     private static void move(double x,double y,double z,float yaw,float pitch) {var mc=Minecraft.getInstance();mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());p.teleportTo(p.serverLevel(),x,y,z,Set.of(),yaw,pitch);});}

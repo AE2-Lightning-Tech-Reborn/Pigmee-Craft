@@ -15,17 +15,9 @@ Rainbow Pigmee makes dyes and recolors existing items. The Pigmee stays in the g
 
 ## Obtain a Rainbow Pigmee
 
-<OptionalSection modId="ae2lt">
+Rename a regular Pigmee to `jeb_` in an anvil, then craft it with the eight rainbow dyes to obtain a Rainbow Pigmee.
 
-Name a regular Pigmee `jeb_`, then strike either the placed doll or its dropped item with lightning to transform it.
-
-</OptionalSection>
-
-<OptionalSection modId="!ae2lt">
-
-This game has no survival acquisition route for Rainbow Pigmee; obtain it from the creative inventory. Recoloring still works. AE2 Lightning Tech adds its lightning transformation route.
-
-</OptionalSection>
+<RecipeFor id="pigmeecraft:rainbow_pigmee_fumo" />
 
 ## Cycle one item
 

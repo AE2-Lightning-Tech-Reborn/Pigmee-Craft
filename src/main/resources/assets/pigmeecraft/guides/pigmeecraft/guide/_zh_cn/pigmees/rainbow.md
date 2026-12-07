@@ -15,17 +15,9 @@ item_ids:
 
 ## 获取彩虹猪咪
 
-<OptionalSection modId="ae2lt">
+先将普通猪咪在铁砧中命名为 `jeb_`，再与八种彩虹色染料合成即可获得彩虹猪咪。
 
-将普通猪咪命名为 `jeb_`，再让已放置的猪咪或其掉落物受到雷击，即可转化为彩虹猪咪。
-
-</OptionalSection>
-
-<OptionalSection modId="!ae2lt">
-
-当前环境不提供彩虹猪咪的生存获取途径，可从创造物品栏取得。它的染色功能仍然可用；AE2 Lightning Tech 联动提供雷击获取方式。
-
-</OptionalSection>
+<RecipeFor id="pigmeecraft:rainbow_pigmee_fumo" />
 
 ## 单件循环换色
 

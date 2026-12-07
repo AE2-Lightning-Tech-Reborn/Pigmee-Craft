@@ -1,0 +1,47 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ROY",
+    "GFC",
+    "BUK"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:red_dye"
+    },
+    "O": {
+      "item": "minecraft:orange_dye"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    },
+    "G": {
+      "item": "minecraft:green_dye"
+    },
+    "F": {
+      "type": "neoforge:components",
+      "items": "pigmeecraft:pigmee_fumo",
+      "components": {
+        "minecraft:custom_name": "jeb_"
+      },
+      "strict": false
+    },
+    "C": {
+      "item": "minecraft:cyan_dye"
+    },
+    "B": {
+      "item": "minecraft:blue_dye"
+    },
+    "U": {
+      "item": "minecraft:purple_dye"
+    },
+    "K": {
+      "item": "minecraft:pink_dye"
+    }
+  },
+  "result": {
+    "id": "pigmeecraft:rainbow_pigmee_fumo",
+    "count": 1
+  }
+}

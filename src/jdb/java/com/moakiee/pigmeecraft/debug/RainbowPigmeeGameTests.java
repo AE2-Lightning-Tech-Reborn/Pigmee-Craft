@@ -9,10 +9,6 @@ import appeng.api.crafting.PatternDetailsHelper;
 import appeng.crafting.pattern.AECraftingPattern;
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
-import com.moakiee.ae2lt.event.ArtificialLightningHandler;
-import com.moakiee.ae2lt.event.LightningItemTransformationHandler;
-import com.moakiee.ae2lt.lightning.ProtectedItemEntityHelper;
-import com.moakiee.pigmeecraft.integration.lt.RainbowPigmeeTransformation;
 import com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -28,9 +24,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -47,7 +40,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -168,64 +160,22 @@ public final class RainbowPigmeeGameTests {
         h.succeed();
     }
 
-    private static ItemEntity drop(GameTestHelper h, ItemStack stack) {
-        var pos = Vec3.atCenterOf(h.absolutePos(POS));
-        var entity = new ItemEntity(h.getLevel(), pos.x, pos.y, pos.z, stack);
-        entity.setNoGravity(true); entity.setDeltaMovement(Vec3.ZERO);
-        h.getLevel().addFreshEntity(entity);
-        return entity;
-    }
-
-    private static LightningBolt bolt(GameTestHelper h) {
-        var bolt = EntityType.LIGHTNING_BOLT.create(h.getLevel());
-        bolt.moveTo(Vec3.atCenterOf(h.absolutePos(POS)));
-        return bolt;
-    }
-
     @GameTest(template = "pigmee_station_empty")
-    public static void vanillaNameIsExactAndBoltIsHandledOnlyOnce(GameTestHelper h) {
-        var valid = drop(h, named(false, 12, "jeb_"));
-        var invalid = new ArrayList<ItemEntity>();
-        for (var name : List.of("Jeb_", "jeb", "jeb_ ", " jeb_", "JEB_")) invalid.add(drop(h, named(false, 1, name)));
-        var creative = drop(h, new ItemStack(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()));
-        creative.getItem().set(DataComponents.CUSTOM_NAME, Component.literal("jeb_"));
-        var bolt = bolt(h);
-        LightningItemTransformationHandler.onLightningTick(new EntityTickEvent.Pre(bolt));
-        h.assertTrue(valid.getItem().is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()) && valid.getItem().getCount() == 12, "Conversion changed quantity");
-        h.assertTrue(valid.getItem().get(DataComponents.REPAIR_COST) == 7 && !valid.getItem().has(DataComponents.CUSTOM_NAME), "Components/default display name lost");
-        h.assertTrue(ProtectedItemEntityHelper.isProtectedItem(valid), "Output is vulnerable to the same bolt");
-        for (var entity : invalid) h.assertTrue(entity.getItem().is(PigmeeFumos.PIGMEE_FUMO_ITEM.get()), "Wrong name converted");
-        h.assertTrue(creative.getItem().is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()), "Creative Pigmee converted");
-        var late = drop(h, named(false, 1, "jeb_"));
-        LightningItemTransformationHandler.onLightningTick(new EntityTickEvent.Pre(bolt));
-        h.assertTrue(late.getItem().is(PigmeeFumos.PIGMEE_FUMO_ITEM.get()), "One bolt converted a late arrival twice");
+    public static void rainbowPigmeeHasStandardCraftingRecipe(GameTestHelper h) {
+        var holder = h.getLevel().getRecipeManager()
+                .byKey(ResourceLocation.parse("pigmeecraft:rainbow_pigmee_fumo")).orElseThrow();
+        var recipe = (CraftingRecipe) holder.value();
+        var input = CraftingInput.of(3, 3, ingredients(recipe));
+        h.assertTrue(recipe.matches(input, h.getLevel()) && !recipe.isSpecial(),
+                "Rainbow Pigmee should have a standard shaped recipe");
+        var result = recipe.assemble(input, h.getLevel().registryAccess());
+        h.assertTrue(result.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()) && result.getCount() == 1,
+                "Rainbow Pigmee recipe must yield one Rainbow Pigmee");
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 80)
-    public static void actualLightningKeepsItsConvertedOutputAlive(GameTestHelper h) {
-        var entity = drop(h, named(false, 4, "jeb_"));
-        h.getLevel().addFreshEntity(bolt(h));
-        h.runAfterDelay(20, () -> {
-            h.assertTrue(entity.isAlive() && entity.getItem().is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()) && entity.getItem().getCount() == 4,
-                    "Vanilla lightning damaged or failed to convert the output");
-            h.succeed();
-        });
-    }
-
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 80)
-    public static void artificialLightningConvertsTheNamedPigmee(GameTestHelper h) {
-        var entity = drop(h, named(false, 3, "jeb_"));
-        ArtificialLightningHandler.spawnArtificialLightning(h.getLevel(), Vec3.atCenterOf(h.absolutePos(POS)), null);
-        h.runAfterDelay(20, () -> {
-            h.assertTrue(entity.isAlive() && entity.getItem().is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()) && entity.getItem().getCount() == 3,
-                    "Artificial lightning failed conversion");
-            h.succeed();
-        });
-    }
-
     @GameTest(template = "pigmee_station_empty")
-    public static void placedPigmeeKeepsItsNameThroughSaveDropAndConversion(GameTestHelper h) {
+    public static void placedPigmeeKeepsItsNameThroughSaveAndDrop(GameTestHelper h) {
         h.setBlock(POS.below(), Blocks.STONE);
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "PlacedPigmeeQA"));
         var stack = named(false, 1, "jeb_");
@@ -234,22 +184,13 @@ public final class RainbowPigmeeGameTests {
                 new BlockHitResult(Vec3.atCenterOf(abs.below()).add(0, 0.5, 0), Direction.UP, abs.below(), false));
         h.assertTrue(((BlockItem) stack.getItem()).place(context).consumesAction(), "Native block placement failed");
         FumoBlockEntity be = h.getBlockEntity(POS);
-        h.assertTrue(RainbowPigmeeTransformation.matchesName(be.getCustomName()), "Placed block lost its item name");
+        h.assertTrue(com.moakiee.pigmeecraft.item.PigmeeEquipment.matchesRainbowName(be.getCustomName()), "Placed block lost its item name");
         var saved = be.saveWithFullMetadata(h.getLevel().registryAccess());
         be.setCustomName(null);
         be.loadWithComponents(saved, h.getLevel().registryAccess());
-        h.assertTrue(RainbowPigmeeTransformation.matchesName(be.getCustomName()), "Saved name did not reload");
+        h.assertTrue(com.moakiee.pigmeecraft.item.PigmeeEquipment.matchesRainbowName(be.getCustomName()), "Saved name did not reload");
         var drops = Block.getDrops(be.getBlockState(), h.getLevel(), abs, be);
-        h.assertTrue(drops.size() == 1 && RainbowPigmeeTransformation.matchesName(drops.getFirst().get(DataComponents.CUSTOM_NAME)), "Breaking loses the name");
-        var state = be.getBlockState().setValue(FumoBlock.FACING, Direction.EAST).setValue(FumoBlock.WATERLOGGED, true);
-        h.getLevel().setBlockAndUpdate(abs, state);
-        be.toggleSpinning();
-        RainbowPigmeeTransformation.handleLightning(h.getLevel(), bolt(h));
-        FumoBlockEntity result = h.getBlockEntity(POS);
-        h.assertTrue(result.getBlockState().is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get()) && result.getCustomName() == null,
-                "Named block conversion failed");
-        h.assertTrue(result.isSpinning() && result.getBlockState().getValue(FumoBlock.FACING) == Direction.EAST
-                && result.getBlockState().getValue(FumoBlock.WATERLOGGED), "Conversion changed facing, water or spin");
+        h.assertTrue(drops.size() == 1 && com.moakiee.pigmeecraft.item.PigmeeEquipment.matchesRainbowName(drops.getFirst().get(DataComponents.CUSTOM_NAME)), "Breaking loses the name");
         h.succeed();
     }
     private static List<net.minecraft.world.level.block.Block> slabs() {
