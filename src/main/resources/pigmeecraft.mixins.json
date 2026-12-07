@@ -24,6 +24,7 @@
     "LegacyFumoBlockEntityMixin",
     "PigmeeDimensionServerAccessor",
     "PigmeeDeathMessageMixin",
+    "PigmeeNativeActionGuardMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",
     "PigmeeRemoteChunkTrackingMixin",

@@ -30,6 +30,8 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     private boolean deathSettled;
     private boolean processingDeath;
     private boolean deactivationRequested;
+    private java.util.function.BooleanSupplier actionGuard;
+    private boolean blockUseDenied;
     private net.minecraft.resources.ResourceLocation deathDimension;
     private Vec3 deathPosition;
     private Component deathReason;
@@ -59,6 +61,18 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     boolean processingDeath() { return processingDeath; }
     void requestDeactivation() { deactivationRequested = true; }
     boolean deactivationRequested() { return deactivationRequested; }
+    boolean processingAction() { return actionGuard != null; }
+    void beginAction(java.util.function.BooleanSupplier guard) { actionGuard = guard; blockUseDenied = false; }
+    void endAction() {
+        boolean valid = nativeActionCurrent();
+        actionGuard = null;
+        if (!valid) { clearControlInput(); stopUsingItem(); closeContainer(); }
+    }
+    public boolean nativeActionCurrent() {
+        return actionGuard == null || (!deactivationRequested && isAlive() && !isRemoved() && actionGuard.getAsBoolean());
+    }
+    public void denyBlockUse() { blockUseDenied = true; }
+    boolean blockUseDenied() { return blockUseDenied; }
 
     @Override
     public boolean isFakePlayer() { return true; }

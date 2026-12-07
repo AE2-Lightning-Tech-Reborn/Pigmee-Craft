@@ -74,6 +74,7 @@ public final class PigmeeControlLeases {
         if (lease == null || lease.controller != owner || !lease.token.equals(token)) return false;
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
+        if (lease.actor.processingAction()) return false;
         if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.ATTACK
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         // An explicit release must not get lost behind another action in the same tick.
@@ -86,8 +87,12 @@ public final class PigmeeControlLeases {
         lease.actor.setYRot(net.minecraft.util.Mth.wrapDegrees(yaw));
         lease.actor.setYHeadRot(lease.actor.getYRot());
         lease.actor.setXRot(net.minecraft.util.Mth.clamp(pitch, -90, 90));
-        lease.actionResult = PigmeeNativeActions.perform(lease.actor, action, slot,
-                () -> owners.get(owner.getUUID()) == lease && authorized(owner, lease.actor) && validRange(lease));
+        lease.actor.beginAction(() -> owners.get(owner.getUUID()) == lease && authorized(owner, lease.actor) && validRange(lease));
+        try {
+            lease.actionResult = PigmeeNativeActions.perform(lease.actor, action, slot, lease.actor::nativeActionCurrent);
+        } finally {
+            lease.actor.endAction();
+        }
         if (owners.get(owner.getUUID()) == lease && owner.connection != null)
             PacketDistributor.sendToPlayer(owner, PigmeeControlStatePacket.of(lease, true));
         return true;

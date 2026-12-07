@@ -160,7 +160,7 @@ public final class PigmeeActorManager {
         var actor = store.live.get(id);
         // A native event callback may request a stop before drop/death settlement returns.
         // Never serialize that live inventory as a spendable dormant snapshot mid-death.
-        if (actor != null && actor.processingDeath()) { actor.requestDeactivation(); return; }
+        if (actor != null && (actor.processingDeath() || actor.processingAction())) { actor.requestDeactivation(); return; }
         if (actor != null && actor.deathSettled()) settleDeath(actor);
         else detach(record, PigmeeActorStore.State.DORMANT);
     }

@@ -59,7 +59,7 @@ final class PigmeeNativeActions {
                     || !level.getWorldBorder().isWithinBounds(adjacent) || level.isOutsideBuildHeight(pos)) return "blocked";
             result = actor.gameMode.useItemOn(actor, level, stack, hand, hit);
         }
-        if (result == InteractionResult.PASS && current.getAsBoolean()) {
+        if (result == InteractionResult.PASS && !actor.blockUseDenied() && current.getAsBoolean()) {
             // A native block hook may replace the held item or revoke the lease synchronously.
             stack = actor.getItemInHand(hand);
             if (!stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures()))
