@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["ROY", "GFC", "BUK"],
+  "key": {
+    "R": { "item": "minecraft:red_dye" },
+    "O": { "item": "minecraft:orange_dye" },
+    "Y": { "item": "minecraft:yellow_dye" },
+    "G": { "item": "minecraft:green_dye" },
+    "F": {
+      "type": "forge:partial_nbt",
+      "item": "pigmeecraft:pigmee_fumo",
+      "nbt": {
+        "display": { "Name": "{\"text\":\"jeb_\"}" }
+      }
+    },
+    "C": { "item": "minecraft:cyan_dye" },
+    "B": { "item": "minecraft:blue_dye" },
+    "U": { "item": "minecraft:purple_dye" },
+    "K": { "item": "minecraft:pink_dye" }
+  },
+  "result": { "item": "pigmeecraft:rainbow_pigmee_fumo", "count": 1 }
+}

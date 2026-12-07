@@ -28,6 +28,23 @@ public final class PigmeeJeiPlugin implements IModPlugin {
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),
                 Component.translatable("jei.pigmeecraft.rainbow_pigmee.info"),
                 Component.translatable("jei.pigmeecraft.rainbow_pigmee.coloring"));
+        registration.addIngredientInfo(
+                PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(),
+                Component.translatable("jei.pigmeecraft.winged_pigmee.info"));
+        registration.addIngredientInfo(
+                PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(),
+                Component.translatable("jei.pigmeecraft.flying_pigmee.info"));
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) {
+            registration.addIngredientInfo(
+                    PigmeeItems.RESEARCH_NOTE.get(),
+                    Component.translatable("jei.pigmeecraft.research_note.info"));
+            registration.addIngredientInfo(
+                    PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get(),
+                    Component.translatable("jei.pigmeecraft.hyperdimensional_pigmee.info"));
+            registration.addIngredientInfo(
+                    PigmeeItems.CHARRED_RITUAL_FRAGMENT.get(),
+                    Component.translatable("jei.pigmeecraft.charred_ritual_fragment.info"));
+        }
     }
 
     @Override

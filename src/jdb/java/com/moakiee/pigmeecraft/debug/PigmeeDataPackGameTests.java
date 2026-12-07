@@ -18,9 +18,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -54,6 +57,32 @@ public final class PigmeeDataPackGameTests {
                 .getResultItem(level.registryAccess()).is(BuiltInRegistries.ITEM.get(expectedPanel)), "pink panel output");
         var unlock = PigmeeCraft.id("recipes/pigmee_building/" + panelRecipe.getPath());
         helper.assertTrue(level.getServer().getAdvancements().getAdvancement(unlock) != null, "tag-based panel unlock loads");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pigmee_station_empty")
+    public static void rainbowPigmeeRecipeRequiresTheAnvilName(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var recipe = (CraftingRecipe) level.getRecipeManager().byKey(PigmeeCraft.id("rainbow_pigmee_fumo"))
+                .orElseThrow();
+        var player = FakePlayerFactory.getMinecraft(level);
+        CraftingContainer grid = new TransientCraftingContainer(player.inventoryMenu, 3, 3);
+        var dyes = List.of(Items.RED_DYE, Items.ORANGE_DYE, Items.YELLOW_DYE, Items.GREEN_DYE,
+                Items.CYAN_DYE, Items.BLUE_DYE, Items.PURPLE_DYE, Items.PINK_DYE);
+        for (int i = 0; i < dyes.size(); i++) grid.setItem(i < 4 ? i : i + 1, new ItemStack(dyes.get(i)));
+        var pigmee = new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+        grid.setItem(4, pigmee);
+        helper.assertTrue(!recipe.matches(grid, level), "unnamed Pigmee is rejected");
+        pigmee.setHoverName(Component.literal("Jeb_"));
+        helper.assertTrue(!recipe.matches(grid, level), "the name is case-sensitive");
+        pigmee.setHoverName(Component.literal("jeb_"));
+        pigmee.getOrCreateTag().putInt("RepairCost", 7);
+        helper.assertTrue(recipe.matches(grid, level) && !recipe.isSpecial(), "anvil name matches with additional NBT");
+        var result = recipe.assemble(grid, level.registryAccess());
+        helper.assertTrue(result.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()) && result.getCount() == 1
+                && !result.hasCustomHoverName(), "one Rainbow Pigmee is crafted with its default name");
+        grid.setItem(4, new ItemStack(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()).setHoverName(Component.literal("jeb_")));
+        helper.assertTrue(!recipe.matches(grid, level), "only the ordinary Pigmee can be used");
         helper.succeed();
     }
 
