@@ -15,7 +15,7 @@ navigation:
 ## 快速导览
 
 - [第一只猪咪](getting-started.md)：通过铁砧转化获取 <ItemLink id="pigmeecraft:pigmee_core" />，合成并佩戴普通猪咪。
-- [猪咪玩法](pigmees/index.md)：解锁 <ItemLink id="pigmeecraft:flying_pigmee_fumo" />、<ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />、<ItemLink id="pigmeecraft:hakimi_fumo" />、猪咪烟火与 <ItemLink id="pigmeecraft:creative_pigmee_fumo" />。
+- [猪咪玩法](pigmees/index.md)：解锁 <ItemLink id="pigmeecraft:flying_pigmee_fumo" />、<ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />、<ItemLink id="pigmeecraft:honey_glazed_carrot" />、<ItemLink id="pigmeecraft:hakimi_fumo" />、猪咪烟火与 <ItemLink id="pigmeecraft:creative_pigmee_fumo" />。
 - [建造与储存](building/index.md)：制作十六色连纹建材，以及使用 <ItemLink id="pigmeecraft:pigmee_bank" /> 与 <ItemLink id="pigmeecraft:pigmee_tank" />。
 
 <OptionalSection modId="ae2|create|productivebees|curios">

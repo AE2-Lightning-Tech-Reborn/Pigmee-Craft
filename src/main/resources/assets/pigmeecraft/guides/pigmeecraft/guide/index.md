@@ -15,7 +15,7 @@ navigation:
 ## Quick Navigation
 
 - [Your First Pigmee](getting-started.md): Obtain a <ItemLink id="pigmeecraft:pigmee_core" /> via anvil conversion, then craft and wear a standard Pigmee.
-- [Pigmee Variants](pigmees/index.md): Unlock the <ItemLink id="pigmeecraft:flying_pigmee_fumo" />, <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />, <ItemLink id="pigmeecraft:hakimi_fumo" />, Pigmee fireworks, and the <ItemLink id="pigmeecraft:creative_pigmee_fumo" />.
+- [Pigmee Variants](pigmees/index.md): Unlock the <ItemLink id="pigmeecraft:flying_pigmee_fumo" />, <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />, <ItemLink id="pigmeecraft:honey_glazed_carrot" />, <ItemLink id="pigmeecraft:hakimi_fumo" />, Pigmee fireworks, and the <ItemLink id="pigmeecraft:creative_pigmee_fumo" />.
 - [Building & Storage](building/index.md): Craft 16-color connected building materials and manage resources with the <ItemLink id="pigmeecraft:pigmee_bank" /> and <ItemLink id="pigmeecraft:pigmee_tank" />.
 
 <OptionalSection modId="ae2|create|productivebees|curios">
