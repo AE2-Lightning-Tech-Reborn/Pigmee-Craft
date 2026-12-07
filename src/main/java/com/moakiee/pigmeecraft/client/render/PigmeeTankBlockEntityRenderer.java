@@ -24,15 +24,34 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.joml.Matrix4f;
 
-/** Renders stored liquid inside Pigmee Tank along with a miniature swim-ring Pigmee bobbing on the surface. */
+/** Renders stored liquid inside Pigmee Tank along with a miniature swim-ring Pigmee bobbing and paddling on the surface. */
 public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<PigmeeTankBlockEntity> {
     public static final ModelResourceLocation FLOATIE_MODEL = ModelResourceLocation.standalone(
             ResourceLocation.fromNamespaceAndPath(PigmeeCraft.MODID, "block/pigmee_tank_floatie"));
+    public static final ModelResourceLocation[] FLOATIE_LEGS = {
+            legModel(0), legModel(1), legModel(2), legModel(3)
+    };
+    private static final float[] LEG_PIVOT_X = { 6.85F / 16.0F, 9.15F / 16.0F, 6.85F / 16.0F, 9.15F / 16.0F };
+    private static final float[] LEG_PIVOT_Z = { 6.45F / 16.0F, 6.45F / 16.0F, 9.55F / 16.0F, 9.55F / 16.0F };
+    private static final float LEG_PIVOT_Y = 0.25F / 16.0F;
+
+    private static ModelResourceLocation legModel(int index) {
+        return ModelResourceLocation.standalone(
+                ResourceLocation.fromNamespaceAndPath(PigmeeCraft.MODID, "block/pigmee_tank/floatie_leg_" + index));
+    }
+
+    public static void registerModels(ModelEvent.RegisterAdditional event) {
+        event.register(FLOATIE_MODEL);
+        for (ModelResourceLocation leg : FLOATIE_LEGS) {
+            event.register(leg);
+        }
+    }
 
     private static final float INNER_MIN = 2.08F / 16.0F;
     private static final float INNER_MAX = 13.92F / 16.0F;
@@ -176,13 +195,16 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
         float y;
         float sway = 0.0F;
         float yaw = baseYaw;
+        float stride = 0.0F;
         if (hasFluid) {
             Level level = tank.getLevel();
             float time = (level != null ? (level.getGameTime() + partialTick) : 0.0F)
                     + (tank.getBlockPos().hashCode() & 0xFF) * 0.37F;
-            float bob = Mth.sin(time * 0.09F) * (0.35F / 16.0F);
+            float bob = Mth.sin(time * 0.09F) * (0.42F / 16.0F);
             sway = Mth.sin(time * 0.065F) * 4.5F;
             yaw = baseYaw + Mth.sin(time * 0.025F) * 18.0F;
+            // Gentle doggy-paddle leg swing matching RunningWheelRenderer's diagonal gait
+            stride = Mth.sin(time * 0.24F);
             y = Mth.clamp(fluidTopY + bob, FLOATIE_FLOOR_Y, FLOATIE_CEILING_Y);
         } else {
             // Sit patiently on the empty tank floor waiting for a bath!
@@ -196,7 +218,30 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
         poseStack.translate(-0.5D, 0.0D, -0.5D);
 
         VertexConsumer vc = bufferSource.getBuffer(RenderType.cutout());
-        PoseStack.Pose pose = poseStack.last();
+        renderBakedPart(model, poseStack.last(), vc, packedLight, packedOverlay);
+
+        for (int i = 0; i < FLOATIE_LEGS.length; i++) {
+            BakedModel legModel = mc.getModelManager().getModel(FLOATIE_LEGS[i]);
+            if (legModel == mc.getModelManager().getMissingModel()) {
+                continue;
+            }
+            float swingDeg = stride * ((i == 0 || i == 3) ? 28.0F : -28.0F);
+            poseStack.pushPose();
+            poseStack.translate(LEG_PIVOT_X[i], LEG_PIVOT_Y, LEG_PIVOT_Z[i]);
+            poseStack.mulPose(Axis.XP.rotationDegrees(swingDeg));
+            poseStack.translate(-LEG_PIVOT_X[i], -LEG_PIVOT_Y, -LEG_PIVOT_Z[i]);
+            renderBakedPart(legModel, poseStack.last(), vc, packedLight, packedOverlay);
+            poseStack.popPose();
+        }
+        poseStack.popPose();
+    }
+
+    private static void renderBakedPart(
+            BakedModel model,
+            PoseStack.Pose pose,
+            VertexConsumer vc,
+            int packedLight,
+            int packedOverlay) {
         for (Direction dir : Direction.values()) {
             RAND.setSeed(42L);
             putQuads(pose, vc, model.getQuads(null, dir, RAND, ModelData.EMPTY, RenderType.cutout()),
@@ -205,7 +250,6 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
         RAND.setSeed(42L);
         putQuads(pose, vc, model.getQuads(null, null, RAND, ModelData.EMPTY, RenderType.cutout()),
                 packedLight, packedOverlay);
-        poseStack.popPose();
     }
 
     private static float facingYaw(BlockState state) {

@@ -1,0 +1,74 @@
+{
+  "format_version": "1.9.0",
+  "render_type": "minecraft:cutout",
+  "texture_size": [
+    32,
+    32
+  ],
+  "textures": {
+    "0": "pigmeecraft:block/pigmee_tank_floatie",
+    "particle": "pigmeecraft:block/pigmee_tank_floatie"
+  },
+  "elements": [
+    {
+      "name": "mini_leg_bl",
+      "from": [
+        6.4,
+        -0.7,
+        9.1
+      ],
+      "to": [
+        7.3,
+        0.25,
+        10.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.5,
+            4,
+            10.5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            11.5,
+            4,
+            12.5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            11.5,
+            4,
+            10.5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            12.5,
+            4,
+            11.5,
+            5
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            12.5,
+            5,
+            13.5,
+            4
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

@@ -69,7 +69,7 @@ public final class PigmeeRenderers {
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
             com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.models(event);
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
-        event.register(PigmeeTankBlockEntityRenderer.FLOATIE_MODEL);
+        PigmeeTankBlockEntityRenderer.registerModels(event);
     }
 
     @SubscribeEvent
