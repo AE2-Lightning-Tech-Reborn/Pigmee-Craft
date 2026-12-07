@@ -1,197 +1,228 @@
 # Pigmee Craft / 猪咪工艺
 
-Minecraft 1.21.1 / NeoForge 独立模组，mod ID：`pigmeecraft`。本体不强制依赖 AE2、Lightning Tech 或 Thunderbolt。
+面向 **Minecraft 1.21.1 / NeoForge** 的独立模组（Mod ID：`pigmeecraft`），围绕可摆放、可佩戴且具备多种实用功能的猪咪玩偶展开，涵盖低速创造飞行、全色系染色、连纹建材、物品与流体托管，以及多项主流模组的可选联动。
 
-AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 19.2.17**；安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4-alpha.2 或更高版本**及其需要的 AE2 和 Thunderbolt，不能与仍注册猪咪内容的旧 LT 版本同时使用。
+- **运行环境**：Minecraft `1.21.1`，NeoForge `21.1.220+`
+- **独立运行**：本体无任何前置依赖，不强制要求 AE2、AE2 Lightning Tech、Create、Productive Bees、GuideME 或 Curios。
+- **本地化支持**：简体中文（`zh_cn`）、英文（`en_us`）。
 
-| 内容 | 仅本体 | 安装 AE2 | 安装 AE2 + LT |
-| --- | --- | --- | --- |
-| 普通、装翅膀、飞天、彩虹、创造及超维猪咪，建筑、银行、储罐 | 注册并可使用 | 注册并可使用 | 注册并可使用 |
-| 元件外壳、存储组件、普通及高级存储元件、口算单元、样板供应器、装配室、合成站 | 不注册 | 注册 | 注册 |
-| 口算单元实现 | 无 | AE2 原版 CPU，256 B、基础单线程 | LT 时间轮实现 |
-| 猪咪水晶催化器、研究笔记、焦黑仪式残片 | 不注册 | 不注册 | 注册 |
-| 猪咪核心获取 | 成年猪站在铁块上受到下落铁砧伤害 | 同左 | 同左 |
-| 创造猪咪 | 复制物品并保留数据与猪咪 | 同左 | 额外支持 LT 物品转换 |
-| 佩戴猪咪将自然闪电显示为粉色 | 不启用 | 不启用 | 启用 LT 联动 |
-| 彩虹猪咪雷击获取、研究仪式 | 不启用 LT 途径 | 不启用 LT 途径 | 启用 LT 联动 |
+## 可选联动一览
 
-未加载 Create 时，不计组件及命名变体，三种环境分别注册 78、85、88 种物品（包含方块物品）。合成站继续使用 AE2 的终端实现，仅安装 AE2 时提供。日语翻译暂不提供，当前维护简体中文与英文。
+所有联动均按需加载；未安装对应模组时，相关物品、方块、配方及手册页面不会注册。
 
-独立配方使用原版材料：染料基底由黏土球与石英制作；猪咪储罐由空猪咪银行与炼药锅制作。安装 AE2 时额外保留硅制作染料基底、空陨石储罐升级猪咪储罐的配方。
+| 联动模组 | 支持版本 | 启用内容 |
+| --- | --- | --- |
+| **GuideME** | `21.1.22` – `21.1.x` | 游戏内中英双语《猪咪工艺手册》，随已装模组动态显示联动章节 |
+| **Applied Energistics 2** | `19.2.17` – `19.2.x` | 猪咪存储元件（基础 / 高级）、猪咪口算单元、猪咪样板供应器、猪咪装配室、猪咪合成站、AE2 彩色线缆换色、额外配方（硅制染料基底、空陨石储罐升级猪咪储罐） |
+| **AE2 Lightning Tech** | `2.1.4-alpha.2+`（需配齐其依赖的 AE2 与 Thunderbolt） | 佩戴猪咪触发粉色自然闪电、猪咪水晶催化器、研究仪式与超维猪咪材料转换、口算单元时间轮调度、创造猪咪扩展转换（不可与仍内置猪咪的旧版 LT 共存） |
+| **Create** | `6.0.1` – `6.0.x` | 猪咪跑步轮（应力动力源） |
+| **Productive Bees** | `1.21.1-13.14.0+` | 猪bee 转化与采粉（可选配合 GeckoLib 渲染） |
+| **Curios API** | `9.5.1+` | 头部饰品槽佩戴（功能槽生效被动效果，外观槽仅显示模型） |
+| **JEI / EMI / Jade** | — | 配方、信息页与方块 HUD 集成 |
 
-超维猪咪由本体注册，可从创造栏获取、摆放和佩戴；研究仪式获取与超维材料转换仅在安装 LT 时启用，无 LT 时不新增生存获取配方。
+---
 
-猪咪的飞行、染色和物品复制属于本体能力。闪电感知、指定材料转换及彩虹猪咪雷击获取属于 LT 联动，每种猪咪保留一套固定物品提示，不额外追加联动文案；猪咪核心统一通过铁块上的成年猪受到下落铁砧伤害获取。
+## 核心内容（本体）
 
-雷暴发生器、可观测黑洞、多维展开三个进度及其触发逻辑归 LT，由 LT 独立提供；开发阶段不迁移这些进度的旧存档记录。
+### 猪咪核心与普通猪咪
 
-Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这套触发逻辑、网络包和界面资源。Curios 佩戴检测，以及 JEI、EMI、Jade 对 LT 的适配通过独立桥接按需加载。
+- **获取核心**：引导一只**成年猪**站在**铁块**上，使**铁砧**从正上方自由下落砸中它，成年猪会转化为 1 枚 `pigmeecraft:pigmee_core`（幼年猪无效，不额外掉落猪排）。
+- **合成猪咪**：在工作台用 8 块粉红色羊毛围绕 1 枚猪咪核心合成普通猪咪（`pigmeecraft:pigmee_fumo`）。猪咪核心为非消耗催化剂，合成后保留在原位。
+- **摆放与佩戴**：右键地面摆放为含水装饰玩偶，空手右键可切换旋转状态；可戴在原版头盔槽或 Curios 头部槽。默认配置下首次进服会获赠一只普通猪咪（沿用旧存档领取标记，迁移后不重复发放）。
 
-猪咪使用独立贴图、玩偶渲染、连接纹理和成就页。首次进服赠送沿用旧领取标记，迁移后不会重复发放。
+### 飞天猪咪
 
-## 猪咪工艺手册（GuideME）
+1. 在工作台用 4 块原版石头上下左右围住 1 根木棍，合成**木棍翅膀**。
+2. 手持木棍翅膀右键已放置的普通猪咪，得到**装着木棍翅膀的猪咪**（保留名称、朝向与旋转，此时尚不能飞）。
+3. 将其敲下，从当前维度建筑高度上限附近丢出，让该掉落物不中断地一直坠落至世界最底层（主世界对应最低一层基岩上表面，无需破坏基岩）。途中落地、被捡起或传送会使本次尝试失效。
+4. 激活成功后变为**飞天猪咪**并返回丢出者（触发隐藏挑战成就「这也能飞？？？」）。背包满则掉落在身边；玩家离线时掉落物会悬停保留，待区块加载且玩家上线后返还。
 
-可选安装 **GuideME 21.1.22–21.1.x**，用 **书 + 粉红色染料** 无序合成《猪咪工艺手册》，右键打开。手册也放在猪咪创造栏首位。将鼠标停在猪咪工艺物品上，长按 GuideME 的物品指南键（默认 G），可跳转到对应页面。
+佩戴在原版头盔槽或 Curios **功能性头部槽**后，双击跳跃即可开启低速创造飞行：水平、上升和下降速度均为正常创造飞行的 **1/4**（不影响创造/旁观模式本身速度）。摘下仅移除猪咪赋予的飞行能力。
 
-手册独立于 AE2/LT 的指南，维护简体中文与英文。左侧目录分为「入门」「猪咪玩法」「建造与储存」「联动」。展开「联动」后，Applied Energistics 2、AE2 Lightning Tech、Create、Productive Bees、Curios API 各自拥有可折叠的目录，再展开模组名称查看具体页面：AE2 存储、自动合成、合成站，LT 闪电与研究、水晶催化器，Create 跑步轮，PB 猪bee，Curios 佩戴说明。对应模组未安装时，整个目录及其页面不进入导航、搜索与物品索引。
+### 彩虹猪咪与染色
 
-彩虹猪咪来源、口算实现等说明随当前环境显示，搜索也只索引条件段落中实际显示的文字。超维猪咪研究日志继续通过物品指南键访问，不进入普通目录。普通合成图读取当前配方；染色布局、飞行激活、复制和仪式按实际步骤说明。
+将普通猪咪在铁砧命名为 `jeb_`，再与八种彩虹色染料合成，即可获得**彩虹猪咪**（`pigmeecraft:rainbow_pigmee_fumo`）。它是不消耗的万能染色催化剂，且换色时完整保留物品名称、附魔与容器内容：
 
-开发时添加 `-PpigmeeWithGuideMe=true` 可只加载 GuideME。`scripts/pigmee-guide-test.init.gradle` 提供隔离的 `runGameTestServer` 和 `runClient`；客户端探针须先在对应 `build/guide-*/client/saves/PigmeeGuideReview` 准备可丢弃的测试存档。探针检查中英文全部页面编译、书本配方与打开、条件目录/搜索、物品索引和实际截图，不进入发布包。
+- **单件循环换色**：任意合成栏放入 `1 只彩虹猪咪 + 1 件可染色物品`，按 16 色顺序向后切换；无色变体（如透明玻璃、陶瓦、未染色潜影盒、AE2 透明线缆等）首次换色变为白色，皮革护甲/盾牌等不可堆叠物品同样支持。
+- **四件定向染色**：在工作台中央放置彩虹猪咪，按对应颜色的染料配方布局放入 4 件完全相同的可堆叠物品，直接染为指定颜色。
+- **批量制作染料**：用黏土球与石英（装有 AE2 时也可用硅）合成**染料基底**（`pigmeecraft:dye_base`），与彩虹猪咪按固定位置摆法每次产出 4 份目标颜色染料。
 
-## 猪咪跑步轮（Create 联动）
+### 猪咪建材
 
-安装 Create 6.0.1–6.0.x 后提供 `pigmeecraft:pigmee_running_wheel`，不需要 LT。未安装 Create 时不注册跑步轮及其配方，其余猪咪内容仍可使用。
+用 8 块圆石围绕 1 只彩虹猪咪（不消耗）合成 8 块**猪咪基础建材**。放入切石机无需染料即可 1:1 切出全部 **16 色 ×（素板 / 框板）** 及其对应台阶，任意颜色与款式之间也可在切石机 1:1 互转。相邻的同色同款板材会自动连纹（CTM），同样支持用彩虹猪咪直接换色。
 
-手持**普通猪咪**右键跑步轮放入一只，轮子两侧的轴心可以连接 Create 传动轴。空轮不产生动力，放入猪咪后持续提供一只手摇曲柄的动力；猪咪不会被消耗。跑动动画随实际网络转速变化，过载停转时也停止跑动。
+### 猪咪烟火之星
 
-| 状态 | 转速 | 单位应力 | 总应力容量（默认配置） | 持续时间 |
-| --- | --- | --- | --- | --- |
-| 普通跑步 | 32 RPM | 8 SU/RPM | 256 SU | 持续 |
-| 喂食胡萝卜 | 64 RPM | 8 SU/RPM | 512 SU | 5 分钟（6000 游戏刻） |
-| 喂食金胡萝卜 | 128 RPM | 32 SU/RPM | 4096 SU | 10 分钟（12000 游戏刻） |
-| 胡萝卜钓竿诱导 | 128 RPM | 32 SU/RPM | 4096 SU | 30 分钟（36000 游戏刻） |
-| 钓竿诱导后的罢工 | 不主动旋转 | 消耗 32 SU/RPM | 由外部转速决定 | 10 分钟（12000 游戏刻） |
+在工作台无序放入 **1 份火药 + 至少 1 份染料 + 1 只普通猪咪**（消耗猪咪，不可叠加其他图案材料），合成带「猪咪形」爆炸图案的烟火之星。沿用原版烟火规则（支持钻石拖尾、荧石粉闪烁与二次渐变色），爆炸粒子勾勒出猪咪的轮廓与五官。
 
-普通跑步及胡萝卜加成的单位应力跟随 Create 的手摇曲柄容量配置；金胡萝卜固定为 **32 SU/RPM**。再次喂食相同食物刷新时长，不叠加倍数；金胡萝卜可覆盖普通胡萝卜，金胡萝卜生效期间喂普通胡萝卜不会消耗食物或覆盖加成。到期恢复普通跑步。使用服务器游戏刻计时，区块卸载期间继续计时，服务器关闭时暂停，睡觉或修改昼夜时间不会跳过等待。
+### 哈基咪
 
-手持**胡萝卜钓竿**右键有猪咪的轮子，会以金胡萝卜档运行 30 分钟，随后罢工 10 分钟。每次成功诱导只扣 **1 点耐久**，走原版扣耐久逻辑，支持耐久附魔；创造模式不扣耐久，耐久耗尽后直接损坏消失，不返还普通钓竿。诱导期间不能刷新计时或用食物覆盖。罢工期间喂一根**普通胡萝卜**会消耗它并立即恢复普通跑步，清除罢工周期；这根胡萝卜只用于复工，**不提供加速或 5 分钟加成**。金胡萝卜和胡萝卜钓竿不能解除罢工，无效操作不消耗物品或耐久。罢工时猪咪停止跑动，头顶每秒冒出两枚原版生气粒子；轮子不提供容量，并成为 **32 SU/RPM 的负载**：若外部网络以 128 RPM 带动它，会消耗 4096 SU；若没有其他动力，则停转。罢工结束后恢复普通跑步。
+使用 **蜂蜜瓶 + 普通猪咪** 无序合成**哈基咪**（`pigmeecraft:hakimi_fumo`，返还玻璃瓶）。手持右键朝准星发射原版羊驼口水并播放猪灵愤怒音效，命中造成 1 点伤害（半颗心），主副手共用 10 游戏刻（0.5 秒）冷却，无额外消耗。潜行右键可摆放，支持旋转与头部佩戴。
 
-潜行空手右键取出猪咪，背包满时掉落在玩家附近；取出会清除普通食物加成，但钓竿诱导和罢工截止时间保存在猪咪物品上。取出、换轮子、拆轮子，或把猪咪摆成玩偶再敲下，均不能重置该周期。拆除轮子也会返还猪咪，保留名称等物品组件。轮缘与轴承使用 Create 的安山合金材质，木框与踏板使用深色橡木，传动轴沿用 Create 的轴材质。轮子使用三块木板、两根 Create 传动轴、两块铁锭和一个安山合金合成：
+### 创造猪咪
 
-```text
-板板板
-轴  轴
-铁合铁
-```
+创造模式专属（无生存配方）。在任意合成栏放入 `1 只创造猪咪 + 1 件目标物品`，直接复制产出 **64 件**，完整保留名称、附魔、耐久与容器内容，且不消耗创造猪咪本身（不可复制另一只创造猪咪）。
 
-验证入口：`./gradlew -I scripts/pigmee-wheel-test.init.gradle runGameTestServer -PpigmeeWithCreate=true`；省略 `-PpigmeeWithCreate=true` 验证 Create 缺席时的启动与注册。可用 `-PpigmeeCreateJar=/path/to/create.jar` 验证其他 6.0.x 发布包。仍需按下方构建说明提供 LT/Thunderbolt 的编译依赖。测试包含真实动力网络、喂食倍率/期限、刷新与降级规则、取出/拆除返还、组件存档及合成；客户端探针另验实际交互包、转速同步和模型。`src/jdb` 不进入发布 jar。模型由 `scripts/generate_running_wheel_models.py` 生成，猪咪部件沿用既有模型与贴图署名。
+### 猪猪之友（状态效果）
 
-此前通过 40 项单元测试、Create 6.0.10 下的 20 项跑步轮 GameTest、无 Create 的 1 项注册/启动 GameTest，以及有、无 Create 的真实客户端探针。20 项跑步轮测试还在仅有 Create、无 AE2/无 LT 的环境通过。客户端实际验证了钓竿扣耐久、工作/罢工/恢复同步、禁止重复诱导、金胡萝卜不能解除罢工、取出重放后继续罢工。本次复工更新通过 36 项单元测试、Create 6.0.10 + AE2 环境的 21 项 GameTest 和真实客户端探针；验证一根胡萝卜恢复基础转速、没有加速计时、解除实际网络过载，以及存读档和取出重放后保持复工。四台机械动力冲压机的实测覆盖了“普通胡萝卜仍然过载、金胡萝卜提高单位容量后恢复运转”。钓竿测试覆盖耐久附魔、主手/副手最后一次耐久损坏消失、创造模式、实际网络的供给转负载及过载恢复、存档和玩偶掉落的周期保留。计时验证检查配置刻数、存档截止刻和加速到期边界，未额外等待完整 5/10/30 分钟；本轮运行环境未加载 LT，不代表任意整合包兼容性验证。
-
-## 猪咪烟火之星
-
-像原版苦力怕图案一样，在工作台无序放入 **1 份火药 + 至少 1 份染料 + 1 只普通猪咪**，得到带「猪咪形」图案的烟火之星。普通猪咪会被消耗；不能同时加入另一种图案材料或第二只猪咪。
-
-沿用原版烟火规则：合成时可加钻石获得拖尾、荧石粉获得闪烁；成品可再加染料设置渐变色，再与纸、火药合成烟花火箭。爆炸粒子描出猪咪的方形身体、短脚、眼睛和猪鼻。创造栏提供粉色猪咪烟火之星。
-
-验证：`./gradlew -I scripts/pigmee-firework-test.init.gradle runGameTestServer`；同一脚本的 `runClient` 验证粒子工厂与本地化。测试探针不进入发布 jar。
-
-## 哈基咪
-
-蜂蜜瓶 + 普通猪咪无序合成一个「哈基咪」（`pigmeecraft:hakimi_fumo`），返还玻璃瓶。手持右键朝准星方向吐出原版羊驼口水，同时播放原版猪灵愤怒音效（`minecraft:entity.piglin.angry`），命中造成 1 点伤害（半颗心），冷却 10 游戏刻（正常 TPS 下半秒），不消耗哈基咪或额外蜂蜜。主手、副手共用冷却；潜行右键方块可摆放，摆放后沿用猪咪的右键旋转，也支持头盔槽和 Curios 头部槽。
-
-哈基咪验证：`./gradlew -I scripts/hakimi-test.init.gradle runGameTestServer`（编译依赖 jar 参数同下文）。六项 GameTest 覆盖无序合成返瓶、主副手冷却、重复使用、潜行摆放及掉落、真实命中和墙体碰撞。`HakimiClientProbe` 在隔离的 `HakimiReview` 世界中检查客户端模型、实际发射/摆放数据包、猪灵愤怒音效的实际采样和播放次数；测试代码不会进入发布 jar。
-
-## 猪猪之友
-
-`pigmeecraft:pig_friendship` 是有益状态效果。获得效果的玩家可以空出双手，让附近的原版成年猪和幼猪像被胡萝卜吸引一样靠近并跟随。沿用原版诱惑 AI：基础搜索距离 10 格，靠近至 2.5 格以内停下，惊慌逃跑与繁殖优先。
-
-当前通过指令或其他内容施加效果，不添加药水或酿造配方。例如，给予自己 3 分钟效果：
+有益状态效果 `pigmeecraft:pig_friendship`：获得该效果的玩家空手即可像手持胡萝卜一样吸引附近原版成年猪与幼猪跟随（基础搜索距离 10 格，靠近至 2.5 格停下，惊慌与繁殖优先）。当前不添加酿造药水，可通过指令或外部内容赋予：
 
 ```mcfunction
 /effect give @s pigmeecraft:pig_friendship 180 0
 ```
 
-设计与交互规则见 [猪猪之友设计](docs/design/pig-friendship.md)。验证入口：`./gradlew -I scripts/pig-friendship-test.init.gradle runGameTestServer`，编译依赖参数同下文。
+详细机制见 [docs/design/pig-friendship.md](docs/design/pig-friendship.md)。
 
-## 飞天猪咪
+### 猪咪银行与猪咪储罐
 
-1. 在工作台用四块原版石头围住一根木棍，合成「木棍翅膀」：
+- **猪咪银行**（`pigmeecraft:pigmee_bank`）：单种物品（含一致组件）无限容量存储，账本采用大整数。支持 Shift 快捷存取、半组与数字键操作，背包满时不扣款。
+- **猪咪储罐**（`pigmeecraft:pigmee_tank`）：单种流体存储，容量 **8,192 B（8,192,000 mB）**，按剩余本金计容。由 **空猪咪银行 + 炼药锅**（安装 AE2 时也接受空陨石储罐）无序合成。支持桶交互、界面容器按钮及六面 NeoForge 流体接口。
 
-   ```text
-     石
-   石棍石
-     石
-   ```
+**收益与本金机制**：
+- 存入时立即扣除 **50% 保管费**，初始可返还比例为 50%；后续按曲线 `r(t) = 0.95 - 0.45 / (1 + t / T)` 随服务器游戏刻增长（默认 `T = 120000` 刻，即 **10 个游戏日达 80%**，随后渐近趋于 95%，可在 `pigmeecraft-common.toml` 的 `[pigmeeBank].timeScaleTicks` 调整）。
+- 追加存款按剩余本金加权合并返还比例并重置曲线起点；取款按 `取出量 ÷ 当前返还比例` 扣除本金，**不降低当前返还比例，也不重置计息进度**，小数本金继续保留。
+- 区块卸载期间照常计时，服务器关闭暂停，睡觉或改时间不跳过等待。拆除时按当时可取量结算并写入掉落方块，重新放置后可直接领取，不再扣费或重新计息。
 
-2. 手持翅膀右键已放置的普通猪咪，得到「装着木棍翅膀的猪咪」。朝向、自定义名称和旋转状态保留；此时佩戴还不能飞。
-3. 将它敲下，从当前维度建筑高度上限附近丢出，让同一个掉落物一直落到世界最底层。主世界对应最高建筑层附近到最低一层基岩的上表面；不需要破坏最底层基岩。途中落地、被捡起、同维度传送或跨维度都会使本次尝试失效，不能分段累计。
-4. 成功后变成「飞天猪咪」，返回丢出者，并弹出隐藏挑战成就「这也能飞？？？」。背包已满则落在丢出者身边；玩家离线时，已激活的掉落物会悬停并保留，等其所在区块加载且玩家上线后再返回。
+---
 
-飞天猪咪可放在原版头盔槽或 Curios 的功能性头部槽，双击跳跃起飞。水平、上升和下降的飞行速度都是正常创造飞行的 **1/4**；普通创造/旁观模式的速度不变。摘下只移除猪咪提供的飞行，保留其他来源的能力。背包、手持或外观槽不生效；不安装 Curios 也能使用原版头盔槽。
+## 可选模组联动
 
-创造栏同时提供木棍翅膀、未激活猪咪和已激活飞天猪咪。新内容只使用 `pigmeecraft:` ID，旧 LT 内容的迁移映射保持不变。
+### GuideME：《猪咪工艺手册》
 
-飞行和激活测试：`./gradlew -I scripts/flying-pigmee-test.init.gradle runGameTestServer -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar`；加 `-PpigmeeFlightWithCurios=false` 验证无 Curios 环境。真实客户端探针位于 `src/jdb`，不会进入发布 jar。
+安装 GuideME 后，用 **书 + 粉红色染料** 无序合成《猪咪工艺手册》（同时位于猪咪创造栏首位），右键翻阅。将鼠标悬停在本模组物品上并长按 GuideME 指南键（默认 `G`）可直接跳转至对应页面。
 
-## 猪bee（Productive Bees 联动）
+目录按当前环境动态加载：仅当安装了对应联动模组时，其章节才会出现在导航、搜索与物品索引中。
 
-安装可选前置 **Productive Bees 1.21.1-13.14.0 或更高兼容版本**后，给普通原版蜜蜂喂食 **1 个普通猪咪**即可转化为「猪bee」。猪咪消耗，蜜蜂替换为 PB 的自定义蜜蜂 `pigmeecraft:pig_bee`；创造栏也提供对应刷怪蛋。
+### Applied Energistics 2 联动
 
-**猪咪核心是采粉物**：将核心放入 PB 的喂食台（Feeding Slab），猪bee 会从中采粉，核心不消耗。普通猪咪仅用于转化，不作为花。资源产物暂未决定，本版本不添加猪bee 蜜脾、蜂箱资源产出或离心配方。
+#### 猪咪存储元件
 
-外观从已有普通猪咪模型裁剪：保留原脸、鼻子和四条短腿，将主体从 13 单位深缩为 10 单位；粉色头部占前 5 单位，完整保留两侧耳朵的原始像素。后腹、翅膀、尾针与扇翅动作取自 Minecraft 1.21.1 原版蜜蜂。猪咪脸部像素直接复用，蜂身条纹与翅膀像素直接裁自原版贴图。未装 GeckoLib 时使用原生模型；装有 GeckoLib 时使用 PB 的 Gecko 模型加载方式，GeckoLib 并非必需。不安装 PB 时不加载联动代码或转化配方，原有猪咪内容照常使用。
+| 元件 | 总容量 | 种类上限 | 单种开销 | 维护要求 |
+| --- | --- | --- | --- | --- |
+| **猪咪存储元件** | `256 B` | `16` 种 | `8 B` | 无 |
+| **高级猪咪存储元件** | `256 KiB` | `256` 种 | `512 B` | 运行期间须维持 **1～64 根普通胡萝卜** 口粮 |
 
-开发验证入口为 `scripts/pig-bee-test.init.gradle`，以 `-PpigmeeWithProductiveBees=true` 开启联动运行环境；`-PproductiveBeesJar=/path/to/productivebees.jar` 可指定测试版本，`-PpigBeeGeckoJar=/path/to/geckolib.jar` 可验证 Gecko 渲染。测试覆盖喂食转化、实际飞行采粉且核心保留、蜜蜂存读档、暂不产资源，以及无 PB 的服务端与客户端启动。客户端探针位于 `src/jdb`，不进入发布包。`scripts/generate_pig_bee.py` 读取仓库内的原猪咪模型/贴图和本地原版蜜蜂资源，生成一致的原生/Gecko 模型及四种状态贴图。重新生成需要 Python Pillow，并传入 `--minecraft-jar /path/to/client-resources.jar --minecraft-sources /path/to/mapped-sources.jar`；后者须含 `net/minecraft/client/model/BeeModel.java`，可使用 NeoForge 开发构建生成的 sources jar。
+**高级猪咪存储元件规则**：
+- 由猪咪元件外壳、猪咪存储组件与 AE2 256k 存储组件无序合成；空元件可拆回材料。新合成默认内置 **8 根胡萝卜**（约 8 秒缓冲）。
+- 装入运行中的 ME 驱动器或 ME 箱后，每 **20 运行刻（1 秒）** 固定消耗**本元件内** 1 根普通胡萝卜（其他元件不代供，金胡萝卜无效，不同命名合并计数）。
+- 每个运行刻先判定口粮数量：**0 根饿死，超过 64 根撑死**，吃完最后一根也会立即饿死；两种情况均会**永久销毁元件及其全部内容**。空元件可先通过 ME IO 端口装入 1～64 根口粮再投入使用，自动供粮务必限制上限。
+- 断电、取出或区块卸载时暂停消耗，不补扣离线时间，零碎计时保留；依靠内部电量运行的 ME 箱同样计时。
 
-客户端探针会改造测试世界，须先在对应 `build/pig-bee-native/client/saves/PigBeeReview`、`build/pig-bee-gecko/client/saves/PigBeeReview` 或 `build/pig-bee-absent/client/saves/PigBeeReview` 准备可丢弃的隔离存档。当前验证版本为 PB `1.21.1-13.14.0`、GeckoLib `4.9.3`；未覆盖所有整合包。
+#### 轻量化自动合成与合成站
 
-## 猪咪银行与猪咪储罐
+- **猪咪口算单元**：接入供电 ME 网络后提供 **256 B 合成存储**与 **1 个基础执行线程**（仅装 AE2 时走原版 CPU 实现；同时安装 LT 时采用时间轮调度）。
+- **猪咪样板供应器 & 猪咪装配室**：基础自动合成套件；装配室速率固定且无升级槽，适合前期小型自动化。
+- **猪咪合成站**：借用 AE2 终端界面与九格合成栏，直接汇总与自身**六个面紧邻的普通容器**中的物品，无需接入 ME 网络（不读取 ME 网络库存）。
 
-- **猪咪银行** `pigmeecraft:pigmee_bank`：只存一种物品，组件也必须相同，不设容量上限；账本使用大整数。界面里 Shift 点击背包直接存入，Shift 点击左侧输出槽直接取出；普通点击、右键半组和数字键取出也可用。背包满时不扣款。
-- **猪咪储罐** `pigmeecraft:pigmee_tank`：单种流体，容量 **8192 B = 8192000 mB**，按剩余本金占用容量。由 **空猪咪银行 + 炼药锅** 无序合成；安装 AE2 时也接受空陨石储罐（`ae2:sky_stone_tank`）；有余款的银行不能用于合成。支持右键桶、界面容器按钮、Shift 点击背包容器及各面的 NeoForge 流体接口。桶取出须有1000 mB可取量，较小余额可通过管道提取。
+### AE2 Lightning Tech 联动
 
-存入立即收取 **50% 保管费**。新款以50%的返还比例按本金加权并入，所以已有存款的整体比例会下降。取出只扣除 `取出量 ÷ 当前返还比例` 的本金，**返还比例及后续计息进度不变**；本金中的小数会保留。例如存100件，在50%时取25件，剩50件本金，随后仍可增长到接近47.5件的返还量。
+- **闪电感知**：佩戴任意猪咪（原版头盔槽或 Curios 功能性头部槽）时，自然闪电呈现为粉色，人工闪电保持原色。
+- **猪咪水晶催化器**：无电简化版水晶催化器，无需 FE、闪电或坍缩矩阵。催化剂槽放入 64 个支持的水晶块或母岩（不消耗），每轮耗时 **5 秒**、消耗 **1,000 mB 水**，稳定产出 1 个（水晶块）或 16 个（母岩）水晶，支持自动输出（不支持特殊流体、粉化与并行升级）。
+- **研究仪式与超维猪咪**：在大气电离仪上方按**研究笔记**清单顺序投入 9 件祭品并用雷暴凝核启动，可析出**超维猪咪**（顺序错误可能残留焦黑仪式残片）。超维猪咪可与指定 LT 物品合成执行隐藏的超维转换（完成后变回普通猪咪）；创造猪咪也可无损执行全部转换。悬停超维猪咪按指南键可查阅完整隐藏日志。
 
-不追加时，初始曲线为 `r(t) = 0.95 - 0.45 / (1 + t / T)`，默认 `T = 120000` 游戏刻（5个游戏日），因此 **10个游戏日达到80%**，之后越来越慢地趋近但不超过95%。追加存款后从新的加权比例继续同一条曲线；增长速度与总数量无关。界面实时显示剩余本金、含小数的预计返还量、实际可取量和返还百分比，超长数量可悬停查看完整值。
+> 注：雷暴发生器、可观测黑洞、多维展开三个进度及 Applied Create 玩偶雷击彩蛋由 LT 独立提供，不包含在本模组中。
 
-物品以整件、流体以整mB取出，小数本金继续留存；永远不足1件/1mB的尾数可以手动清除，以更换种类，也可继续追加同种资源累计。拆除按当时可取量结算，结算余款保存在掉落的银行/储罐方块中，重新放置后领取，不会再次扣保管费或计息，也不会产生海量掉落物。旧版银行的存款和待存槽可迁移，待存物品优先原样取回。
+### Create 联动：猪咪跑步轮
 
-服务器停止时不计息，区块卸载不影响累计；使用服务器游戏刻，睡觉和改昼夜时间不会跳过等待。`pigmeecraft-common.toml` 的 `[pigmeeBank].timeScaleTicks` 控制新账户的曲线时间尺度；旧试用配置若为24000，可改成120000使用10日80%的速度。每次追加以新的加权比例更新起点，取出不更新起点。
+安装 Create 后注册 `pigmeecraft:pigmee_running_wheel`，由 3 块木板、2 根传动轴、2 块铁锭与 1 个安山合金合成：
 
-测试脚本：`scripts/pigmee-bank-test.init.gradle`，使用独立的 `build/bank-validation` 输出目录。覆盖账本数学、不限量存储、部分取款、存档/旧数据迁移、方块拆除重放、流体模拟及桶交互，并提供真实客户端存取和界面探针。探针不进入发布jar。
-
-## 旧存档迁移
-
-升级时一起安装拆分版 LT 与本附属，先备份存档。不要先移除旧版猪咪内容、单独启动并保存世界，再补装本附属：已经被游戏删除的数据无法由 ID 迁移恢复。
-
-- 迁出内容使用 `pigmeecraft:`；旧 `ae2lt:` 物品、方块、方块实体、仪式实体、菜单和配方序列化器 ID 通过注册表别名读取。普通猪咪迁为 `pigmeecraft:pigmee_fumo`；旧 `ae2lt:fumo` 方块实体仅在猪咪方块上迁为 `pigmeecraft:fumo`，不改 LT 的其他作者玩偶。
-- 原有 NBT / 自定义组件字段保持兼容。研究笔记的材料顺序、种子、完成标记和旧材料 ID 保留并迁移。
-- 旧配方 ID 可继续用于配方书和已有编码样板。成就进度在读取时合并到新 ID，保存后使用新命名空间。
-- 首次启动时，旧 `ae2lt-common.toml` 中的研究权重和首登礼物设置复制到 `pigmeecraft-common.toml`；已有附属配置不会被覆盖。
-- 精确迁移清单见 [pigmeecraft-migration.json](src/main/resources/pigmeecraft-migration.json)。不要对整个 `ae2lt:` 命名空间做全局替换。
-
-## 构建与测试
-
-### 开发版下载
-
-推送到 `alpha` 后，GitHub Actions 自动构建并运行单元测试，成功后更新 [开发版 Release](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/tag/dev)。登录具有仓库读取权限的 GitHub 账号后，可使用 [固定下载链接](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/download/dev/pigmee-craft-dev.jar) 获取最新成功构建，将旧版本替换为下载的 jar。构建失败时保留上一版；各次成功构建的 Actions Artifact 保留 14 天。
-
-`dev` 是滚动标签，Release 标记为 Pre-release，不参与正式版 Latest。版本、源码提交、构建时间及 SHA-256 记录在 Release 和 `build-info.json` 中。CI 使用固定提交的 LT 编译 API 和经过 SHA-256 校验的 Thunderbolt 发布包；它们不会打入猪咪工艺 jar，也不会变为运行时必需依赖。更新 `lt_version` 时同步更新 `.github/workflows/dev-build.yml` 的 `LT_COMMIT`；更新 `thunderbolt_version` 时同步更新 `THUNDERBOLT_SHA256`。开发版 Release 必须允许修改标签和附件。
-
-### 本地构建
-
-使用 JDK 21。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。开发运行默认只加载本体；添加 `-PpigmeeWithAe2=true` 加载 AE2，添加 `-PpigmeeWithLightningTech=true` 加载 AE2、LT 和 Thunderbolt。`-PpigmeeUiMods=true` 添加 JEI 与 Curios。
-
-```sh
-./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
-./gradlew runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeMigrationTest -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
-./gradlew -I scripts/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true \
-  -PpigmeeCuttingBoardJar=/absolute/path/to/FarmersDelight-1.21.1.jar \
-  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
-./gradlew -I scripts/regression-test.init.gradle runGameTestServer -PpigmeeWithLightningTech=true -PpigmeeHarvestReload \
-  -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
+```text
+板 板 板
+轴    轴
+铁 合 铁
 ```
 
-`scripts/pigmee-optional-ae2-test.init.gradle` 使用 `build/optional-ae2-core`、`build/optional-ae2-ae2`、`build/optional-ae2-lt` 分别验证无联动、AE2、AE2 + LT 环境；测试覆盖条件注册、配方、进度、原版材料获取、银行储罐及飞行，AE2 环境追加自动合成与合成站测试。
+手持**普通猪咪**右键放入轮中即可通过两侧轴心输出动力（不消耗猪咪，潜行空手右键或拆除轮子均可取回并保留物品组件）。
 
-旧的 `scripts/pigmee-independence-test.init.gradle` 在额外指定 `-PpigmeeWithAe2=true` 时，分别使用 `build/standalone-validation` 和 `build/with-lt-validation`，验证两种环境的注册、合成 CPU 实际执行、普通猪咪迁移、首登赠送、复制、银行储罐和真实客户端显示。`-PpigmeeUiMods=true` 同时加载 JEI、EMI、Jade、Curios；`-PpigmeeCuttingBoardJar=/path/to/FarmersDelight.jar` 加入相邻储存完整回归。
+| 状态 | 转速 | 单位应力 | 总应力容量（默认） | 持续时间 |
+| --- | --- | --- | --- | --- |
+| 普通跑步 | `32 RPM` | `8 SU/RPM` | `256 SU` | 持续 |
+| 喂食胡萝卜 | `64 RPM` | `8 SU/RPM` | `512 SU` | 5 分钟（`6,000` 刻） |
+| 喂食金胡萝卜 | `128 RPM` | `32 SU/RPM` | `4,096 SU` | 10 分钟（`12,000` 刻） |
+| 胡萝卜钓竿诱导 | `128 RPM` | `32 SU/RPM` | `4,096 SU` | 30 分钟（`36,000` 刻） |
+| 诱导后的罢工 | 不主动旋转 | 消耗 `32 SU/RPM` | 随外部转速而定 | 10 分钟（`12,000` 刻） |
 
-可选联动与固定提示验证：36 项本体单元测试通过；仅本体 35 项、AE2 环境 41 项、AE2 + LT 环境 46 项、仅 Create（无 AE2）环境 46 项 GameTest 通过，包含各环境固定物品提示、Curios 功能槽与外观槽、跑步轮与烟火之星回归。雷击彩蛋的 4 项显示状态、范围与网络包测试随实现保留在 LT。真实客户端分别验证了仅本体、仅本体 + JEI/EMI/Jade/Curios、AE2 环境的银行储罐交互及全部已注册模型，AE2 客户端另验证合成站界面；LT 客户端验证了自然闪电标记同步、佩戴时的粉色闪电及人工闪电保持原色。JEI 与 EMI 同装时存在重复配方 ID 日志，未影响上述操作。
+- **喂食规则**：普通跑步与胡萝卜加成的单位应力跟随 Create 手摇曲柄配置，金胡萝卜固定为 `32 SU/RPM`。重复喂食同类食物仅刷新时长；金胡萝卜可覆盖普通胡萝卜，反之无效且不消耗。
+- **钓竿诱导与罢工**：用胡萝卜钓竿右键有猪咪的轮子，扣 1 点耐久（支持耐久附魔，耗尽直接损坏不返还钓竿），进入 30 分钟高效运转，随后强制罢工 10 分钟。罢工期间轮子不供能并变为 `32 SU/RPM` 负载；喂食 1 根**普通胡萝卜**可立即复工恢复普通跑步（不附加加速），金胡萝卜与钓竿无法解除罢工。
+- **计时与持久性**：使用服务器游戏刻计时（区块卸载继续，关服暂停，睡觉不跳过）。普通食物加成在取出时清除；钓竿诱导与罢工截止时间保存在猪咪物品上，取出、换轮子或摆放再敲下均无法重置。
 
-此前 AE2 必需版本的验证记录：40 项单元测试、41 项无 LT GameTest、120 项有 LT GameTest 全部通过。两种环境的真实客户端都验证了银行、储罐的存取和计数同步、合成站界面以及已注册方块/物品的模型；另分别加载 JEI、EMI、Jade、Curios 验证客户端启动与这些操作。以上不代表任意整合包中的所有交互均已覆盖。
+### Productive Bees 联动：猪bee
 
-`scripts/pigmee-doll-world-test.init.gradle` 使用旧 Pigmee `1.0.0-alpha.2` + LT `2.1.4-alpha.1` 生成隔离存档；新版本在有、无 LT 两种环境中各加载并保存两次，五种猪咪的物品名称、已放置方块朝向、名称和旋转状态均保留。五种为普通、彩虹、创造、装翅膀和飞天猪咪。此前 81 种物品、74 种方块的全面迁移结果属于最初拆分版本，并未在本轮重新生成全套旧世界。此探针通过 `-PpigmeeFixtureBuild=build/独立目录` 隔离构建及世界，旧版本使用 `-PpigmeeWorldMode=create -PpigmeeProbeRoot=/path/to/new/Pigmee-Craft`，新版本使用默认 `verify` 模式。
+安装 Productive Bees 后，给原版普通蜜蜂喂食 **1 只普通猪咪**（消耗）即可将其转化为自定义蜜蜂 **猪bee**（`pigmeecraft:pig_bee`）。
 
-GameTest、客户端探针和世界迁移探针位于 `src/jdb`，不会进入发布 jar。重载掉落表测试需要独立世界，不能与其他催化器测试同时执行。
+- **采粉物**：将**猪咪核心**放入 PB 的喂食台（Feeding Slab）即可供猪bee 采粉，核心不消耗（普通猪咪仅用于转化）。
+- **产物与渲染**：当前版本暂未定义猪bee 蜜脾或蜂箱资源产出；未装 GeckoLib 时使用原生模型，装有 GeckoLib 时自动采用 Gecko 模型加载。
+
+---
+
+## 旧存档迁移（从旧版 AE2 Lightning Tech 升级）
+
+从仍内置猪咪内容的旧版 AE2LT 迁移至拆分版 LT + 本模组时，请**先备份存档**，并**同时安装拆分版 LT 与本模组**；切勿先卸载旧猪咪启动并保存世界后再补装，否则已被游戏清理的旧数据无法恢复。
+
+- **ID 与方块实体别名**：原有 `ae2lt:` 猪咪物品、方块、方块实体、仪式实体、菜单与配方序列化器均通过注册表别名平滑迁移至 `pigmeecraft:`；旧 `ae2lt:fumo` 仅在猪咪方块上迁移为 `pigmeecraft:fumo`，不影响 LT 的其他玩偶。
+- **数据与配置**：NBT / 自定义组件（含研究笔记清单、种子与完成状态）、编码样板、成就进度均自动兼容合并；首次启动时会将旧 `ae2lt-common.toml` 中的研究权重与首登礼物配置复制到 `pigmeecraft-common.toml`（不覆盖已有配置）。
+- 完整迁移映射表见 [src/main/resources/pigmeecraft-migration.json](src/main/resources/pigmeecraft-migration.json)，请勿对整个 `ae2lt:` 命名空间执行全局替换。
+
+---
+
+## 开发版下载
+
+推送到 `alpha` 分支后，GitHub Actions 会自动编译并运行单元测试，通过后更新滚动标签 [dev Pre-release](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/tag/dev)（固定下载链接：[pigmee-craft-dev.jar](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/download/dev/pigmee-craft-dev.jar)）。每次构建的版本、源码提交与 SHA-256 记录在 Release 说明及 `build-info.json` 中，Actions Artifact 保留 14 天。
+
+---
+
+## 本地构建与开发测试
+
+构建环境需要 **JDK 21**。AE2、LT、Thunderbolt、Create、Productive Bees 与 GuideME 均作为编译期可选 API 依赖；本地构建时需通过 `-PlightningTechJar`（或本机 Maven 仓库）提供对应版本的 LT 依赖，必要时用 `-PthunderboltJar` 指定 Thunderbolt。
+
+```sh
+# 仅构建发布包
+./gradlew build -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
+
+# 运行单元测试
+./gradlew test -PlightningTechJar=/absolute/path/to/ae2lt-2.1.4-alpha.2.jar
+```
+
+### 运行时可选联动开关
+
+开发客户端/服务端默认仅加载本体，可按需组合以下 Gradle 属性：
+
+| 属性 | 说明 |
+| --- | --- |
+| `-PpigmeeWithAe2=true` | 加载 AE2（自动启用 GuideME） |
+| `-PpigmeeWithLightningTech=true` | 加载 AE2 + LT + Thunderbolt（自动启用 GuideME） |
+| `-PpigmeeWithGuideMe=true` | 仅加载 GuideME |
+| `-PpigmeeWithCreate=true` | 加载 Create（可用 `-PpigmeeCreateJar=/path/to/create.jar` 指定版本） |
+| `-PpigmeeWithProductiveBees=true` | 加载 Productive Bees（可用 `-PproductiveBeesJar` / `-PpigBeeGeckoJar` 指定版本） |
+| `-PpigmeeUiMods=true` | 加载 JEI 与 Curios |
+
+### GameTest 与隔离探针
+
+各模块与联动场景的专项 GameTest 及客户端探针脚本位于 `scripts/*.init.gradle`（测试源码位于 `src/jdb`，不会打入发布 jar）。常用入口示例：
+
+```sh
+# 仅本体 / AE2 / AE2+LT 可选联动验证
+./gradlew -I scripts/pigmee-optional-ae2-test.init.gradle runGameTestServer -PlightningTechJar=/path/to/ae2lt.jar
+
+# 高级猪咪存储元件（AE2）
+./gradlew -I scripts/advanced-pigmee-cell-test.init.gradle runGameTestServer -PpigmeeWithAe2=true -PlightningTechJar=/path/to/ae2lt.jar
+
+# 猪咪跑步轮（Create）
+./gradlew -I scripts/pigmee-wheel-test.init.gradle runGameTestServer -PpigmeeWithCreate=true -PlightningTechJar=/path/to/ae2lt.jar
+
+# GuideME 手册编译与条件目录验证
+./gradlew -I scripts/pigmee-guide-test.init.gradle runGameTestServer -PpigmeeWithGuideMe=true -PlightningTechJar=/path/to/ae2lt.jar
+
+# 猪bee（Productive Bees）
+./gradlew -I scripts/pig-bee-test.init.gradle runGameTestServer -PpigmeeWithProductiveBees=true -PlightningTechJar=/path/to/ae2lt.jar
+```
+
+> 资源生成脚本：`scripts/generate_running_wheel_models.py` 用于生成跑步轮模型；`scripts/generate_pig_bee.py` 用于基于猪咪与原版蜜蜂资源生成猪bee 模型与贴图（需要 Python Pillow 及本地 Minecraft 客户端资源/源码 jar）。
+
+---
 
 ## 来源与许可证
 
-初始代码与资源提取自 `AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn`，提交 `6bc37c51c9f0d8c89c8ffd8e6e16e94fe163bb52`。保留原作者信息及第三方资源声明。许可证为 LGPL-3.0，见 [LICENSE](LICENSE) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+初始代码与美术资源提取自 `AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn`（提交 `6bc37c51c9f0d8c89c8ffd8e6e16e94fe163bb52`），保留原作者及第三方署名。
 
-## 高级猪咪存储元件（AE2 联动）
-
-容量 256 KiB、256 种物品，每种类型占用 512 字节。由猪咪元件外壳、猪咪存储组件和 AE2 256k 存储组件无序合成；空元件可拆回材料。仅在运行中的 ME 驱动器／ME 箱内，每 20 个运行刻固定吃掉自身的 1 根胡萝卜，口粮总量只能为 1～64 根，其他元件不代供。每个运行刻先检查口粮：0 根饿死，超过 64 根撑死；吃完最后一根也立即饿死。两者都会永久销毁元件与全部内容，不会只截断或吞掉多余胡萝卜。不同名称的胡萝卜合并计数。新合成的元件默认内置 8 根胡萝卜，提供约 8 秒运行缓冲；空元件可先用 ME IO 端口装入 1～64 根口粮再投入运行。自动供粮须控制上限。断电、取出和卸载时暂停，不补扣离线时间，零碎计时保留；有内部电量的 ME 箱也计时。金胡萝卜不是口粮。
-
-高级元件专用验证：`scripts/advanced-pigmee-cell-test.init.gradle`，使用 `-PpigmeeWithAe2=true` 运行 AE2 场景；不带该属性验证无 AE2 的注册与启动边界。开发测试和客户端探针不进入发布 jar。
+本项目采用 **GNU LGPL-3.0** 许可证开源，详见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
