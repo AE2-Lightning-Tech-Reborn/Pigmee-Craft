@@ -43,11 +43,13 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
     private final boolean gui3d;
     private final boolean usesBlockLight;
     private final ItemTransforms transforms;
+    private final int tintIndex;
 
     public ConnectedTextureBakedModel(TextureAtlasSprite baseSprite, TextureAtlasSprite ctmSprite,
             @Nullable TextureAtlasSprite overlaySprite, ConnectionPredicate predicate,
             ChunkRenderTypeSet renderTypes,
-            boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight, ItemTransforms transforms) {
+            boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight, ItemTransforms transforms,
+            int tintIndex) {
         this.baseSprite = baseSprite;
         this.ctmSprite = ctmSprite;
         this.overlaySprite = overlaySprite;
@@ -57,6 +59,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
         this.gui3d = gui3d;
         this.usesBlockLight = usesBlockLight;
         this.transforms = transforms;
+        this.tintIndex = tintIndex;
     }
 
     @Override
@@ -74,10 +77,10 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
         if (conn == null) {
             // No level (item) -> plain base face.
             if (overlaySprite == null) {
-                return List.of(CtmFaceGeometry.fullFace(side, baseSprite));
+                return List.of(CtmFaceGeometry.fullFace(side, baseSprite, 0.0F, tintIndex));
             }
             return List.of(
-                    CtmFaceGeometry.fullFace(side, baseSprite),
+                    CtmFaceGeometry.fullFace(side, baseSprite, 0.0F, tintIndex),
                     CtmFaceGeometry.fullFace(side, overlaySprite, OVERLAY_OFFSET));
         }
         if (conn.culled(side)) {
@@ -90,7 +93,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
             for (int tq = 0; tq < 2; tq++) {
                 var tile = CtmTileSelector.select(CtmTileSelector.quadrant(sq, tq), edges, corners);
                 TextureAtlasSprite sprite = tile.source() == CtmTileSelector.Source.BASE ? baseSprite : ctmSprite;
-                quads.add(CtmFaceGeometry.quadrant(side, sq, tq, tile, sprite));
+                quads.add(CtmFaceGeometry.quadrant(side, sq, tq, tile, sprite, tintIndex));
             }
         }
         if (overlaySprite != null) {

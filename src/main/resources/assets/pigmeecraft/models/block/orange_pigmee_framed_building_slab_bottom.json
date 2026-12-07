@@ -3,10 +3,11 @@
   "loader": "pigmeecraft:connected_texture",
   "render_type": "minecraft:solid",
   "connection": "pigmeecraft:same_block",
+  "tint_index": 0,
   "textures": {
-    "base": "pigmeecraft:block/pigmee_building/orange_pigmee_framed_building_panel",
-    "ctm": "pigmeecraft:block/pigmee_building/orange_pigmee_framed_building_panel_ctm",
-    "particle": "pigmeecraft:block/pigmee_building/orange_pigmee_framed_building_panel"
+    "base": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel",
+    "ctm": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel_ctm",
+    "particle": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel"
   },
   "slab_type": "bottom"
 }

@@ -146,19 +146,47 @@ public final class PigmeeBuildingClientProbe {
 
     private static void checkModels() {
         var mc = Minecraft.getInstance();
-        for (var panels : java.util.List.of(PigmeeBlocks.PIGMEE_BUILDING_PANELS, PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS)) {
+        for (boolean framed : new boolean[] { false, true }) {
+            String expectedSprite = framed
+                    ? "pigmee_building/pigmee_framed_building_panel"
+                    : "pigmee_building/pigmee_building_panel";
+            var panels = framed ? PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS : PigmeeBlocks.PIGMEE_BUILDING_PANELS;
+            var slabs = framed ? PigmeeBlocks.PIGMEE_FRAMED_BUILDING_SLABS : PigmeeBlocks.PIGMEE_BUILDING_SLABS;
             for (var color : DyeColor.values()) {
-                var block = panels.get(color).get();
-                var model = mc.getBlockRenderer().getBlockModel(block.defaultBlockState());
-                require(model instanceof ConnectedTextureBakedModel, "CTM loader for " + block);
-                var name = model.getParticleIcon().contents().name().toString();
-                require(name.contains(color.getName() + "_pigmee_") && !name.contains("missingno"), "world sprite " + name);
-                var item = mc.getItemRenderer().getModel(new ItemStack(block), mc.level, mc.player, 0);
-                require(!item.getParticleIcon().contents().name().toString().contains("missingno"), "item sprite " + block);
-                require(item.getTransforms().gui.scale.lengthSquared() > 0
-                                && item.getTransforms().gui.rotation.lengthSquared() > 0, "native cube GUI transforms " + block);
+                int expectedColor = color.getTextureDiffuseColor();
+                for (var block : java.util.List.of(panels.get(color).get(), slabs.get(color).get())) {
+                    var model = mc.getBlockRenderer().getBlockModel(block.defaultBlockState());
+                    require(model instanceof ConnectedTextureBakedModel, "CTM loader for " + block);
+                    var name = model.getParticleIcon().contents().name().toString();
+                    require(name.endsWith(expectedSprite) && !name.contains("missingno"), "world sprite " + name);
+                    var item = mc.getItemRenderer().getModel(new ItemStack(block), mc.level, mc.player, 0);
+                    require(!item.getParticleIcon().contents().name().toString().contains("missingno"), "item sprite " + block);
+                    require(item.getTransforms().gui.scale.lengthSquared() > 0
+                                    && item.getTransforms().gui.rotation.lengthSquared() > 0, "native cube GUI transforms " + block);
+                    var itemQuads = item.getQuads(null, Direction.NORTH, RandomSource.create(0), ModelData.EMPTY, null);
+                    require(!itemQuads.isEmpty() && itemQuads.getFirst().getTintIndex() == 0, "item quad tint index " + block);
+                    require(mc.getBlockColors().getColor(block.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == expectedColor,
+                            "block color " + color + " for " + block);
+                    require(mc.getItemColors().getColor(new ItemStack(block), 0) == expectedColor,
+                            "item color " + color + " for " + block);
+                }
             }
         }
+        for (var dimBlock : java.util.List.of(
+                PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(),
+                PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get(),
+                PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get())) {
+            var model = mc.getBlockRenderer().getBlockModel(dimBlock.defaultBlockState());
+            require(!model.getParticleIcon().contents().name().toString().contains("missingno"), "dim sprite " + dimBlock);
+            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.CYAN.getTextureDiffuseColor(), "dim tint 0");
+            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 1) == DyeColor.WHITE.getTextureDiffuseColor(), "dim tint 1");
+            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 2) == DyeColor.PINK.getTextureDiffuseColor(), "dim tint 2");
+        }
+        var customDim = PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get();
+        require(!mc.getBlockRenderer().getBlockModel(customDim.defaultBlockState()).getParticleIcon().contents().name().toString().contains("missingno"), "custom dim sprite");
+        require(mc.getBlockColors().getColor(customDim.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.PURPLE.getTextureDiffuseColor(), "custom dim tint 0");
+        require(mc.getBlockColors().getColor(customDim.defaultBlockState(), mc.level, BlockPos.ZERO, 3) == DyeColor.LIGHT_BLUE.getTextureDiffuseColor(), "custom dim tint 3");
+        require(mc.getItemColors().getColor(new ItemStack(customDim), 4) == DyeColor.YELLOW.getTextureDiffuseColor(), "custom dim item tint 4");
     }
 
     private static void checkConnections() {
@@ -182,8 +210,9 @@ public final class PigmeeBuildingClientProbe {
                 var sprite = quad.getSprite();
                 require(sprite.contents().width() == (kind == 0 ? 16 : 32), "base/CTM atlas selection");
                 var vertices = quad.getVertices();
-                float u = sprite.getU((float) tile.x() / tile.source().gridSize());
-                float v = sprite.getV((float) tile.y() / tile.source().gridSize());
+                float step = 1f / tile.source().gridSize();
+                float u = sprite.getU((tile.x() + (face == Direction.UP ? 1 : 0)) * step);
+                float v = sprite.getV((tile.y() + (face == Direction.UP ? 1 : 0)) * step);
                 require(Math.abs(Float.intBitsToFloat(vertices[4]) - u) < .00001
                                 && Math.abs(Float.intBitsToFloat(vertices[5]) - v) < .00001,
                         "actual baked quadrant UV for " + face + " case " + kind);

@@ -30,16 +30,18 @@ public class ConnectedTextureGeometry implements IUnbakedGeometry<ConnectedTextu
     private final boolean usesBlockLight;
     @Nullable
     private final SlabType slabType;
+    private final int tintIndex;
 
     public ConnectedTextureGeometry(ResourceLocation connectionId, ChunkRenderTypeSet renderTypes,
             boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight,
-            @Nullable SlabType slabType) {
+            @Nullable SlabType slabType, int tintIndex) {
         this.connectionId = connectionId;
         this.renderTypes = renderTypes;
         this.ambientOcclusion = ambientOcclusion;
         this.gui3d = gui3d;
         this.usesBlockLight = usesBlockLight;
         this.slabType = slabType;
+        this.tintIndex = tintIndex;
     }
 
     @Override
@@ -54,10 +56,10 @@ public class ConnectedTextureGeometry implements IUnbakedGeometry<ConnectedTextu
         var transforms = context.getTransforms();
         if (slabType != null) {
             return new ConnectedSlabBakedModel(base, ctm, overlay, renderTypes,
-                    ambientOcclusion, gui3d, usesBlockLight, transforms, slabType);
+                    ambientOcclusion, gui3d, usesBlockLight, transforms, slabType, tintIndex);
         }
         ConnectionPredicate predicate = ConnectionPredicates.get(connectionId);
         return new ConnectedTextureBakedModel(base, ctm, overlay, predicate, renderTypes,
-                ambientOcclusion, gui3d, usesBlockLight, transforms);
+                ambientOcclusion, gui3d, usesBlockLight, transforms, tintIndex);
     }
 }

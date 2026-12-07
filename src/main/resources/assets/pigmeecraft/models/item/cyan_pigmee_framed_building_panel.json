@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "pigmeecraft:block/pigmee_building/cyan_pigmee_framed_building_panel"
-  }
+  "parent": "pigmeecraft:block/cyan_pigmee_framed_building_panel"
 }
