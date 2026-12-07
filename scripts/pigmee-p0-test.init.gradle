@@ -32,6 +32,29 @@ allprojects {
             systemProperty 'pigmeecraft.pigmeeClientRestoreProbe', providers.gradleProperty('pigmeeClientRestore').getOrElse('false')
             jvmArguments.add '-Xmx1536m'
         }
+        tasks.matching { it.name == 'runPigmeeClient' }.configureEach {
+            def directory = project.layout.buildDirectory.dir(providers.gradleProperty('pigmeeClientDirectory').getOrElse('pigmee-p1-client')).get().asFile
+            def death = providers.gradleProperty('pigmeeClientDeathPhase').getOrElse('')
+            def remote = providers.gradleProperty('pigmeeRemoteClientProbe').getOrElse('false').toBoolean()
+            def actions = providers.gradleProperty('pigmeeActionClientProbe').getOrElse('false').toBoolean()
+            def restore = providers.gradleProperty('pigmeeClientRestore').getOrElse('false').toBoolean()
+            def shutdown = providers.gradleProperty('pigmeeRemoteShutdownProbe').getOrElse('false').toBoolean()
+            def filename = !death.isEmpty() ? "pigmee-death-${death}-result.txt" : remote ? 'pigmee-remote-result.txt' : actions ? 'pigmee-action-result.txt' : 'pigmee-client-result.txt'
+            def prefix = !death.isEmpty() ? "PIGMEE_DEATH_CLIENT_${death.toUpperCase(Locale.ROOT)}_PASS" : remote ? 'PIGMEE_REMOTE_CLIENT_PASS' : actions ? 'PIGMEE_ACTION_CLIENT_PASS' : restore ? 'PIGMEE_CLIENT_RESTORE_PASS' : 'PIGMEE_CLIENT_PASS'
+            def report = new File(directory, shutdown ? 'logs/latest.log' : filename)
+            def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
+            def previousStamp
+            doFirst { previousStamp = stamp(report) }
+            doLast {
+                def passed = report.isFile() && stamp(report) != previousStamp
+                if (shutdown) {
+                    passed &= report.isFile() && report.getText('UTF-8').contains('PIGMEE_REMOTE_SHUTDOWN_READY')
+                            && report.getText('UTF-8').contains('All dimensions are saved')
+                            && !new File(directory, 'saves/PigmeeQA/data/pigmeecraft_pigmee_p0.running').exists()
+                } else passed &= report.isFile() && report.getText('UTF-8').startsWith(prefix)
+                if (!passed) throw new GradleException("Client probe did not report a fresh pass: ${report}")
+            }
+        }
         neoForge.runs.server {
             gameDirectory = project.layout.buildDirectory.dir(providers.gradleProperty('pigmeeRestartDirectory').getOrElse('pigmee-p0-restart')).get().asFile
             systemProperty 'pigmeecraft.pigmeeP0', 'true'

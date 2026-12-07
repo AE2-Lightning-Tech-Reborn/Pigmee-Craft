@@ -98,7 +98,7 @@ public final class PigmeeToolGameTests {
             f.action(PigmeeNativeActions.START_BREAK, 2);
         });
         h.runAfterDelay(70, () -> {
-            h.assertTrue(!f.manager.controls().input(f.owner, f.lease.token, 1000, 0, 0, 0) && f.level.getBlockState(f.target).is(Blocks.STONE)
+            h.assertTrue(!f.manager.controls().isCurrent(f.owner, f.lease.token) && f.level.getBlockState(f.target).is(Blocks.STONE)
                     && f.actor.getMainHandItem().getDamageValue() == 0, "break hook revocation prevents native removal and wear"); f.finish();
         });
     }

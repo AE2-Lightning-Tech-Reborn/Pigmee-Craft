@@ -30,9 +30,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class PigmeeCompatibilityGameTests {
     private static int nextFixture;
     private static final Map<UUID, Consumer<PlayerInteractEvent.RightClickBlock>> USE_HOOKS = new HashMap<>();
+    private static final Map<UUID, Runnable> ITEM_HOOKS = new HashMap<>(), CLOSE_HOOKS = new HashMap<>();
     @SubscribeEvent public static void useHook(PlayerInteractEvent.RightClickBlock event) {
         var hook = USE_HOOKS.get(event.getEntity().getUUID());
         if (hook != null) hook.accept(event);
+    }
+    @SubscribeEvent public static void itemHook(PlayerInteractEvent.RightClickItem event) {
+        var hook = ITEM_HOOKS.get(event.getEntity().getUUID()); if (hook != null) hook.run();
+    }
+    @SubscribeEvent public static void closeHook(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close event) {
+        var hook = CLOSE_HOOKS.get(event.getEntity().getUUID()); if (hook != null) hook.run();
     }
 
     @GameTest(template = "empty", timeoutTicks = 80)
@@ -62,7 +69,7 @@ public final class PigmeeCompatibilityGameTests {
         var f = new Fixture(h);
         USE_HOOKS.put(f.actor.getUUID(), event -> f.manager.controls().release(f.owner, f.lease.token));
         f.use();
-        h.assertTrue(f.manager.controls().count() == 0 && f.level.isEmptyBlock(f.target.north())
+        h.assertTrue(!f.manager.controls().isCurrent(f.owner, f.lease.token) && f.level.isEmptyBlock(f.target.north())
                 && f.actor.getMainHandItem().getCount() == 3, "revocation before native placement preserves block and items");
         f.finish();
     }
@@ -74,11 +81,57 @@ public final class PigmeeCompatibilityGameTests {
         f.use();
         h.assertTrue(f.level.isEmptyBlock(f.target.north()) && f.actor.getMainHandItem().getCount() == 3, "stop request prevents placement after callback");
         h.runAfterDelay(2, () -> {
-            h.assertTrue(f.manager.active(f.actor.getUUID()) == null && f.manager.controls().count() == 0, "deferred stop completed and released lease");
+            h.assertTrue(f.manager.active(f.actor.getUUID()) == null && !f.manager.controls().isCurrent(f.owner, f.lease.token), "deferred stop completed and released lease");
             var restored = f.manager.activate(f.actor.getUUID());
             h.assertTrue(restored.getMainHandItem().getCount() == 3 && !restored.isUsingItem(), "snapshot restores exactly the post-action inventory");
             f.finish();
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void nativeHookCannotReenterActionOrRenewLease(GameTestHelper h) {
+        var f = new Fixture(h); int[] refusals = {0};
+        USE_HOOKS.put(f.actor.getUUID(), event -> {
+            try { f.manager.controls().acquire(f.owner, f.actor.getUUID()); } catch (IllegalStateException expected) { refusals[0]++; }
+            if (!f.manager.controls().action(f.owner, f.lease.token, 1, PigmeeNativeActions.USE_MAIN, 0, 0, 0)) refusals[0]++;
+        });
+        f.use();
+        h.assertTrue(refusals[0] == 2 && f.manager.controls().isCurrent(f.owner, f.lease.token)
+                && f.actor.getMainHandItem().getCount() == 2, "hook cannot replace the lease or duplicate the native action");
+        f.finish();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void itemHookRevocationPreventsUse(GameTestHelper h) {
+        var f = new Fixture(h); f.level.setBlockAndUpdate(f.target, Blocks.AIR.defaultBlockState());
+        f.actor.getInventory().setItem(0, new ItemStack(Items.APPLE, 5)); f.actor.getFoodData().setFoodLevel(10);
+        ITEM_HOOKS.put(f.actor.getUUID(), () -> f.manager.controls().release(f.owner, f.lease.token));
+        f.use();
+        h.assertTrue(!f.manager.controls().isCurrent(f.owner, f.lease.token) && !f.actor.isUsingItem()
+                && f.actor.getMainHandItem().getCount() == 5, "item hook revocation prevents native use and consumption"); f.finish();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void renewingLeaseRechecksBodyAfterMenuClose(GameTestHelper h) {
+        var f = new Fixture(h);
+        CLOSE_HOOKS.put(f.actor.getUUID(), () -> f.manager.deactivate(f.actor.getUUID()));
+        boolean rejected = false;
+        try { f.manager.controls().acquire(f.owner, f.actor.getUUID()); } catch (IllegalStateException expected) { rejected = true; }
+        CLOSE_HOOKS.remove(f.actor.getUUID());
+        h.assertTrue(rejected && f.manager.active(f.actor.getUUID()) == null
+                && !f.manager.controls().isCurrent(f.owner, f.lease.token), "menu close cannot install a lease on a detached body"); f.finish();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void releaseHookCannotReacquireBeforeCleanup(GameTestHelper h) {
+        var f = new Fixture(h); boolean[] rejected = {false};
+        CLOSE_HOOKS.put(f.actor.getUUID(), () -> {
+            try { f.manager.controls().acquire(f.owner, f.actor.getUUID()); } catch (IllegalStateException expected) { rejected[0] = true; }
+        });
+        f.manager.controls().release(f.owner, f.lease.token); CLOSE_HOOKS.remove(f.actor.getUUID());
+        h.assertTrue(rejected[0] && !f.manager.controls().isCurrent(f.owner, f.lease.token), "release callback cannot install a new lease before teardown");
+        var next = f.manager.controls().acquire(f.owner, f.actor.getUUID());
+        h.assertTrue(f.manager.controls().isCurrent(f.owner, next.token), "ordinary acquisition works after cleanup"); f.finish();
     }
 
     private static final class Fixture {
@@ -106,7 +159,10 @@ public final class PigmeeCompatibilityGameTests {
             manager.controls().input(owner, lease.token, 0, 0, 0, 0);
         }
         void use() { h.assertTrue(manager.controls().action(owner, lease.token, 0, PigmeeNativeActions.USE_MAIN, 0, 0, 0), "action dispatched"); }
-        void finish() { USE_HOOKS.remove(actor.getUUID()); manager.deactivate(actor.getUUID()); h.succeed(); }
+        void finish() {
+            USE_HOOKS.remove(actor.getUUID()); ITEM_HOOKS.remove(actor.getUUID()); CLOSE_HOOKS.remove(actor.getUUID());
+            manager.deactivate(actor.getUUID()); h.succeed();
+        }
     }
     private static final class Principal extends ServerPlayer {
         Principal(ServerLevel level) { super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "CompatQA"), ClientInformation.createDefault()); }

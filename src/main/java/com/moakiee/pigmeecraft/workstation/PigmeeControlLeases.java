@@ -13,6 +13,8 @@ public final class PigmeeControlLeases {
     private final PigmeeActorManager manager;
     private final Map<UUID, Lease> actors = new HashMap<>();
     private final Map<UUID, Lease> owners = new HashMap<>();
+    private final java.util.Set<UUID> acquiringOwners = new java.util.HashSet<>();
+    private final java.util.Set<UUID> releasingActors = new java.util.HashSet<>();
     PigmeeControlLeases(PigmeeActorManager manager) { this.manager = manager; }
     public static final class Lease {
         public final UUID token = UUID.randomUUID();
@@ -28,7 +30,7 @@ public final class PigmeeControlLeases {
         if (!PigmeeWorkstationRuntime.enabled() || !player.server.isSameThread()) throw new IllegalStateException("Control requires the enabled server thread");
     }
     private boolean authorized(ServerPlayer owner, PigmeeServerPlayer actor) {
-        return !owner.isFakePlayer() && !owner.isSpectator() && owner.isAlive() && !owner.isRemoved() && actor.isAlive() && !actor.isRemoved()
+        return !owner.isFakePlayer() && !owner.isSpectator() && owner.isAlive() && !owner.isRemoved() && actor.isAlive() && !actor.isRemoved() && !actor.deactivationRequested()
                 && manager.active(actor.getUUID()) == actor && manager.ownedBy(actor.getUUID(), owner.getUUID())
                 && actor.level() == owner.level() && (owner.distanceToSqr(actor) <= LOCAL_VIEW_LIMIT * LOCAL_VIEW_LIMIT || PigmeeRemoteView.allowed(owner, actor))
                 && (bound(owner.getMainHandItem(), actor.getUUID()) || bound(owner.getOffhandItem(), actor.getUUID()));
@@ -41,19 +43,26 @@ public final class PigmeeControlLeases {
     }
     public Lease acquire(ServerPlayer owner, UUID actorId) {
         checkThread(owner);
-        var actor = manager.active(actorId);
-        if (actor == null || !authorized(owner, actor)) throw new IllegalStateException("Control needs your active Pigmee, held bound remote, and same dimension; 32-block local range or an enabled, separated remote window up to 1024 blocks");
-        var existing = actors.get(actorId);
-        if (existing != null && existing.controller != owner) throw new IllegalStateException("Pigmee already controlled");
-        releaseOwner(owner); // Renewing creates a new generation; old input can never resume it.
-        var lease = new Lease(owner, actor);
-        actors.put(actorId, lease); owners.put(owner.getUUID(), lease);
-        actor.clearControlInput();
-        if (owner.distanceToSqr(actor) > LOCAL_VIEW_LIMIT * LOCAL_VIEW_LIMIT) {
-            lease.remote = new PigmeeRemoteView(lease);
-            lease.remote.tick();
-        }
-        return lease;
+        if (!acquiringOwners.add(owner.getUUID())) throw new IllegalStateException("Control renewal is already in progress");
+        try {
+            var actor = manager.active(actorId);
+            if (actor == null || !authorized(owner, actor)) throw new IllegalStateException("Control needs your active Pigmee, held bound remote, and same dimension; 32-block local range or an enabled, separated remote window up to 1024 blocks");
+            if (actor.processingAction() || releasingActors.contains(actorId)) throw new IllegalStateException("Pigmee is completing an action or releasing control");
+            var existing = actors.get(actorId);
+            if (existing != null && existing.controller != owner) throw new IllegalStateException("Pigmee already controlled");
+            releaseOwner(owner);
+            // Closing an old native menu can synchronously stop or remove the body.
+            if (!authorized(owner, actor)) throw new IllegalStateException("Pigmee became unavailable during control renewal");
+            var lease = new Lease(owner, actor);
+            actors.put(actorId, lease); owners.put(owner.getUUID(), lease); actor.clearControlInput();
+            try {
+                if (owner.distanceToSqr(actor) > LOCAL_VIEW_LIMIT * LOCAL_VIEW_LIMIT) {
+                    lease.remote = new PigmeeRemoteView(lease); lease.remote.tick();
+                }
+                if (!isCurrent(owner, lease.token) || !authorized(owner, actor)) throw new IllegalStateException("Control was revoked while opening the view");
+                return lease;
+            } catch (RuntimeException | Error failure) { release(lease); throw failure; }
+        } finally { acquiringOwners.remove(owner.getUUID()); }
     }
     public boolean input(ServerPlayer owner, UUID token, int sequence, int flags, float yaw, float pitch) {
         checkThread(owner);
@@ -108,13 +117,15 @@ public final class PigmeeControlLeases {
     }
     void releaseActor(UUID id) { var lease = actors.get(id); if (lease != null) release(lease); }
     private void release(Lease lease) {
-        actors.remove(lease.actor.getUUID(), lease); owners.remove(lease.controller.getUUID(), lease);
-        lease.actor.clearControlInput();
-        lease.actor.stopUsingItem();
-        lease.actor.breaking.cancel();
-        lease.actor.closeContainer();
-        if (lease.remote != null) lease.remote.close();
-        if (lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, false));
+        if (!actors.remove(lease.actor.getUUID(), lease)) return;
+        owners.remove(lease.controller.getUUID(), lease);
+        releasingActors.add(lease.actor.getUUID());
+        try {
+            lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel();
+            try { lease.actor.closeContainer(); }
+            finally { if (lease.remote != null) lease.remote.close(); }
+            if (lease.controller.connection != null) PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, false));
+        } finally { releasingActors.remove(lease.actor.getUUID()); }
     }
     void tick() {
         for (var lease : new ArrayList<>(actors.values())) {
@@ -140,4 +151,8 @@ public final class PigmeeControlLeases {
         return lease != null && lease.controller == viewer ? lease.remote : null;
     }
     public int count() { return actors.size(); }
+    public boolean isCurrent(ServerPlayer controller, UUID token) {
+        var lease = owners.get(controller.getUUID());
+        return lease != null && lease.controller == controller && lease.token.equals(token);
+    }
 }

@@ -29,7 +29,8 @@ public final class PigmeeFumoActivation {
     private static PigmeeServerPlayer activate(ServerPlayer owner, BlockPos pos, boolean creativeEntry) {
         var level = owner.serverLevel();
         if (!PigmeeWorkstationRuntime.enabled() || !owner.server.isSameThread()
-                || owner.isFakePlayer() || (creativeEntry ? !owner.isCreative() : !owner.hasPermissions(2))) {
+                || owner.isFakePlayer() || !owner.isAlive() || owner.isRemoved() || owner.isSpectator()
+                || (creativeEntry ? !owner.isCreative() : !owner.hasPermissions(2))) {
             throw new IllegalStateException("Only a real administrator may use the experimental activation entry");
         }
         if (!level.hasChunkAt(pos) || !level.mayInteract(owner, pos) || !owner.canInteractWithBlock(pos, 0)) {
@@ -45,6 +46,11 @@ public final class PigmeeFumoActivation {
         }
         if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, source, owner)).isCanceled()) {
             throw new IllegalStateException("Activation denied by block protection event");
+        }
+        if (!owner.isAlive() || owner.isRemoved() || owner.isSpectator() || owner.serverLevel() != level
+                || (creativeEntry ? !owner.isCreative() : !owner.hasPermissions(2))
+                || !owner.canInteractWithBlock(pos, 0) || !level.mayInteract(owner, pos)) {
+            throw new IllegalStateException("Activation authorization changed during protection checks");
         }
         // Event handlers can change the source. Never overwrite that change.
         if (!level.getBlockState(pos).equals(source)) throw new IllegalStateException("Activation source changed");

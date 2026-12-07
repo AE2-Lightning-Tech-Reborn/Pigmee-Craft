@@ -42,6 +42,12 @@ public abstract class PigmeeNativeActionGuardMixin implements PigmeeMiningAccess
         return event;
     }
 
+    @ModifyExpressionValue(method = "useItem", at = @At(value = "INVOKE",
+            target = "Lnet/neoforged/neoforge/common/CommonHooks;onItemRightClick(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
+    private InteractionResult pigmeecraft$guardItemUse(InteractionResult result) {
+        return player instanceof PigmeeServerPlayer actor && !actor.nativeActionCurrent() ? InteractionResult.FAIL : result;
+    }
+
     @ModifyExpressionValue(method = "handleBlockBreakAction", at = @At(value = "INVOKE",
             target = "Lnet/neoforged/neoforge/common/CommonHooks;onLeftClickBlock(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;)Lnet/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock;"))
     private PlayerInteractEvent.LeftClickBlock pigmeecraft$guardBreakStart(PlayerInteractEvent.LeftClickBlock event) {

@@ -60,6 +60,7 @@ public final class PigmeeRemoteView {
                 queued.add(key);
                 owner.connection.chunkSender.markChunkPendingToSend(chunk);
                 EventHooks.fireChunkWatch(owner, chunk, level);
+                if (closed) return;
                 budget--;
             }
         }

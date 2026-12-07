@@ -60,6 +60,17 @@ public final class PigmeeP0GameTests {
         helper.assertTrue(!a.getUUID().equals(owner) && !a.getUUID().equals(b.getUUID()), "identities must differ");
         helper.assertTrue(a.isFakePlayer() && !a.hasPermissions(1), "honest automation identity without op permissions");
         helper.assertTrue(manager.activate(a.getUUID()) == a && manager.activeCount() == 2, "activation must be idempotent");
+        var sleeper = new SleepingPrincipal(level);
+        var sleep = new net.minecraft.server.players.SleepStatus();
+        var participants = java.util.List.<net.minecraft.server.level.ServerPlayer>of(sleeper, a, b);
+        sleep.update(participants);
+        helper.assertTrue(sleep.sleepersNeeded(100) == 1 && !sleep.areEnoughSleeping(100), "awake workstations do not increase real-player sleep quorum");
+        sleeper.sleeping = true; sleep.update(participants);
+        helper.assertTrue(sleep.amountSleeping() == 1 && sleep.areEnoughSleeping(100)
+                && sleep.areEnoughDeepSleeping(100, participants), "one sleeping real player can skip night while two workstations run");
+        sleep.update(java.util.List.of(a, b));
+        helper.assertTrue(sleep.amountSleeping() == 0 && !sleep.areEnoughSleeping(100)
+                && !sleep.areEnoughDeepSleeping(100, java.util.List.of(a, b)), "workstations alone cannot skip night");
         ChunkPos origin = a.chunkPosition();
         long[] start = new long[2];
         helper.runAtTickTime(80, () -> {
@@ -147,7 +158,7 @@ public final class PigmeeP0GameTests {
         }
         var dirty = PigmeeActorStore.FACTORY.deserializer().apply(snapshot, registries);
         helper.assertTrue(dirty.writable() && dirty.records.size() == manager.ids().size() && dirty.records.values().stream().allMatch(r -> r.state == PigmeeActorStore.State.QUARANTINED), "unclean active snapshots fail closed");
-        for (String fault : new String[] {"missingActors", "wrongActors", "wrongInventory", "unknownItem", "nonFinitePos", "duplicateSlot", "invalidSlot"}) {
+        for (String fault : new String[] {"missingActors", "wrongActors", "wrongInventory", "unknownItem", "nonFinitePos", "nonFiniteMotion", "nonFiniteRotation", "extremePos", "wrongOrigin", "incompleteOrigin", "duplicateSlot", "invalidSlot"}) {
             CompoundTag bad = snapshot.copy();
             var player = bad.getList("Actors", Tag.TAG_COMPOUND).getCompound(0).getCompound("Player");
             switch (fault) {
@@ -164,6 +175,11 @@ public final class PigmeeP0GameTests {
                 }
                 case "invalidSlot" -> player.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).putByte("Slot", (byte) 99);
                 case "nonFinitePos" -> player.getList("Pos", Tag.TAG_DOUBLE).set(0, net.minecraft.nbt.DoubleTag.valueOf(Double.NaN));
+                case "nonFiniteMotion" -> player.getList("Motion", Tag.TAG_DOUBLE).set(0, net.minecraft.nbt.DoubleTag.valueOf(Double.POSITIVE_INFINITY));
+                case "nonFiniteRotation" -> player.getList("Rotation", Tag.TAG_FLOAT).set(0, net.minecraft.nbt.FloatTag.valueOf(Float.NaN));
+                case "extremePos" -> player.getList("Pos", Tag.TAG_DOUBLE).set(0, net.minecraft.nbt.DoubleTag.valueOf(1e100));
+                case "wrongOrigin" -> bad.getList("Actors", Tag.TAG_COMPOUND).getCompound(0).putString("Origin", "damaged");
+                case "incompleteOrigin" -> bad.getList("Actors", Tag.TAG_COMPOUND).getCompound(0).put("Origin", new CompoundTag());
             }
             var failed = PigmeeActorStore.FACTORY.deserializer().apply(bad, registries);
             helper.assertTrue(!failed.writable() && failed.save(new CompoundTag(), registries).equals(bad), "malformed save preserves original: " + fault);
@@ -177,5 +193,14 @@ public final class PigmeeP0GameTests {
         future.putInt("Schema", 999);
         var unknown = PigmeeActorStore.FACTORY.deserializer().apply(future, registries);
         helper.assertTrue(!unknown.writable() && unknown.save(new CompoundTag(), registries).equals(future), "unknown schema is not overwritten");
+    }
+    private static final class SleepingPrincipal extends net.minecraft.server.level.ServerPlayer {
+        boolean sleeping;
+        SleepingPrincipal(net.minecraft.server.level.ServerLevel level) {
+            super(level.getServer(), level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "SleepQA"), net.minecraft.server.level.ClientInformation.createDefault());
+        }
+        @Override public BlockPos adjustSpawnLocation(net.minecraft.server.level.ServerLevel level, BlockPos pos) { return pos; }
+        @Override public boolean isSleeping() { return sleeping; }
+        @Override public boolean isSleepingLongEnough() { return sleeping; }
     }
 }

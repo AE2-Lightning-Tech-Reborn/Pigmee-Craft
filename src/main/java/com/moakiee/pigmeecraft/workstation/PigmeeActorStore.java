@@ -70,7 +70,16 @@ final class PigmeeActorStore extends SavedData {
                         throw new IllegalArgumentException("Death record identity/state mismatch");
                     }
                 }
-                if (row.contains("Origin", Tag.TAG_COMPOUND)) record.origin = row.getCompound("Origin").copy();
+                if (row.contains("Origin")) {
+                    if (!row.contains("Origin", Tag.TAG_COMPOUND)) throw new IllegalArgumentException("malformed activation origin");
+                    var origin = row.getCompound("Origin");
+                    if (!origin.contains("Dimension", Tag.TAG_STRING)
+                            || net.minecraft.resources.ResourceLocation.tryParse(origin.getString("Dimension")) == null
+                            || !origin.contains("Pos", Tag.TAG_LONG) || !origin.contains("Block", Tag.TAG_STRING)
+                            || !record.variant.blockId().toString().equals(origin.getString("Block"))
+                            || !origin.contains("BlockEntity", Tag.TAG_COMPOUND)) throw new IllegalArgumentException("incomplete activation origin");
+                    record.origin = origin.copy();
+                }
                 if (record.state == State.ACTIVE && !tag.getBoolean("CleanShutdown")) {
                     record.state = State.QUARANTINED;
                     record.diagnostic = "Unclean shutdown: inspect world and inventory before administrator recovery";
@@ -102,6 +111,8 @@ final class PigmeeActorStore extends SavedData {
         ListTag rotation = requireList(player, "Rotation", Tag.TAG_FLOAT);
         if (pos.size() != 3 || motion.size() != 3 || rotation.size() != 2) throw new IllegalArgumentException("malformed pose");
         for (int i = 0; i < 3; i++) if (!Double.isFinite(pos.getDouble(i)) || !Double.isFinite(motion.getDouble(i))) throw new IllegalArgumentException("non-finite pose");
+        if (Math.abs(pos.getDouble(0)) > 30_000_000 || Math.abs(pos.getDouble(2)) > 30_000_000
+                || Math.abs(pos.getDouble(1)) > 20_000_000) throw new IllegalArgumentException("position outside native world bounds");
         for (int i = 0; i < 2; i++) if (!Float.isFinite(rotation.getFloat(i))) throw new IllegalArgumentException("non-finite rotation");
         for (String inventory : new String[] {"Inventory", "EnderItems"}) {
             java.util.Set<Integer> slots = new java.util.HashSet<>();

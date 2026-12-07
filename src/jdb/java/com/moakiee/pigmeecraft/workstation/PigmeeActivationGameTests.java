@@ -34,6 +34,7 @@ public final class PigmeeActivationGameTests {
     private static BlockPos denied;
     private static boolean denyJoin;
     private static BlockPos deniedUse;
+    private static Runnable activationHook;
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void protectUse(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         if (event.getPos().equals(deniedUse)) event.setCanceled(true);
@@ -42,6 +43,7 @@ public final class PigmeeActivationGameTests {
     @SubscribeEvent
     public static void protect(BlockEvent.BreakEvent event) {
         if (event.getPos().equals(denied)) event.setCanceled(true);
+        if (activationHook != null) activationHook.run();
     }
 
     @SubscribeEvent
@@ -136,6 +138,17 @@ public final class PigmeeActivationGameTests {
         try { owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit); }
         finally { deniedUse = null; }
         helper.assertTrue(manager.ids().size() == countBeforeUse && level.getBlockState(target).is(normal.getBlock()), "even last-priority right-click denial precedes activation");
+        try {
+            activationHook = () -> owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            expectDenied(helper, () -> PigmeeFumoActivation.activateCreative(owner, target), "creative permission revoked inside protection hook");
+            owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            activationHook = () -> owner.moveTo(target.getX() + 100, target.getY(), target.getZ(), 0, 0);
+            expectDenied(helper, () -> PigmeeFumoActivation.activateCreative(owner, target), "owner moved out of reach inside protection hook");
+            owner.moveTo(target.getX() + .5, target.getY(), target.getZ() - 1.5, 0, 0);
+            activationHook = () -> owner.setHealth(0);
+            expectDenied(helper, () -> PigmeeFumoActivation.activateCreative(owner, target), "owner died inside protection hook");
+        } finally { activationHook = null; owner.setHealth(20); }
+        helper.assertTrue(manager.ids().size() == countBeforeUse && level.getBlockState(target).is(normal.getBlock()), "changed activation authorization creates no identity and preserves source");
         owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(manager.ids().size() == countBeforeUse + 1 && PigmeeVariant.fromBlock(level.getBlockState(target)) == null
                 && owner.getMainHandItem().getCount() == 1, "native creative controller use converts exactly once without cost");

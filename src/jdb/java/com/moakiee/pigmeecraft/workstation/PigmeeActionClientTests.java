@@ -47,7 +47,7 @@ public final class PigmeeActionClientTests {
                         }
                         level.setDayTime(6000); level.setBlockAndUpdate(TARGET, Blocks.STONE.defaultBlockState());
                         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-                        p.teleportTo(level, -4.5, 100, .5, java.util.Set.of(), 0, 0);
+                        p.teleportTo(level, -1.5, 100, .5, java.util.Set.of(), 0, 0);
                         p.getInventory().clearContent(); p.getInventory().selected = 0;
                         p.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
                         p.getInventory().setItem(2, new ItemStack(Items.STICK, 19));
@@ -55,6 +55,7 @@ public final class PigmeeActionClientTests {
                         actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
                         actor.getInventory().setItem(1, new ItemStack(Items.STONE, 3));
                         PigmeeRemoteControlItem.bind(p, p.getMainHandItem(), actor);
+                        p.teleportTo(level, -4.5, 100, .5, java.util.Set.of(), 0, 0);
                         ownerInventory = p.getInventory().save(new net.minecraft.nbt.ListTag());
                     });
                 }
@@ -77,13 +78,43 @@ public final class PigmeeActionClientTests {
                     require(mc.level.getBlockState(TARGET.north()).is(Blocks.STONE), "native placement tracked to client");
                     try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(mc.gameDirectory.toPath().resolve("pigmee-action-hotbar.png")); }
                     mc.screen.mouseReleased(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-                    mc.screen.onClose();
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                         require(p.getInventory().save(new net.minecraft.nbt.ListTag()).equals(ownerInventory), "real player inventory unchanged");
+                        PigmeeWorkstationRuntime.manager(p.server).active(id).getInventory().setItem(1, new ItemStack(Items.DIAMOND_PICKAXE));
                     });
                 }
                 case 5 -> {
+                    require(state().hotbar().get(1).is(Items.DIAMOND_PICKAXE), "tool update synchronized to the remote hotbar");
+                    mc.screen.mouseClicked(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                }
+                case 6 -> {
+                    mc.screen.mouseReleased(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                    require(mc.level.isEmptyBlock(TARGET) && mc.level.isEmptyBlock(TARGET.north()), "held left mines two consecutive blocks through real packets");
+                    require(state().hotbar().get(1).getDamageValue() == 2, "two native tool uses synchronized");
+                    server(() -> {
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var level = p.serverLevel();
+                        var actor = PigmeeWorkstationRuntime.manager(p.server).active(id);
+                        actor.getInventory().setItem(1, new ItemStack(Items.BUCKET));
+                        var cow = net.minecraft.world.entity.EntityType.COW.create(level); cow.setNoAi(true);
+                        cow.moveTo(.5, 100, 2.5, 0, 0); level.addFreshEntity(cow);
+                    });
+                }
+                case 7 -> {
+                    require(state().hotbar().get(1).is(Items.BUCKET), "bucket synchronized");
+                    mc.screen.mouseDragged(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE, 0, 60);
+                    mc.screen.mouseClicked(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                }
+                case 8 -> {
+                    require(state().hotbar().get(1).is(Items.MILK_BUCKET), "native entity interaction result synchronized");
+                    try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(mc.gameDirectory.toPath().resolve("pigmee-tools-hotbar.png")); }
+                    mc.screen.mouseReleased(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT); mc.screen.onClose();
+                    server(() -> {
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        require(p.getInventory().save(new net.minecraft.nbt.ListTag()).equals(ownerInventory), "owner inventory remains separate after mining and milking");
+                    });
+                }
+                case 9 -> {
                     require(mc.screen == null, "control screen exits");
                     finish(null); return;
                 }
@@ -98,7 +129,7 @@ public final class PigmeeActionClientTests {
     private static void server(Runnable action) { Minecraft.getInstance().getSingleplayerServer().execute(() -> { try { action.run(); } catch (Throwable t) { failure = t; } }); }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private static void finish(Throwable problem) {
-        done = true; String result = problem == null ? "PIGMEE_ACTION_CLIENT_PASS: real packets, isolated render camera, selected slot, native placement, hotbar count sync, unchanged owner inventory and screen exit"
+        done = true; String result = problem == null ? "PIGMEE_ACTION_CLIENT_PASS: real packets, isolated render camera, selected slot, placement, held mining, tool wear, entity milking, hotbar sync, unchanged owner inventory and screen exit"
                 : "PIGMEE_ACTION_CLIENT_FAIL phase=" + phase + ": " + problem;
         System.out.println(result); if (problem != null) problem.printStackTrace();
         try { java.nio.file.Files.writeString(Minecraft.getInstance().gameDirectory.toPath().resolve("pigmee-action-result.txt"), result); } catch (Exception ignored) {}

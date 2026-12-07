@@ -1,0 +1,77 @@
+param(
+    [Parameter(Mandatory = $true)][string]$LightningTechJar,
+    [Parameter(Mandatory = $true)][string]$ThunderboltJar,
+    [string]$JavaHome = $env:JAVA_HOME,
+    [ValidateSet('core', 'ae2', 'lt')][string[]]$Modes = @('core', 'ae2', 'lt'),
+    [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools'),
+    [switch]$Restart,
+    [switch]$Build
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+$java = Join-Path $JavaHome 'bin/java.exe'
+if (!(Test-Path -LiteralPath $java)) { throw 'JavaHome must point to a Java 21 installation.' }
+foreach ($jar in @($LightningTechJar, $ThunderboltJar)) {
+    if (!(Test-Path -LiteralPath $jar -PathType Leaf)) { throw "Missing dependency jar: $jar" }
+}
+if (Test-Path -LiteralPath '/tmp/thunderbolt-reborn-benchmark.lock') { throw 'Thunderbolt benchmark lock is active.' }
+$env:JAVA_HOME = $JavaHome
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$reportDirectory = Join-Path $repo "build/workstation-verification/$stamp"
+New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null
+$results = [System.Collections.Generic.List[object]]::new()
+$common = @('--no-daemon', '--max-workers=2', "-PlightningTechJar=$LightningTechJar", "-PthunderboltJar=$ThunderboltJar")
+$init = @('-I', 'scripts/pigmee-p0-test.init.gradle')
+
+function Invoke-Validation([string]$Name, [string[]]$Arguments, [string]$PassMarker = '', [int]$ExpectedExit = 0) {
+    if (Test-Path -LiteralPath '/tmp/thunderbolt-reborn-benchmark.lock') { throw 'Thunderbolt benchmark lock is active.' }
+    Write-Host "Running $Name"
+    $log = Join-Path $reportDirectory "$Name.log"
+    $timer = [System.Diagnostics.Stopwatch]::StartNew()
+    & (Join-Path $repo 'gradlew.bat') @common @Arguments *> $log
+    $exitCode = $LASTEXITCODE
+    $timer.Stop()
+    $text = Get-Content -LiteralPath $log -Raw
+    $passed = $exitCode -eq $ExpectedExit -and (!$PassMarker -or $text.Contains($PassMarker))
+    # Gradle wraps the intentional exit 86 in its own nonzero exit code.
+    if ($ExpectedExit -eq 86) { $passed = $exitCode -ne 0 -and $text.Contains($PassMarker) -and $text.Contains('exit value 86') }
+    $results.Add([pscustomobject]@{ name = $Name; passed = $passed; exitCode = $exitCode; seconds = [math]::Round($timer.Elapsed.TotalSeconds, 1) })
+    $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $reportDirectory 'results.json') -Encoding utf8
+    if (!$passed) { Get-Content -LiteralPath $log -Tail 35; throw "Validation failed: $Name ($log)" }
+    Write-Host "Passed $Name"
+}
+
+Push-Location $repo
+try {
+    if ($Build) { Invoke-Validation 'build' @('build') }
+    foreach ($mode in $Modes) {
+        $runtime = switch ($mode) {
+            'ae2' { @('-PpigmeeWithAe2=true') }
+            'lt' { @('-PpigmeeWithLightningTech=true') }
+            default { @() }
+        }
+        foreach ($suite in $Suites) {
+            if ($suite -notmatch '^(p0|p1|p2|death|actions|compat|tools)$') { throw "Unknown suite: $suite" }
+            $name = "$mode-$suite"
+            Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
+        }
+    }
+    if ($Restart) {
+        $directory = "restart-$stamp"
+        $serverDirectory = Join-Path $repo "build/p0-validation/$directory"
+        New-Item -ItemType Directory -Path $serverDirectory -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Value 'eula=true'
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'server.properties') -Value @('online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2', 'simulation-distance=2')
+        $phases = @(
+            @{ phase = 'prepare'; marker = 'PIGMEE_RESTART_PREPARE_PASS'; exit = 0 },
+            @{ phase = 'verify'; marker = 'PIGMEE_RESTART_VERIFY_PASS'; exit = 0 },
+            @{ phase = 'crash'; marker = 'PIGMEE_CRASH_INJECTION_EXPECTED_EXIT_86'; exit = 86 },
+            @{ phase = 'verify_crash'; marker = 'PIGMEE_CRASH_RECOVERY_PASS'; exit = 0 }
+        )
+        foreach ($phase in $phases) {
+            Invoke-Validation "restart-$($phase.phase)" ($init + @("-PpigmeeRestartDirectory=$directory", "-PpigmeeRestartPhase=$($phase.phase)", 'runServer')) $phase.marker $phase.exit
+        }
+    }
+    Write-Host "All $($results.Count) validations passed. Report: $reportDirectory/results.json"
+} finally { Pop-Location }
