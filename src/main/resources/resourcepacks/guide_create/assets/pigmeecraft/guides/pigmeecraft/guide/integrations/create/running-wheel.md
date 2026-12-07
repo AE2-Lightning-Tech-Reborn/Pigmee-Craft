@@ -2,7 +2,7 @@
 navigation:
   title: Pigmee Running Wheel
   icon: pigmeecraft:pigmee_running_wheel
-  position: 50
+  position: 0
   parent: pigmeecraft:integrations/create/index.md
 item_ids:
   - pigmeecraft:pigmee_running_wheel
@@ -10,33 +10,34 @@ item_ids:
 
 # Pigmee Running Wheel
 
-Right-click with a **regular Pigmee** to put it inside. Connect shafts to the axle on either side to supply power. The Pigmee is not consumed, and an empty wheel supplies no power.
+<BlockImage id="pigmeecraft:pigmee_running_wheel" scale="3" />
+
+The <ItemLink id="pigmeecraft:pigmee_running_wheel" /> is a rotational kinetic generator powered by a standard Pigmee. Right-click with a <ItemLink id="pigmeecraft:pigmee_fumo" /> to insert it and connect shafts to either axle end; an empty wheel outputs no stress, and the Pigmee is never consumed.
 
 <RecipeFor id="pigmeecraft:pigmee_running_wheel" />
 
-## Power and food
+## Output Tiers & Feeding
 
-These values use the default configuration:
+Default configuration values:
 
-| State | Speed | Total capacity | Duration |
+| State | Speed | Stress Capacity | Duration |
 | --- | --- | --- | --- |
-| Normal running | 32 RPM | 256 SU | Continuous |
+| Normal Running | 32 RPM | 256 SU | Continuous |
 | Carrot | 64 RPM | 512 SU | 5 minutes |
-| Golden carrot | 128 RPM | 4096 SU | 10 minutes |
-| Carrot-on-a-stick lure | 128 RPM | 4096 SU | 30 minutes |
+| Golden Carrot | 128 RPM | 4,096 SU | 10 minutes |
+| Carrot on a Stick Lure | 128 RPM | 4,096 SU | 30 minutes |
 
-Normal and carrot capacity per RPM follow Create's Hand Crank configuration. Golden carrot and lure modes use a fixed 32 SU/RPM. The same food refreshes its timer. Golden carrots replace ordinary carrot boosts; the reverse is rejected without consuming food.
+- Normal and Carrot tiers scale their SU/RPM with Create's Hand Crank setting; Golden Carrot and Lure tiers are fixed at **32 SU/RPM**.
+- Feeding the same food refreshes its timer. Golden Carrots override regular Carrots; regular Carrots cannot downgrade an active Golden Carrot boost and are not consumed.
 
-## Lures and strikes
+## Luring & Striking
 
-Each successful lure uses **one durability**. Unbreaking is supported and creative mode uses no durability. While lured, the timer cannot be refreshed and food cannot replace the boost.
+- **Luring**: Right-click an occupied wheel with a Carrot on a Stick. Each activation costs **1 durability** (respecting Unbreaking; free in Creative). An active lure cannot be refreshed or overridden by food.
+- **Strike Penalty**: Once the 30-minute lure ends, the Pigmee goes on **strike for 10 minutes**. While striking, it stops generating stress and instead consumes **32 SU/RPM** from any connected network (e.g., 4,096 SU if driven at 128 RPM).
+- **Ending a Strike**: Feeding **1 regular Carrot** immediately ends the strike and restores normal 32 RPM running without granting a speed boost. Golden Carrots and Carrots on a Stick cannot end a strike. Waiting out the full 10 minutes also restores normal running.
 
-After the lure expires, Pigmee strikes for **ten minutes**. The wheel supplies no power and instead consumes **32 SU/RPM**: driving it at 128 RPM requires 4096 SU.
+## Removal & Time Tracking
 
-Feed **one ordinary carrot** during a strike to resume normal running at 32 RPM immediately. This carrot provides no speed boost. Golden carrots and the stick cannot end a strike. Waiting until the strike expires also restores normal running.
-
-## Removal and time
-
-Sneak-right-click with an empty hand to remove Pigmee; a full inventory drops it nearby. Breaking the wheel returns it too. Removal clears ordinary food boosts, but lure and strike deadlines stay on the Pigmee, even when moved to another wheel or placed as a doll.
-
-Time uses server game ticks: unloaded chunks keep counting, server shutdown pauses, and sleep or day-time commands do not skip the wait.
+- **Removal**: Sneak + empty-hand right-click to retrieve the Pigmee (drops if your inventory is full); breaking the wheel also returns it.
+- **State Persistence**: Regular food boosts clear on removal, whereas **lure and strike timers persist on the Pigmee item**—moving it to another wheel or placing it as a plushie will not reset them.
+- **Timer Basis**: Tracked in server game ticks; continues while chunks are unloaded, pauses when the server stops, and cannot be skipped by sleeping or changing time of day.

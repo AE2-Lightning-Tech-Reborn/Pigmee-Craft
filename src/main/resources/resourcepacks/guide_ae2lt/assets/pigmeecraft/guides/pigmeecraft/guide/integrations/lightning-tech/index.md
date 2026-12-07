@@ -8,7 +8,6 @@ navigation:
 
 # AE2 Lightning Tech
 
-Natural lightning, Rainbow Pigmee acquisition, crystal growth and research notes.
+With both Applied Energistics 2 and AE2 Lightning Tech installed, Pigmee Craft unlocks natural lightning perception and the water-only Pigmee Crystal Catalyzer:
 
-- [Lightning and Research](lightning-and-research.md)
-- [Pigmee Crystal Catalyzer](crystal-catalyzer.md)
+<SubPages icons={true} />

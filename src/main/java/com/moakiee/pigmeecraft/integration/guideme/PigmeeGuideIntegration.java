@@ -10,8 +10,9 @@ import guideme.compiler.IndexingContext;
 import guideme.compiler.IndexingSink;
 import guideme.compiler.PageCompiler;
 import guideme.compiler.TagCompiler;
-import guideme.compiler.tags.FlowTagCompiler;
-import guideme.document.flow.LytFlowParent;
+import guideme.compiler.tags.BlockTagCompiler;
+import guideme.compiler.tags.MdxAttrs;
+import guideme.document.block.LytBlockContainer;
 import guideme.libs.mdast.mdx.model.MdxJsxElementFields;
 import java.util.List;
 import java.util.Optional;
@@ -39,8 +40,8 @@ public final class PigmeeGuideIntegration {
         return Guides.createGuideItem(PigmeeCraft.id("guide"));
     }
 
-    /** GuideME 21.1.22 hides sections at render time but otherwise indexes their inactive text. */
-    private static final class SearchableOptionalSection extends FlowTagCompiler {
+    /** Uses the same mod conditions for block rendering and full-text indexing. */
+    private static final class SearchableOptionalSection extends BlockTagCompiler {
         private static final String MOD_ID_ATTR = "modId";
 
         @Override
@@ -49,23 +50,41 @@ public final class PigmeeGuideIntegration {
         }
 
         @Override
-        protected void compile(PageCompiler compiler, LytFlowParent parent, MdxJsxElementFields element) {
-            if (test(element.getAttributeString(MOD_ID_ATTR, null))) {
-                compiler.compileFlowContext(element.children(), parent);
+        protected void compile(PageCompiler compiler, LytBlockContainer parent, MdxJsxElementFields element) {
+            String expression = MdxAttrs.getString(compiler, parent, element, MOD_ID_ATTR, null);
+            if (expression == null) {
+                parent.appendError(compiler, "Missing modId attribute.", element);
+                return;
+            }
+            if (matches(expression)) {
+                compiler.compileBlockContext(element.children(), parent);
             }
         }
 
         @Override
         public void index(IndexingContext indexer, MdxJsxElementFields element, IndexingSink sink) {
-            var modId = element.getAttributeString(MOD_ID_ATTR, null);
-            if (modId != null && test(modId)) indexer.indexContent(element.children(), sink);
+            String expression = element.getAttributeString(MOD_ID_ATTR, null);
+            if (expression != null && matches(expression)) indexer.indexContent(element.children(), sink);
+        }
+
+        private static boolean matches(String expression) {
+            for (String alternative : expression.split("\\|", -1)) {
+                boolean matchesAll = true;
+                for (String term : alternative.split(",", -1)) {
+                    if (!test(term.trim())) {
+                        matchesAll = false;
+                        break;
+                    }
+                }
+                if (matchesAll) return true;
+            }
+            return false;
         }
 
         private static boolean test(String modId) {
-            if (modId == null || modId.isBlank()) return false;
             boolean absent = modId.startsWith("!");
             String id = absent ? modId.substring(1) : modId;
-            return ModList.get().isLoaded(id) != absent;
+            return !id.isEmpty() && ModList.get().isLoaded(id) != absent;
         }
     }
 }

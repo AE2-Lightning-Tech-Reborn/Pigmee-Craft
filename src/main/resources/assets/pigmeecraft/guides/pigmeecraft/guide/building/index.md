@@ -1,15 +1,15 @@
 ---
 navigation:
-  title: Building and Storage
+  title: Building & Storage
   icon: pigmeecraft:pigmee_bank
   position: 20
   max_depth: 2
 ---
 
-# Building and Storage
+# Building & Storage
 
-- [Pigmee building materials](materials.md): basic blocks, sixteen-color panels and slabs.
-- [Pigmee Bank](bank.md): hold one item type without a quantity limit.
-- [Pigmee Tank](tank.md): hold one fluid, with bucket and pipe support.
+This section covers the 16-color connected building set as well as single-type item and fluid custody blocks:
 
-Both banks and tanks immediately charge a **50% holding fee**. The return rate then rises over time. Read their pages before depositing valuables.
+<SubPages icons={true} />
+
+> **Important**: Both the <ItemLink id="pigmeecraft:pigmee_bank" /> and <ItemLink id="pigmeecraft:pigmee_tank" /> charge an immediate **50% custody fee** upon deposit, with the return ratio rising over time. Review their settlement rules before depositing valuable resources.

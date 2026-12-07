@@ -11,30 +11,50 @@ item_ids:
 
 # 第一只猪咪
 
-## 获取核心
+<ItemLink id="pigmeecraft:pigmee_fumo" /> 是整个模组的基础道具，既可作为装饰玩偶摆放或佩戴，也是解锁飞行、染色与各类联动设备的起点。默认配置下，玩家首次进入世界时会自动获赠一只普通猪咪。
 
-让**成年猪**站在**铁块**上，再从上方落下铁砧，砸中它。转换成功后，猪会消失并留下一枚猪咪核心。
+## 获取猪咪核心
 
-仅仅把铁砧放在猪旁边不会触发；幼年猪也不能转换。
+1. 准备一块 **铁块**，引导一只 **成年猪** 站立在铁块正上方。
+2. 在猪的正上方放置 **铁砧**，使其自由下落并砸中成年猪。
+3. 转化成功后，猪会消失并掉落一枚 <ItemLink id="pigmeecraft:pigmee_core" />。
 
-## 合成玩偶
+<GameScene zoom="4" interactive={true}>
+  <Block id="minecraft:iron_block" x="0" y="0" z="0" />
+  <Entity id="minecraft:pig" x="0.5" y="1" z="0.5" rotationY="180" />
+  <Block id="minecraft:anvil" x="0" y="3" z="0" />
+  <BlockAnnotation x="0" y="0" z="0" color="#f2afcb">
+    成年猪必须站立在铁块上
+  </BlockAnnotation>
+  <BlockAnnotation x="0" y="3" z="0" color="#f2afcb">
+    从上方落下铁砧砸中目标
+  </BlockAnnotation>
+  <IsometricCamera yaw="215" pitch="25" />
+</GameScene>
 
-八块粉红色羊毛围住猪咪核心，得到普通猪咪。
+> **注意事项**：仅将铁砧摆放在猪旁边不会触发转化；幼年猪也无法转化。转化过程不会额外掉落猪排。
+
+## 合成普通猪咪
+
+以 8 块粉红色羊毛围绕 1 枚 <ItemLink id="pigmeecraft:pigmee_core" /> 即可合成普通猪咪。
 
 <Recipe id="pigmeecraft:pigmee_fumo" />
 
+- **可重复使用**：<ItemLink id="pigmeecraft:pigmee_core" /> 属于非消耗型催化剂，合成完成后会保留在合成栏中，无需重复制作。
+
 ## 摆放与佩戴
 
-猪咪可以摆成玩偶，右键旋转；也可以放进原版头盔槽。普通猪咪不能飞行，飞行需要完成[翅膀激活](pigmees/flight.md)。
+- **世界摆放**：右键地面放置为装饰玩偶，支持含水；空手右键已摆放的猪咪可切换原地旋转状态。
+- **头部佩戴**：可放入原版头盔槽佩戴于头顶。普通猪咪不提供飞行能力，如需飞行请参阅[飞天猪咪](pigmees/flight.md)。
 
 <OptionalSection modId="curios">
 
-当前安装了 Curios API，也可使用头部饰品槽。飞行与闪电感知需要功能槽，外观槽只显示玩偶。
+- **Curios API 联动**：可直接佩戴于头部饰品槽。飞行等被动能力仅在**功能槽**中生效，外观槽仅显示玩偶模型，详情见[佩戴与饰品槽](integrations/curios/equipment.md)。
 
 </OptionalSection>
 
-<OptionalSection modId="ae2lt">
+<OptionalSection modId="ae2,ae2lt">
 
-佩戴猪咪还会将自然闪电显示为粉色，人工闪电保持原色。这是 AE2 Lightning Tech 提供的[闪电感知联动](integrations/lightning-tech/lightning-and-research.md)。
+- **AE2 Lightning Tech 联动**：佩戴猪咪时，自然生成的闪电会呈现为粉色，人工闪电保持原色，详情见[闪电感知](integrations/lightning-tech/lightning-and-research.md)。
 
 </OptionalSection>

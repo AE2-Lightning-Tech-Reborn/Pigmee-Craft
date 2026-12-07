@@ -11,30 +11,50 @@ item_ids:
 
 # Your First Pigmee
 
-## Obtain a core
+The <ItemLink id="pigmeecraft:pigmee_fumo" /> is the foundation of the mod. It can be placed as a plushie, worn on your head, and upgraded into specialized variants or integration machines. Under default settings, each player also receives one standard Pigmee upon joining a world for the first time.
 
-Put an **adult pig** on an **Iron Block**, then drop an anvil onto it from above. A successful conversion replaces the pig with one Pigmee Core.
+## Obtaining a Pigmee Core
 
-Placing an anvil beside the pig is not enough, and baby pigs cannot be converted.
+1. Place a **Block of Iron** and lead an **adult pig** onto it.
+2. Drop an **Anvil** from above so that the falling anvil strikes the pig.
+3. Upon impact, the pig vanishes and drops a single <ItemLink id="pigmeecraft:pigmee_core" />.
 
-## Craft a doll
+<GameScene zoom="4" interactive={true}>
+  <Block id="minecraft:iron_block" x="0" y="0" z="0" />
+  <Entity id="minecraft:pig" x="0.5" y="1" z="0.5" rotationY="180" />
+  <Block id="minecraft:anvil" x="0" y="3" z="0" />
+  <BlockAnnotation x="0" y="0" z="0" color="#f2afcb">
+    The adult pig must stand on an Iron Block
+  </BlockAnnotation>
+  <BlockAnnotation x="0" y="3" z="0" color="#f2afcb">
+    Drop an Anvil from above onto the pig
+  </BlockAnnotation>
+  <IsometricCamera yaw="215" pitch="25" />
+</GameScene>
 
-Surround the core with eight blocks of pink wool to craft a regular Pigmee.
+> **Notes**: Placing an anvil next to a pig does not trigger conversion, and baby pigs cannot be converted. A successful conversion drops only the core and no porkchops.
+
+## Crafting a Pigmee
+
+Surround one <ItemLink id="pigmeecraft:pigmee_core" /> with eight Pink Wool to craft a standard Pigmee.
 
 <Recipe id="pigmeecraft:pigmee_fumo" />
 
-## Place or wear it
+- **Reusable Catalyst**: The <ItemLink id="pigmeecraft:pigmee_core" /> is not consumed and remains in the crafting grid after crafting.
 
-Place Pigmee as a doll and right-click to rotate it, or wear it in the vanilla helmet slot. A regular Pigmee cannot fly; first complete the [wing activation challenge](pigmees/flight.md).
+## Placing & Wearing
+
+- **Placement**: Right-click a surface to place the Pigmee as a waterloggable plushie. Right-click a placed Pigmee with an empty hand to toggle spinning.
+- **Wearing**: Equip it in the vanilla helmet slot. A standard Pigmee does not grant flight; see [Flying Pigmee](pigmees/flight.md) to unlock flight.
 
 <OptionalSection modId="curios">
 
-Curios API is installed, so head accessory slots are available too. Flight and lightning sensing require a functional slot; cosmetic slots only display the doll.
+- **Curios API**: Pigmees can also be equipped in the Curios head slot. Passive abilities require the **functional** slot; cosmetic slots only render the plushie. See [Wearing Pigmees](integrations/curios/equipment.md).
 
 </OptionalSection>
 
-<OptionalSection modId="ae2lt">
+<OptionalSection modId="ae2,ae2lt">
 
-Wearing a Pigmee also makes natural lightning appear pink while artificial lightning keeps its usual color. See the AE2 Lightning Tech [lightning sensing integration](integrations/lightning-tech/lightning-and-research.md).
+- **AE2 Lightning Tech**: While wearing a Pigmee, natural lightning appears pink while artificial lightning retains its normal color. See [Lightning Perception](integrations/lightning-tech/lightning-and-research.md).
 
 </OptionalSection>

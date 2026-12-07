@@ -4,7 +4,9 @@ import com.moakiee.pigmeecraft.client.equipment.PigmeeCuriosClientBridge;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
@@ -17,6 +19,13 @@ public final class PigmeeClientSetup {
     private static final int HAKIMI_COLOR = 0xFFFFC45C;
 
     @SubscribeEvent
+    public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
+        if (ModList.get().isLoaded("guideme")) {
+            com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.registerClientGuide();
+        }
+    }
+
+    @SubscribeEvent
     public static void blockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tintIndex) -> HAKIMI_COLOR, PigmeeFumos.HAKIMI_FUMO.get());
     }
@@ -25,8 +34,6 @@ public final class PigmeeClientSetup {
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(
                 () -> {
-                    if (net.minecraftforge.fml.ModList.get().isLoaded("guideme"))
-                        com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.registerClientGuide();
                     PigmeeScreens.register();
                     PigmeeFireworkShape.register();
                     if (net.minecraftforge.fml.ModList.get().isLoaded("curios"))

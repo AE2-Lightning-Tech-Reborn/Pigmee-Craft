@@ -8,6 +8,6 @@ navigation:
 
 # Create
 
-让猪咪接入 Create 动力网络。
+安装机械动力（Create）后，可将普通猪咪接入应力网络输出旋转动力：
 
-- [猪咪跑步轮](running-wheel.md)
+<SubPages icons={true} />

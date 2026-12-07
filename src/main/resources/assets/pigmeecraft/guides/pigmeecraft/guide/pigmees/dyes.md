@@ -1,14 +1,14 @@
 ---
 navigation:
-  title: Sixteen Dye Layouts
+  title: 16-Color Dye Patterns
   icon: pigmeecraft:dye_base
   parent: pigmeecraft:pigmees/rainbow.md
   position: 0
 ---
 
-# Sixteen Dye Layouts
+# 16-Color Dye Patterns
 
-Each recipe makes four dyes and retains Rainbow Pigmee. Replace the four Dye Bases with four identical recolorable items to use that layout for batch recoloring.
+Each pattern produces **4 dyes of the target color** while keeping the central <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />. Replace the four <ItemLink id="pigmeecraft:dye_base" /> items with four identical dyeable items in the exact same slots to batch-recolor them directly.
 
 ## White
 

@@ -2,20 +2,18 @@
 navigation:
   title: Pig Bee
   icon: minecraft:bee_spawn_egg
-  position: 60
+  position: 0
   parent: pigmeecraft:integrations/productive-bees/index.md
 ---
 
 # Pig Bee
 
-## Transform a bee
+## Conversion
 
-Feed **one regular Pigmee** to a vanilla bee. The Pigmee is consumed and the bee becomes a Productive Bees Pig Bee. Its spawn egg is also available in the creative tab.
+Feed **1 standard** <ItemLink id="pigmeecraft:pigmee_fumo" /> to a **vanilla Bee** to consume the Pigmee and convert the bee into a Productive Bees **Pig Bee**. A matching spawn egg is also available in the Creative inventory.
 
-## Pollination
+## Pollination & Current Scope
 
-Put a **Pigmee Core** on a Productive Bees Feeding Slab. Pig Bees pollinate it without consuming the core. Regular Pigmee dolls are transformation food, not flowers.
-
-This version adds no Pig Bee combs, hive resource production or centrifuge recipes. Pollination does not produce resources yet.
-
-GeckoLib is not required. When present, Pig Bee uses the matching model-loading route with the same gameplay.
+- **Flowering Source**: Place a <ItemLink id="pigmeecraft:pigmee_core" /> inside a Productive Bees **Feeding Slab**. Pig Bees pollinate from the core without consuming it; standard Pigmees are only for conversion and do not act as flowers.
+- **Current Output**: This version does not yet include Pig Bee combs, hive resource drops, or centrifuge recipes—pollination does not produce resources yet.
+- **GeckoLib Compatibility**: GeckoLib is not required; if present, Pig Bees automatically use its model loader with identical gameplay behavior.

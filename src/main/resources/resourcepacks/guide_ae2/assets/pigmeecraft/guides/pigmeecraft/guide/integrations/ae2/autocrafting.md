@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: Autocrafting
+  title: Pigmee Autocrafting
   icon: pigmeecraft:pigmee_mentalmath_unit
   position: 10
   parent: pigmeecraft:integrations/ae2/index.md
@@ -12,32 +12,51 @@ item_ids:
 
 # Pigmee Autocrafting
 
-## Mental arithmetic unit
+The Pigmee Autocrafting suite provides a lightweight set of AE2 autocrafting blocks suited for early-game, small-scale crafting jobs.
 
-Provides **256 bytes of crafting storage and one base execution thread**. Connect it to a powered ME network to run small autocrafting jobs.
+<GameScene zoom="4" interactive={true}>
+  <Block id="pigmeecraft:pigmee_mentalmath_unit" x="0" y="0" z="0" />
+  <Block id="pigmeecraft:pigmee_pattern_provider" x="1" y="0" z="0" />
+  <Block id="pigmeecraft:pigmee_molecular_assembler" x="2" y="0" z="0" />
+  <BlockAnnotation x="0" y="0" z="0" color="#f2afcb">
+    Pigmee Mentalmath Unit: 256 B crafting storage and 1 execution thread
+  </BlockAnnotation>
+  <BlockAnnotation x="1" y="0" z="0" color="#f2afcb">
+    Pigmee Pattern Provider: holds encoded patterns and pushes ingredients
+  </BlockAnnotation>
+  <BlockAnnotation x="2" y="0" z="0" color="#f2afcb">
+    Pigmee Molecular Assembler: performs crafting from pushed ingredients
+  </BlockAnnotation>
+  <IsometricCamera yaw="215" pitch="25" />
+</GameScene>
+
+## Pigmee Mentalmath Unit
+
+Connected to a powered ME network, the <ItemLink id="pigmeecraft:pigmee_mentalmath_unit" /> provides **256 B of crafting storage** and **1 execution thread** for small autocrafting tasks.
 
 <OptionalSection modId="!ae2lt">
 
-This game uses AE2's native crafting CPU implementation.
+- In this environment, it operates using standard AE2 Crafting CPU mechanics.
 
 </OptionalSection>
 
 <OptionalSection modId="ae2lt">
 
-This game uses AE2 Lightning Tech's time-wheel implementation, with the capacity and base parallelism described above.
+- With AE2 Lightning Tech installed, it runs on the Lightning Tech time-wheel backend while keeping the same base capacity and parallelism.
 
 </OptionalSection>
 
 <RecipeFor id="pigmeecraft:pigmee_mentalmath_unit" />
 
-## Pattern provider and assembler
+## Pattern Provider & Molecular Assembler
 
-Put encoded crafting patterns in a Pigmee Pattern Provider, place a Pigmee Assembler beside it, and connect the provider to the ME network. Request a job at a terminal: the CPU schedules it, the provider supplies ingredients and the assembler crafts the result.
+Load encoded crafting patterns into a <ItemLink id="pigmeecraft:pigmee_pattern_provider" /> placed adjacent to a <ItemLink id="pigmeecraft:pigmee_molecular_assembler" /> and connect them to your ME network. Ordering from a terminal schedules the job via a CPU, pushing ingredients into the assembler to complete the craft.
 
-The assembler has a fixed speed and no upgrade card slots. Larger or more complex jobs need a larger AE2 crafting system.
+- **Scope**: The Pigmee Molecular Assembler runs at a fixed speed and has no upgrade card slots. Larger or high-throughput jobs should graduate to a full AE2 crafting setup.
 
-<RecipeFor id="pigmeecraft:pigmee_pattern_provider" />
+<Row>
+  <RecipeFor id="pigmeecraft:pigmee_pattern_provider" />
+  <RecipeFor id="pigmeecraft:pigmee_molecular_assembler" />
+</Row>
 
-<RecipeFor id="pigmeecraft:pigmee_molecular_assembler" />
-
-For manual crafting using neighboring containers, see the [Pigmee Synthesis Station](synthesis-station.md).
+For manual crafting that reads adjacent chests without an ME network, see [Pigmee Synthesis Station](synthesis-station.md).

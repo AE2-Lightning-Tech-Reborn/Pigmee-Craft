@@ -1,0 +1,9 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeGuideClientProbe.java', '**/PigmeeClientTestWorld.java'])
+        def profile = file(minecraft.runs.gameTestServer.workingDirectory).name
+        pigmeeTest.client("guide-forge-validation/${profile}",
+                ['pigmeecraft.guideClientProbe': 'true'])
+        pigmeeTest.verifyClientResult('pigmee-guide-result.txt')
+    }
+}

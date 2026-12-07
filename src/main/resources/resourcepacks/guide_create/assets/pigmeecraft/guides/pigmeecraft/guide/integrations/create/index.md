@@ -8,6 +8,6 @@ navigation:
 
 # Create
 
-Let Pigmee power a Create kinetic network.
+With Create installed, a standard Pigmee can power rotational stress networks:
 
-- [Pigmee Running Wheel](running-wheel.md)
+<SubPages icons={true} />

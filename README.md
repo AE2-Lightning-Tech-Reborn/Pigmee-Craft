@@ -37,9 +37,9 @@ Applied Create 玩偶的雷击彩蛋由 LT 提供，猪咪工艺不再包含这�
 
 手册独立于 AE2/LT 的指南，维护简体中文与英文。左侧目录分为「入门」「猪咪玩法」「建造与储存」「联动」。展开「联动」后，Applied Energistics 2、AE2 Lightning Tech、Create、Productive Bees、Curios API 各自拥有可折叠的目录，再展开模组名称查看具体页面：AE2 存储、自动合成、合成站，LT 闪电与研究、水晶催化器，Create 跑步轮，PB 猪bee，Curios 佩戴说明。对应模组未安装时，整个目录及其页面不进入导航、搜索与物品索引。
 
-彩虹猪咪来源、口算实现等说明随当前环境显示，搜索也只索引条件段落中实际显示的文字。超维猪咪研究日志继续通过物品指南键访问，不进入普通目录。普通合成图读取当前配方；染色布局、飞行激活、复制和仪式按实际步骤说明。
+口算实现、佩戴方式等说明随当前环境显示，搜索只索引当前可见的段落。超维猪咪研究日志可通过物品指南键访问。手册读取游戏当前配方，并说明染色布局、飞行激活、复制和研究仪式的操作步骤。
 
-开发时添加 `-PpigmeeWithGuideMe=true` 可只加载 GuideME。`scripts/neoforge-1.21/pigmee-guide-test.init.gradle` 提供隔离的 `runGameTestServer` 和 `runClient`；客户端探针须先在对应 `build/guide-*/client/saves/PigmeeGuideReview` 准备可丢弃的测试存档。探针检查中英文全部页面编译、书本配方与打开、条件目录/搜索、物品索引和实际截图，不进入发布包。
+Forge 客户端验证使用 `./gradlew -I scripts/pigmee-guide-client-test.init.gradle runClient -PpigmeeWithGuideMe=true`，并提供下文的 LT 与 Thunderbolt 编译依赖参数。探针在 `build/guide-forge-validation` 下自动创建测试存档，检查首次加载、手册打开、中英页面编译、联动目录、搜索和物品索引。`runGameTestServer` 检查手册配方随 GuideME 的启用状态加载。
 
 ## 猪咪跑步轮（Create 联动）
 

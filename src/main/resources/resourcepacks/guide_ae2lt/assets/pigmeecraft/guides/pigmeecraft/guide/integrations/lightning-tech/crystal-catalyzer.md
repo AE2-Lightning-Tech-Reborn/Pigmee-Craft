@@ -2,20 +2,32 @@
 navigation:
   title: Pigmee Crystal Catalyzer
   icon: pigmeecraft:pigmee_crystal_catalyzer
+  position: 10
   parent: pigmeecraft:integrations/lightning-tech/index.md
-  position: 40
 item_ids:
   - pigmeecraft:pigmee_crystal_catalyzer
 ---
 
 # Pigmee Crystal Catalyzer
 
-<BlockImage id="pigmeecraft:pigmee_crystal_catalyzer" scale="4" />
+<BlockImage id="pigmeecraft:pigmee_crystal_catalyzer" scale="3" />
 
-Place 64 supported crystal blocks or mother rocks in the catalyst slot. Each five-second cycle consumes 1,000 mB of water and produces the shared recipe's base output. The catalyst is retained. No FE, lightning, network, or collapse matrix is required.
-
-Ordinary crystal recipes yield one crystal; mother rocks yield sixteen. Both catalyst and output slots hold at most 64 items. Special-fluid recipes and Dust Mode are unavailable. Output can be exported automatically; a full output slot pauses processing.
-
-Recipes are shared with the LT’s regular Crystal Catalyzer, whose displayed energy and parallel costs apply to the normal machine.
+The <ItemLink id="pigmeecraft:pigmee_crystal_catalyzer" /> is a power-free variant of the AE2 Lightning Tech Crystal Catalyzer. It requires no FE, lightning, ME network, or Lightning Collapse Matrix—only a steady supply of water.
 
 <RecipeFor id="pigmeecraft:pigmee_crystal_catalyzer" />
+
+## Operating Specifications
+
+| Property | Value / Behavior |
+| --- | --- |
+| Catalyst Requirement | **64** supported crystal blocks or budding blocks in the catalyst slot (not consumed) |
+| Fluid Cost | **1,000 mB of Water** per cycle |
+| Cycle Time | **5 seconds** |
+| Base Yield | **1 crystal** per cycle for standard crystal blocks; **16 crystals** for budding blocks |
+| Slot Capacity | Up to 64 items each for the catalyst slot and output slot |
+
+## Restrictions & Automation
+
+- **Recipe Scope**: Shares water-based recipes with the standard AE2 Lightning Tech Crystal Catalyzer (energy and parallelism values shown in recipe viewers apply only to the standard machine).
+- **Unsupported Features**: Special-fluid recipes, pulverizing mode, parallel upgrades, and Lightning Collapse Matrix bonuses are not supported.
+- **Auto-Output**: Supports automatic output ejection and pauses automatically when output space is full.

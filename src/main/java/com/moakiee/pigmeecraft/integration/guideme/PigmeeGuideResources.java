@@ -1,12 +1,14 @@
 package com.moakiee.pigmeecraft.integration.guideme;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.forgespi.locating.IModFile;
 import net.minecraftforge.resource.PathPackResources;
 
 import java.nio.file.Files;
@@ -19,31 +21,39 @@ public final class PigmeeGuideResources {
 
     public static void addPacks(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.CLIENT_RESOURCES || !ModList.get().isLoaded("guideme")) return;
-        var modFile = ModList.get().getModFileById(PigmeeCraft.MODID);
-        if (modFile == null) return;
-        for (String modId : new String[] {"ae2", "ae2lt", "create", "productivebees", "curios"}) {
-            if (ModList.get().isLoaded(modId)) {
-                String directory = "guide_" + modId;
-                Path metadata = modFile.getFile().findResource("resourcepacks", directory, "pack.mcmeta");
-                if (!Files.exists(metadata)) continue;
-                String packId = PigmeeCraft.MODID + ":" + directory;
-                Pack.ResourcesSupplier resources = name -> new PathPackResources(
-                        name, true, modFile.getFile().getFilePath()) {
-                    @Override
-                    protected Path resolve(String... paths) {
-                        String[] prefixed = Stream.concat(
-                                Stream.of("resourcepacks", directory), Arrays.stream(paths))
-                                .toArray(String[]::new);
-                        return modFile.getFile().findResource(prefixed);
-                    }
-                };
-                event.addRepositorySource(packs -> {
-                    Pack pack = Pack.readMetaAndCreate(packId,
-                            Component.translatable("pigmeecraft.guide.pack." + modId), true,
-                            resources, PackType.CLIENT_RESOURCES, Pack.Position.TOP, PackSource.BUILT_IN);
-                    if (pack != null) packs.accept(pack);
-                });
+        var modFileInfo = ModList.get().getModFileById(PigmeeCraft.MODID);
+        if (modFileInfo == null) return;
+        IModFile modFile = modFileInfo.getFile();
+        boolean hasAe2 = PigmeeCompat.hasAe2();
+        boolean hasLt = PigmeeCompat.hasLightningTech();
+        boolean hasCreate = PigmeeCompat.hasCreate();
+        boolean hasBees = ModList.get().isLoaded("productivebees");
+        boolean hasCurios = ModList.get().isLoaded("curios");
+
+        if (hasAe2 || hasLt || hasCreate || hasBees || hasCurios) addPack(event, modFile, "integrations");
+        if (hasAe2) addPack(event, modFile, "ae2");
+        if (hasLt) addPack(event, modFile, "ae2lt");
+        if (hasCreate) addPack(event, modFile, "create");
+        if (hasBees) addPack(event, modFile, "productivebees");
+        if (hasCurios) addPack(event, modFile, "curios");
+    }
+
+    private static void addPack(AddPackFindersEvent event, IModFile modFile, String suffix) {
+        String directory = "guide_" + suffix;
+        if (!Files.exists(modFile.findResource("resourcepacks", directory, "pack.mcmeta"))) return;
+        String packId = PigmeeCraft.MODID + ":" + directory;
+        Pack.ResourcesSupplier resources = name -> new PathPackResources(name, true, modFile.getFilePath()) {
+            @Override
+            protected Path resolve(String... paths) {
+                String[] prefixed = Stream.concat(Stream.of("resourcepacks", directory), Arrays.stream(paths))
+                        .toArray(String[]::new);
+                return modFile.findResource(prefixed);
             }
-        }
+        };
+        event.addRepositorySource(packs -> {
+            Pack pack = Pack.readMetaAndCreate(packId, Component.translatable("pigmeecraft.guide.pack." + suffix),
+                    true, resources, PackType.CLIENT_RESOURCES, Pack.Position.TOP, PackSource.BUILT_IN);
+            if (pack != null) packs.accept(pack);
+        });
     }
 }

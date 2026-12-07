@@ -75,33 +75,40 @@ item_ids:
 
 # Pigmee Building Materials
 
-<Row>
-  <BlockImage id="pigmeecraft:white_pigmee_building_panel" scale="4" />
-  <BlockImage id="pigmeecraft:white_pigmee_framed_building_panel" scale="4" />
-</Row>
+**Pigmee Building Materials** are a 16-color set of stone-tier decorative blocks with automatic connected textures, available as a base block, plain panels, framed panels, and matching slabs. They require a pickaxe to harvest.
 
-**Pigmee Building Materials** are a dyed building set made of basic blocks, colored panels and slabs, with the same material and tool requirements as vanilla stone blocks.
+<GameScene zoom="4" interactive={true}>
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="0" y="0" z="0" />
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="1" y="0" z="0" />
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="0" y="1" z="0" />
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="1" y="1" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="3" y="0" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="4" y="0" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="3" y="1" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="4" y="1" z="0" />
+  <IsometricCamera yaw="180" pitch="15" />
+</GameScene>
 
-## Basic blocks
+## Crafting the Base Block
 
-See [Rainbow recoloring](../pigmees/rainbow.md) for obtaining and using Rainbow Pigmee.
+Surround 1 <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" /> with **8 Cobblestone** to craft 8 <ItemLink id="pigmeecraft:pigmee_building_block" />. The Rainbow Pigmee remains in the crafting grid.
 
-Surround one **Rainbow Pigmee** with 8 cobblestone to craft 8 Pigmee Building Blocks; the Rainbow Pigmee stays in the crafting grid.
+## Stonecutting & Conversions
 
-## Colored panels and slabs
+Place <ItemLink id="pigmeecraft:pigmee_building_block" /> in a Stonecutter to convert **1:1** into all 32 colored panel styles (16 colors × plain / framed) with no dye required. Any panel or slab can also be recut freely into another color or style.
 
-A basic block stonecuts 1:1 into all 32 colored panels (16 colors × plain/framed) without any dye, and plain panels, framed panels and slabs also recut 1:1 into each other.
-
-| Recipe | Result |
+| Method | Output |
 | --- | --- |
-| Stonecut: basic block → panel | 1 |
-| Stonecut: basic block → slab | 2 |
-| Crafting: 3 panels in a row | 6 slabs |
-| Stonecut: any panel or slab → another style | 1 |
-| Crafting: any 2 slabs | 1 basic block |
-| Crafting: any 1 panel | 1 basic block |
+| Stonecutter: Base Block → any Panel | 1 |
+| Stonecutter: Base Block → any Slab | 2 |
+| Crafting Table: 3 matching Panels in a row | 6 matching Slabs |
+| Stonecutter: any Panel / Slab → other color or style | 1:1 |
+| Crafting Table: 1 Panel or 2 Slabs | 1 Base Block |
 
-Plain and framed panels of the same color connect their patterns automatically. Every style is listed in JEI or EMI.
+## Connected Textures & Variants
+
+- Adjacent blocks of the **same color and style** (plain with plain, framed with framed) automatically connect into seamless surfaces.
+- Panels and slabs can also be recolored directly using a <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />.
 
 <ItemGrid>
   <ItemIcon id="pigmeecraft:pigmee_building_block" />

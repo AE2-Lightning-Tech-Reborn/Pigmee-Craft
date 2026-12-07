@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: 彩虹猪咪染色
+  title: 彩虹猪咪
   icon: pigmeecraft:rainbow_pigmee_fumo
   position: 10
   parent: pigmeecraft:pigmees/index.md
@@ -9,62 +9,59 @@ item_ids:
   - pigmeecraft:dye_base
 ---
 
-# 彩虹猪咪染色
+# 彩虹猪咪
 
-彩虹猪咪可以制作染料，也能给已有物品换色。合成后猪咪保留在原位，物品的名称、附魔和储存内容会保留。
+<BlockImage id="pigmeecraft:rainbow_pigmee_fumo" scale="3" />
 
-## 获取彩虹猪咪
+<ItemLink id="pigmeecraft:rainbow_pigmee_fumo" /> 是可重复使用的染色催化剂，可用于制作全部 16 色染料、为可染色物品单件循环换色或四件定向染色，以及合成[猪咪建材](../building/materials.md)。参与合成后彩虹猪咪始终保留在原位，且完整保留目标物品的名称、附魔与容器内容。
 
-<OptionalSection modId="ae2lt">
+## 获取方式
 
-将普通猪咪命名为 `jeb_`，再让已放置的猪咪或其掉落物受到雷击，即可转化为彩虹猪咪。
+1. 将普通 <ItemLink id="pigmeecraft:pigmee_fumo" /> 放入铁砧，命名为 `jeb_`。
+2. 在工作台中将命名为 `jeb_` 的猪咪与八种彩虹色染料合成，得到 <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />。
 
-</OptionalSection>
+<RecipeFor id="pigmeecraft:rainbow_pigmee_fumo" />
 
-<OptionalSection modId="!ae2lt">
+## 用法一：单件循环换色
 
-当前环境不提供彩虹猪咪的生存获取途径，可从创造物品栏取得。它的染色功能仍然可用；AE2 Lightning Tech 联动提供雷击获取方式。
+在任意合成栏（包括背包 2×2 合成栏）中放入 **1 只彩虹猪咪 + 1 件可染色物品**，每次可将物品切换为色序中的下一种颜色：
 
-</OptionalSection>
+> 白 → 橙 → 品红 → 淡蓝 → 黄 → 黄绿 → 粉红 → 灰 → 淡灰 → 青 → 紫 → 蓝 → 棕 → 绿 → 红 → 黑 → 白
 
-## 单件循环换色
+- **无色起始**：玻璃、陶瓦、未染色潜影盒等无色物品首次换色会变为白色。
+- **不可堆叠物品**：皮革护甲、盾牌等不可堆叠的可染色物品均支持单件循环换色；混合色皮革会从最接近的 16 色基准继续向后循环。
 
-在任意合成栏中放入**一只彩虹猪咪 + 一件可染色物品**，每次将一件物品变为下一个颜色，背包的 2×2 合成栏也可使用。
+## 用法二：四件定向染色
 
-白 → 橙 → 品红 → 淡蓝 → 黄 → 黄绿 → 粉红 → 灰 → 淡灰 → 青 → 紫 → 蓝 → 棕 → 绿 → 红 → 黑 → 白。
+1. 将 <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" /> 置于工作台正中央。
+2. 参照[十六色染料配方](dyes.md)中目标颜色的摆放位置，将配方里的 4 个 <ItemLink id="pigmeecraft:dye_base" /> 替换为 **4 件相同的可染色物品**。
+3. 摆放位置须与目标颜色配方严格一致，不会自动旋转或镜像。
 
-无色物品第一次变为白色，例如玻璃、陶瓦和未染色潜影盒。皮革装备、盾牌及不可堆叠的可染色物品也能逐件换色；混合色皮革从最接近的 Minecraft 颜色继续循环。
+> 四件物品必须可堆叠且数据完全一致（包含自定义名称、附魔与容器数据）；不可堆叠物品请使用单件循环换色。
 
-## 四件指定颜色
+## 用法三：批量制作染料
 
-将彩虹猪咪放在工作台中央，查看下方所需颜色的染料配方，把其中的**四个染料基底换成四件相同物品**。位置保持一致，不会自动旋转或镜像。
+先合成 <ItemLink id="pigmeecraft:dye_base" />，再与彩虹猪咪按固定位置摆法合成，每次产出 4 份对应颜色染料。完整摆法请参阅[十六色染料配方](dyes.md)。
 
-四件物品必须可堆叠且数据一致，包含名称、附魔和保存的数据；不可堆叠的物品请逐件换色。
+<Row>
+  <RecipesFor id="pigmeecraft:dye_base" />
+  <Recipe id="pigmeecraft:rainbow_dye/pink" />
+</Row>
 
-## 染料
+## 支持染色的物品范围
 
-<RecipeFor id="pigmeecraft:dye_base" />
-
-<Recipe id="pigmeecraft:rainbow_dye/pink" />
-
-四个染料基底按对应位置产出四份染料。其他颜色的摆法见[十六色染料配方](dyes.md)。
-
-## 支持范围
-
-支持原版彩色方块、猪咪彩色板材和台阶，以及能按物品 ID 识别完整 16 色变体的模组物品。
+- 所有原版 16 色方块与物品、猪咪彩色素板/框板及台阶。
+- 任意按物品 ID 规范提供完整 16 色变体的模组物品。
+- **无色变体识别**：自动根据当前已加载的染色配方（同种物品 `n` 件 + 染料 → 对应颜色物品 `n` 件，输入输出数量一致）识别可从无色起步的物品；若同一原料存在多种歧义目标则不自动匹配。数据包重载后会自动刷新识别列表。
 
 <OptionalSection modId="ae2">
 
-支持 AE2 彩色线缆，透明线缆第一次变为白色。
+- **Applied Energistics 2**：支持全部 AE2 彩色线缆，透明线缆首次换色变为白色。
 
 </OptionalSection>
 
-<OptionalSection modId="ae2lt">
+<OptionalSection modId="ae2,ae2lt">
 
-同时支持 AE2 Lightning Tech 的过载线缆。
+- **AE2 Lightning Tech**：同样支持过载线缆的循环与定向换色。
 
 </OptionalSection>
-
-无色版本按当前已加载的染色配方识别：同一种物品 n 件＋染料 → 对应颜色物品 n 件，输入输出数量必须相同。若同一种原料能变成多种不同类型，则不自动选择。数据包重载后会重新识别。
-
-八块圆石围住彩虹猪咪，可制作八块[猪咪建材](../building/materials.md)。

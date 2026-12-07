@@ -12,11 +12,11 @@ item_ids:
 
 <BlockImage id="pigmeecraft:pigmee_tank" scale="3" />
 
-Holds one fluid, with **8192 B = 8192000 mB** of capacity measured against remaining principal. Fees, return rates, time and breaking settlement follow the [Pigmee Bank](bank.md): **deposits immediately incur a 50% holding fee**.
+The <ItemLink id="pigmeecraft:pigmee_tank" /> is the fluid counterpart to the Pigmee Bank, holding a single fluid type up to **8,192 B (8,192,000 mB)** of principal capacity.
 
 ## Crafting
 
-Craft an empty Pigmee Bank with a cauldron. Banks with a remaining balance cannot be used.
+Shapelessly combine an **empty** <ItemLink id="pigmeecraft:pigmee_bank" /> with a **Cauldron**. A bank containing any remaining balance cannot be used.
 
 <ItemGrid>
   <ItemIcon id="pigmeecraft:pigmee_bank" />
@@ -26,14 +26,20 @@ Craft an empty Pigmee Bank with a cauldron. Banks with a remaining balance canno
 
 <OptionalSection modId="ae2">
 
-An empty AE2 Sky Stone Tank can replace the cauldron.
+- **Applied Energistics 2**: An empty AE2 Sky Stone Tank can be used in place of the Cauldron.
 
 </OptionalSection>
 
-## Moving fluids
+## Custody & Return Rules
 
-Use buckets on the block, the screen's container button, Shift-clicked inventory containers, or fluid pipes on any face.
+The Pigmee Tank shares the exact fee, accrual, and breaking rules of the [Pigmee Bank](bank.md):
 
-Taking a bucket requires at least **1000 mB available**. A newly deposited bucket leaves only about half a bucket available, so it cannot immediately fill a bucket. Pipes can extract smaller balances.
+- **Custody Fee**: **50%** is charged immediately on deposit; default accrual reaches 80% after 10 in-game days and approaches 95%.
+- **Capacity Accounting**: The 8,192 B limit counts **remaining principal**, so a full principal deposit does not mean a full 8,192 B is immediately withdrawable.
+- **Breaking**: Settles at the withdrawable fluid amount and preserves it inside the dropped tank with no further fee or interest once replaced.
 
-Fluid is withdrawn in whole mB, while fractional principal remains. Add the same fluid or clear the remainder manually to change type. A full principal balance does not mean a full tank is immediately available to withdraw.
+## Fluid Interaction
+
+- **Transfer Methods**: Supports right-clicking with buckets, clicking container buttons in the UI, Shift-clicking fluid containers from your inventory, and connecting fluid pipes to any side.
+- **Buckets vs. Pipes**: Filling a bucket requires at least **1,000 mB** withdrawable. Immediately after depositing one bucket, only ~500 mB is available; sub-bucket amounts can be extracted via fluid pipes in whole mB increments.
+- **Discarding Dust**: Fractional remainders below 1 mB are retained and can either be topped up with the same fluid or manually cleared to switch fluids.

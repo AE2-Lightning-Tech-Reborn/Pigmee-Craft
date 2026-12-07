@@ -10,19 +10,22 @@ navigation:
 
 <BlockImage id="pigmeecraft:pigmee_fumo" scale="3" />
 
-<Color id="pigmeecraft:accent">Start with one Pigmee. Take it flying, build with it, or let it look after your resources.</Color>
+**Pigmee Craft** centers on placeable, wearable Pigmee plushies with practical utilities: slow creative flight, full-spectrum dyeing and recoloring, connected building panels, item and fluid custody, and optional integrations with major tech and utility mods.
 
-## Choose a starting point
+## Quick Navigation
 
-- [Make your first Pigmee](getting-started.md): obtain a core, craft a doll and wear it.
-- [Take flight](pigmees/flight.md): fit wings and complete the falling challenge.
-- [Building and storage](building/index.md): connected building materials, banks and tanks.
-- [Installed integrations](integrations/index.md): extra activities available in this game.
+- [Your First Pigmee](getting-started.md): Obtain a <ItemLink id="pigmeecraft:pigmee_core" /> via anvil conversion, then craft and wear a standard Pigmee.
+- [Pigmee Variants](pigmees/index.md): Unlock the <ItemLink id="pigmeecraft:flying_pigmee_fumo" />, <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />, <ItemLink id="pigmeecraft:hakimi_fumo" />, Pigmee fireworks, and the <ItemLink id="pigmeecraft:creative_pigmee_fumo" />.
+- [Building & Storage](building/index.md): Craft 16-color connected building materials and manage resources with the <ItemLink id="pigmeecraft:pigmee_bank" /> and <ItemLink id="pigmeecraft:pigmee_tank" />.
 
-## Finding a page
+<OptionalSection modId="ae2|create|productivebees|curios">
 
-Craft this guide with **a book + pink dye**, then right-click while holding it. The sidebar groups pages by activity; the top toolbar provides search, back and forward, and layout switching.
+- [Mod Integrations](integrations/index.md): Browse the integration chapters active in your current modpack.
 
-Hover over a Pigmee Craft item and hold <KeyBind id="key.guideme.guide" /> to open its page. Change the key in the GuideME section of Controls.
+</OptionalSection>
 
-Ordinary crafting diagrams use the current game recipes. Falling activation, recoloring, duplication and rituals use the steps on their pages.
+## Using This Guide
+
+- **Crafting the Guide**: Shapelessly combine a **Book + Pink Dye**, then right-click while holding it.
+- **Quick Lookup**: Hover over any Pigmee Craft item and hold <KeyBind id="key.guideme.guide" /> to open its entry directly (rebindable under the GuideME keybind category).
+- **Recipes & Procedures**: Embedded recipe grids reflect the active datapack recipes. World interactions—such as anvil conversion, fall activation, and dynamic recoloring—follow the step-by-step instructions on their respective pages.

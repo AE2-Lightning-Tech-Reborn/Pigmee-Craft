@@ -8,8 +8,6 @@ navigation:
 
 # Applied Energistics 2
 
-猪咪存储与合成设备。选择下面的页面查看用法。
+安装 Applied Energistics 2 后，猪咪工艺提供面向 ME 网络的存储元件、入门级自动合成套件，以及独立于 ME 网络的相邻容器合成站：
 
-- [猪咪存储](storage.md)
-- [自动合成](autocrafting.md)
-- [猪咪合成站](synthesis-station.md)
+<SubPages icons={true} />

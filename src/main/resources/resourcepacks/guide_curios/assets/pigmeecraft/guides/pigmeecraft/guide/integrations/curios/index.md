@@ -8,4 +8,6 @@ navigation:
 
 # Curios API
 
-[Wearing Pigmee](equipment.md): head accessory slots, flight and appearance.
+With Curios API installed, Pigmee plushies can be worn in the Curios head slot without occupying your vanilla helmet slot:
+
+<SubPages icons={true} />

@@ -8,6 +8,6 @@ navigation:
 
 # Productive Bees
 
-将普通蜜蜂转化为猪bee，使用猪咪核心采粉。
+安装 Productive Bees 后，可将原版蜜蜂转化为专属的猪bee，并使用猪咪核心进行采粉：
 
-- [猪bee](pig-bee.md)
+<SubPages icons={true} />
