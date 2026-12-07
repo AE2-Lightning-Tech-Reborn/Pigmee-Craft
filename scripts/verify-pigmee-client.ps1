@@ -3,13 +3,15 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('basic', 'actions', 'remote', 'shutdown')][string]$Probe = 'remote',
+    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap')][string]$Probe = 'remote',
     [ValidateSet('vanilla', 'sodium', 'embeddium')][string]$Renderer = 'vanilla',
     [string]$RendererJar,
-    [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core'
+    [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core',
+    [switch]$Negative
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Negative -and $Probe -ne 'overlap') { throw 'Negative coordinates apply to the overlap probe.' }
 $repo = Split-Path -Parent $PSScriptRoot
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 if (!(Test-Path -LiteralPath (Join-Path $world 'level.dat'))) { throw 'SourceWorld must be a clean, saved PigmeeQA three-body fixture.' }
@@ -35,20 +37,27 @@ $arguments = @('--no-daemon', '--max-workers=2', '-I', 'scripts/pigmee-p0-test.i
 if ($Mode -eq 'ae2') { $arguments += '-PpigmeeWithAe2=true' }
 if ($Mode -eq 'lt') { $arguments += '-PpigmeeWithLightningTech=true' }
 if ($Probe -eq 'actions') { $arguments += '-PpigmeeActionClientProbe=true' }
+if ($Probe -eq 'overlap') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeOverlapClientProbe=true') }
+if ($Negative) {
+    $arguments += '-PpigmeeOverlapNegative=true'
+}
 if ($Probe -in @('remote', 'shutdown')) {
     $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeRemoteClientProbe=true', '-PpigmeeRemoteFreshActivation=true')
     if ($Probe -eq 'shutdown') { $arguments += '-PpigmeeRemoteShutdownProbe=true' }
 }
 $env:JAVA_HOME = $JavaHome
 $log = Join-Path $directory 'validation.log'
+$verificationLease = & (Join-Path $PSScriptRoot 'pigmee-verification-lock.ps1') -Repo $repo
 Push-Location $repo
 try {
     & (Join-Path $repo 'gradlew.bat') @arguments runPigmeeClient *> $log
     $code = $LASTEXITCODE
     $text = Get-Content -LiteralPath $log -Raw
     $passed = $code -eq 0 -and ($Renderer -eq 'vanilla' -or $text.Contains("($Renderer)"))
-    [pscustomobject]@{ passed = $passed; exitCode = $code; renderer = $Renderer; probe = $Probe; mode = $Mode } |
+    if ($Mode -in @('ae2','lt')) { $passed = $passed -and $text.Contains('(ae2)') }
+    if ($Mode -eq 'lt') { $passed = $passed -and $text.Contains('(ae2lt)') }
+    [pscustomobject]@{ passed = $passed; exitCode = $code; renderer = $Renderer; probe = $Probe; mode = $Mode; negative = $Negative.IsPresent } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $directory 'results.json') -Encoding utf8
     if (!$passed) { Get-Content -LiteralPath $log -Tail 30; throw "Client validation failed: $log" }
     Write-Host "Passed $name. Report: $directory/results.json"
-} finally { Pop-Location }
+} finally { Pop-Location; $verificationLease.Dispose() }

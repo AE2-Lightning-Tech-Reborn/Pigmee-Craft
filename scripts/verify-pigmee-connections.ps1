@@ -81,6 +81,7 @@ function Wait-Client($Process, [string]$Role) {
     $report = Join-Path $root "$Role/pigmee-connection-$Role-result.txt"
     if (!(Test-Path -LiteralPath $report) -or !(Get-Content -LiteralPath $report -Raw).StartsWith("PIGMEE_CONNECTION_CLIENT_$($Role.ToUpperInvariant())_PASS") -or $Process.ExitCode -ne 0) { throw "Client $Role failed ($report)" }
 }
+$verificationLease = & (Join-Path $PSScriptRoot 'pigmee-verification-lock.ps1') -Repo $repo
 Push-Location $repo
 try {
     & (Join-Path $repo 'gradlew.bat') @arguments compileJdbJava processJdbResources writePigmeeConnectionClasspath prepareServerRun preparePigmeeClientRun *> (Join-Path $root 'prepare.log')
@@ -110,4 +111,5 @@ try {
         }
     }
     Pop-Location
+    $verificationLease.Dispose()
 }

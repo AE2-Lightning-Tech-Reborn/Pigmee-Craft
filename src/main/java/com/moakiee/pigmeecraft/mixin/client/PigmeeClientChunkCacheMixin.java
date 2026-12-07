@@ -23,7 +23,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class PigmeeClientChunkCacheMixin implements PigmeeRemoteChunkAccess {
     @Unique private PigmeeRemoteChunkCache pigmeecraft$remote;
     @Unique private int pigmeecraft$bodyX, pigmeecraft$bodyZ, pigmeecraft$bodyRadius;
+    @Unique private final ThreadLocal<Boolean> pigmeecraft$nativeLookup = ThreadLocal.withInitial(() -> false);
     @Override public PigmeeRemoteChunkCache pigmeecraft$remoteChunks() { return pigmeecraft$remote; }
+    @Override public LevelChunk pigmeecraft$nativeChunk(int x, int z) {
+        boolean previous = pigmeecraft$nativeLookup.get();
+        pigmeecraft$nativeLookup.set(true);
+        try { return ((ClientChunkCache) (Object) this).getChunk(x, z, ChunkStatus.FULL, false); }
+        finally { pigmeecraft$nativeLookup.set(previous); }
+    }
     @Inject(method = "<init>", at = @At("TAIL"))
     private void pigmeecraft$init(ClientLevel level, int radius, CallbackInfo ci) {
         pigmeecraft$remote = new PigmeeRemoteChunkCache(level); pigmeecraft$bodyRadius = Math.max(2, radius) + 3;
@@ -34,9 +41,15 @@ public abstract class PigmeeClientChunkCacheMixin implements PigmeeRemoteChunkAc
     private void pigmeecraft$bodyRadius(int radius, CallbackInfo ci) { pigmeecraft$bodyRadius = Math.max(2, radius) + 3; }
     @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/LevelChunk;", at = @At("RETURN"), cancellable = true)
     private void pigmeecraft$remoteFallback(int x, int z, ChunkStatus status, boolean required, CallbackInfoReturnable<LevelChunk> cir) {
-        if (cir.getReturnValue() == null || cir.getReturnValue() instanceof EmptyLevelChunk) {
+        if (!pigmeecraft$nativeLookup.get() && (cir.getReturnValue() == null || cir.getReturnValue() instanceof EmptyLevelChunk)) {
             var chunk = pigmeecraft$remote.get(x, z); if (chunk != null) cir.setReturnValue(chunk);
         }
+    }
+    @Inject(method = "replaceWithPacketData", at = @At("RETURN"))
+    private void pigmeecraft$retainNativeData(int x, int z, FriendlyByteBuf buffer, CompoundTag heightmaps,
+            Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> entities, CallbackInfoReturnable<LevelChunk> cir) {
+        var chunk = cir.getReturnValue();
+        if (chunk != null && pigmeecraft$remote.accepts(x, z)) pigmeecraft$remote.retain(chunk);
     }
     @Inject(method = "replaceWithPacketData", at = @At("HEAD"), cancellable = true)
     private void pigmeecraft$remoteData(int x, int z, FriendlyByteBuf buffer, CompoundTag heightmaps,
@@ -55,5 +68,5 @@ public abstract class PigmeeClientChunkCacheMixin implements PigmeeRemoteChunkAc
     @Inject(method = "drop", at = @At("HEAD"))
     private void pigmeecraft$remoteDrop(ChunkPos pos, CallbackInfo ci) { pigmeecraft$remote.drop(pos); }
     @Inject(method = "getLoadedChunksCount", at = @At("RETURN"), cancellable = true)
-    private void pigmeecraft$count(CallbackInfoReturnable<Integer> cir) { cir.setReturnValue(cir.getReturnValue() + pigmeecraft$remote.count()); }
+    private void pigmeecraft$count(CallbackInfoReturnable<Integer> cir) { cir.setReturnValue(cir.getReturnValue() + pigmeecraft$remote.exclusiveCount()); }
 }

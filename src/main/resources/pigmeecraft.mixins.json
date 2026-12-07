@@ -40,7 +40,8 @@
     "client.PigmeeRenderCameraMixin",
     "client.PigmeeRenderOriginMixin",
     "client.PigmeeRenderReloadMixin",
-    "client.PigmeeClientChunkCacheMixin"
+    "client.PigmeeClientChunkCacheMixin",
+    "client.PigmeeClientChunkHandoffMixin"
   ],
   "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
 }

@@ -27,7 +27,9 @@ allprojects {
                 programArguments.addAll '--quickPlayMultiplayer', providers.gradleProperty('pigmeeConnectionEndpoint').get()
             } else programArguments.addAll '--quickPlaySingleplayer', 'PigmeeQA'
             systemProperty 'pigmeecraft.pigmeeP0', 'true'
-            systemProperty 'pigmeecraft.pigmeeClientProbe', 'true'
+            systemProperty 'pigmeecraft.pigmeeClientProbe', providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false').toBoolean() ? 'false' : 'true'
+            systemProperty 'pigmeecraft.pigmeeOverlapClientProbe', providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeOverlapNegative', providers.gradleProperty('pigmeeOverlapNegative').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeActionClientProbe', providers.gradleProperty('pigmeeActionClientProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeRemoteView', providers.gradleProperty('pigmeeRemoteView').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeRemoteRestoreProbe', providers.gradleProperty('pigmeeRemoteRestoreProbe').getOrElse('false')
@@ -52,8 +54,9 @@ allprojects {
             def restore = providers.gradleProperty('pigmeeClientRestore').getOrElse('false').toBoolean()
             def shutdown = providers.gradleProperty('pigmeeRemoteShutdownProbe').getOrElse('false').toBoolean()
             def connection = providers.gradleProperty('pigmeeConnectionRole').getOrElse('')
-            def filename = !connection.isEmpty() ? "pigmee-connection-${connection}-result.txt" : !death.isEmpty() ? "pigmee-death-${death}-result.txt" : remote ? 'pigmee-remote-result.txt' : actions ? 'pigmee-action-result.txt' : 'pigmee-client-result.txt'
-            def prefix = !connection.isEmpty() ? "PIGMEE_CONNECTION_CLIENT_${connection.toUpperCase(Locale.ROOT)}_PASS" : !death.isEmpty() ? "PIGMEE_DEATH_CLIENT_${death.toUpperCase(Locale.ROOT)}_PASS" : remote ? 'PIGMEE_REMOTE_CLIENT_PASS' : actions ? 'PIGMEE_ACTION_CLIENT_PASS' : restore ? 'PIGMEE_CLIENT_RESTORE_PASS' : 'PIGMEE_CLIENT_PASS'
+            def overlap = providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false').toBoolean()
+            def filename = overlap ? 'pigmee-overlap-result.txt' : !connection.isEmpty() ? "pigmee-connection-${connection}-result.txt" : !death.isEmpty() ? "pigmee-death-${death}-result.txt" : remote ? 'pigmee-remote-result.txt' : actions ? 'pigmee-action-result.txt' : 'pigmee-client-result.txt'
+            def prefix = overlap ? 'PIGMEE_OVERLAP_CLIENT_PASS' : !connection.isEmpty() ? "PIGMEE_CONNECTION_CLIENT_${connection.toUpperCase(Locale.ROOT)}_PASS" : !death.isEmpty() ? "PIGMEE_DEATH_CLIENT_${death.toUpperCase(Locale.ROOT)}_PASS" : remote ? 'PIGMEE_REMOTE_CLIENT_PASS' : actions ? 'PIGMEE_ACTION_CLIENT_PASS' : restore ? 'PIGMEE_CLIENT_RESTORE_PASS' : 'PIGMEE_CLIENT_PASS'
             def report = new File(directory, shutdown ? 'logs/latest.log' : filename)
             def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
             def previousStamp

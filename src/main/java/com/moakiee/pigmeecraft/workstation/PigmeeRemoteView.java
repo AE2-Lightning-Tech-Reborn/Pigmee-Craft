@@ -22,15 +22,8 @@ public final class PigmeeRemoteView {
 
     PigmeeRemoteView(PigmeeControlLeases.Lease lease) { this.lease = lease; this.level = lease.actor.serverLevel(); }
     public static boolean enabled() { return Boolean.getBoolean("pigmeecraft.pigmeeRemoteView"); }
-    public static boolean separated(ServerPlayer owner, PigmeeServerPlayer actor) {
-        // The first slice excludes overlap/transition ownership. Keep both storage regions
-        // disjoint, including vanilla's client cache padding and a movement margin.
-        var a = owner.chunkPosition(); var b = actor.chunkPosition();
-        int margin = owner.server.getPlayerList().getViewDistance() + RADIUS + 5;
-        return Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z)) > margin;
-    }
     static boolean allowed(ServerPlayer owner, PigmeeServerPlayer actor) {
-        return enabled() && owner.level() == actor.level() && owner.distanceToSqr(actor) <= MAX_DISTANCE * MAX_DISTANCE && separated(owner, actor);
+        return enabled() && owner.level() == actor.level() && owner.distanceToSqr(actor) <= MAX_DISTANCE * MAX_DISTANCE;
     }
     boolean valid() { return !closed && lease.controller.serverLevel() == level && lease.actor.serverLevel() == level
             && lease.controller.isAlive() && !lease.controller.isRemoved() && lease.actor.isAlive() && !lease.actor.isRemoved()
@@ -55,6 +48,8 @@ public final class PigmeeRemoteView {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                 long key = ChunkPos.asLong(center.x + dx, center.z + dz);
                 if (queued.contains(key)) continue;
+                // A native subscription already owns its pending send and watch event.
+                if (owner.getChunkTrackingView().contains(new ChunkPos(key))) { queued.add(key); continue; }
                 var chunk = level.getChunkSource().chunkMap.getChunkToSend(key);
                 if (chunk == null) continue;
                 queued.add(key);
@@ -114,6 +109,10 @@ public final class PigmeeRemoteView {
     public static boolean watches(ServerPlayer viewer, int x, int z) {
         var view = current(viewer);
         return view != null && view.tracks(x, z);
+    }
+    public static boolean retains(ServerPlayer viewer, int x, int z) {
+        var view = current(viewer);
+        return view != null && view.valid() && view.queued.contains(ChunkPos.asLong(x, z));
     }
     public static Vec3 trackingPosition(ServerPlayer viewer, Entity target, Vec3 original) {
         var view = current(viewer);

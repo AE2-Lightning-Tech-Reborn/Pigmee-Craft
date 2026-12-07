@@ -42,6 +42,7 @@ function Invoke-Validation([string]$Name, [string[]]$Arguments, [string]$PassMar
     Write-Host "Passed $Name"
 }
 
+$verificationLease = & (Join-Path $PSScriptRoot 'pigmee-verification-lock.ps1') -Repo $repo
 Push-Location $repo
 try {
     if ($Build) { Invoke-Validation 'build' @('build') }
@@ -74,4 +75,4 @@ try {
         }
     }
     Write-Host "All $($results.Count) validations passed. Report: $reportDirectory/results.json"
-} finally { Pop-Location }
+} finally { Pop-Location; $verificationLease.Dispose() }

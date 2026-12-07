@@ -48,7 +48,7 @@ public final class PigmeeControlLeases {
         if (!acquiringOwners.add(owner.getUUID())) throw new IllegalStateException("Control renewal is already in progress");
         try {
             var actor = manager.active(actorId);
-            if (actor == null || !authorized(owner, actor)) throw new IllegalStateException("Control needs your active Pigmee, held bound remote, and same dimension; 32-block local range or an enabled, separated remote window up to 1024 blocks");
+            if (actor == null || !authorized(owner, actor)) throw new IllegalStateException("Control needs your active Pigmee, held bound remote, and same dimension; 32-block local range or an enabled remote view up to 1024 blocks");
             if (actor.processingAction() || releasingActors.contains(actorId)) throw new IllegalStateException("Pigmee is completing an action or releasing control");
             var existing = actors.get(actorId);
             if (existing != null && existing.controller != owner) throw new IllegalStateException("Pigmee already controlled");
@@ -58,7 +58,7 @@ public final class PigmeeControlLeases {
             var lease = new Lease(owner, actor);
             actors.put(actorId, lease); owners.put(owner.getUUID(), lease); actor.clearControlInput();
             try {
-                if (owner.distanceToSqr(actor) > LOCAL_VIEW_LIMIT * LOCAL_VIEW_LIMIT) {
+                if (PigmeeRemoteView.enabled()) {
                     lease.remote = new PigmeeRemoteView(lease); lease.remote.tick();
                 }
                 if (!isCurrent(owner, lease.token) || !authorized(owner, actor)) throw new IllegalStateException("Control was revoked while opening the view");
