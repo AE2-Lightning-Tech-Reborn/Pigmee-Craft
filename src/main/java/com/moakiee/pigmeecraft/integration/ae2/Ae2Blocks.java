@@ -14,7 +14,8 @@ import static com.moakiee.pigmeecraft.registry.PigmeeBlocks.registerBlock;
 public final class Ae2Blocks {
     public static final RegistryObject<? extends Block> PIGMEE_CRYSTAL_CATALYZER =
             com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                    ? com.moakiee.ae2lt.registry.ModBlocks.PIGMEE_CRYSTAL_CATALYZER
+                    ? com.moakiee.pigmeecraft.registry.PigmeeBlocks.BLOCKS.register(
+                            "pigmee_crystal_catalyzer", LightningTechIntegration::createCatalyzerBlock)
                     : null;
 
     public static final RegistryObject<appeng.block.AEBaseEntityBlock<?>> PIGMEE_MENTALMATH_UNIT =

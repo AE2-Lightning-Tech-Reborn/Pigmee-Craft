@@ -17,7 +17,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class PigmeeNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             PigmeeCraft.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static boolean registered;
@@ -55,8 +55,11 @@ public final class PigmeeNetwork {
                     Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         }
         if (PigmeeCompat.hasLightningTech()) {
-            CHANNEL.registerMessage(id, RitualItemBurstPacket.class, RitualItemBurstPacket::encode,
+            CHANNEL.registerMessage(id++, RitualItemBurstPacket.class, RitualItemBurstPacket::encode,
                     RitualItemBurstPacket::decode, RitualItemBurstPacket::handle,
+                    Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            CHANNEL.registerMessage(id, OpenResearchNotePacket.class, OpenResearchNotePacket::encode,
+                    OpenResearchNotePacket::decode, OpenResearchNotePacket::handle,
                     Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         }
     }

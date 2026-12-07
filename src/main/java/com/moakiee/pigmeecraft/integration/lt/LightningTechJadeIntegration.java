@@ -9,6 +9,6 @@ public final class LightningTechJadeIntegration {
 
     public static void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(new PigmeeCrystalCatalyzerJadeProvider(),
-                com.moakiee.ae2lt.block.PigmeeCrystalCatalyzerBlock.class);
+                com.moakiee.pigmeecraft.block.PigmeeCrystalCatalyzerBlock.class);
     }
 }

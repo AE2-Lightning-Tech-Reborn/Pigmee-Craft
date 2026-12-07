@@ -29,8 +29,7 @@
     "PigmeeDeathMessageMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",
-    "PigmeeRemoteEntityTrackingMixin",
-    "lt.PigmeeResearchRitualMixin"
+    "PigmeeRemoteEntityTrackingMixin"
   ],
   "client": [
     "lt.LightningBoltRendererMixin",

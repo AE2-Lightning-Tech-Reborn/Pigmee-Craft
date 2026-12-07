@@ -51,11 +51,10 @@ class HyperdimensionalPigmeeResearchContractTest {
         assertTrue(ritual.contains("markRitualLightning(LightningBolt lightningBolt, BlockPos ionizerPos)"));
         assertTrue(ritual.contains("data.getBoolean(TAG_RITUAL_LIGHTNING)"));
         assertTrue(ritual.contains("BlockPos.of(data.getLong(TAG_RITUAL_IONIZER_POS))"));
-        assertTrue(ionizer.contains("ResearchRitualService.handleLightning(level, bolt)"));
-        String ritualMixin = Files.readString(Path.of(
-                "src/main/java/com/moakiee/pigmeecraft/mixin/lt/PigmeeResearchRitualMixin.java"));
-        assertTrue(ritualMixin.contains("com.moakiee.ae2lt.logic.research.ResearchRitualService"));
-        assertTrue(ritualMixin.contains("ResearchRitualService.markRitualLightning(lightningBolt, ionizerPos)"));
+        assertTrue(ionizer.contains("onIonizerLightning(IonizerLightningEvent event)"));
+        assertTrue(ionizer.contains("ResearchRitualService.markRitualLightning(event.lightning(), event.ionizerPos())"));
+        assertTrue(ionizer.contains("onLightning(LightningTransformEvent event)"));
+        assertTrue(ionizer.contains("ResearchRitualService.handleLightning(event.level(), event.lightning())"));
         assertTrue(ritual.contains("matchesDropOrder(candidates, note.recipeItems())"));
         assertTrue(ritual.contains("actualTickGroup"));
         assertTrue(ritual.contains("sameMultiset(actualTickGroup, expectedOrder.subList(start, end))"));

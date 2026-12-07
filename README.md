@@ -4,7 +4,7 @@ Minecraft 1.20.1 / Forge 47.1.47, Java 17 独立模组，mod ID：`pigmeecraft`�
 
 当前 `1.20` 分支是 Forge 移植版。历史 NeoForge 1.21 测试源码、结构模板和初始化脚本分别归档在 `src/jdb-neoforge-1.21` 与 `scripts/neoforge-1.21`，供历史版本参考。本文中引用这些脚本的测试描述均属于 NeoForge 1.21 历史记录，不能用于本分支的 Forge 测试；本分支测试入口见“本地构建”。
 
-AE2 和 Lightning Tech 均为可选联动。安装 AE2 时，支持 **AE2 15.4.10**；安装 LT 联动时，使用完成猪咪迁出的 **LT 2.1.4 或更高版本**及其需要的 AE2 和 Thunderbolt，不能与仍注册猪咪内容的旧 LT 版本同时使用。
+AE2 和 Lightning Tech 均为可选联动。Forge 1.20.1 支持 **AE2 15.4.10**。安装 LT 联动时，使用 **LT 2.1.5 或更高版本**及其所需的 AE2 和 Thunderbolt。
 
 | 内容 | 仅本体 | 安装 AE2 | 安装 AE2 + LT |
 | --- | --- | --- | --- |

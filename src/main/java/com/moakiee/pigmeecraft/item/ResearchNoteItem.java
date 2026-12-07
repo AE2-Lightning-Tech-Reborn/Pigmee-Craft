@@ -7,6 +7,8 @@ import org.jetbrains.annotations.Nullable;
 
 import com.moakiee.pigmeecraft.logic.research.ResearchNoteData;
 import com.moakiee.pigmeecraft.logic.research.ResearchNoteGenerator;
+import com.moakiee.pigmeecraft.network.OpenResearchNotePacket;
+import com.moakiee.pigmeecraft.network.PigmeeNetwork;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +16,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -24,7 +25,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.level.Level;
 
 public class ResearchNoteItem extends Item {
@@ -70,14 +70,8 @@ public class ResearchNoteItem extends Item {
         // 即便被强行堆,也不在此处处理)。
         applyGeneratedState(heldStack, data);
 
-        // ServerPlayer#openItemGui 只认 vanilla Items.WRITTEN_BOOK,碰到我们这种"挂着
-        // WRITTEN_BOOK_CONTENT 组件的自定义物品"会直接 return。所以这里手动走一遍
-        // 官方那套:先 resolve 书页里的动态组件(实体选择器之类),再把
-        // ClientboundOpenBookPacket 直接发给客户端。客户端 handleOpenBook 会用玩家
-        // 当前手持物 + WRITTEN_BOOK_CONTENT 组件构造 BookViewScreen。
         if (player instanceof ServerPlayer serverPlayer) {
-            WrittenBookItem.resolveBookComponents(heldStack, serverPlayer.createCommandSourceStack(), serverPlayer);
-            serverPlayer.connection.send(new ClientboundOpenBookPacket(hand));
+            PigmeeNetwork.sendToPlayer(serverPlayer, new OpenResearchNotePacket(heldStack.copy()));
         }
         player.awardStat(Stats.ITEM_USED.get(this));
         return InteractionResultHolder.sidedSuccess(heldStack, false);

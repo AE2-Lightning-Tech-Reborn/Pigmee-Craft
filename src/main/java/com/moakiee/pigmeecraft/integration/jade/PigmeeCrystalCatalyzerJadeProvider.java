@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.integration.jade;
 
 import appeng.integration.modules.igtooltip.TooltipIds;
-import com.moakiee.ae2lt.block.PigmeeCrystalCatalyzerBlock;
+import com.moakiee.pigmeecraft.block.PigmeeCrystalCatalyzerBlock;
 import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;

@@ -30,7 +30,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="ae2lt"
 mandatory=false
-versionRange="[2.1.4,3.0.0)"
+versionRange="[2.1.5,3.0.0)"
 ordering="AFTER"
 side="BOTH"
 

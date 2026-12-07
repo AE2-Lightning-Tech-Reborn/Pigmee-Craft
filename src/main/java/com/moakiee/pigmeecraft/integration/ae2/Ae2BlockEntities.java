@@ -16,7 +16,9 @@ import net.minecraftforge.registries.RegistryObject;
 public final class Ae2BlockEntities {
     public static final RegistryObject<BlockEntityType<CrystalCatalyzerBlockEntity>> PIGMEE_CRYSTAL_CATALYZER =
             com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
-                    ? com.moakiee.ae2lt.registry.ModBlockEntities.PIGMEE_CRYSTAL_CATALYZER
+                    ? PigmeeBlockEntities.BLOCK_ENTITY_TYPES.register("pigmee_crystal_catalyzer", () ->
+                            BlockEntityType.Builder.of(LightningTechIntegration::createCatalyzerEntity,
+                                    Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get()).build(null))
                     : null;
 
     public static final RegistryObject< BlockEntityType<AENetworkBlockEntity>> PIGMEE_MENTALMATH_UNIT =

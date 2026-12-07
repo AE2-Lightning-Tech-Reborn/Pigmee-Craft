@@ -1,7 +1,6 @@
 package com.moakiee.pigmeecraft.migration;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
-import com.moakiee.pigmeecraft.registry.*;
 
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -14,10 +13,8 @@ import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraftforge.registries.MissingMappingsEvent;
-import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.common.MinecraftForge;
 
 /** Exact aliases for the extracted LT content, defined by the migration manifest. */
@@ -59,9 +56,10 @@ public final class LegacyPigmeeIds {
             ResourceLocation oldId = mapping.getKey();
             if (!oldId.getNamespace().equals("ae2lt")
                     || !PATHS.get("registry_paths").contains(oldId.getPath())) continue;
-            Object replacement = event.getRegistry().getValue(
-                    new ResourceLocation(PigmeeCraft.MODID, oldId.getPath()));
-            if (replacement != null) remap(mapping, replacement);
+            var newId = new ResourceLocation(PigmeeCraft.MODID, oldId.getPath());
+            if (event.getRegistry().containsKey(newId)) {
+                remap(mapping, event.getRegistry().getValue(newId));
+            }
         }
     }
 

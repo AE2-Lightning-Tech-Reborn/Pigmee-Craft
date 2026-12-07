@@ -35,6 +35,9 @@ public final class PigmeeRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) {
+            com.moakiee.pigmeecraft.integration.lt.LightningTechClientIntegration.registerRenderers(event);
+        }
         event.registerBlockEntityRenderer(PigmeeBlockEntities.FUMO.get(), FumoBlockRenderer::new);
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasCreate())
             event.registerBlockEntityRenderer(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ENTITY.get(),
