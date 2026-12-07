@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.client;
 
+import com.moakiee.pigmeecraft.client.gui.PigmeeButton;
+import com.moakiee.pigmeecraft.client.gui.PigmeeUi;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionAccess;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionData;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionLayout;
@@ -12,7 +14,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeDimensionMenu> {
     private final List<PigmeeDimensionData.Entry> entries;
     private final List<Block> materials = PigmeeDimensionMaterials.all();
-    private final List<Button> rows = new ArrayList<>();
+    private final List<PigmeeButton> rows = new ArrayList<>();
     private final List<AbstractWidget> normalWidgets = new ArrayList<>(), editorWidgets = new ArrayList<>();
     private final List<MaterialButton> cells = new ArrayList<>();
     private int page, selected = -1, frame, center;
@@ -37,7 +38,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     private boolean shared, initialized, editing, painting;
     private byte[] pattern = new byte[256], draft = new byte[256];
     private EditBox name, member;
-    private Button frameButton, centerButton, patternButton, securityButton, roleButton, saveButton, bindButton, enterButton, memberButton;
+    private PigmeeButton frameButton, centerButton, patternButton, securityButton, roleButton, saveButton, bindButton, enterButton, memberButton;
 
     public PigmeeDimensionScreen(PigmeeDimensionMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -60,45 +61,33 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         cells.clear();
         for (int i = 0; i < 5; i++) {
             final int row = i;
-            rows.add(addRenderableWidget(Button.builder(Component.empty(), b -> select(page * 5 + row))
-                    .bounds(leftPos + 8, topPos + 38 + i * 20, 96, 20).build()));
+            rows.add(addRenderableWidget(new PigmeeButton(leftPos + 8, topPos + 38 + i * 20, 96, 20, Component.empty(), b -> select(page * 5 + row))));
         }
-        addRenderableWidget(Button.builder(Component.literal("<"), b -> { if (page > 0) page--; refresh(); })
-                .bounds(leftPos + 8, topPos + 140, 44, 20).build());
-        addRenderableWidget(Button.builder(Component.literal(">"), b -> { if ((page + 1) * 5 < entries.size()) page++; refresh(); })
-                .bounds(leftPos + 60, topPos + 140, 44, 20).build());
-        addRenderableWidget(Button.builder(text("new"), b -> select(-1))
-                .bounds(leftPos + 8, topPos + 164, 96, 20).build());
-        name = addRenderableWidget(new EditBox(font, leftPos + 114, topPos + 38, 196, 18, text("name")));
-        name.setMaxLength(24);
-        frameButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+        addRenderableWidget(new PigmeeButton(leftPos + 8, topPos + 140, 44, 20, Component.literal("<"), b -> { if (page > 0) page--; refresh(); }));
+        addRenderableWidget(new PigmeeButton(leftPos + 60, topPos + 140, 44, 20, Component.literal(">"), b -> { if ((page + 1) * 5 < entries.size()) page++; refresh(); }));
+        addRenderableWidget(new PigmeeButton(leftPos + 8, topPos + 164, 96, 20, text("new"), b -> select(-1)));
+        name = addRenderableWidget(PigmeeUi.styledEditBox(font, leftPos + 114, topPos + 38, 196, 24, text("name")));
+        frameButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 70, 140, 20, Component.empty(), b -> {
             frame = Math.floorMod(frame + (hasShiftDown() ? -1 : 1), materials.size()); refresh();
-        }).bounds(leftPos + 114, topPos + 70, 140, 20).build());
-        centerButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+        }));
+        centerButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 103, 140, 20, Component.empty(), b -> {
             center = Math.floorMod(center + (hasShiftDown() ? -1 : 1), materials.size()); refresh();
-        }).bounds(leftPos + 114, topPos + 103, 140, 20).build());
-        patternButton = addRenderableWidget(Button.builder(text("edit_pattern"), b -> {
+        }));
+        patternButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 70, 140, 20, text("edit_pattern"), b -> {
             draft = pattern.clone();
             brush = frame;
             editing = true;
             updateCells();
             refresh();
-        }).bounds(leftPos + 114, topPos + 70, 140, 20).build());
-        securityButton = addRenderableWidget(Button.builder(Component.empty(), b -> { shared = !shared; refresh(); })
-                .bounds(leftPos + 114, topPos + 128, 196, 20).build());
-        member = addRenderableWidget(new EditBox(font, leftPos + 114, topPos + 164, 196, 18, text("member")));
-        member.setMaxLength(36);
-        roleButton = addRenderableWidget(Button.builder(Component.empty(), b -> { role = (byte) ((role + 1) % 4); refresh(); })
-                .bounds(leftPos + 114, topPos + 187, 92, 20).build());
-        memberButton = addRenderableWidget(Button.builder(text("apply_member"), b -> send(PigmeeDimensionActionPacket.MEMBER))
-                .bounds(leftPos + 212, topPos + 187, 98, 20).build());
-        saveButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(selected < 0
-                ? PigmeeDimensionActionPacket.CREATE : PigmeeDimensionActionPacket.CONFIGURE))
-                .bounds(leftPos + 114, topPos + 214, 86, 20).build());
-        enterButton = addRenderableWidget(Button.builder(text("enter"), b -> send(PigmeeDimensionActionPacket.ENTER))
-                .bounds(leftPos + 204, topPos + 214, 48, 20).build());
-        bindButton = addRenderableWidget(Button.builder(text("bind"), b -> send(PigmeeDimensionActionPacket.BIND))
-                .bounds(leftPos + 256, topPos + 214, 54, 20).build());
+        }));
+        securityButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 128, 196, 20, Component.empty(), b -> { shared = !shared; refresh(); }));
+        member = addRenderableWidget(PigmeeUi.styledEditBox(font, leftPos + 114, topPos + 164, 196, 36, text("member")));
+        roleButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 187, 92, 20, Component.empty(), b -> { role = (byte) ((role + 1) % 4); refresh(); }));
+        memberButton = addRenderableWidget(new PigmeeButton(leftPos + 212, topPos + 187, 98, 20, text("apply_member"), b -> send(PigmeeDimensionActionPacket.MEMBER)));
+        saveButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 212, 86, 20, Component.empty(), b -> send(selected < 0
+                ? PigmeeDimensionActionPacket.CREATE : PigmeeDimensionActionPacket.CONFIGURE)));
+        enterButton = addRenderableWidget(new PigmeeButton(leftPos + 204, topPos + 212, 48, 20, text("enter"), b -> send(PigmeeDimensionActionPacket.ENTER)));
+        bindButton = addRenderableWidget(new PigmeeButton(leftPos + 256, topPos + 212, 54, 20, text("bind"), b -> send(PigmeeDimensionActionPacket.BIND)));
         if (!initialized) {
             int bound = -1;
             for (int i = 0; i < entries.size(); i++) if (entries.get(i).id() == menu.bound()) bound = i;
@@ -132,9 +121,12 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             row.visible = index < entries.size();
             if (row.visible) {
                 var entry = entries.get(index);
-                String label = (index == selected ? "> " : "") + "#" + entry.id() + " " + entry.access().getName();
+                row.setHighlighted(index == selected);
+                String label = "#" + entry.id() + " " + entry.access().getName();
                 row.setMessage(Component.literal(font.plainSubstrByWidth(label, 86)));
                 row.setTooltip(Tooltip.create(Component.literal(label + " · " + entry.access().getPlayerAccess(menu.viewer()))));
+            } else {
+                row.setHighlighted(false);
             }
         }
         frameButton.setMessage(materials.get(frame).getName());
@@ -166,41 +158,51 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF20252B);
-        if (editing) return;
-        graphics.fill(leftPos + 108, topPos + 34, leftPos + 109, topPos + 234, 0xFF616B74);
+        int x = leftPos, y = topPos;
+        PigmeeUi.drawWindow(graphics, x, y, imageWidth, imageHeight);
+        if (editing) {
+            PigmeeUi.drawWell(graphics, x + 8, y + 42, 160, 160, PigmeeUi.SLOT);
+            return;
+        }
+        PigmeeUi.drawDivider(graphics, x + 108, y + 34, 198);
+        PigmeeUi.drawWell(graphics, x + 114, y + 38, 196, 18, PigmeeUi.WELL);
+        PigmeeUi.drawWell(graphics, x + 114, y + 164, 196, 18, PigmeeUi.WELL);
+        PigmeeUi.drawWell(graphics, x + 262, y + 70, 48, 48, PigmeeUi.SLOT);
         for (int z = 0; z < 16; z++) {
-            for (int x = 0; x < 16; x++) {
-                Block block = menu.custom() ? materials.get(Byte.toUnsignedInt(pattern[z * 16 + x]))
-                        : switch (PigmeeDimensionLayout.cell(menu.even(), x, z)) {
+            for (int px = 0; px < 16; px++) {
+                Block block = menu.custom() ? materials.get(Byte.toUnsignedInt(pattern[z * 16 + px]))
+                        : switch (PigmeeDimensionLayout.cell(menu.even(), px, z)) {
                     case FRAME -> materials.get(frame);
                     case CENTER -> materials.get(center);
                     case FLOOR -> PigmeeDimensionMaterials.floor().getBlock();
                 };
                 var sprite = minecraft.getBlockRenderer().getBlockModel(block.defaultBlockState()).getParticleIcon();
-                graphics.blit(leftPos + 262 + x * 3, topPos + 70 + z * 3, 0, 3, 3, sprite);
+                graphics.blit(x + 262 + px * 3, y + 70 + z * 3, 0, 3, 3, sprite);
             }
         }
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.flush();
         if (editing) {
-            graphics.drawString(font, text("editor_title"), 8, 8, 0xFFFFFF, false);
-            graphics.drawString(font, text("paint_help"), 8, 24, 0xCAD2DA, false);
-            graphics.drawWordWrap(font, materials.get(brush).getName(), 180, 42, 130, 0xFFFFFF);
+            graphics.drawString(font, text("editor_title"), 8, 6, 0xffffffff, false);
+            graphics.drawString(font, text("paint_help"), 8, 24, PigmeeUi.MUTED, false);
+            graphics.drawWordWrap(font, materials.get(brush).getName(), 180, 42, 130, PigmeeUi.TEXT);
+            graphics.flush();
             return;
         }
-        graphics.drawString(font, title, 8, 8, 0xFFFFFF, false);
-        graphics.drawString(font, Component.translatable("gui.pigmeecraft.pigmee_dimension.quota", menu.owned(), menu.limit()), 8, 23, 0xCAD2DA, false);
-        if (menu.custom()) graphics.drawWordWrap(font, text("custom_help"), 114, 95, 140, 0xCAD2DA);
+        graphics.drawString(font, title, 8, 6, 0xffffffff, false);
+        graphics.drawString(font, Component.translatable("gui.pigmeecraft.pigmee_dimension.quota", menu.owned(), menu.limit()), 8, 23, PigmeeUi.MUTED, false);
+        if (menu.custom()) graphics.drawWordWrap(font, text("custom_help"), 114, 95, 140, PigmeeUi.MUTED);
         else {
-            graphics.drawString(font, text("frame"), 114, 59, 0xFFFFFF, false);
-            graphics.drawString(font, text("center"), 114, 92, 0xFFFFFF, false);
+            graphics.drawString(font, text("frame"), 114, 59, PigmeeUi.TEXT, false);
+            graphics.drawString(font, text("center"), 114, 92, PigmeeUi.TEXT, false);
         }
-        graphics.drawString(font, text("member"), 114, 152, 0xFFFFFF, false);
-        graphics.drawWordWrap(font, text(menu.custom() ? "custom_size" : menu.even() ? "even_size" : "odd_size"), 8, 190, 96, 0xCAD2DA);
-        graphics.drawWordWrap(font, text("new_chunks"), 8, 215, 96, 0xCAD2DA);
+        graphics.drawString(font, text("member"), 114, 152, PigmeeUi.TEXT, false);
+        graphics.drawWordWrap(font, text(menu.custom() ? "custom_size" : menu.even() ? "even_size" : "odd_size"), 8, 190, 96, PigmeeUi.MUTED);
+        graphics.drawWordWrap(font, text("new_chunks"), 8, 215, 96, PigmeeUi.MUTED);
+        graphics.flush();
     }
 
     @Override
@@ -227,8 +229,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     }
 
     private void editorButton(String label, int x, int width, Runnable action) {
-        editorWidgets.add(addRenderableWidget(Button.builder(text(label), b -> action.run())
-                .bounds(leftPos + x, topPos + 208, width, 20).build()));
+        editorWidgets.add(addRenderableWidget(new PigmeeButton(leftPos + x, topPos + 210, width, 20, text(label), b -> action.run())));
     }
 
     private void useTemplate(boolean even) {
@@ -328,7 +329,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int color = selector && brush == index ? 0xFFFFD66A : isHoveredOrFocused() ? 0xFFFFFFFF : 0xFF59616B;
+            int color = selector && brush == index ? PigmeeUi.HEADER : isHoveredOrFocused() ? PigmeeUi.LIGHT : PigmeeUi.SHADOW;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, color);
             var sprite = minecraft.getBlockRenderer().getBlockModel(materials.get(material()).defaultBlockState()).getParticleIcon();
             graphics.blit(getX() + 1, getY() + 1, 0, width - 2, height - 2, sprite);
