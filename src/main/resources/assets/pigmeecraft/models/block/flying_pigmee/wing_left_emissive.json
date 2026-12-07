@@ -1,0 +1,428 @@
+{
+  "format_version": "1.9.0",
+  "render_type": "minecraft:translucent",
+  "texture_size": [
+    64,
+    64
+  ],
+  "textures": {
+    "emissive": "pigmeecraft:block/flying_pigmee_emissive",
+    "particle": "pigmeecraft:block/flying_pigmee_emissive"
+  },
+  "elements": [
+    {
+      "name": "wing_left_feather_0",
+      "from": [
+        0.8600000000000002,
+        10.91,
+        8.760000000000002
+      ],
+      "to": [
+        2.74,
+        11.409999999999998,
+        14.04
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "north": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        },
+        "south": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        }
+      }
+    },
+    {
+      "name": "wing_left_feather_1",
+      "from": [
+        -1.2149999999999996,
+        10.99,
+        8.760000000000002
+      ],
+      "to": [
+        0.8150000000000002,
+        11.489999999999998,
+        15.44
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "north": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        },
+        "south": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        }
+      }
+    },
+    {
+      "name": "wing_left_feather_2",
+      "from": [
+        -3.214999999999999,
+        11.07,
+        8.760000000000002
+      ],
+      "to": [
+        -1.1849999999999994,
+        11.569999999999999,
+        16.84
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "north": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        },
+        "south": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        }
+      }
+    },
+    {
+      "name": "wing_left_feather_3",
+      "from": [
+        -5.4399999999999995,
+        11.15,
+        8.760000000000002
+      ],
+      "to": [
+        -3.1599999999999997,
+        11.649999999999999,
+        18.04
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            0.0,
+            5.5,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            0.0,
+            6.0,
+            2.25
+          ],
+          "texture": "#emissive"
+        },
+        "north": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        },
+        "south": {
+          "uv": [
+            5.0,
+            1.75,
+            5.5,
+            2.0
+          ],
+          "texture": "#emissive"
+        }
+      }
+    },
+    {
+      "name": "star_stone_left_inner",
+      "from": [
+        0.8100000000000003,
+        9.860000000000001,
+        7.41
+      ],
+      "to": [
+        2.79,
+        11.739999999999998,
+        9.389999999999999
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            1.0,
+            3.75,
+            1.75
+          ],
+          "texture": "#emissive"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            1.0,
+            3.75,
+            1.75
+          ],
+          "texture": "#emissive"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            0.0,
+            3.75,
+            0.75
+          ],
+          "texture": "#emissive"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            0.0,
+            3.75,
+            0.75
+          ],
+          "texture": "#emissive"
+        },
+        "up": {
+          "uv": [
+            3.0,
+            1.0,
+            3.75,
+            1.75
+          ],
+          "texture": "#emissive"
+        },
+        "down": {
+          "uv": [
+            3.0,
+            0.0,
+            3.75,
+            0.75
+          ],
+          "texture": "#emissive"
+        }
+      }
+    },
+    {
+      "name": "star_stone_left_outer",
+      "from": [
+        -3.0899999999999994,
+        10.010000000000002,
+        10.560000000000002
+      ],
+      "to": [
+        -1.3099999999999992,
+        11.59,
+        12.34
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.0,
+            0.0,
+            4.5,
+            0.5
+          ],
+          "texture": "#emissive"
+        },
+        "south": {
+          "uv": [
+            4.0,
+            0.0,
+            4.5,
+            0.5
+          ],
+          "texture": "#emissive"
+        },
+        "east": {
+          "uv": [
+            4.0,
+            0.0,
+            4.5,
+            0.5
+          ],
+          "texture": "#emissive"
+        },
+        "west": {
+          "uv": [
+            4.0,
+            0.0,
+            4.5,
+            0.5
+          ],
+          "texture": "#emissive"
+        },
+        "up": {
+          "uv": [
+            4.0,
+            0.0,
+            4.5,
+            0.5
+          ],
+          "texture": "#emissive"
+        },
+        "down": {
+          "uv": [
+            4.0,
+            0.0,
+            4.5,
+            0.5
+          ],
+          "texture": "#emissive"
+        }
+      }
+    }
+  ]
+}

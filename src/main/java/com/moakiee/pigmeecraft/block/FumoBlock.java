@@ -125,15 +125,16 @@ public class FumoBlock extends Block implements EntityBlock {
         };
     }
 
-    /** Rainbow and Hyperdimensional Pigmees draw shader layers, so only their renderer can show them. */
-    public static boolean usesShaderLayers(BlockState state) {
-        return state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get()) || state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
+    public static boolean alwaysUsesBlockEntityRenderer(BlockState state) {
+        return state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get())
+                || state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get())
+                || state.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get());
     }
 
     @Override
     public @NotNull RenderShape getRenderShape(@NotNull BlockState state) {
         // Other Pigmees stay in the chunk mesh until they animate; see FumoBlockEntity#isAnimated.
-        return usesShaderLayers(state) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
+        return alwaysUsesBlockEntityRenderer(state) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }
 
     @Override

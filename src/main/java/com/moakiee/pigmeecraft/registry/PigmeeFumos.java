@@ -2,11 +2,14 @@ package com.moakiee.pigmeecraft.registry;
 
 
 import com.moakiee.pigmeecraft.block.FumoBlock;
+import com.moakiee.pigmeecraft.client.render.FlyingPigmeeItemRenderer;
 import com.moakiee.pigmeecraft.item.FumoBlockItem;
 import com.moakiee.pigmeecraft.item.HakimiItem;
 
+import java.util.function.Consumer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.registries.RegistryObject;
 
 public final class PigmeeFumos {
@@ -45,7 +48,12 @@ public final class PigmeeFumos {
                                 new FumoBlockItem(
                                         FLYING_PIGMEE_FUMO.get(),
                                         new Item.Properties().rarity(Rarity.EPIC),
-                                        "tooltip.pigmeecraft.flying_pigmee_fumo"));
+                                        "tooltip.pigmeecraft.flying_pigmee_fumo") {
+                                    @Override
+                                    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+                                        FlyingPigmeeItemRenderer.initializeClient(consumer);
+                                    }
+                                });
         RAINBOW_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("rainbow_pigmee_fumo", FumoBlock::new);
         RAINBOW_PIGMEE_FUMO_ITEM =
                 PigmeeItems.ITEMS.register(

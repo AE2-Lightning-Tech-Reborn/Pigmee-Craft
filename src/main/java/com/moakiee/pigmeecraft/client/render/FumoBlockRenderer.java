@@ -40,7 +40,7 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
         BlockState state = blockEntity.getBlockState();
         Level level = blockEntity.getLevel();
         // In a level, still Pigmees are drawn by the chunk mesh (FumoBlockBakedModel).
-        if (level != null && !blockEntity.isAnimated() && !FumoBlock.usesShaderLayers(state)) return;
+        if (level != null && !blockEntity.isAnimated() && !FumoBlock.alwaysUsesBlockEntityRenderer(state)) return;
         boolean spinning = blockEntity.isSpinning();
 
         BlockState renderState = spinning && state.hasProperty(FumoBlock.FACING)
@@ -59,7 +59,10 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
         ModelData modelData = ModelData.EMPTY;
         BlockPos pos = blockEntity.getBlockPos();
 
-        if (state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get())) {
+        if (state.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get())) {
+            FlyingPigmeeRendererHelper.renderBlock(
+                    blockEntity, renderState, partialTick, poseStack, buffer, packedLight, packedOverlay);
+        } else if (state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get())) {
             RainbowPigmeeSurfaceLayer.renderBlock(model, renderState, modelData, poseStack, buffer);
             HyperdimensionalPigmeeTextureLayer.renderBlock(renderState, poseStack, buffer, packedOverlay);
         } else if (state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get())) {

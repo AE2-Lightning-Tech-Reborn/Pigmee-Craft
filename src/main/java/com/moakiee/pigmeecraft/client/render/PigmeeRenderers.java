@@ -61,7 +61,6 @@ public final class PigmeeRenderers {
         wrapFumoItemModel(event, "hyperdimensional_pigmee_fumo");
         wrapFumoBlockModels(event, PigmeeFumos.PIGMEE_FUMO.get());
         wrapFumoBlockModels(event, PigmeeFumos.HAKIMI_FUMO.get());
-        wrapFumoBlockModels(event, PigmeeFumos.FLYING_PIGMEE_FUMO.get());
         wrapFumoBlockModels(event, PigmeeFumos.WINGED_PIGMEE_FUMO.get());
         wrapFumoBlockModels(event, PigmeeFumos.CREATIVE_PIGMEE_FUMO.get());
     }
@@ -81,6 +80,7 @@ public final class PigmeeRenderers {
             com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.models(event);
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
         PigmeeTankBlockEntityRenderer.registerModels(event);
+        FlyingPigmeeRendererHelper.registerModels(event);
     }
 
     private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {
@@ -91,10 +91,11 @@ public final class PigmeeRenderers {
         event.getModels()
                 .computeIfPresent(
                         modelId,
-                        (ignored, model) ->
-                                (itemId.equals("hyperdimensional_pigmee_fumo")
-                                                || itemId.equals("rainbow_pigmee_fumo"))
-                                        ? new HyperdimensionalPigmeeBakedModel(model)
-                                        : new SpinningFumoBakedModel(model));
+                        (ignored, model) -> switch (itemId) {
+                            case "hyperdimensional_pigmee_fumo", "rainbow_pigmee_fumo" ->
+                                    new HyperdimensionalPigmeeBakedModel(model);
+                            case "flying_pigmee_fumo" -> new FlyingPigmeeBakedModel(model);
+                            default -> new SpinningFumoBakedModel(model);
+                        });
     }
 }
