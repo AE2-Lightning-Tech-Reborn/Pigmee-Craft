@@ -49,6 +49,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
     private final boolean gui3d;
     private final boolean usesBlockLight;
     private final ItemTransforms transforms;
+    private final int tintIndex;
     private final UnaryOperator<BakedQuad> transform;
     private final BakedQuad[] tileQuads = new BakedQuad[6 * 4 * TILE_SLOTS];
     @SuppressWarnings("unchecked")
@@ -57,16 +58,16 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
     public ConnectedTextureBakedModel(TextureAtlasSprite baseSprite, TextureAtlasSprite ctmSprite,
             @Nullable TextureAtlasSprite overlaySprite, ConnectionPredicate predicate,
             ChunkRenderTypeSet renderTypes,
-            boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight, ItemTransforms transforms) {
+            boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight, ItemTransforms transforms, int tintIndex) {
         this(baseSprite, ctmSprite, overlaySprite, predicate, renderTypes, ambientOcclusion, gui3d, usesBlockLight,
-                transforms, UnaryOperator.identity());
+                transforms, tintIndex, UnaryOperator.identity());
     }
 
     /** {@code transform} is applied once to every quad before it is cached. */
     protected ConnectedTextureBakedModel(TextureAtlasSprite baseSprite, TextureAtlasSprite ctmSprite,
             @Nullable TextureAtlasSprite overlaySprite, ConnectionPredicate predicate,
             ChunkRenderTypeSet renderTypes, boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight,
-            ItemTransforms transforms, UnaryOperator<BakedQuad> transform) {
+            ItemTransforms transforms, int tintIndex, UnaryOperator<BakedQuad> transform) {
         this.baseSprite = baseSprite;
         this.ctmSprite = ctmSprite;
         this.overlaySprite = overlaySprite;
@@ -76,6 +77,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
         this.gui3d = gui3d;
         this.usesBlockLight = usesBlockLight;
         this.transforms = transforms;
+        this.tintIndex = tintIndex;
         this.transform = transform;
     }
 
@@ -115,7 +117,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
         int index = side.get3DDataValue();
         List<BakedQuad> quads = plainFaces[index];
         if (quads == null) {
-            BakedQuad base = transform.apply(CtmFaceGeometry.fullFace(side, baseSprite));
+            BakedQuad base = transform.apply(CtmFaceGeometry.fullFace(side, baseSprite, 0.0F, tintIndex));
             quads = overlaySprite == null ? List.of(base)
                     : List.of(base, transform.apply(CtmFaceGeometry.fullFace(side, overlaySprite, OVERLAY_OFFSET)));
             plainFaces[index] = quads;
@@ -130,7 +132,7 @@ public class ConnectedTextureBakedModel implements IDynamicBakedModel {
                 + (base ? 0 : 4) + tile.x() * tile.source().gridSize() + tile.y();
         BakedQuad quad = tileQuads[slot];
         if (quad == null) {
-            quad = transform.apply(CtmFaceGeometry.quadrant(side, sq, tq, tile, base ? baseSprite : ctmSprite));
+            quad = transform.apply(CtmFaceGeometry.quadrant(side, sq, tq, tile, base ? baseSprite : ctmSprite, tintIndex));
             tileQuads[slot] = quad;
         }
         return quad;

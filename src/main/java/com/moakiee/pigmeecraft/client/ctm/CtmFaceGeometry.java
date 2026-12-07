@@ -52,13 +52,12 @@ public final class CtmFaceGeometry {
         };
     }
 
-    /** Full-face quad using the whole {@code base} sprite (UV 0..1). */
-    public static BakedQuad fullFace(Direction side, TextureAtlasSprite sprite) {
-        return fullFace(side, sprite, 0.0F);
-    }
-
     /** Full-face quad moved outward along the face normal. */
     public static BakedQuad fullFace(Direction side, TextureAtlasSprite sprite, float offset) {
+        return fullFace(side, sprite, offset, -1);
+    }
+
+    public static BakedQuad fullFace(Direction side, TextureAtlasSprite sprite, float offset, int tintIndex) {
         Vector3f[] c = CORNERS.get(side);
         Vec3i n = side.getNormal();
         return quad(
@@ -71,12 +70,13 @@ public final class CtmFaceGeometry {
                 0f,
                 0f,
                 1f,
-                1f);
+                1f,
+                tintIndex);
     }
 
     /** One quadrant sub-quad. {@code sq,tq} select the face quarter. */
     static BakedQuad quadrant(Direction side, int sq, int tq, CtmTileSelector.Tile tile,
-            TextureAtlasSprite sprite) {
+            TextureAtlasSprite sprite, int tintIndex) {
         Vector3f[] c = CORNERS.get(side);
         float s0 = sq * 0.5f, s1 = s0 + 0.5f;
         float t0 = tq * 0.5f, t1 = t0 + 0.5f;
@@ -87,7 +87,7 @@ public final class CtmFaceGeometry {
         float step = 1f / tile.source().gridSize();
         float u0 = tile.x() * step, u1 = u0 + step;
         float v0 = tile.y() * step, v1 = v0 + step;
-        return quad(side, tl, bl, br, tr, sprite, u0, v0, u1, v1);
+        return quad(side, tl, bl, br, tr, sprite, u0, v0, u1, v1, tintIndex);
     }
 
     // Bilinear point on the face: P = TL + s*(TR-TL) + t*(BL-TL). c = [TL, BL, BR, TR].
@@ -107,11 +107,12 @@ public final class CtmFaceGeometry {
     }
 
     private static BakedQuad quad(Direction side, Vector3f tl, Vector3f bl, Vector3f br, Vector3f tr,
-            TextureAtlasSprite sprite, float u0, float v0, float u1, float v1) {
+            TextureAtlasSprite sprite, float u0, float v0, float u1, float v1, int tintIndex) {
         java.util.List<BakedQuad> quads = new java.util.ArrayList<>(1);
         QuadBakingVertexConsumer builder = new QuadBakingVertexConsumer(quads::add);
         builder.setSprite(sprite);
         builder.setDirection(side);
+        builder.setTintIndex(tintIndex);
         builder.setShade(true);
         builder.setHasAmbientOcclusion(true);
         Vec3i n = side.getNormal();
@@ -136,7 +137,7 @@ public final class CtmFaceGeometry {
             TextureAtlasSprite sprite, float u, float v) {
         builder.vertex(pos.x, pos.y, pos.z)
                 .color(255, 255, 255, 255)
-                .uv(sprite.getU(u), sprite.getV(v))
+                .uv(sprite.getU(u * 16.0F), sprite.getV(v * 16.0F))
                 .overlayCoords(0, 0)
                 .uv2(0, 0)
                 .normal(normal.getX(), normal.getY(), normal.getZ())

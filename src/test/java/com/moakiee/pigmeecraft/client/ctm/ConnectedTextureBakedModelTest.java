@@ -41,7 +41,7 @@ class ConnectedTextureBakedModelTest {
     @Test void blockFacesMatchFreshGeometryForEveryConnection() {
         for (var withOverlay : new TextureAtlasSprite[] {null, overlay}) {
             var model = new ConnectedTextureBakedModel(base, ctm, withOverlay, ConnectionPredicates.SAME_BLOCK,
-                    null, true, true, true, ItemTransforms.NO_TRANSFORMS);
+                    null, true, true, true, ItemTransforms.NO_TRANSFORMS, 0);
             for (var side : Direction.values()) for (int edges = 0; edges < 16; edges++) for (int corners = 0; corners < 16; corners++) {
                 var data = connection(side, false, edges, corners);
                 var quads = model.getQuads(null, side, RANDOM, data, null);
@@ -53,10 +53,10 @@ class ConnectedTextureBakedModelTest {
 
     @Test void culledUnculledAndItemFacesKeepTheirContract() {
         var model = new ConnectedTextureBakedModel(base, ctm, overlay, ConnectionPredicates.SAME_BLOCK,
-                null, true, true, true, ItemTransforms.NO_TRANSFORMS);
+                null, true, true, true, ItemTransforms.NO_TRANSFORMS, 0);
         for (var side : Direction.values()) {
             assertTrue(model.getQuads(null, side, RANDOM, connection(side, true, 15, 15), null).isEmpty());
-            assertQuads(List.of(CtmFaceGeometry.fullFace(side, base), CtmFaceGeometry.fullFace(side, overlay, OVERLAY_OFFSET)),
+            assertQuads(List.of(CtmFaceGeometry.fullFace(side, base, 0.0F, 0), CtmFaceGeometry.fullFace(side, overlay, OVERLAY_OFFSET)),
                     model.getQuads(null, side, RANDOM, ModelData.EMPTY, null));
         }
         assertTrue(model.getQuads(null, null, RANDOM, ModelData.EMPTY, null).isEmpty());
@@ -65,7 +65,7 @@ class ConnectedTextureBakedModelTest {
     @Test void slabsMatchSquashedGeometry() {
         for (var type : SlabType.values()) {
             var model = new ConnectedSlabBakedModel(base, ctm, overlay, null, true, true, true,
-                    ItemTransforms.NO_TRANSFORMS, type);
+                    ItemTransforms.NO_TRANSFORMS, type, 0);
             Direction inset = type == SlabType.BOTTOM ? Direction.UP : type == SlabType.TOP ? Direction.DOWN : null;
             for (var side : SIDES_AND_UNCULLED) {
                 Direction source = type == SlabType.DOUBLE || side != null ? side : inset;
@@ -81,11 +81,27 @@ class ConnectedTextureBakedModelTest {
                 }
                 if (!empty) {
                     var item = model.getQuads(null, side, RANDOM, ModelData.EMPTY, null);
-                    assertQuads(squash(List.of(CtmFaceGeometry.fullFace(source, base),
+                    assertQuads(squash(List.of(CtmFaceGeometry.fullFace(source, base, 0.0F, 0),
                             CtmFaceGeometry.fullFace(source, overlay, OVERLAY_OFFSET)), type), item);
                     assertSameInstances(item, model.getQuads(null, side, RANDOM, ModelData.EMPTY, null));
                 }
             }
+        }
+    }
+
+    @Test void fullFaceSpansTheAtlasSprite() {
+        for (Direction side : Direction.values()) {
+            var quad = CtmFaceGeometry.fullFace(side, base, 0.0F, 0);
+            int[] vertices = quad.getVertices();
+            int stride = vertices.length / 4;
+            for (int i = 0; i < 4; i++) {
+                float u = Float.intBitsToFloat(vertices[i * stride + 4]);
+                float v = Float.intBitsToFloat(vertices[i * stride + 5]);
+                assertTrue(u == base.getU0() || u == base.getU1());
+                assertTrue(v == base.getV0() || v == base.getV1());
+            }
+            assertNotEquals(vertices[4], vertices[2 * stride + 4]);
+            assertNotEquals(vertices[5], vertices[2 * stride + 5]);
         }
     }
 
@@ -104,7 +120,7 @@ class ConnectedTextureBakedModelTest {
         var quads = new ArrayList<BakedQuad>();
         for (int sq = 0; sq < 2; sq++) for (int tq = 0; tq < 2; tq++) {
             var tile = CtmTileSelector.select(CtmTileSelector.quadrant(sq, tq), edges, corners);
-            quads.add(CtmFaceGeometry.quadrant(side, sq, tq, tile, tile.source() == CtmTileSelector.Source.BASE ? base : ctm));
+            quads.add(CtmFaceGeometry.quadrant(side, sq, tq, tile, tile.source() == CtmTileSelector.Source.BASE ? base : ctm, 0));
         }
         if (withOverlay != null) quads.add(CtmFaceGeometry.fullFace(side, withOverlay, OVERLAY_OFFSET));
         return quads;

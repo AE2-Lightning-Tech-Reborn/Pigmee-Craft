@@ -20,9 +20,10 @@ public final class ConnectedSlabBakedModel extends ConnectedTextureBakedModel {
 
     public ConnectedSlabBakedModel(TextureAtlasSprite base, TextureAtlasSprite ctm,
             @Nullable TextureAtlasSprite overlay, ChunkRenderTypeSet renderTypes,
-            boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight, ItemTransforms transforms, SlabType type) {
+            boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight, ItemTransforms transforms,
+            SlabType type, int tintIndex) {
         super(base, ctm, overlay, ConnectionPredicates.SAME_SLAB, renderTypes,
-                ambientOcclusion, gui3d, usesBlockLight, transforms, squash(type));
+                ambientOcclusion, gui3d, usesBlockLight, transforms, tintIndex, squash(type));
         this.type = type;
     }
 

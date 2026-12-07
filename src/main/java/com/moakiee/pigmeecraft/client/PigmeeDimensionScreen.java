@@ -22,6 +22,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
 
@@ -176,10 +177,17 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
                     case CENTER -> materials.get(center);
                     case FLOOR -> PigmeeDimensionMaterials.floor().getBlock();
                 };
-                var sprite = minecraft.getBlockRenderer().getBlockModel(block.defaultBlockState()).getParticleIcon();
-                graphics.blit(x + 262 + px * 3, y + 70 + z * 3, 0, 3, 3, sprite);
+                drawMaterial(graphics, block, x + 262 + px * 3, y + 70 + z * 3, 3, 3);
             }
         }
+    }
+
+    private void drawMaterial(GuiGraphics graphics, Block block, int x, int y, int width, int height) {
+        var state = block.defaultBlockState();
+        var sprite = minecraft.getBlockRenderer().getBlockModel(state).getParticleIcon();
+        int color = minecraft.getBlockColors().getColor(state, null, null, 0);
+        graphics.blit(x, y, 0, width, height, sprite, FastColor.ARGB32.red(color) / 255.0F,
+                FastColor.ARGB32.green(color) / 255.0F, FastColor.ARGB32.blue(color) / 255.0F, 1.0F);
     }
 
     @Override
@@ -331,8 +339,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             int color = selector && brush == index ? PigmeeUi.HEADER : isHoveredOrFocused() ? PigmeeUi.LIGHT : PigmeeUi.SHADOW;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, color);
-            var sprite = minecraft.getBlockRenderer().getBlockModel(materials.get(material()).defaultBlockState()).getParticleIcon();
-            graphics.blit(getX() + 1, getY() + 1, 0, width - 2, height - 2, sprite);
+            drawMaterial(graphics, materials.get(material()), getX() + 1, getY() + 1, width - 2, height - 2);
         }
 
         @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }

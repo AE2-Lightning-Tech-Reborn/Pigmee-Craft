@@ -1,14 +1,14 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "side": "pigmeecraft:block/pigmee_building/purple_pigmee_framed_building_panel",
-    "floor": "pigmeecraft:block/pigmee_building/white_pigmee_building_panel",
-    "core": "pigmeecraft:block/pigmee_building/pink_pigmee_building_panel",
+    "side": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel",
+    "floor": "pigmeecraft:block/pigmee_building/pigmee_building_panel",
+    "core": "pigmeecraft:block/pigmee_building/pigmee_building_panel",
     "particle": "#side",
-    "pink": "pigmeecraft:block/pigmee_building/pink_pigmee_building_panel",
-    "blue": "pigmeecraft:block/pigmee_building/light_blue_pigmee_building_panel",
-    "yellow": "pigmeecraft:block/pigmee_building/yellow_pigmee_building_panel",
-    "green": "pigmeecraft:block/pigmee_building/lime_pigmee_building_panel"
+    "pink": "pigmeecraft:block/pigmee_building/pigmee_building_panel",
+    "blue": "pigmeecraft:block/pigmee_building/pigmee_building_panel",
+    "yellow": "pigmeecraft:block/pigmee_building/pigmee_building_panel",
+    "green": "pigmeecraft:block/pigmee_building/pigmee_building_panel"
   },
   "elements": [
     {
@@ -25,27 +25,33 @@
       "faces": {
         "north": {
           "texture": "#side",
-          "cullface": "north"
+          "cullface": "north",
+          "tintindex": 0
         },
         "south": {
           "texture": "#side",
-          "cullface": "south"
+          "cullface": "south",
+          "tintindex": 0
         },
         "east": {
           "texture": "#side",
-          "cullface": "east"
+          "cullface": "east",
+          "tintindex": 0
         },
         "west": {
           "texture": "#side",
-          "cullface": "west"
+          "cullface": "west",
+          "tintindex": 0
         },
         "down": {
           "texture": "#side",
-          "cullface": "down"
+          "cullface": "down",
+          "tintindex": 0
         },
         "up": {
           "texture": "#floor",
-          "cullface": "up"
+          "cullface": "up",
+          "tintindex": 1
         }
       }
     },
@@ -68,7 +74,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 2
         }
       }
     },
@@ -91,7 +98,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 3
         }
       }
     },
@@ -114,7 +122,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 4
         }
       }
     },
@@ -137,7 +146,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 5
         }
       }
     }
