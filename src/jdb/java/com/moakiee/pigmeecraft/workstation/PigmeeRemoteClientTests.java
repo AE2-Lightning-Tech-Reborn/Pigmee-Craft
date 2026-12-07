@@ -146,7 +146,8 @@ public final class PigmeeRemoteClientTests {
                     require(mc.level.getEntity(cowRuntimeId) != null, "native distant entity pairing");
                     capture("pigmee-remote-terrain.png");
                     if (Boolean.getBoolean("pigmeecraft.pigmeeRemoteShutdownProbe")) {
-                        done = true; System.out.println("PIGMEE_REMOTE_SHUTDOWN_READY: active remote lease and 25 chunks; require normal process exit and clean save marker removal");
+                        if (remoteCount() != 25) return;
+                        done = true; com.mojang.logging.LogUtils.getLogger().info("PIGMEE_REMOTE_SHUTDOWN_READY: active remote lease and 25 chunks; require normal process exit and clean save marker removal");
                         mc.stop(); return;
                     }
                     mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_W, 0, 0);

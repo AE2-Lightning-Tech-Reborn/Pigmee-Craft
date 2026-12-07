@@ -3,15 +3,17 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap')][string]$Probe = 'remote',
+    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle')][string]$Probe = 'remote',
     [ValidateSet('vanilla', 'sodium', 'embeddium')][string]$Renderer = 'vanilla',
     [string]$RendererJar,
     [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core',
-    [switch]$Negative
+    [switch]$Negative,
+    [switch]$Restore
 )
 
 $ErrorActionPreference = 'Stop'
 if ($Negative -and $Probe -ne 'overlap') { throw 'Negative coordinates apply to the overlap probe.' }
+if ($Restore -and $Probe -ne 'shutdown') { throw 'Restore requires the active-view shutdown probe.' }
 $repo = Split-Path -Parent $PSScriptRoot
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 if (!(Test-Path -LiteralPath (Join-Path $world 'level.dat'))) { throw 'SourceWorld must be a clean, saved PigmeeQA three-body fixture.' }
@@ -38,6 +40,7 @@ if ($Mode -eq 'ae2') { $arguments += '-PpigmeeWithAe2=true' }
 if ($Mode -eq 'lt') { $arguments += '-PpigmeeWithLightningTech=true' }
 if ($Probe -eq 'actions') { $arguments += '-PpigmeeActionClientProbe=true' }
 if ($Probe -eq 'overlap') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeOverlapClientProbe=true') }
+if ($Probe -eq 'lifecycle') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeViewLifecycleProbe=true') }
 if ($Negative) {
     $arguments += '-PpigmeeOverlapNegative=true'
 }
@@ -56,7 +59,20 @@ try {
     $passed = $code -eq 0 -and ($Renderer -eq 'vanilla' -or $text.Contains("($Renderer)"))
     if ($Mode -in @('ae2','lt')) { $passed = $passed -and $text.Contains('(ae2)') }
     if ($Mode -eq 'lt') { $passed = $passed -and $text.Contains('(ae2lt)') }
-    [pscustomobject]@{ passed = $passed; exitCode = $code; renderer = $Renderer; probe = $Probe; mode = $Mode; negative = $Negative.IsPresent } |
+    $restoreCode = $null
+    if ($passed -and $Restore) {
+        $restoreArguments = @($arguments | Where-Object { $_ -ne '-PpigmeeRemoteShutdownProbe=true' }) + '-PpigmeeRemoteRestoreProbe=true'
+        $restoreLog = Join-Path $directory 'restore-validation.log'
+        & (Join-Path $repo 'gradlew.bat') @restoreArguments runPigmeeClient *> $restoreLog
+        $restoreCode = $LASTEXITCODE
+        $restoreText = Get-Content -LiteralPath $restoreLog -Raw
+        $passed = $restoreCode -eq 0 -and $restoreText.Contains('PIGMEE_REMOTE_RESTORE_PASS')
+        if ($Renderer -ne 'vanilla') { $passed = $passed -and $restoreText.Contains("($Renderer)") }
+        if ($Mode -in @('ae2','lt')) { $passed = $passed -and $restoreText.Contains('(ae2)') }
+        if ($Mode -eq 'lt') { $passed = $passed -and $restoreText.Contains('(ae2lt)') }
+        if (!$passed) { $log = $restoreLog }
+    }
+    [pscustomobject]@{ passed = $passed; exitCode = $code; renderer = $Renderer; probe = $Probe; mode = $Mode; negative = $Negative.IsPresent; restore = $Restore.IsPresent; restoreExitCode = $restoreCode } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $directory 'results.json') -Encoding utf8
     if (!$passed) { Get-Content -LiteralPath $log -Tail 30; throw "Client validation failed: $log" }
     Write-Host "Passed $name. Report: $directory/results.json"
