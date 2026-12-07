@@ -88,10 +88,8 @@ public class ResearchNoteItem extends Item {
             TooltipFlag tooltipFlag) {
         ResearchNoteData data = ResearchNoteData.read(stack);
         if (data == null) {
-            tooltipComponents.add(Component.translatable("pigmeecraft.research_note.tooltip.blank")
-                    .withStyle(ChatFormatting.GRAY));
             tooltipComponents.add(Component.translatable("pigmeecraft.research_note.tooltip.open_hint")
-                    .withStyle(ChatFormatting.DARK_GRAY));
+                    .withStyle(ChatFormatting.GRAY));
             return;
         }
 

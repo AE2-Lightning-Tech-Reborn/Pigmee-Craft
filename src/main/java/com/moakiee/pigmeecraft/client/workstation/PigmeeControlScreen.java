@@ -112,7 +112,11 @@ public final class PigmeeControlScreen extends Screen {
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_actions"), width / 2, 46, 0xFFFFFF);
         int left = width / 2 - 90, bottom = height - 25;
         graphics.fill(left - 6, bottom - 21, left + 186, height, 0xE0000000);
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_action." + state.actionResult()), width / 2, bottom - 16, 0xFFDD88);
+        String actionKey = switch (state.actionResult()) {
+            case "selected", "released", "attacked", "used" -> "ready";
+            default -> state.actionResult();
+        };
+        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_action." + actionKey), width / 2, bottom - 16, 0xFFDD88);
         for (int slot = 0; slot < 9; slot++) {
             int x = left + slot * 20;
             graphics.renderOutline(x - 2, bottom - 2, 20, 20, slot == state.selected() ? 0xFFFFFF55 : 0xFF666666);
