@@ -41,6 +41,16 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class PigmeeDataPackGameTests {
     @GameTest(template = "pigmee_station_empty")
+    public static void pigBeeRecipesLoadOnlyWithProductiveBees(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        boolean loaded = ModList.get().isLoaded("productivebees");
+        helper.assertTrue(recipes.byKey(PigmeeCraft.id("bee_produce/pig_bee")).isPresent() == loaded
+                        && recipes.byKey(PigmeeCraft.id("centrifuge/honeycomb_pig_bee")).isPresent() == loaded,
+                "Both Pig Bee recipes must follow Productive Bees availability");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pigmee_station_empty")
     public static void stonecuttingRecipesHaveValidOutputsAndUnlocks(GameTestHelper helper) {
         var level = helper.getLevel();
         var recipes = level.getRecipeManager().getAllRecipesFor(RecipeType.STONECUTTING).stream()

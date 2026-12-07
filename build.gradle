@@ -257,4 +257,7 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     if (withCreate) {
         sourceSets.jdb.java.include '**/RunningWheelGameTests.java'
     }
+    if (withProductiveBees) {
+        sourceSets.jdb.java.include '**/PigBeeGameTests.java'
+    }
 }

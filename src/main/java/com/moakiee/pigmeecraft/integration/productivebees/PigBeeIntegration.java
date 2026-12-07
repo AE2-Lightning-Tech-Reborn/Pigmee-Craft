@@ -1,10 +1,12 @@
 package com.moakiee.pigmeecraft.integration.productivebees;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
+import cy.jdkdigital.productivebees.init.ModItems;
 import cy.jdkdigital.productivebees.setup.BeeReloadListener;
 import cy.jdkdigital.productivebees.util.BeeCreator;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 
 /** Enter only after checking Productive Bees is installed; bee behavior is defined by data. */
 public final class PigBeeIntegration {
@@ -15,8 +17,14 @@ public final class PigBeeIntegration {
 
     public static void addCreativeItems(CreativeModeTab.Output output) {
         // Respect datapacks that disable this bee, and PB's server-provided bee catalog.
-        if (BeeReloadListener.INSTANCE.getData(BEE_TYPE.toString()) != null) {
+        var data = BeeReloadListener.INSTANCE.getData(BEE_TYPE.toString());
+        if (data != null) {
             output.accept(BeeCreator.getSpawnEgg(BEE_TYPE.toString()));
+            if (data.getBoolean("createComb")) {
+                var comb = new ItemStack(ModItems.CONFIGURABLE_HONEYCOMB.get());
+                BeeCreator.setTag(BEE_TYPE.toString(), comb);
+                output.accept(comb);
+            }
         }
     }
 }

@@ -1,0 +1,24 @@
+{
+  "type": "productivebees:advanced_beehive",
+  "ingredient": "pigmeecraft:pig_bee",
+  "results": [
+    {
+      "item": {
+        "type": "forge:nbt",
+        "item": "productivebees:configurable_honeycomb",
+        "nbt": {
+          "EntityTag": {
+            "type": "pigmeecraft:pig_bee"
+          }
+        }
+      },
+      "chance": 5
+    }
+  ],
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "productivebees"
+    }
+  ]
+}
