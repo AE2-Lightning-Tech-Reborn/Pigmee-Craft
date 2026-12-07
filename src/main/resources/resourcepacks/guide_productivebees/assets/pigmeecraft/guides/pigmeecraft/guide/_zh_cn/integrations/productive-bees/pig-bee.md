@@ -2,20 +2,18 @@
 navigation:
   title: 猪bee
   icon: minecraft:bee_spawn_egg
-  position: 60
+  position: 0
   parent: pigmeecraft:integrations/productive-bees/index.md
 ---
 
 # 猪bee
 
-## 转化蜜蜂
+## 获取与转化
 
-手持**一只普通猪咪**喂给原版蜜蜂，会消耗猪咪并将其转化为 Productive Bees 的猪bee。创造栏也提供对应刷怪蛋。
+手持 **1 只普通** <ItemLink id="pigmeecraft:pigmee_fumo" /> 喂食给任意**原版蜜蜂**，会消耗该猪咪并将蜜蜂转化为 Productive Bees 的 **猪bee**。创造模式物品栏中也提供对应的刷怪蛋。
 
-## 采粉
+## 采粉与当前范围
 
-把**猪咪核心**放在 Productive Bees 的喂食台（Feeding Slab）中。猪bee 从核心采粉，核心不会消耗；普通猪咪只用于转化，不作为花。
-
-本版本尚未提供猪bee 蜜脾、蜂箱资源产出或离心配方，采粉不代表能生产资源。
-
-不需要 GeckoLib；如果环境中安装了它，猪bee 会使用对应模型加载方式，玩法不变。
+- **采粉花源**：将 <ItemLink id="pigmeecraft:pigmee_core" /> 放入 Productive Bees 的**喂食台（Feeding Slab）**中。猪bee 会从中采粉且不会消耗核心；普通猪咪仅用于转化，不作为采粉花源。
+- **产出说明**：当前版本尚未添加猪bee 专属蜜脾、蜂箱资源产出或离心配方，采粉行为目前不附带资源产出。
+- **渲染兼容**：本联动不强制依赖 GeckoLib；若环境中已安装 GeckoLib，猪bee 会自动采用对应的模型加载方式，玩法机制保持一致。

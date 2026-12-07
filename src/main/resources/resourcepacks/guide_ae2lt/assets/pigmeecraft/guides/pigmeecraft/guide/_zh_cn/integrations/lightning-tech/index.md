@@ -8,7 +8,6 @@ navigation:
 
 # AE2 Lightning Tech
 
-自然闪电、彩虹获取、水晶催化与研究笔记。
+同时安装 Applied Energistics 2 与 AE2 Lightning Tech 后，解锁自然闪电感知与无电耗水水晶催化器：
 
-- [闪电与研究](lightning-and-research.md)
-- [猪咪水晶催化器](crystal-catalyzer.md)
+<SubPages icons={true} />

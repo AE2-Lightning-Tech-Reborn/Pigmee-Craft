@@ -7,6 +7,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 @EventBusSubscriber(
@@ -17,6 +18,13 @@ public final class PigmeeClientSetup {
     private static final int HAKIMI_COLOR = 0xFFFFC45C;
 
     @SubscribeEvent
+    public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("guideme")) {
+            com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.registerClientGuide();
+        }
+    }
+
+    @SubscribeEvent
     public static void blockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tintIndex) -> HAKIMI_COLOR, PigmeeFumos.HAKIMI_FUMO.get());
     }
@@ -25,8 +33,6 @@ public final class PigmeeClientSetup {
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(
                 () -> {
-                    if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
-                        com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.registerClientGuide();
                     PigmeeFireworkShape.register();
                     if (net.neoforged.fml.ModList.get().isLoaded("curios"))
                         PigmeeCuriosClientBridge.registerRenderers();

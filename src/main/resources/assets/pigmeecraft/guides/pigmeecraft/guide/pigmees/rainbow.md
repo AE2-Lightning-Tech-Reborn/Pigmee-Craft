@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: Rainbow Recoloring
+  title: Rainbow Pigmee
   icon: pigmeecraft:rainbow_pigmee_fumo
   position: 10
   parent: pigmeecraft:pigmees/index.md
@@ -9,54 +9,59 @@ item_ids:
   - pigmeecraft:dye_base
 ---
 
-# Rainbow Recoloring
+# Rainbow Pigmee
 
-Rainbow Pigmee makes dyes and recolors existing items. The Pigmee stays in the grid, and names, enchantments and stored contents are preserved.
+<BlockImage id="pigmeecraft:rainbow_pigmee_fumo" scale="3" />
 
-## Obtain a Rainbow Pigmee
+The <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" /> is a reusable dyeing catalyst. It crafts all 16 dyes, cycles or batch-recolors dyeable items while preserving names, enchantments, and stored contents, and crafts [Pigmee Building Materials](../building/materials.md). It is never consumed during crafting.
 
-Rename a regular Pigmee to `jeb_` in an anvil, then craft it with the eight rainbow dyes to obtain a Rainbow Pigmee.
+## Obtaining
+
+1. Rename a standard <ItemLink id="pigmeecraft:pigmee_fumo" /> to `jeb_` in an Anvil.
+2. Surround the renamed Pigmee with eight rainbow dyes on a Crafting Table.
 
 <RecipeFor id="pigmeecraft:rainbow_pigmee_fumo" />
 
-## Cycle one item
+## Single-Item Color Cycling
 
-Put **one Rainbow Pigmee + one recolorable item** in any crafting grid, including the inventory grid. Each craft advances one item to the next color:
+Combine **1 Rainbow Pigmee + 1 dyeable item** in any crafting grid (including the 2×2 inventory grid) to advance the item to the next color in sequence:
 
-White → orange → magenta → light blue → yellow → lime → pink → gray → light gray → cyan → purple → blue → brown → green → red → black → white.
+> White → Orange → Magenta → Light Blue → Yellow → Lime → Pink → Gray → Light Gray → Cyan → Purple → Blue → Brown → Green → Red → Black → White
 
-An uncolored item starts at white, including glass, terracotta and uncolored shulker boxes. Leather equipment, shields and unstackable recolorable items can be recolored individually; mixed leather colors advance from the closest Minecraft color.
+- **Uncolored Items**: Glass, terracotta, undyed shulker boxes, and similar uncolored items transition to White on their first cycle.
+- **Non-Stackable Items**: Leather armor, shields, and other non-stackable dyeables can be cycled one at a time. Custom-blended leather continues from the nearest Minecraft dye color.
 
-## Choose a color for four items
+## 4-Item Targeted Dyeing
 
-Place Rainbow Pigmee at the center of a crafting table. Find the desired dye recipe below and replace its **four Dye Bases with four identical items**, keeping their exact positions. The arrangement is not rotated or mirrored automatically.
+1. Place the <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" /> in the center of a Crafting Table.
+2. Check the pattern for your target color in [16-Color Dye Patterns](dyes.md) and replace the four <ItemLink id="pigmeecraft:dye_base" /> slots with **four identical dyeable items**.
+3. Slot positions must match the target pattern exactly (no automatic rotation or mirroring).
 
-The four items must be stackable and have matching data, including names, enchantments and stored contents. Recolor unstackable items one at a time.
+> All four items must be stackable and share identical data (custom name, enchantments, and container contents). For non-stackable items, use single-item cycling instead.
 
-## Make dyes
+## Crafting Dyes
 
-<RecipeFor id="pigmeecraft:dye_base" />
+Craft <ItemLink id="pigmeecraft:dye_base" /> and arrange four of them around a Rainbow Pigmee to produce four matching dyes. See [16-Color Dye Patterns](dyes.md) for every layout.
 
-<Recipe id="pigmeecraft:rainbow_dye/pink" />
+<Row>
+  <RecipesFor id="pigmeecraft:dye_base" />
+  <Recipe id="pigmeecraft:rainbow_dye/pink" />
+</Row>
 
-Four Dye Bases in the matching arrangement make four dyes. See [all sixteen dye layouts](dyes.md) for the other arrangements.
+## Supported Items
 
-## Supported items
-
-Vanilla colored blocks, Pigmee panels and slabs, and modded items with a complete set of sixteen recognizable color IDs are supported.
+- All vanilla 16-color blocks and items, plus Pigmee colored panels and slabs.
+- Any modded item family with a complete 16-color set identifiable by item ID.
+- **Uncolored Detection**: Uncolored base items are discovered automatically from active dyeing recipes (`n` items + dye → `n` colored items with matching counts). Ambiguous inputs with multiple distinct targets are skipped. Detection refreshes on datapack reload.
 
 <OptionalSection modId="ae2">
 
-AE2 colored cables are supported. Transparent cables start at white.
+- **Applied Energistics 2**: Supports AE2 colored cables; Fluix (clear) cables start by switching to White.
 
 </OptionalSection>
 
-<OptionalSection modId="ae2lt">
+<OptionalSection modId="ae2,ae2lt">
 
-AE2 Lightning Tech overload cables are supported too.
+- **AE2 Lightning Tech**: Also supports cycling and batch-recoloring overloaded cables.
 
 </OptionalSection>
-
-Uncolored variants are recognized from loaded dye recipes: n copies of one item + dye → n copies of its colored variant, with equal input and output counts. Ambiguous results are not selected automatically. Data pack reloads refresh this recognition.
-
-Surround Rainbow Pigmee with eight cobblestone to make eight [Pigmee Building Blocks](../building/materials.md).

@@ -8,8 +8,6 @@ navigation:
 
 # Applied Energistics 2
 
-Pigmee storage and crafting devices. Choose a page below.
+With Applied Energistics 2 installed, Pigmee Craft adds ME storage cells, an entry-level autocrafting suite, and an adjacent-inventory crafting station:
 
-- [Pigmee Storage](storage.md)
-- [Autocrafting](autocrafting.md)
-- [Synthesis Station](synthesis-station.md)
+<SubPages icons={true} />

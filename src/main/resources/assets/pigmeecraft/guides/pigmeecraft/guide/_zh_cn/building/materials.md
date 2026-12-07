@@ -75,33 +75,40 @@ item_ids:
 
 # 猪咪建材
 
-<Row>
-  <BlockImage id="pigmeecraft:white_pigmee_building_panel" scale="4" />
-  <BlockImage id="pigmeecraft:white_pigmee_framed_building_panel" scale="4" />
-</Row>
+**猪咪建材**是一套具备自动连纹效果的十六色石质装饰方块，分为基础建材、素板、框板及对应台阶，硬度与挖掘工具要求与原版石质方块一致（需镐采集）。
 
-**猪咪建材**是一套染色建筑方块，分为基础建材、彩色板材与台阶三类；材料与工具需求与原版石质方块相同。
+<GameScene zoom="4" interactive={true}>
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="0" y="0" z="0" />
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="1" y="0" z="0" />
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="0" y="1" z="0" />
+  <Block id="pigmeecraft:white_pigmee_building_panel" x="1" y="1" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="3" y="0" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="4" y="0" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="3" y="1" z="0" />
+  <Block id="pigmeecraft:pink_pigmee_framed_building_panel" x="4" y="1" z="0" />
+  <IsometricCamera yaw="180" pitch="15" />
+</GameScene>
 
-## 基础建材
+## 制作基础建材
 
-彩虹猪咪的获取与染色方法见[彩虹猪咪染色](../pigmees/rainbow.md)。
+在工作台中以 **8 块圆石** 围绕 **1 只** <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />，可合成 8 块 <ItemLink id="pigmeecraft:pigmee_building_block" />，彩虹猪咪保留在合成栏中不消耗。
 
-以 8 块圆石围住 1 只**彩虹猪咪**，合成 8 块猪咪建材，彩虹猪咪保留在合成栏中。
+## 切石与款式互转
 
-## 彩色板材与台阶
+将 <ItemLink id="pigmeecraft:pigmee_building_block" /> 放入切石机，无需消耗任何染料即可按 **1:1** 切出全部 32 种彩色板材（16 色 × 素板 / 框板）；不同颜色与款式的板材或台阶之间也可在切石机中随时自由切换。
 
-基础建材可在切石机中以 1∶1 制作全部 32 种彩色板材（16 色 × 素板/框板），不需要染料；素板、框板与台阶之间也可以 1∶1 互相切换。
-
-| 配方 | 产出 |
+| 加工方式 | 产出 |
 | --- | --- |
-| 切石：基础建材 → 板材 | 1 |
-| 切石：基础建材 → 台阶 | 2 |
-| 工作台：3 板材横排 | 6 台阶 |
-| 切石：任意板材 / 台阶 → 其他款式 | 1 |
-| 合成：任意 2 台阶 | 1 基础建材 |
-| 合成：任意 1 板材 | 1 基础建材 |
+| 切石机：基础建材 → 任意彩色素板 / 框板 | 1 块 |
+| 切石机：基础建材 → 任意建材台阶 | 2 个 |
+| 工作台：3 块同款板材横排 | 6 个对应台阶 |
+| 切石机：任意板材 / 台阶 → 其他颜色或款式 | 1:1 互转 |
+| 工作台：任意 1 块板材 或 2 个台阶 | 1 块基础建材 |
 
-素板与框板使用同一种颜色时自动连纹。各款式示例如下，全部款式都可在 JEI 或 EMI 中查询配方。
+## 连纹规则与样式一览
+
+- 相邻的**同色、同款式**（素板与素板、框板与框板）会自动连接纹理形成整体面。
+- 支持使用 <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" /> 在合成栏中直接换色。
 
 <ItemGrid>
   <ItemIcon id="pigmeecraft:pigmee_building_block" />

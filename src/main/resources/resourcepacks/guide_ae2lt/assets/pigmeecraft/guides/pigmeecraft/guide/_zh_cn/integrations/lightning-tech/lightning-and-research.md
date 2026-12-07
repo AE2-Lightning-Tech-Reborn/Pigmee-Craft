@@ -1,32 +1,21 @@
 ---
 navigation:
-  title: 闪电与研究
-  icon: pigmeecraft:research_note
-  position: 30
+  title: 闪电感知
+  icon: minecraft:lightning_rod
+  position: 0
   parent: pigmeecraft:integrations/lightning-tech/index.md
-item_ids:
-  - pigmeecraft:research_note
-  - pigmeecraft:charred_ritual_fragment
 ---
 
-# 闪电与研究
+# 闪电感知
 
-## 闪电感知
+佩戴任意猪咪玩偶时，**自然生成的闪电**会渲染为粉红色，而人工触发的闪电保持原本颜色。
 
-佩戴猪咪时，自然闪电会显示为粉色，人工闪电保持原色。猪咪可以放在原版头盔槽。
+- 默认识别**原版头盔槽**。
 
 <OptionalSection modId="curios">
 
-Curios API 功能性头部槽也会启用感知，外观槽不会。
+- **Curios API**：佩戴在**功能性头部槽**同样生效；外观槽不会改变闪电颜色。
 
 </OptionalSection>
 
-## 研究笔记
-
-研究笔记属于 LT 神秘存储元件的稀有奖励。第一次手持右键时生成研究内容，再次使用可阅读；请按自己那本笔记的材料和顺序进行研究。
-
-笔记会留下仪式线索，完成后作为纪念保留，不能重复使用。顺序出错可能烧掉祭品并留下焦黑仪式残片。不要把珍贵材料与额外掉落物混在一起。
-
-取得研究成果后，可将鼠标移到对应物品上，长按 <KeyBind id="key.guideme.guide" /> 查阅它自己的记录。
-
-需要稳定生产水晶时，可使用[猪咪水晶催化器](crystal-catalyzer.md)。
+如需无电稳定量产水晶，请参阅[猪咪水晶催化器](crystal-catalyzer.md)。

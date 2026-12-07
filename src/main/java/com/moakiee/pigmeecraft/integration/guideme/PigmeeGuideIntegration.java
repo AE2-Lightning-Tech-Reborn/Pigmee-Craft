@@ -35,12 +35,44 @@ public final class PigmeeGuideIntegration {
         return Guides.createGuideItem(PigmeeCraft.id("guide"));
     }
 
-    /** GuideME 21.1.22 hides sections at render time but otherwise indexes their inactive text. */
+    /**
+     * GuideME 21.1.22 hides sections at render time but otherwise indexes their inactive text.
+     * Also supports comma-separated AND conditions such as {@code modId="ae2,ae2lt"}.
+     */
     private static final class SearchableOptionalSection extends OptionalSectionCompiler {
+        @Override
+        protected void compile(guideme.compiler.PageCompiler compiler,
+                guideme.document.block.LytBlockContainer parent,
+                MdxJsxElementFields el) {
+            var modId = guideme.compiler.tags.MdxAttrs.getString(compiler, parent, el, MOD_ID_ATTR, null);
+            if (modId == null) {
+                parent.appendError(compiler, "Missing modId attribute.", el);
+                return;
+            }
+            if (matchesAll(modId)) {
+                compiler.compileBlockContext(el.children(), parent);
+            }
+        }
+
         @Override
         public void index(IndexingContext indexer, MdxJsxElementFields element, IndexingSink sink) {
             var modId = element.getAttributeString(MOD_ID_ATTR, null);
-            if (modId != null && test(modId)) indexer.indexContent(element.children(), sink);
+            if (modId != null && matchesAll(modId)) indexer.indexContent(element.children(), sink);
+        }
+
+        private static boolean matchesAll(String expr) {
+            for (String branch : expr.split("\\|")) {
+                boolean branchMatched = true;
+                for (String part : branch.split(",")) {
+                    String trimmed = part.trim();
+                    if (!trimmed.isEmpty() && !test(trimmed)) {
+                        branchMatched = false;
+                        break;
+                    }
+                }
+                if (branchMatched) return true;
+            }
+            return false;
         }
     }
 }

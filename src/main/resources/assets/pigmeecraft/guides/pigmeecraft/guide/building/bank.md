@@ -12,30 +12,32 @@ item_ids:
 
 <BlockImage id="pigmeecraft:pigmee_bank" scale="3" />
 
-**Deposits immediately incur a 50% holding fee.** Waiting improves the return rate but never returns the entire principal.
+The <ItemLink id="pigmeecraft:pigmee_bank" /> stores an unlimited quantity of a single item type. **An immediate 50% custody fee is charged on deposit**; the return ratio then rises over time toward 95% and never reaches 100%.
 
 <RecipeFor id="pigmeecraft:pigmee_bank" />
 
-## Deposit and withdraw
+## Depositing & Withdrawing
 
-Each bank holds one item type with matching components, including names and enchantments. There is no quantity limit.
+Each bank holds only one item type at a time (names, enchantments, and other item components must also match), with no storage cap:
 
-- Shift-click an inventory stack to deposit it directly.
-- Shift-click the left output slot to withdraw. Normal clicks, right-click half stacks and number keys also work.
-- A full inventory prevents withdrawal without debiting the account.
+- **Deposit**: Shift-click items in your inventory to deposit them directly.
+- **Withdraw**: Use normal click, right-click (half stack), hotbar number keys, or Shift-click on the left output slot. Failed withdrawals when your inventory is full do not deduct from your balance.
 
-## Time and returns
+## Return Ratio & Timing
 
-With default settings and no further deposits, the return rate reaches **80% after ten game days**, then approaches 95% increasingly slowly. Time uses server game ticks: unloaded chunks keep accruing time, server shutdown pauses it, and sleep or day-time commands do not skip the wait.
+| Milestone | Return Ratio (default config, no extra deposits) |
+| --- | --- |
+| Immediately on deposit | **50%** (50% custody fee applied) |
+| After 10 in-game days (~200 real minutes) | **80%** |
+| Long-term storage | Gradually approaches **95%** |
 
-Further deposits lower the overall return rate through a principal-weighted average. A withdrawal debits principal at the current rate and **does not reset that rate or its future growth**.
+- **Time Tracking**: Uses server game ticks. Progress continues while chunks are unloaded and pauses when the server is stopped. Sleeping or changing time of day does not advance the timer.
+- **Additional Deposits**: Recalculate the overall return ratio by principal weight, lowering the current percentage.
+- **Partial Withdrawals**: Deduct principal at the current return ratio **without resetting the ratio or growth progress**.
+  > Example: Depositing 100 items and withdrawing 25 at 50% deducts 50 principal; the remaining 50 principal keeps accruing normally.
+- **Display**: The UI shows remaining principal, estimated return, currently withdrawable amount, and return ratio. Hover over abbreviated numbers to inspect exact values.
 
-For example, deposit 100 items and withdraw 25 at 50%. This debits 50 principal, leaving the other 50 to keep growing.
+## Breaking & Changing Item Type
 
-The screen shows principal, expected return, whole items available and return rate. Hover over long numbers to read them in full.
-
-## Breaking and changing item type
-
-Breaking the bank settles it at the current available amount and keeps the proceeds in the dropped bank. Place it again to claim them, without another fee, more interest or a huge item spill.
-
-Fractions below one item remain. Add more of the same item to accumulate them, or clear the remainder manually to change item type.
+- **Breaking the Block**: Settles the account at the currently withdrawable amount and stores the balance inside the dropped Bank item rather than spilling items into the world. Re-placing it lets you claim the settled balance with no second fee and no further interest.
+- **Discarding Dust**: Fractional remainders below 1 item are kept so you can top up with the same item, or use the **Clear Remainder** button to wipe the dust and switch to a different item.

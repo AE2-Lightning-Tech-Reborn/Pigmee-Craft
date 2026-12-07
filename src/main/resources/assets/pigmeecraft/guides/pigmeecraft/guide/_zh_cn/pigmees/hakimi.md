@@ -2,7 +2,7 @@
 navigation:
   title: 哈基咪
   icon: pigmeecraft:hakimi_fumo
-  position: 30
+  position: 20
   parent: pigmeecraft:pigmees/index.md
 item_ids:
   - pigmeecraft:hakimi_fumo
@@ -12,16 +12,30 @@ item_ids:
 
 <BlockImage id="pigmeecraft:hakimi_fumo" scale="3" />
 
+<ItemLink id="pigmeecraft:hakimi_fumo" /> 是结合蜂蜜与猪咪制成的远程趣味道具，既可手持发射羊驼口水，也可摆放展示或佩戴于头顶。
+
+## 合成方式
+
+使用 1 瓶蜂蜜与 1 只普通 <ItemLink id="pigmeecraft:pigmee_fumo" /> 无序合成，合成后返还空玻璃瓶。
+
 <RecipeFor id="pigmeecraft:hakimi_fumo" />
 
-一瓶蜂蜜与普通猪咪无序合成哈基咪，返还玻璃瓶。
+## 使用与参数
 
-手持右键朝准星方向吐出羊驼口水，同时播放猪灵愤怒音效。命中造成 **1 点伤害（半颗心）**，主副手共用 **10 游戏刻**冷却；不消耗哈基咪或额外蜂蜜。
+| 项目 | 数值 / 说明 |
+| --- | --- |
+| 触发方式 | 手持右键向准星方向吐出羊驼口水，同时播放猪灵愤怒音效 |
+| 命中伤害 | **1 点伤害**（半颗心） |
+| 冷却时间 | **0.5 秒**（10 游戏刻），主手与副手共用冷却 |
+| 消耗 | 不消耗哈基咪本体，也无需补充蜂蜜 |
 
-潜行右键方块可摆放，摆放后右键旋转；也可放进头盔槽。
+## 摆放与佩戴
+
+- **摆放**：潜行右键方块即可放置；摆放后空手右键可切换旋转状态。
+- **佩戴**：支持放入原版头盔槽。
 
 <OptionalSection modId="curios">
 
-也支持 Curios API 头部槽。
+- **Curios API**：同样支持佩戴在头部饰品槽中。
 
 </OptionalSection>

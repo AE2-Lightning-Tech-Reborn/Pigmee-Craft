@@ -8,7 +8,7 @@ navigation:
 
 # 十六色染料配方
 
-每种配方得到四份染料，并保留彩虹猪咪。把四个染料基底换成四件相同的可染色物品，即可按这个布局进行批量换色。
+每个配方固定产出 **4 份对应颜色的染料**，并保留中央的 <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />。将 4 个 <ItemLink id="pigmeecraft:dye_base" /> 替换为 4 件相同的可染色物品，即可按完全一致的摆法直接批量染成该颜色。
 
 ## 白色
 

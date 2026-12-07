@@ -12,12 +12,25 @@ item_ids:
 
 <BlockImage id="pigmeecraft:pigmee_synthesis_station" scale="3" />
 
-合成站依赖 AE2 的终端界面，只有安装 AE2 后才会提供；使用时不需要 AE2 Lightning Tech。
+<ItemLink id="pigmeecraft:pigmee_synthesis_station" /> 借用 AE2 的终端界面，将周围相邻容器的物品汇总到同一视图中并附带九格合成栏，无需接入 ME 网络即可使用。
 
 <RecipeFor id="pigmeecraft:pigmee_synthesis_station" />
 
-## 使用相邻容器
+## 使用方式
 
-将箱子、木桶等容器贴在合成站任意一面，右键合成站，即可在同一个界面中查看与存取相邻容器的物品，并使用九格合成栏。
+将箱子、木桶或其他支持物品存储接口的容器紧贴在合成站的任意一面（六个方向均有效），右键合成站即可集中搜索、存取相邻容器中的物品，并直接从其中调取材料进行合成。
 
-合成站读取六个方向直接相邻的储存，不会因为旁边放了 ME 接口就变成整个 ME 网络的终端。移走容器后，它的内容也会从界面中移除。
+<GameScene zoom="4" interactive={true}>
+  <Block id="minecraft:chest" x="-1" y="0" z="0" />
+  <Block id="pigmeecraft:pigmee_synthesis_station" x="0" y="0" z="0" />
+  <Block id="minecraft:barrel" x="1" y="0" z="0" />
+  <BlockAnnotation x="0" y="0" z="0" color="#f2afcb">
+    汇总六个方向直接相邻的非 ME 容器
+  </BlockAnnotation>
+  <IsometricCamera yaw="210" pitch="25" />
+</GameScene>
+
+### 注意事项
+
+- **仅限直接相邻容器**：合成站只读取与自身六个面直接相邻的普通存储容器；在旁边放置 ME 接口并不会将其变为整个 ME 网络的终端。
+- **动态更新**：移除或替换相邻容器后，界面中的物品列表会同步更新。

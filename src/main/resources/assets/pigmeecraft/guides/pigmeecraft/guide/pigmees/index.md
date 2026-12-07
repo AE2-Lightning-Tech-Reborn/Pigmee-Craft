@@ -1,15 +1,13 @@
 ---
 navigation:
-  title: Pigmee Activities
+  title: Pigmee Variants
   icon: pigmeecraft:flying_pigmee_fumo
   position: 10
   max_depth: 2
 ---
 
-# Pigmee Activities
+# Pigmee Variants
 
-- [Flight](flight.md): wooden wings and the falling challenge.
-- [Rainbow recoloring](rainbow.md): cycle colors, recolor batches and make dyes.
-- [Creative Pigmee](creative.md): copy items with their data.
-- [Hakimi](hakimi.md): a honey-loving doll that spits.
-- [Pigmee fireworks](fireworks.md): craft Pigmee-shaped firework explosions.
+Starting from a standard <ItemLink id="pigmeecraft:pigmee_fumo" />, you can unlock specialized Pigmee variants and custom firework patterns:
+
+<SubPages icons={true} />

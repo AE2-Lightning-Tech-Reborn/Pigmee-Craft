@@ -2,7 +2,7 @@
 navigation:
   title: Creative Pigmee
   icon: pigmeecraft:creative_pigmee_fumo
-  position: 20
+  position: 40
   parent: pigmeecraft:pigmees/index.md
 item_ids:
   - pigmeecraft:creative_pigmee_fumo
@@ -10,14 +10,19 @@ item_ids:
 
 # Creative Pigmee
 
-Obtain Creative Pigmee from the creative inventory. This mod supplies no survival crafting recipe for it.
+<BlockImage id="pigmeecraft:creative_pigmee_fumo" scale="3" />
 
-Put **one Creative Pigmee + one target item type** in any crafting grid to receive 64 copies. Component data such as names, enchantments and container contents is copied. Creative Pigmee stays in the grid.
+The <ItemLink id="pigmeecraft:creative_pigmee_fumo" /> is a Creative-only utility item for lossless item duplication. No survival crafting recipe is provided.
 
-It cannot copy another Creative Pigmee. Do not add multiple targets or multiple Creative Pigmees. This is a dynamic recipe; follow the steps above.
+## Item Duplication
 
-<OptionalSection modId="ae2lt">
+Combine **1 Creative Pigmee + 1 target item** in any crafting grid (including the 2×2 inventory grid):
 
-Supported special AE2 Lightning Tech targets undergo conversion instead of ordinary duplication. Creative Pigmee keeps its power. See [research notes](../integrations/lightning-tech/lightning-and-research.md) for the related clues.
+- **Output**: Produces **64 copies** of the target item.
+- **Data Preservation**: Custom names, enchantments, durability, and stored container contents are copied intact.
+- **Reusable**: The Creative Pigmee remains in the crafting grid after crafting.
 
-</OptionalSection>
+### Restrictions
+
+- Cannot duplicate another Creative Pigmee.
+- Exactly one Creative Pigmee and one target item must be placed in the grid at a time.

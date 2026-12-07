@@ -2,7 +2,7 @@
 navigation:
   title: Hakimi
   icon: pigmeecraft:hakimi_fumo
-  position: 30
+  position: 20
   parent: pigmeecraft:pigmees/index.md
 item_ids:
   - pigmeecraft:hakimi_fumo
@@ -12,16 +12,30 @@ item_ids:
 
 <BlockImage id="pigmeecraft:hakimi_fumo" scale="3" />
 
+<ItemLink id="pigmeecraft:hakimi_fumo" /> combines honey with a standard Pigmee into a ranged novelty item that fires llama spit on demand, while still working as a placeable and wearable plushie.
+
+## Crafting
+
+Shapelessly combine 1 Honey Bottle and 1 standard <ItemLink id="pigmeecraft:pigmee_fumo" />. The empty Glass Bottle is returned.
+
 <RecipeFor id="pigmeecraft:hakimi_fumo" />
 
-Craft a honey bottle with a regular Pigmee to make Hakimi. The glass bottle is returned.
+## Usage & Specs
 
-Right-click while holding it to spit llama saliva toward the crosshair and play an angry Piglin sound. A hit deals **1 damage (half a heart)**. Both hands share a **10-tick** cooldown. Neither Hakimi nor extra honey is consumed.
+| Property | Value / Behavior |
+| --- | --- |
+| Activation | Right-click while holding to fire llama spit toward your crosshair with an angry piglin sound |
+| Damage | **1 damage** (half a heart) |
+| Cooldown | **0.5 seconds** (10 ticks), shared between main hand and offhand |
+| Cost | Does not consume the item or require additional honey |
 
-Sneak-right-click a block to place the doll; right-click the placed doll to rotate it. It also fits the helmet slot.
+## Placing & Wearing
+
+- **Placement**: Sneak + right-click a block to place it; right-click with an empty hand to toggle spinning.
+- **Wearing**: Can be worn in the vanilla helmet slot.
 
 <OptionalSection modId="curios">
 
-Curios API head slots are supported too.
+- **Curios API**: Also supported in the Curios head slot.
 
 </OptionalSection>

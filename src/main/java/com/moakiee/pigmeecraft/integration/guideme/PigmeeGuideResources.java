@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.integration.guideme;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
@@ -13,14 +14,27 @@ public final class PigmeeGuideResources {
 
     public static void addPacks(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.CLIENT_RESOURCES || !ModList.get().isLoaded("guideme")) return;
-        for (String modId : new String[] {"ae2", "ae2lt", "create", "productivebees", "curios"}) {
-            if (ModList.get().isLoaded(modId)) {
-                // Keep absent integrations out of navigation, full-text search and the item index.
-                event.addPackFinders(PigmeeCraft.id("resourcepacks/guide_" + modId),
-                        PackType.CLIENT_RESOURCES,
-                        Component.translatable("pigmeecraft.guide.pack." + modId),
-                        PackSource.BUILT_IN, true, Pack.Position.TOP);
-            }
+        boolean hasAe2 = PigmeeCompat.hasAe2();
+        boolean hasAe2lt = PigmeeCompat.hasLightningTech();
+        boolean hasCreate = PigmeeCompat.hasCreate();
+        boolean hasProductiveBees = ModList.get().isLoaded("productivebees");
+        boolean hasCurios = ModList.get().isLoaded("curios");
+
+        if (hasAe2 || hasAe2lt || hasCreate || hasProductiveBees || hasCurios) {
+            addPack(event, "integrations");
         }
+        if (hasAe2) addPack(event, "ae2");
+        if (hasAe2lt) addPack(event, "ae2lt");
+        if (hasCreate) addPack(event, "create");
+        if (hasProductiveBees) addPack(event, "productivebees");
+        if (hasCurios) addPack(event, "curios");
+    }
+
+    private static void addPack(AddPackFindersEvent event, String name) {
+        // Keep absent integrations out of navigation, full-text search and the item index.
+        event.addPackFinders(PigmeeCraft.id("resourcepacks/guide_" + name),
+                PackType.CLIENT_RESOURCES,
+                Component.translatable("pigmeecraft.guide.pack." + name),
+                PackSource.BUILT_IN, true, Pack.Position.TOP);
     }
 }

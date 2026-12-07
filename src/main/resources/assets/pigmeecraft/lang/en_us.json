@@ -267,6 +267,7 @@
   "message.pigmeecraft.running_wheel.resumed": "The Pigmee accepts the carrot and resumes normal running, without a speed boost.",
   "pigmeecraft.guide.title": "Pigmee Craft Guide",
   "pigmeecraft.guide.tooltip": "From your first Pigmee to flight, building and storage",
+  "pigmeecraft.guide.pack.integrations": "Pigmee Guide: Mod Integrations",
   "pigmeecraft.guide.pack.ae2": "Pigmee Guide: Applied Energistics 2",
   "pigmeecraft.guide.pack.ae2lt": "Pigmee Guide: AE2 Lightning Tech",
   "pigmeecraft.guide.pack.create": "Pigmee Guide: Create",

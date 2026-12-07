@@ -1,32 +1,21 @@
 ---
 navigation:
-  title: Lightning and Research
-  icon: pigmeecraft:research_note
-  position: 30
+  title: Lightning Perception
+  icon: minecraft:lightning_rod
+  position: 0
   parent: pigmeecraft:integrations/lightning-tech/index.md
-item_ids:
-  - pigmeecraft:research_note
-  - pigmeecraft:charred_ritual_fragment
 ---
 
-# Lightning and Research
+# Lightning Perception
 
-## Lightning sensing
+While wearing any Pigmee plushie, **natural lightning bolts** render pink, whereas artificial lightning retains its normal appearance.
 
-Wearing a Pigmee makes natural lightning appear pink. Artificial lightning keeps its usual color. The vanilla helmet slot works.
+- Recognized in the **vanilla helmet slot** by default.
 
 <OptionalSection modId="curios">
 
-Curios API functional head slots enable sensing too; cosmetic slots do not.
+- **Curios API**: Also active in the **functional head slot**; cosmetic slots do not trigger lightning perception.
 
 </OptionalSection>
 
-## Research notes
-
-Research notes are rare rewards from LT's Mysterious Storage Cell. Right-click a fresh note to generate its research, then use it again to read it. Follow the materials and order in your own note.
-
-Notes contain ritual clues. A completed note remains as a keepsake and cannot be used again. An incorrect order can burn the offerings and leave charred fragments. Keep extra dropped items away from valuable offerings.
-
-After obtaining a research result, hover over its item and hold <KeyBind id="key.guideme.guide" /> to read its own record.
-
-For steady crystal production, see the [Pigmee Crystal Catalyzer](crystal-catalyzer.md).
+For power-free crystal production, see [Pigmee Crystal Catalyzer](crystal-catalyzer.md).

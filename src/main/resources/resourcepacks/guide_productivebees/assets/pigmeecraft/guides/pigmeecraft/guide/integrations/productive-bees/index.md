@@ -8,6 +8,6 @@ navigation:
 
 # Productive Bees
 
-Transform a vanilla bee into a Pig Bee and let it pollinate Pigmee Cores.
+With Productive Bees installed, vanilla bees can be converted into Pig Bees that pollinate from a Pigmee Core:
 
-- [Pig Bee](pig-bee.md)
+<SubPages icons={true} />
