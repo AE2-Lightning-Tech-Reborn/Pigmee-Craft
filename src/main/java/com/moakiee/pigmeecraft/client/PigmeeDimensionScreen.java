@@ -1,5 +1,10 @@
 package com.moakiee.pigmeecraft.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.moakiee.pigmeecraft.client.gui.PigmeeButton;
 import com.moakiee.pigmeecraft.client.gui.PigmeeUi;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionAccess;
@@ -12,7 +17,9 @@ import com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu;
 import com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -20,9 +27,16 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** A small dimension list plus creation/settings form, using the same OWNER vocabulary as frequencies. */
@@ -32,6 +46,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     private final List<PigmeeButton> rows = new ArrayList<>();
     private final List<AbstractWidget> normalWidgets = new ArrayList<>(), editorWidgets = new ArrayList<>();
     private final List<MaterialButton> cells = new ArrayList<>();
+    private final Map<Block, MaterialPreview> materialPreviews = new HashMap<>();
     private int page, selected = -1, frame, center;
     private int brush, lastPainted = -1;
     private byte role;
@@ -176,11 +191,48 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
                     case CENTER -> materials.get(center);
                     case FLOOR -> PigmeeDimensionMaterials.floor().getBlock();
                 };
-                var sprite = minecraft.getBlockRenderer().getBlockModel(block.defaultBlockState()).getParticleIcon();
-                graphics.blit(x + 262 + px * 3, y + 70 + z * 3, 0, 3, 3, sprite);
+                drawMaterial(graphics, block, x + 262 + px * 3, y + 70 + z * 3, 3);
             }
         }
     }
+
+    private void drawMaterial(GuiGraphics graphics, Block block, int x, int y, int size) {
+        BlockState state = block.defaultBlockState();
+        BakedModel model = minecraft.getBlockRenderer().getBlockModel(state);
+        MaterialPreview preview = materialPreviews.get(block);
+        if (preview == null || preview.model() != model) {
+            var quads = new ArrayList<>(model.getQuads(state, Direction.UP, RandomSource.create(42L)));
+            for (BakedQuad quad : model.getQuads(state, null, RandomSource.create(42L))) {
+                if (quad.getDirection() == Direction.UP) quads.add(quad);
+            }
+            preview = new MaterialPreview(model, quads);
+            materialPreviews.put(block, preview);
+        }
+        if (preview.quads().isEmpty()) {
+            graphics.blit(x, y, 0, size, size, model.getParticleIcon());
+            return;
+        }
+        var pose = graphics.pose().last().pose();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        for (BakedQuad quad : preview.quads()) {
+            int color = quad.isTinted() ? minecraft.getBlockColors().getColor(state, null, null, quad.getTintIndex()) : -1;
+            RenderSystem.setShaderTexture(0, quad.getSprite().atlasLocation());
+            var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            int[] vertices = quad.getVertices();
+            // Project the top face onto the GUI's X/Z grid using the model's atlas UVs.
+            for (int vertex = 0; vertex < vertices.length; vertex += IQuadTransformer.STRIDE) {
+                int pos = vertex + IQuadTransformer.POSITION;
+                int uv = vertex + IQuadTransformer.UV0;
+                buffer.addVertex(pose, x + size * Float.intBitsToFloat(vertices[pos]),
+                                y + size * Float.intBitsToFloat(vertices[pos + 2]), 0)
+                        .setUv(Float.intBitsToFloat(vertices[uv]), Float.intBitsToFloat(vertices[uv + 1]))
+                        .setColor(color | 0xff000000);
+            }
+            BufferUploader.drawWithShader(buffer.buildOrThrow());
+        }
+    }
+
+    private record MaterialPreview(BakedModel model, List<BakedQuad> quads) {}
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -331,8 +383,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             int color = selector && brush == index ? PigmeeUi.HEADER : isHoveredOrFocused() ? PigmeeUi.LIGHT : PigmeeUi.SHADOW;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, color);
-            var sprite = minecraft.getBlockRenderer().getBlockModel(materials.get(material()).defaultBlockState()).getParticleIcon();
-            graphics.blit(getX() + 1, getY() + 1, 0, width - 2, height - 2, sprite);
+            drawMaterial(graphics, materials.get(material()), getX() + 1, getY() + 1, width - 2);
         }
 
         @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
