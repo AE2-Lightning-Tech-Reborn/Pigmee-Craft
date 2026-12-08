@@ -1,0 +1,110 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub tag not yet submitted to CurseForge
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pigmee-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Resolve release and verify its JAR
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)\+mc(1\.20\.1-forge|1\.21\.1-neoforge)$ ]]; then
+            echo "Expected v<version>+mc1.20.1-forge or v<version>+mc1.21.1-neoforge" >&2
+            exit 1
+          fi
+          export VERSION="${BASH_REMATCH[1]}" VARIANT="${BASH_REMATCH[2]}"
+          export GAME="${VARIANT%-*}" LOADER="${VARIANT##*-}" ASSET="pigmee-craft-$VERSION+mc$VARIANT.jar"
+          if [[ "$LOADER" == forge ]]; then export JAVA_VERSION=17; else export JAVA_VERSION=21; fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,body > release.json
+          jq -e '(.isDraft or .isPrerelease) | not' release.json >/dev/null
+          jq -r '.body // ""' release.json > release-notes.md
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --pattern SHA256SUMS
+          if [[ "$(cat SHA256SUMS)" != "$(sha256sum -- "$ASSET")" ]]; then
+            echo "JAR does not match SHA256SUMS" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os
+          import tomllib
+          from zipfile import ZipFile
+
+          loader = os.environ['LOADER']
+          descriptor = 'mods.toml' if loader == 'forge' else 'neoforge.mods.toml'
+          with ZipFile(os.environ['ASSET']) as jar:
+              metadata = tomllib.loads(jar.read(f'META-INF/{descriptor}').decode())
+              if not any(mod['modId'] == 'pigmeecraft' and mod['version'] == os.environ['VERSION']
+                         for mod in metadata['mods']):
+                  raise SystemExit('Tag does not match the mod version')
+              required = {dep['modId']: dep for dep in metadata['dependencies']['pigmeecraft']
+                          if dep.get('mandatory') or dep.get('type') == 'required'}
+              if loader not in required or not required.get('minecraft', {}).get('versionRange', '').startswith(
+                      f'[{os.environ["GAME"]},'):
+                  raise SystemExit('Tag does not match the loader or game version')
+              classes = [name for name in jar.namelist() if name.startswith('com/moakiee/pigmeecraft/')
+                         and name.endswith('.class')]
+              major = int(os.environ['JAVA_VERSION']) + 44
+              if not classes or any(int.from_bytes(jar.read(name)[6:8], 'big') != major for name in classes):
+                  raise SystemExit('Unexpected Java class version')
+          PY
+          {
+            echo "version=$VERSION"
+            echo "game=$GAME"
+            echo "loader=$LOADER"
+            echo "java=$JAVA_VERSION"
+            echo "asset=$ASSET"
+            echo "curseforge=$(jq -r '(.body // "") | contains("<!-- publish-curseforge -->")' release.json)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Verify CurseForge configuration
+        if: github.event_name == 'workflow_dispatch' || steps.release.outputs.curseforge == 'true'
+        env:
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN || secrets.CURSEFORGE }}
+        run: |
+          set -euo pipefail
+          [[ "$CURSEFORGE_PROJECT_ID" =~ ^[1-9][0-9]*$ ]] || { echo "Missing CURSEFORGE_PROJECT_ID repository variable." >&2; exit 1; }
+          test -n "$CURSEFORGE_TOKEN" || { echo "Missing CURSEFORGE_TOKEN repository secret." >&2; exit 1; }
+
+      - name: Submit to CurseForge
+        if: github.event_name == 'workflow_dispatch' || steps.release.outputs.curseforge == 'true'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN || secrets.CURSEFORGE }}
+          files: ${{ steps.release.outputs.asset }}
+          name: Pigmee Craft ${{ steps.release.outputs.version }} (${{ steps.release.outputs.game }}, ${{ steps.release.outputs.loader }})
+          version: ${{ steps.release.outputs.version }}
+          version-type: release
+          loaders: ${{ steps.release.outputs.loader }}
+          game-versions: ${{ steps.release.outputs.game }}
+          java: ${{ steps.release.outputs.java }}
+          environment: client | server
+          dependencies: |
+            ae2(optional){curseforge:223794}
+            ae2lt(optional){curseforge:1527395}
+            create(optional){curseforge:328085}
+          changelog-file: release-notes.md
+          retry-attempts: 0
