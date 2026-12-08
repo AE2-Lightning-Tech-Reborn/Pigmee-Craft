@@ -14,10 +14,12 @@ final class PigmeeMenuBridge {
     private UUID generation = UUID.randomUUID();
     private boolean visible;
     private int revision;
+    private int replySequence = -1, replyStatus;
     private List<PigmeeMenuStatePacket.SlotView> slots = List.of();
     private ItemStack carried = ItemStack.EMPTY;
     PigmeeMenuBridge(PigmeeControlLeases.Lease lease) { this.lease = lease; }
     boolean visible() { return visible; }
+    UUID generation() { return generation; }
     boolean adopt() {
         if (lease.actor.containerMenu == lease.actor.inventoryMenu) return false;
         bind(lease.actor.containerMenu); return true;
@@ -28,10 +30,12 @@ final class PigmeeMenuBridge {
         if (next.slots.size() > PigmeeMenuStatePacket.MAX_SLOTS) { close(); lease.actionResult = "container_unavailable"; return; }
         lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel();
         menu = next; generation = UUID.randomUUID(); revision = 0; visible = true; slots = List.of(); carried = ItemStack.EMPTY;
+        replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE;
         refresh();
     }
     void close() {
         visible = false; menu = null; generation = UUID.randomUUID(); revision = 0; slots = List.of(); carried = ItemStack.EMPTY;
+        replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE;
         lease.actor.closeContainer();
     }
     boolean refresh() {
@@ -50,12 +54,15 @@ final class PigmeeMenuBridge {
         }
         if (changed) {
             slots = next; carried = observed.getCarried().copy();
-            if (revision == Integer.MAX_VALUE) { generation = UUID.randomUUID(); revision = 0; } else revision++;
+            if (revision == Integer.MAX_VALUE) { generation = UUID.randomUUID(); revision = 0; replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE; } else revision++;
         }
         return changed;
     }
-    boolean accepts(PigmeeMenuClickPacket request) {
-        if (!visible || !generation.equals(request.menuToken()) || request.revision() != revision) return false;
+    int validation(PigmeeMenuClickPacket request) {
+        if (!visible || !generation.equals(request.menuToken()) || !validClick(request)) return PigmeeMenuStatePacket.REJECTED;
+        return request.revision() == revision ? PigmeeMenuStatePacket.ACCEPTED : PigmeeMenuStatePacket.STALE;
+    }
+    private boolean validClick(PigmeeMenuClickPacket request) {
         if (request.clickType() < 0 || request.clickType() >= ClickType.values().length) return false;
         var type = ClickType.values()[request.clickType()];
         if (request.slot() < 0 || request.slot() >= menu.slots.size()) {
@@ -68,6 +75,9 @@ final class PigmeeMenuBridge {
             default -> false;
         };
     }
+    void reply(PigmeeMenuClickPacket request, int status) {
+        if (request.sequence() >= 0 && generation.equals(request.menuToken())) { replySequence = request.sequence(); replyStatus = status; }
+    }
     void click(PigmeeMenuClickPacket request) {
         var observed = menu;
         observed.clicked(request.slot(), request.button(), ClickType.values()[request.clickType()], lease.actor);
@@ -76,7 +86,7 @@ final class PigmeeMenuBridge {
         observed.broadcastChanges(); refresh();
     }
     PigmeeMenuStatePacket snapshot() {
-        return new PigmeeMenuStatePacket(lease.token, generation, visible, revision,
+        return new PigmeeMenuStatePacket(lease.token, generation, visible, revision, replySequence, replyStatus,
                 visible ? lease.actor.menuTitle() : Component.empty(), slots, carried.copy());
     }
 }

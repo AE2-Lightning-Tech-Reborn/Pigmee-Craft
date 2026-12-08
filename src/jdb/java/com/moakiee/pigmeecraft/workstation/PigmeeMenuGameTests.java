@@ -124,18 +124,23 @@ public final class PigmeeMenuGameTests {
     public static void deathSettlesCursorIntoNativeDrops(GameTestHelper h) {
         var f = new Fixture(h); f.heartbeat(); f.open();
         var chunk = new net.minecraft.world.level.ChunkPos(f.base);
-        f.level.setChunkForced(chunk.x, chunk.z, true);
-        h.runAfterDelay(2, () -> {
+        var area = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            var next = new net.minecraft.world.level.ChunkPos(chunk.x + x, chunk.z + z); area.add(next); f.level.setChunkForced(next.x, next.z, true);
+        }
+        h.startSequence().thenIdle(2).thenWaitUntil(() -> {
+            for (var next : area) h.assertTrue(f.level.isPositionEntityTicking(new BlockPos(next.getMinBlockX() + 8, 100, next.getMinBlockZ() + 8)), "death drop area is natively entity ticking");
+        }).thenExecute(() -> {
             h.assertTrue(f.click(1, 0, 0, ClickType.PICKUP), "cursor pickup before death");
             h.assertTrue(f.actor.containerMenu.getCarried().getCount() == 7, "native cursor contains all diamonds before death");
             f.actor.hurt(f.level.damageSources().genericKill(), 1000);
-        });
-        h.runAfterDelay(6, () -> {
-            int drops = f.level.getEntitiesOfClass(ItemEntity.class, new AABB(f.base).inflate(8)).stream()
-                    .filter(e -> e.getItem().is(Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum();
-            f.level.setChunkForced(chunk.x, chunk.z, false);
-            h.assertTrue(drops == 7 && f.manager.death(f.actor.getUUID()) != null && !f.manager.controls().isCurrent(f.owner, f.lease.token), "native death cursor drops=" + drops + " inventory=" + f.diamonds(f.actor) + " status=" + f.manager.status(f.actor.getUUID()) + " menu=" + f.actor.containerMenu.getCarried()); f.finish();
-        });
+        }).thenWaitUntil(() -> h.assertTrue(f.dropped(Items.DIAMOND) == 7 && f.manager.death(f.actor.getUUID()) != null,
+                        "seven death drops become queryable after settlement: count=" + f.dropped(Items.DIAMOND)))
+                .thenExecute(() -> {
+                    for (var next : area) f.level.setChunkForced(next.x, next.z, false);
+                    h.assertTrue(f.manager.death(f.actor.getUUID()) != null && !f.manager.controls().isCurrent(f.owner, f.lease.token)
+                            && f.diamonds(f.actor) == 0 && f.actor.containerMenu.getCarried().isEmpty(), "death tombstone, released lease and settled native cursor"); f.finish();
+                });
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -147,6 +152,7 @@ public final class PigmeeMenuGameTests {
         var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), f.level.registryAccess());
         try {
             buffer.writeUUID(f.lease.token); buffer.writeUUID(UUID.randomUUID()); buffer.writeBoolean(true); buffer.writeVarInt(1);
+            buffer.writeVarInt(-1); buffer.writeByte(PigmeeMenuStatePacket.NONE);
             net.minecraft.network.chat.ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, net.minecraft.network.chat.Component.empty()); buffer.writeVarInt(129);
             boolean rejected = false;
             try { PigmeeMenuStatePacket.STREAM_CODEC.decode(buffer); } catch (io.netty.handler.codec.DecoderException expected) { rejected = true; }
@@ -179,7 +185,7 @@ public final class PigmeeMenuGameTests {
         int inputSequence; boolean finished;
         Fixture(GameTestHelper h) {
             this.h = h; level = h.getLevel(); manager = PigmeeWorkstationRuntime.manager(level.getServer());
-            base = new BlockPos(32000 + 32 * nextFixture++, 100, 32000); target = base.south(2).above();
+            base = new BlockPos(32000 + 64 * nextFixture++, 100, 32000); target = base.south(2).above();
             for (int x = -3; x <= 3; x++) for (int z = -3; z <= 4; z++) {
                 level.setBlockAndUpdate(base.offset(x, -1, z), Blocks.STONE.defaultBlockState());
                 for (int y = 0; y < 4; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.AIR.defaultBlockState());
