@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.client.workstation;
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.client.render.FumoBlockRenderer;
+import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.workstation.PigmeeIdentityPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeVariant;
 import com.mojang.math.Axis;
@@ -29,7 +30,7 @@ public final class PigmeeClientIdentity {
     private PigmeeClientIdentity() { }
     public static void accept(PigmeeIdentityPacket packet) {
         if (packet.variant() < 0) { IDENTITIES.remove(packet.id()); RENDERED.remove(packet.id()); return; }
-        if (packet.variant() >= PigmeeVariant.values().length || IDENTITIES.size() >= 8 && !IDENTITIES.containsKey(packet.id())) return;
+        if (packet.variant() >= PigmeeVariant.values().length || IDENTITIES.size() >= PigmeeCommonConfig.MAX_ACTIVE_WORKSTATION_ACTORS && !IDENTITIES.containsKey(packet.id())) return;
         IDENTITIES.put(packet.id(), PigmeeVariant.values()[packet.variant()]);
     }
     public static PigmeeVariant variant(UUID id) { return IDENTITIES.get(id); }

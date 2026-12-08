@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class PigmeeCommonConfig {
+    public static final int MAX_ACTIVE_WORKSTATION_ACTORS = 1024;
     public static final ModConfigSpec SPEC;
     private static final Values VALUES;
 
@@ -136,7 +137,7 @@ public final class PigmeeCommonConfig {
             maxOwnedWorkstationActors = builder.comment("Maximum active, dormant or quarantined workstation identities per owner. Death records do not consume this quota.")
                     .defineInRange("maxOwnedActors", 8, 1, 256);
             maxActiveWorkstationActors = builder.comment("Maximum concurrently active workstation bodies across this server.")
-                    .defineInRange("maxActiveActors", 64, 1, 1024);
+                    .defineInRange("maxActiveActors", 64, 1, MAX_ACTIVE_WORKSTATION_ACTORS);
             builder.pop();
             builder.push("pigmeeDimensions");
             maxOwnedPigmeeDimensionsPerPlayer = builder
