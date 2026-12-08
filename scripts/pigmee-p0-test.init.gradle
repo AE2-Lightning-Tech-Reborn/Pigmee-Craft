@@ -50,6 +50,7 @@ allprojects {
             systemProperty 'pigmeecraft.pigmeeClientRestoreProbe', providers.gradleProperty('pigmeeClientRestore').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeConnectionRole', providers.gradleProperty('pigmeeConnectionRole').getOrElse('')
             systemProperty 'pigmeecraft.pigmeeConnectionDirectory', providers.gradleProperty('pigmeeConnectionDirectory').getOrElse('')
+            systemProperty 'pigmeecraft.pigmeeLargeSnapshots', providers.gradleProperty('pigmeeLargeSnapshots').getOrElse('false')
             jvmArguments.add '-Xmx1536m'
         }
         tasks.matching { it.name == 'runPigmeeClient' }.configureEach {
@@ -89,6 +90,7 @@ allprojects {
             systemProperty 'pigmeecraft.pigmeeRemoteView', providers.gradleProperty('pigmeeRemoteView').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeRestartPhase', providers.gradleProperty('pigmeeRestartPhase').getOrElse('')
             systemProperty 'pigmeecraft.pigmeeConnectionDirectory', providers.gradleProperty('pigmeeConnectionDirectory').getOrElse('')
+            systemProperty 'pigmeecraft.pigmeeLargeSnapshots', providers.gradleProperty('pigmeeLargeSnapshots').getOrElse('false')
             jvmArguments.add '-Xmx1536m'
         }
     }

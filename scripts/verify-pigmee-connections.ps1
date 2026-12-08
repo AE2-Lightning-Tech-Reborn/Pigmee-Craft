@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core'
+    [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core',
+    [switch]$LargeSnapshots,
+    [int]$CompressionThreshold = 256
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -21,7 +23,7 @@ $listener.Start(); $port = $listener.LocalEndpoint.Port; $listener.Stop()
 Set-Content -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Value 'eula=true'
 Set-Content -LiteralPath (Join-Path $serverDirectory 'server.properties') -Value @(
     'online-mode=false', 'server-ip=127.0.0.1', "server-port=$port", 'view-distance=4', 'simulation-distance=5',
-    'spawn-protection=0', 'level-type=minecraft:flat', 'difficulty=peaceful', 'max-tick-time=60000',
+    'spawn-protection=0', 'level-type=minecraft:flat', 'difficulty=peaceful', 'max-tick-time=60000', "network-compression-threshold=$CompressionThreshold",
     'generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains","structure_overrides":[]}')
 $env:JAVA_HOME = $JavaHome
 $arguments = @('--no-daemon', '--max-workers=2', '-I', 'scripts/pigmee-p0-test.init.gradle',
@@ -30,6 +32,7 @@ $arguments = @('--no-daemon', '--max-workers=2', '-I', 'scripts/pigmee-p0-test.i
     '-PpigmeeClientUsername=PigmeeOwnerQA', '-PpigmeeConnectionRole=owner', "-PpigmeeConnectionEndpoint=127.0.0.1:$port")
 if ($Mode -eq 'ae2') { $arguments += '-PpigmeeWithAe2=true' }
 if ($Mode -eq 'lt') { $arguments += '-PpigmeeWithLightningTech=true' }
+if ($LargeSnapshots) { $arguments += '-PpigmeeLargeSnapshots=true' }
 $processes = [System.Collections.Generic.List[object]]::new()
 function ArgLine([string]$Value) { return '"' + $Value.Replace('\', '/').Replace('"', '\"') + '"' }
 function Start-Probe([string]$Role, [string]$Run) {
@@ -99,7 +102,8 @@ try {
     if ($Mode -in @('ae2','lt') -and !$serverLog.Contains('(ae2)')) { throw 'The requested AE2 runtime was not loaded.' }
     if ($Mode -eq 'lt' -and !$serverLog.Contains('(ae2lt)')) { throw 'The requested LT runtime was not loaded.' }
     if (!(Test-Path -LiteralPath (Join-Path $shared 'shutdown-packets-sent'))) { throw 'Client did not exercise packets during server shutdown.' }
-    [pscustomobject]@{ passed = $true; mode = $Mode; server = 'dedicated'; clients = 3; transport = 'TCP loopback' } |
+    if ($LargeSnapshots -and !(Test-Path -LiteralPath (Join-Path $shared 'large-snapshots-pass'))) { throw 'Large inventory/menu scenario did not complete.' }
+    [pscustomobject]@{ passed = $true; mode = $Mode; server = 'dedicated'; clients = 3; transport = 'TCP loopback'; largeSnapshots = [bool]$LargeSnapshots; compressionThreshold = $CompressionThreshold } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'results.json') -Encoding utf8
     Write-Host "Connection lifecycle passed. Report: $root/results.json"
 } finally {

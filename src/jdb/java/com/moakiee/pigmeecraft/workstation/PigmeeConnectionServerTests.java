@@ -27,6 +27,10 @@ public final class PigmeeConnectionServerTests {
     private static boolean done;
     private static UUID ownerId, actorId, intruderId, intruderActorId, initialToken, menuToken, beforeDisconnectToken;
     private static ListTag ownerInventory;
+    private static java.util.List<ItemStack> largeOriginal;
+    private static PigmeeLargeSnapshotTests.Traffic largeTraffic;
+    private static int largeSince;
+    private static long largeNbtBefore, largeWireBefore, largeMenusBefore;
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         String directory = System.getProperty("pigmeecraft.pigmeeConnectionDirectory", "");
@@ -94,6 +98,45 @@ public final class PigmeeConnectionServerTests {
                     signal(root, "owner-ui-continue", "open native remote UI again"); next(5);
                 }
                 case 5 -> {
+                    if (PigmeeLargeSnapshotTests.enabled() && !exists(root, "large-snapshots-pass")) {
+                        if (!exists(root, "owner-large-request")) return;
+                        var actor = manager.active(actorId);
+                        if (largeOriginal == null) {
+                            largeOriginal = java.util.stream.IntStream.range(0, 41).mapToObj(slot -> actor.getInventory().getItem(slot).copy()).toList();
+                            largeTraffic = new PigmeeLargeSnapshotTests.Traffic(owner.connection.getConnection());
+                            for (int slot = 0; slot < 41; slot++) actor.getInventory().setItem(slot, PigmeeLargeSnapshotTests.stack(slot));
+                            signal(root, "server-large-ready", "2870000 random NBT bytes in 41 slots");
+                        }
+                        if (!exists(root, "owner-large-menu")) return;
+                        if (largeSince == 0) {
+                            largeSince = ticks; largeNbtBefore = largeTraffic.nbt.get(); largeWireBefore = largeTraffic.wire.get(); largeMenusBefore = largeTraffic.menus.get();
+                            signal(root, "large-traffic-before", largeTraffic.snapshot());
+                        }
+                        if (ticks - largeSince < 200) return;
+                        if (!exists(root, "server-large-mutated")) {
+                            signal(root, "large-traffic-after", largeTraffic.snapshot());
+                            require(largeTraffic.nbt.get() == largeNbtBefore && largeTraffic.menus.get() == largeMenusBefore && largeTraffic.wire.get() - largeWireBefore < 1024 * 1024,
+                                    "200 stationary server ticks resend no NBT or menu and use less than 1 MiB wire data: " + largeTraffic.snapshot());
+                            actor.getInventory().setItem(40, PigmeeLargeSnapshotTests.stack(40, 1));
+                            signal(root, "server-large-mutated", "one byte changed with same item and count");
+                        }
+                        if (!exists(root, "owner-large-mutated") || !exists(root, "owner-large-reopened")) return;
+                        var lease = PigmeeLargeSnapshotTests.lease(manager.controls(), owner);
+                        if (!exists(root, "server-large-max")) {
+                            actor.beginAction(() -> manager.controls().isCurrent(owner, lease.token));
+                            try {
+                                actor.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, player) -> new PigmeeLargeSnapshotTests.MaximumMenu(id), net.minecraft.network.chat.Component.literal("Pigmee TCP maximum menu")));
+                                lease.menus.adopt();
+                            } finally { actor.endAction(); }
+                            signal(root, "server-large-max", "128 native slots plus cursor; 9030000 random NBT bytes");
+                        }
+                        if (!exists(root, "owner-large-max")) return;
+                        actor.containerMenu.setCarried(ItemStack.EMPTY);
+                        for (int slot = 0; slot < 41; slot++) actor.getInventory().setItem(slot, largeOriginal.get(slot).copy());
+                        actor.beginAction(() -> manager.controls().isCurrent(owner, lease.token));
+                        try { lease.menus.inventory(); } finally { actor.endAction(); }
+                        signal(root, "large-snapshots-pass", "41 render/menu slots and 128-slot native menu/cursor byte-exact; stationary traffic bounded; NBT mutation and large reopening complete");
+                    }
                     if (!exists(root, "owner-dimension-request")) return;
                     var actor = manager.active(actorId); var packet = Files.readAllLines(root.resolve("owner-menu"));
                     menuToken = UUID.fromString(packet.get(0));

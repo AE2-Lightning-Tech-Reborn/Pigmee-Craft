@@ -20,7 +20,9 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
 public final class PigmeeConnectionClientTests {
     private static int ticks, phase;
-    private static boolean done, challengeDone, reopened;
+    private static boolean done, challengeDone, reopened, largeState, largeMenu;
+    private static boolean largeReopenRequested, largeReopenOpened, largeReopenVerified, largeMaxVerified;
+    private static UUID largeOldToken;
     private static UUID initialToken, shutdownToken;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         String role = System.getProperty("pigmeecraft.pigmeeConnectionRole", "");
@@ -30,7 +32,8 @@ public final class PigmeeConnectionClientTests {
             if (++ticks > 9000) throw new AssertionError("client timeout role=" + role + " phase=" + phase);
             if (Files.exists(root.resolve("server-fail"))) throw new AssertionError(Files.readString(root.resolve("server-fail")));
             if (mc.player == null || mc.level == null || mc.getConnection() == null) {
-                if (role.equals("reconnect") && phase == 4 && ready(root, "server-pass")) finish(role, null);
+                if (role.equals("reconnect") && phase == 4 && ready(root, "server-pass")) { finish(role, null); return; }
+                if (phase >= 3 && mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen) throw new AssertionError("native socket disconnected before probe completion: " + mc.screen);
                 return;
             }
             if (role.equals("reconnect") && phase == 4 && ready(root, "server-pass")) {
@@ -112,10 +115,55 @@ public final class PigmeeConnectionClientTests {
                 }
                 if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0) return;
                 require(!state().token().equals(initialToken) && mc.getCameraEntity() == mc.player, "native remote use renews token and retains logical body camera");
+                if (PigmeeLargeSnapshotTests.enabled() && !largeState) {
+                    write(root, "owner-large-request", "load 41 independent large NBT items");
+                    if (!ready(root, "server-large-ready") || !PigmeeLargeSnapshotTests.large(state().inventory().getFirst())) return;
+                    var view = ((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$renderPlayer();
+                    for (int slot = 0; slot < 41; slot++) { PigmeeLargeSnapshotTests.verify(state().inventory().get(slot), slot); PigmeeLargeSnapshotTests.verify(view.getInventory().getItem(slot), slot); }
+                    write(root, "owner-large-state", "41 slots and render snapshot preserve every byte"); largeState = true;
+                }
                 mc.screen.keyPressed(GLFW.GLFW_KEY_I, 0, 0); mc.screen.keyReleased(GLFW.GLFW_KEY_I, 0, 0); phase++;
             }
             case 4 -> {
+                if (largeReopenRequested && !largeReopenOpened) {
+                    if (!(mc.screen instanceof PigmeeControlScreen)) { focus(mc); mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); return; }
+                    require(!state().token().equals(largeOldToken), "large fragmented opening starts a fresh lease");
+                    var view = ((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$prepareRenderPlayer();
+                    for (int slot = 0; slot < 41; slot++) { PigmeeLargeSnapshotTests.verify(state().inventory().get(slot), slot, slot == 40 ? 1 : 0); PigmeeLargeSnapshotTests.verify(view.getInventory().getItem(slot), slot, slot == 40 ? 1 : 0); }
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_I, 0, 0); mc.screen.keyReleased(GLFW.GLFW_KEY_I, 0, 0); largeReopenOpened = true;
+                }
                 if (menu() == null) return;
+                if (PigmeeLargeSnapshotTests.enabled()) {
+                    if (!largeMenu) {
+                        if (!menu().visible() || menu().slots().stream().noneMatch(slot -> PigmeeLargeSnapshotTests.large(slot.stack()))) return;
+                        boolean[] found = new boolean[41];
+                        for (var slot : menu().slots()) if (slot.inventoryIndex() >= 0) { PigmeeLargeSnapshotTests.verify(slot.stack(), slot.inventoryIndex()); found[slot.inventoryIndex()] = true; }
+                        for (int slot = 0; slot < 41; slot++) require(found[slot], "all inventory indices in native inventory menu slot=" + slot);
+                        write(root, "owner-large-menu", "41 native slot views preserve every byte"); largeMenu = true;
+                    }
+                    if (!largeReopenRequested) {
+                        var offhand = menu().slots().stream().filter(slot -> slot.inventoryIndex() == 40).findFirst();
+                        if (!ready(root, "server-large-mutated") || !PigmeeLargeSnapshotTests.revision(state().inventory().get(40), 1)
+                                || offhand.isEmpty() || !PigmeeLargeSnapshotTests.revision(offhand.get().stack(), 1)) return;
+                        PigmeeLargeSnapshotTests.verify(state().inventory().get(40), 40, 1); PigmeeLargeSnapshotTests.verify(offhand.get().stack(), 40, 1);
+                        var view = ((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$prepareRenderPlayer();
+                        PigmeeLargeSnapshotTests.verify(view.getInventory().getItem(40), 40, 1);
+                        write(root, "owner-large-mutated", "single-byte component change reaches state, render inventory and menu");
+                        largeOldToken = state().token(); largeReopenRequested = true; mc.screen.onClose(); return;
+                    }
+                    if (!largeReopenVerified) {
+                        for (var slot : menu().slots()) if (slot.inventoryIndex() >= 0) PigmeeLargeSnapshotTests.verify(slot.stack(), slot.inventoryIndex(), slot.inventoryIndex() == 40 ? 1 : 0);
+                        write(root, "owner-large-reopened", "new large opening and native menu both complete"); largeReopenVerified = true;
+                    }
+                    if (!largeMaxVerified) {
+                        if (!ready(root, "server-large-max") || menu().slots().size() != 128 || !menu().title().getString().equals("Pigmee TCP maximum menu")) return;
+                        for (int slot = 0; slot < 128; slot++) { require(menu().slots().get(slot).inventoryIndex() == -1, "native container index stays distinct from player inventory"); PigmeeLargeSnapshotTests.verify(menu().slots().get(slot).stack(), slot); }
+                        PigmeeLargeSnapshotTests.verify(menu().carried(), 128);
+                        write(root, "owner-large-max", "128 native slots and cursor preserve every byte over TCP"); largeMaxVerified = true;
+                    }
+                    if (!ready(root, "large-snapshots-pass") || !state().inventory().getFirst().is(net.minecraft.world.item.Items.DIAMOND)
+                            || menu().slots().stream().noneMatch(slot -> slot.inventoryIndex() == 0 && slot.stack().is(net.minecraft.world.item.Items.DIAMOND))) return;
+                }
                 clickDiamond(); phase++;
             }
             case 5 -> {

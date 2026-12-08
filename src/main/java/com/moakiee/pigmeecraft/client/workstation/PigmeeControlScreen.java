@@ -32,9 +32,10 @@ public final class PigmeeControlScreen extends Screen {
     private net.minecraft.client.CameraType previousCameraType;
     private PigmeeControlScreen(PigmeeControlStatePacket state) { super(Component.translatable("screen.pigmeecraft.pigmee_control")); this.state = state; yaw = state.yaw(); pitch = state.pitch(); }
     public static void receive(PigmeeControlStatePacket packet) {
+        PigmeeSnapshotReceiver.clear(com.moakiee.pigmeecraft.workstation.PigmeeSnapshotPacket.STATE);
         var mc = Minecraft.getInstance();
         if (mc.screen instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token())) {
-            if (!packet.active()) screen.onClose(); else screen.state = packet;
+            if (!packet.active()) screen.onClose(); else screen.state = packet.inventory().isEmpty() ? packet.withInventory(screen.state.inventory()) : packet;
         } else if (packet.active() && packet.opening() && mc.level != null && mc.player != null) {
             mc.setScreen(new PigmeeControlScreen(packet));
         } else if (packet.active()) {
@@ -59,6 +60,7 @@ public final class PigmeeControlScreen extends Screen {
         return view == null ? original : view;
     }
     public static void receiveMenu(PigmeeMenuStatePacket packet) {
+        PigmeeSnapshotReceiver.clear(com.moakiee.pigmeecraft.workstation.PigmeeSnapshotPacket.MENU);
         var mc = Minecraft.getInstance();
         if (mc.screen instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token()) && !screen.closed) {
             if (packet.visible()) {
@@ -228,6 +230,7 @@ public final class PigmeeControlScreen extends Screen {
     }
     @Override public void onClose() { removed(); if (minecraft != null && minecraft.screen == this) minecraft.setScreen(null); }
     @Override public void removed() {
+        PigmeeSnapshotReceiver.clear();
         if (closed) return; closed = true; held.clear(); miningHeld = false; menuQueue.clear();
         PigmeeHandRenderScope.clear();
         if (minecraft != null) {

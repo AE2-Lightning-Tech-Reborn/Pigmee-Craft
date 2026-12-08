@@ -87,6 +87,6 @@ final class PigmeeMenuBridge {
     }
     PigmeeMenuStatePacket snapshot() {
         return new PigmeeMenuStatePacket(lease.token, generation, visible, revision, replySequence, replyStatus,
-                visible ? lease.actor.menuTitle() : Component.empty(), slots, carried.copy());
+                visible ? lease.actor.menuTitle().copy() : Component.empty(), slots, carried.copy());
     }
 }

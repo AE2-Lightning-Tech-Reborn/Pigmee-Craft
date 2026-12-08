@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Ephemeral server-thread leases. Never serialized or inferred from item NBT. */
 public final class PigmeeControlLeases {
@@ -28,6 +27,8 @@ public final class PigmeeControlLeases {
         private final java.util.Set<net.minecraft.world.level.saveddata.maps.MapId> sentMaps = new java.util.HashSet<>();
         private int menuRequestTick = -1, menuRequests;
         String actionResult = "ready";
+        private java.util.List<net.minecraft.world.item.ItemStack> sentInventory;
+        private PigmeeMenuStatePacket sentMenu;
         private int deadline, sequence = -1, lastInputTick = -1;
         private Lease(ServerPlayer controller, PigmeeServerPlayer actor) { this.controller = controller; this.actor = actor; deadline = controller.server.getTickCount() + 40; }
     }
@@ -131,7 +132,7 @@ public final class PigmeeControlLeases {
         int response = processMenuClick(owner, lease, packet);
         if (isCurrent(owner, lease.token)) {
             if (!authorized(owner, lease.actor)) release(lease);
-            else { lease.menus.reply(packet, response); sendState(lease, true); }
+            else { lease.menus.reply(packet, response); sendState(lease, true, true); }
         }
         return response == PigmeeMenuStatePacket.ACCEPTED;
     }
@@ -152,9 +153,25 @@ public final class PigmeeControlLeases {
         } finally { lease.actor.endAction(); }
     }
     private void sendState(Lease lease, boolean active) {
+        sendState(lease, active, false);
+    }
+    void open(Lease lease) {
+        var packet = PigmeeControlStatePacket.opening(lease);
+        PigmeeSnapshotPacket.send(lease.controller, packet); lease.sentInventory = packet.inventory();
+    }
+    private void sendState(Lease lease, boolean active, boolean acknowledge) {
         if (lease.controller.connection != null) {
-            PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, active));
-            PacketDistributor.sendToPlayer(lease.controller, lease.menus.snapshot());
+            var state = PigmeeControlStatePacket.of(lease, active);
+            boolean changed = lease.sentInventory == null;
+            if (!changed) for (int slot = 0; slot < 41; slot++) if (!net.minecraft.world.item.ItemStack.matches(state.inventory().get(slot), lease.sentInventory.get(slot))) { changed = true; break; }
+            PigmeeSnapshotPacket.send(lease.controller, changed ? state : state.withInventory(java.util.List.of()));
+            if (changed) lease.sentInventory = state.inventory();
+            var menu = lease.menus.snapshot(); var previous = lease.sentMenu;
+            if (acknowledge || previous == null || menu.visible() != previous.visible() || !menu.menuToken().equals(previous.menuToken())
+                    || menu.revision() != previous.revision() || menu.replySequence() != previous.replySequence() || menu.replyStatus() != previous.replyStatus()
+                    || !menu.title().equals(previous.title())) {
+                PigmeeSnapshotPacket.send(lease.controller, menu); lease.sentMenu = menu;
+            }
             if (active) syncMaps(lease);
         }
     }
