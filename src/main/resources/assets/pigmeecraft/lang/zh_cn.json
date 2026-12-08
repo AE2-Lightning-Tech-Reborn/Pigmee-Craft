@@ -258,7 +258,7 @@
   "message.pigmeecraft.running_wheel.lure_active": "猪咪已经在追胡萝卜了；%s 秒后罢工，不能刷新。",
   "message.pigmeecraft.running_wheel.striking": "猪咪正在罢工，还需 %s 秒；喂胡萝卜可复工，喂蜜渍胡萝卜可复工并加速。",
   "entity.productivebees.pig_bee_bee": "猪bee",
-  "productivebees.pigmeecraft.pig_bee.description": "给普通蜜蜂喂食一个普通猪咪即可转化。将猪咪核心放进喂食台即可采粉（不消耗核心），极低概率产出猪bee蜜脾。",
+  "productivebees.pigmeecraft.pig_bee.description": "给普通蜜蜂喂食一个普通猪咪即可转化，使用蜜渍胡萝卜繁殖。将猪咪核心放进喂食台即可采粉（不消耗核心），极低概率产出猪bee蜜脾。",
   "entity.productivebees.pig_bee": "猪bee",
   "block.pigmeecraft.hakimi_fumo": "哈基咪",
   "tooltip.pigmeecraft.hakimi_fumo.1": "蜜渍胡萝卜和猪咪的甜蜜组合。",

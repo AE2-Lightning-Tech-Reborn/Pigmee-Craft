@@ -117,6 +117,8 @@ public final class PigBeeGameTests {
         var restored=EntityType.loadEntityRecursive(tag,h.getLevel(),e->e);
         h.assertTrue(restored instanceof ConfigurableBee b && PigBeeIntegration.BEE_TYPE.equals(b.getBeeType()),"saved bee type must survive");
         h.assertTrue(original.getNBTData().getBoolean("createComb"),"Pigbee must register its configurable comb");
+        h.assertTrue(original.isFood(PigmeeItems.HONEY_GLAZED_CARROT.toStack()),"Pigbee must breed with honey-glazed carrot");
+        h.assertTrue(!original.isFood(new ItemStack(Items.DANDELION)),"ordinary flowers must not breed Pigbee");
         var comb = PigBeeIntegration.createCombStack();
         var produceHolder = h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("bee_produce/pig_bee")).orElseThrow();
         var produceOutputs = (Map<ItemStack, ?>) produceHolder.value().getClass().getMethod("getRecipeOutputs").invoke(produceHolder.value());
@@ -124,17 +126,17 @@ public final class PigBeeGameTests {
         var combEntry = produceOutputs.entrySet().iterator().next();
         h.assertTrue(ItemStack.isSameItemSameComponents(combEntry.getKey(), comb),"hive output must match Pigbee comb");
         float combChance = (float) combEntry.getValue().getClass().getMethod("chance").invoke(combEntry.getValue());
-        h.assertTrue(Math.abs(combChance - 0.05F) < 0.001F,"comb chance must stay very low (5%), got " + combChance);
+        h.assertTrue(Math.abs(combChance - 0.02F) < 0.001F,"comb chance must stay very low (2%), got " + combChance);
         original.internalSetHasNectar(true);
         int produced = 0;
-        for (int i = 0; i < 400; i++) {
+        for (int i = 0; i < 1000; i++) {
             var drops = BeeHelper.getBeeProduce(h.getLevel(), original, false, 1);
             for (var drop : drops) {
                 h.assertTrue(ItemStack.isSameItemSameComponents(drop, comb), "hive drop must be Pigbee comb");
                 produced += drop.getCount();
             }
         }
-        h.assertTrue(produced > 0 && produced < 80, "low-chance produce should occasionally emit combs, got " + produced + "/400");
+        h.assertTrue(produced > 0 && produced < 80, "low-chance produce should occasionally emit combs, got " + produced + "/1000");
         var centHolder = h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("centrifuge/honeycomb_pig_bee")).orElseThrow();
         var centRecipe = (Recipe<RecipeInput>) centHolder.value();
         var centInput = new RecipeInput() {
@@ -143,7 +145,7 @@ public final class PigBeeGameTests {
         };
         h.assertTrue(centRecipe.matches(centInput, h.getLevel()),"centrifuge must match Pigbee comb");
         var fluid = (FluidStack) centRecipe.getClass().getMethod("getFluidOutputs").invoke(centRecipe);
-        h.assertTrue(fluid.getAmount() == 25,"centrifuge must output 25mB honey");
+        h.assertTrue(fluid.getAmount() == 10,"centrifuge must output 10mB honey");
         var outputs = (Map<ItemStack, ?>) centRecipe.getClass().getMethod("getRecipeOutputs").invoke(centRecipe);
         h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(Items.CARROT)),"centrifuge must include carrot");
         h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(Items.PINK_WOOL)),"centrifuge must include pink wool");

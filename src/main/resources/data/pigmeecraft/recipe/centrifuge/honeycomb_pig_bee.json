@@ -12,36 +12,36 @@
       "item": {
         "item": "minecraft:carrot"
       },
-      "chance": 0.25
+      "chance": 0.1
     },
     {
       "item": {
         "item": "minecraft:pink_wool"
       },
-      "chance": 0.08
+      "chance": 0.04
     },
     {
       "item": {
         "item": "pigmeecraft:dye_base"
       },
-      "chance": 0.05
+      "chance": 0.02
     },
     {
       "item": {
         "item": "pigmeecraft:honey_glazed_carrot"
       },
-      "chance": 0.05
+      "chance": 0.02
     },
     {
       "item": {
         "item": "pigmeecraft:pigmee_fumo"
       },
-      "chance": 0.01
+      "chance": 0.005
     }
   ],
   "fluid": {
     "fluid": "productivebees:honey",
-    "amount": 25
+    "amount": 10
   },
   "neoforge:conditions": [
     {
