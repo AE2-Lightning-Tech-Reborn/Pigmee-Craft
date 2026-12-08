@@ -14,25 +14,25 @@
       "item": {
         "item": "minecraft:carrot"
       },
-      "chance": 25
+      "chance": 10
     },
     {
       "item": {
         "item": "minecraft:pink_wool"
       },
-      "chance": 8
+      "chance": 4
     },
     {
       "item": {
         "item": "pigmeecraft:dye_base"
       },
-      "chance": 5
+      "chance": 2
     },
     {
       "item": {
         "item": "pigmeecraft:honey_glazed_carrot"
       },
-      "chance": 5
+      "chance": 2
     },
     {
       "item": {
@@ -44,7 +44,7 @@
       "fluid": {
         "fluid": "productivebees:honey"
       },
-      "amount": 25
+      "amount": 10
     }
   ],
   "conditions": [

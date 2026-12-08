@@ -256,7 +256,7 @@
   "message.pigmeecraft.running_wheel.lure_active": "Already following the carrot. Strike begins in %s seconds; the timer cannot be refreshed.",
   "message.pigmeecraft.running_wheel.striking": "Pigmee on strike for %s more seconds; feed a carrot to resume, or a honey-glazed carrot to resume with a boost.",
   "entity.productivebees.pig_bee_bee": "Pigbee",
-  "productivebees.pigmeecraft.pig_bee.description": "Feed a regular bee one ordinary Pigmee to transform it. Pollinates from a Pigmee Core in a feeding slab without consuming it, rarely producing Pigbee Honeycombs.",
+  "productivebees.pigmeecraft.pig_bee.description": "Feed a regular bee one ordinary Pigmee to transform it, and breed Pigbees with Honey-Glazed Carrots. Pollinates from a Pigmee Core in a feeding slab without consuming it, rarely producing Pigbee Honeycombs.",
   "entity.productivebees.pig_bee": "Pigbee",
   "block.pigmeecraft.hakimi_fumo": "Hakimi",
   "tooltip.pigmeecraft.hakimi_fumo.1": "A sweet mix of honey-glazed carrot and Pigmee.",

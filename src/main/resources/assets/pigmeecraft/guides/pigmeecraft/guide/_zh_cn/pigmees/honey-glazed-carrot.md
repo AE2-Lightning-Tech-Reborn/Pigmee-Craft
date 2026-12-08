@@ -46,6 +46,6 @@ item_ids:
 
 <OptionalSection modId="productivebees">
 
-- **Productive Bees 联动**：离心**猪bee蜜脾**有 **5%** 概率产出蜜渍胡萝卜，详见[猪bee](../integrations/productive-bees/pig-bee.md)。
+- **Productive Bees 联动**：用于繁殖**猪bee**，离心**猪bee蜜脾**也有 **2%** 概率产出蜜渍胡萝卜，详见[猪bee](../integrations/productive-bees/pig-bee.md)。
 
 </OptionalSection>
