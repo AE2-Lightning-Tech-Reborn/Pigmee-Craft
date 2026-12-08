@@ -25,6 +25,7 @@ public final class PigmeeControlLeases {
         private int actionSequence = -1, lastActionTick = -1, lastReleaseTick = -1;
         private int lastCloseTick = -1;
         private UUID lastCloseGeneration;
+        private final java.util.Set<net.minecraft.world.level.saveddata.maps.MapId> sentMaps = new java.util.HashSet<>();
         private int menuRequestTick = -1, menuRequests;
         String actionResult = "ready";
         private int deadline, sequence = -1, lastInputTick = -1;
@@ -154,7 +155,42 @@ public final class PigmeeControlLeases {
         if (lease.controller.connection != null) {
             PacketDistributor.sendToPlayer(lease.controller, PigmeeControlStatePacket.of(lease, active));
             PacketDistributor.sendToPlayer(lease.controller, lease.menus.snapshot());
+            if (active) syncMaps(lease);
         }
+    }
+    private static java.util.Set<net.minecraft.world.level.saveddata.maps.MapId> handMaps(Lease lease) {
+        var result = new java.util.HashSet<net.minecraft.world.level.saveddata.maps.MapId>();
+        for (var hand : net.minecraft.world.InteractionHand.values()) {
+            var stack = lease.actor.getItemInHand(hand);
+            if (stack.getItem() instanceof net.minecraft.world.item.MapItem) {
+                var id = stack.get(net.minecraft.core.component.DataComponents.MAP_ID); if (id != null) result.add(id);
+            }
+        }
+        return result;
+    }
+    private boolean mapViewerCurrent(Lease lease) {
+        return lease.controller.server.isRunning() && isCurrent(lease.controller, lease.token) && authorized(lease.controller, lease.actor)
+                && validRange(lease) && lease.controller.server.getTickCount() <= lease.deadline
+                && lease.controller.connection != null && lease.controller.connection.isAcceptingMessages();
+    }
+    private void syncMaps(Lease lease) {
+        if (!mapViewerCurrent(lease)) return;
+        var current = handMaps(lease); lease.sentMaps.retainAll(current);
+        for (var id : current) if (!lease.sentMaps.contains(id)) {
+            var data = lease.actor.serverLevel().getMapData(id); if (data == null) continue;
+            var decorations = java.util.stream.StreamSupport.stream(data.getDecorations().spliterator(), false).toList();
+            lease.controller.connection.send(new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(id, data.scale, data.locked,
+                    decorations, new net.minecraft.world.level.saveddata.maps.MapItemSavedData.MapPatch(0, 0, 128, 128, data.colors.clone())));
+            lease.sentMaps.add(id);
+        }
+    }
+    void forwardMap(PigmeeServerPlayer actor, net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet) {
+        var lease = actors.get(actor.getUUID());
+        if (lease == null || lease.actor != actor || !mapViewerCurrent(lease)) return;
+        var current = handMaps(lease); lease.sentMaps.retainAll(current);
+        if (!current.contains(packet.mapId())) return;
+        if (!lease.sentMaps.contains(packet.mapId())) syncMaps(lease);
+        else lease.controller.connection.send(packet);
     }
 
     public void release(ServerPlayer owner, UUID token) {

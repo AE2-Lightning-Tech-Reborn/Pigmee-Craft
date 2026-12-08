@@ -49,6 +49,9 @@ public final class PigmeeControlScreen extends Screen {
         }
         return original;
     }
+    public static PigmeeControlStatePacket renderState() {
+        return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed ? screen.state : null;
+    }
     public static void receiveMenu(PigmeeMenuStatePacket packet) {
         var mc = Minecraft.getInstance();
         if (mc.screen instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token()) && !screen.closed) {
@@ -220,6 +223,7 @@ public final class PigmeeControlScreen extends Screen {
     @Override public void onClose() { removed(); if (minecraft != null && minecraft.screen == this) minecraft.setScreen(null); }
     @Override public void removed() {
         if (closed) return; closed = true; held.clear(); miningHeld = false; menuQueue.clear();
+        PigmeeHandRenderScope.clear();
         if (minecraft != null) {
             if (previousCameraType != null) minecraft.options.setCameraType(previousCameraType);
             if (minecraft.getConnection() != null) PacketDistributor.sendToServer(new PigmeeControlInputPacket(state.token(), sequence, 0, yaw, pitch, true));

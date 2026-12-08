@@ -27,9 +27,10 @@ allprojects {
                 programArguments.addAll '--quickPlayMultiplayer', providers.gradleProperty('pigmeeConnectionEndpoint').get()
             } else programArguments.addAll '--quickPlaySingleplayer', 'PigmeeQA'
             systemProperty 'pigmeecraft.pigmeeP0', 'true'
-            systemProperty 'pigmeecraft.pigmeeClientProbe', providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeViewLifecycleProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeMenuClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeCapacityClientProbe').getOrElse('false').toBoolean() ? 'false' : 'true'
+            systemProperty 'pigmeecraft.pigmeeClientProbe', providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeViewLifecycleProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeMenuClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeCapacityClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeHandClientProbe').getOrElse('false').toBoolean() ? 'false' : 'true'
             systemProperty 'pigmeecraft.pigmeeMenuClientProbe', providers.gradleProperty('pigmeeMenuClientProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeCapacityClientProbe', providers.gradleProperty('pigmeeCapacityClientProbe').getOrElse('false')
+            systemProperty 'pigmeecraft.pigmeeHandClientProbe', providers.gradleProperty('pigmeeHandClientProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeViewLifecycleProbe', providers.gradleProperty('pigmeeViewLifecycleProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeOverlapClientProbe', providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeOverlapNegative', providers.gradleProperty('pigmeeOverlapNegative').getOrElse('false')
@@ -61,8 +62,9 @@ allprojects {
             def lifecycle = providers.gradleProperty('pigmeeViewLifecycleProbe').getOrElse('false').toBoolean()
             def menus = providers.gradleProperty('pigmeeMenuClientProbe').getOrElse('false').toBoolean()
             def capacity = providers.gradleProperty('pigmeeCapacityClientProbe').getOrElse('false').toBoolean()
-            def filename = capacity ? 'pigmee-capacity-client-result.txt' : menus ? 'pigmee-menu-client-result.txt' : lifecycle ? 'pigmee-view-lifecycle-result.txt' : overlap ? 'pigmee-overlap-result.txt' : !connection.isEmpty() ? "pigmee-connection-${connection}-result.txt" : !death.isEmpty() ? "pigmee-death-${death}-result.txt" : remote ? 'pigmee-remote-result.txt' : actions ? 'pigmee-action-result.txt' : 'pigmee-client-result.txt'
-            def prefix = capacity ? 'PIGMEE_CAPACITY_CLIENT_PASS' : menus ? 'PIGMEE_MENU_CLIENT_PASS' : lifecycle ? 'PIGMEE_VIEW_LIFECYCLE_PASS' : overlap ? 'PIGMEE_OVERLAP_CLIENT_PASS' : !connection.isEmpty() ? "PIGMEE_CONNECTION_CLIENT_${connection.toUpperCase(Locale.ROOT)}_PASS" : !death.isEmpty() ? "PIGMEE_DEATH_CLIENT_${death.toUpperCase(Locale.ROOT)}_PASS" : remote ? 'PIGMEE_REMOTE_CLIENT_PASS' : actions ? 'PIGMEE_ACTION_CLIENT_PASS' : restore ? 'PIGMEE_CLIENT_RESTORE_PASS' : 'PIGMEE_CLIENT_PASS'
+            def hands = providers.gradleProperty('pigmeeHandClientProbe').getOrElse('false').toBoolean()
+            def filename = hands ? 'pigmee-hand-client-result.txt' : capacity ? 'pigmee-capacity-client-result.txt' : menus ? 'pigmee-menu-client-result.txt' : lifecycle ? 'pigmee-view-lifecycle-result.txt' : overlap ? 'pigmee-overlap-result.txt' : !connection.isEmpty() ? "pigmee-connection-${connection}-result.txt" : !death.isEmpty() ? "pigmee-death-${death}-result.txt" : remote ? 'pigmee-remote-result.txt' : actions ? 'pigmee-action-result.txt' : 'pigmee-client-result.txt'
+            def prefix = hands ? 'PIGMEE_HAND_CLIENT_PASS' : capacity ? 'PIGMEE_CAPACITY_CLIENT_PASS' : menus ? 'PIGMEE_MENU_CLIENT_PASS' : lifecycle ? 'PIGMEE_VIEW_LIFECYCLE_PASS' : overlap ? 'PIGMEE_OVERLAP_CLIENT_PASS' : !connection.isEmpty() ? "PIGMEE_CONNECTION_CLIENT_${connection.toUpperCase(Locale.ROOT)}_PASS" : !death.isEmpty() ? "PIGMEE_DEATH_CLIENT_${death.toUpperCase(Locale.ROOT)}_PASS" : remote ? 'PIGMEE_REMOTE_CLIENT_PASS' : actions ? 'PIGMEE_ACTION_CLIENT_PASS' : restore ? 'PIGMEE_CLIENT_RESTORE_PASS' : 'PIGMEE_CLIENT_PASS'
             def report = new File(directory, shutdown ? 'logs/latest.log' : filename)
             def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
             def previousStamp

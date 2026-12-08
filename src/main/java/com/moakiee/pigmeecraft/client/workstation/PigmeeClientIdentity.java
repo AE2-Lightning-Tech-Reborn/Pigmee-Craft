@@ -37,9 +37,10 @@ public final class PigmeeClientIdentity {
     public static boolean rendered(UUID id) { return RENDERED.contains(id); }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         IDENTITIES.clear(); MODELS.clear(); RENDERED.clear();
+        PigmeeHandRenderScope.clear();
     }
     @SubscribeEvent public static void hideBodyHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
-        if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen && PigmeeHandRenderScope.current() == null) event.setCanceled(true);
     }
     @SubscribeEvent public static void hideBodyHighlight(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);

@@ -62,6 +62,7 @@ public final class PigmeeViewLifecycleClientTests {
                         player.getInventory().setItem(2, new ItemStack(Items.STICK, 19));
                         var actor = manager.create(player.getUUID(), level, SITE, -90); actorId = actor.getUUID();
                         actor.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 7));
+                        actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
                         actor.getInventory().setItem(40, new ItemStack(Items.SHIELD));
                         player.teleportTo(level, SITE.x - 2, 100, .5, java.util.Set.of(), 0, 0);
                         PigmeeRemoteControlItem.bind(player, player.getMainHandItem(), actor);
@@ -149,8 +150,18 @@ public final class PigmeeViewLifecycleClientTests {
     private static void distance(int value) { var mc = Minecraft.getInstance(); mc.options.renderDistance().set(value); mc.options.broadcastOptions(); }
     private static void useRemote() { Minecraft.getInstance().gameMode.useItem(Minecraft.getInstance().player, InteractionHand.MAIN_HAND); }
     private static boolean rendered() { var mc = Minecraft.getInstance(); var actor = mc.level.getPlayerByUUID(actorId); return actor != null && mc.gameRenderer.getMainCamera().getEntity() == actor && mc.level.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK) && mc.levelRenderer.countRenderedSections() > 0; }
-    private static void current() throws Exception { require(Minecraft.getInstance().screen instanceof PigmeeControlScreen && state().token().equals(token), "view changes retain lease generation"); require(cache().pigmeecraft$remoteChunks().count() <= 25, "remote cache stays bounded"); }
-    private static void cleared() { var mc = Minecraft.getInstance(); require(mc.screen == null && cache().pigmeecraft$remoteChunks().count() == 0 && mc.getCameraEntity() == mc.player && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT, "teardown clears remote state and restores prior third-person camera"); }
+    private static void current() throws Exception {
+        var mc = Minecraft.getInstance(); require(mc.screen instanceof PigmeeControlScreen && state().token().equals(token), "view changes retain lease generation"); require(cache().pigmeecraft$remoteChunks().count() <= 25, "remote cache stays bounded");
+        var view = ((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$renderPlayer();
+        require(view != null && view.getUUID().equals(actorId) && view.getMainHandItem().is(Items.DIAMOND_SWORD) && view.getOffhandItem().is(Items.SHIELD)
+                && view.getInventory().items.stream().filter(stack -> stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum() == 7
+                && com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderScope.current() == null, "resource, distance and GUI rebuild preserve isolated actor hand state");
+    }
+    private static void cleared() {
+        var mc = Minecraft.getInstance(); require(mc.screen == null && cache().pigmeecraft$remoteChunks().count() == 0 && mc.getCameraEntity() == mc.player && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT, "teardown clears remote state and restores prior third-person camera");
+        require(((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$renderPlayer() == null
+                && com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderScope.current() == null, "focus, range and screen teardown clear actor hand state");
+    }
     private static void isolated() { require(owner().getInventory().save(new ListTag()).equals(bodyInventory) && actor().getInventory().countItem(Items.DIAMOND) == 7, "body and actor inventories stay independent"); }
     private static net.minecraft.server.level.ServerPlayer owner() { var mc = Minecraft.getInstance(); return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); }
     private static PigmeeServerPlayer actor() { return PigmeeWorkstationRuntime.manager(owner().server).active(actorId); }

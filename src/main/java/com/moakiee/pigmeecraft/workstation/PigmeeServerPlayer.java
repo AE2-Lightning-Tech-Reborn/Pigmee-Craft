@@ -203,8 +203,13 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         }
 
         @Override public void tick() { }
-        @Override public void send(Packet<?> packet) { }
-        @Override public void send(Packet<?> packet, PacketSendListener listener) { }
+        @Override public void send(Packet<?> packet) { send(packet, null); }
+        @Override public void send(Packet<?> packet, PacketSendListener listener) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundMapItemDataPacket map && player.server.isSameThread() && player.server.isRunning()) {
+                var manager = PigmeeWorkstationRuntime.existingManager(player.server);
+                if (manager != null) manager.controls().forwardMap((PigmeeServerPlayer) player, map);
+            }
+        }
         @Override public void disconnect(Component reason) { player.discard(); }
         @Override public void disconnect(DisconnectionDetails details) { player.discard(); }
     }
