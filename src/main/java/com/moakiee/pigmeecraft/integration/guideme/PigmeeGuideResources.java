@@ -44,6 +44,11 @@ public final class PigmeeGuideResources {
         String packId = PigmeeCraft.MODID + ":" + directory;
         Pack.ResourcesSupplier resources = name -> new PathPackResources(name, true, modFile.getFilePath()) {
             @Override
+            public boolean isHidden() {
+                return true;
+            }
+
+            @Override
             protected Path resolve(String... paths) {
                 String[] prefixed = Stream.concat(Stream.of("resourcepacks", directory), Arrays.stream(paths))
                         .toArray(String[]::new);
