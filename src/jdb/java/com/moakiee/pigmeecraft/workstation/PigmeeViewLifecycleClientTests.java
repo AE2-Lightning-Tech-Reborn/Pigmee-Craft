@@ -148,7 +148,11 @@ public final class PigmeeViewLifecycleClientTests {
         } catch (Throwable failure) { finish(failure); }
     }
     private static void distance(int value) { var mc = Minecraft.getInstance(); mc.options.renderDistance().set(value); mc.options.broadcastOptions(); }
-    private static void useRemote() { Minecraft.getInstance().gameMode.useItem(Minecraft.getInstance().player, InteractionHand.MAIN_HAND); }
+    private static void useRemote() {
+        var mc = Minecraft.getInstance();
+        GLFW.glfwFocusWindow(mc.getWindow().getWindow());
+        mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+    }
     private static boolean rendered() { var mc = Minecraft.getInstance(); var actor = mc.level.getPlayerByUUID(actorId); return actor != null && mc.gameRenderer.getMainCamera().getEntity() == actor && mc.level.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK) && mc.levelRenderer.countRenderedSections() > 0; }
     private static void current() throws Exception {
         var mc = Minecraft.getInstance(); require(mc.screen instanceof PigmeeControlScreen && state().token().equals(token), "view changes retain lease generation"); require(cache().pigmeecraft$remoteChunks().count() <= 25, "remote cache stays bounded");

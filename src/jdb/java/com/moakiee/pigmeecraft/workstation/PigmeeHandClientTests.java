@@ -97,6 +97,7 @@ public final class PigmeeHandClientTests {
             if (++ticks > 4000) throw new AssertionError("hand timeout phase=" + phase);
             if (pending != null) { if (!pending.isDone()) return; pending.join(); pending = null; }
             if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ticks % (phase == 6 ? 5 : 20) != 0) return;
+            if (ticks % 100 == 0) System.out.println("PIGMEE_HAND_CLIENT_PROGRESS phase=" + phase + " focused=" + mc.isWindowActive() + " screen=" + mc.screen);
             switch (phase) {
                 case 0 -> {
                     mc.options.pauseOnLostFocus = false; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); ownerId = mc.player.getUUID();
@@ -120,6 +121,7 @@ public final class PigmeeHandClientTests {
                     mc.player.getInventory().selected = 0; mc.gameMode.tick();
                     if (!id.equals(PigmeeRemoteControlItem.bound(mc.player.getMainHandItem()))) return;
                     var actor = mc.level.getPlayerByUUID(id); if (actor == null || !actor.getMainHandItem().is(Items.DIAMOND_SWORD) || !actor.getOffhandItem().is(Items.SHIELD)) return;
+                    org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 }
                 case 2 -> { if (!(mc.screen instanceof PigmeeControlScreen)) return; main = null; off = null; }
