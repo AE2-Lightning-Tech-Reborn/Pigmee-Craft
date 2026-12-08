@@ -185,6 +185,18 @@ Sodium NeoForge 0.8.13 的首次真实客户端探针在 720 格远端收到 25 
 
 2026-12-08：核心、AE2、LT 三环境地图和菜单组 **90/90 必需 GameTest 通过**，核心其余八组 **30/30 必需 GameTest 通过**，完整构建 **40/40 JUnit 通过**。核心、AE2、LT、Sodium 0.8.13、Embeddium 1.0.15 的五组完整手持探针全部通过；核心生命周期、连续菜单、最终手持复跑及真实 TCP 两玩家/重连回归通过。发布 jar 包含渲染变更，未包含开发探针。
 
+## 第十四阶段：原生效果同步与光照
+
+客户端负控在猪咪开始原生跟踪后添加夜视。服务端效果存在，客户端等待 40 tick 后仍没有收到效果：原生 `ServerPlayer` 把更新发给自身连接，猪咪的无网络连接将该包丢弃。
+
+猪咪连接现在把自身实体 ID 的原生效果更新和移除包广播给当前原生跟踪者，包括远端视野的跟踪者。转发要求运行中的服务端主线程、当前活动身体对象及尚未移除的实体；广播排除自身连接，其他猪咪连接拒绝外来实体 ID，避免循环转发。效果状态独立于控制租约，原生世界跟踪期间持续同步。
+
+原生光照贴图的夜视、黑暗和水下效果查询改为使用当前猪咪的渲染快照，屏幕效果共用同一快照准备入口。效果查询返回独立副本，黑暗渐变读取实际客户端猪咪的渐变状态；皮肤层查询跟随猪咪的原生自定义标志。逻辑玩家与逻辑摄像机仍保持本体身份。
+
+新增 `-Probe visuals`，检查跟踪后的夜视新增与强度更新、实际原生光照贴图像素、修改效果副本后的客户端实体状态、皮肤层更新、两个近处身体的独立效果、失明的原生雾距离、黑暗的原生渐变参数、短效果的自然过期及全部效果移除。再给本体添加夜视，核对猪咪光照仍按自身效果计算，退出后恢复本体夜视并清除渲染快照。真实 TCP 生命周期探针增加 720 格远端身体的原生夜视同步和本体效果隔离检查。
+
+2026-12-08：核心、AE2、LT、Sodium 0.8.13、Embeddium 1.0.15 五组完整效果探针全部通过。核心完整手持、资源重载与界面生命周期回归通过，三环境地图回归 **12/12 必需 GameTest 通过**，完整构建 **40/40 JUnit 通过**。真实 TCP 的远端效果检查、两玩家权限隔离、跨维度、断开、库存结算及同身份重连全部通过。发布 jar 未包含开发探针。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。每组测试使用新的存档目录：
@@ -217,7 +229,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Renderer sodium -RendererJar <对应1.21.1-NeoForge渲染器.jar>
 ```
 
-`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`。`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
+`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`。`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 真实连接生命周期验证：
 

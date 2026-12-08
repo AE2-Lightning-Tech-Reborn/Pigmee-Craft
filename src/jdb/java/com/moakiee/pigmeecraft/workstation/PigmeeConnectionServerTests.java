@@ -71,6 +71,7 @@ public final class PigmeeConnectionServerTests {
                     var actor = manager.active(actorId);
                     require(actor.getInventory().getItem(0).getCount() == 7 && actor.containerMenu == actor.inventoryMenu
                             && actor.position().distanceToSqr(new Vec3(720.5, 100, .5)) < .01, "other connection cannot move, select or open actor menu");
+                    actor.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 1200));
                     signal(root, "intruder-denied", "copied remote and packets rejected"); next(3);
                 }
                 case 3 -> {
@@ -79,6 +80,7 @@ public final class PigmeeConnectionServerTests {
                     require(owner != null && intruder != null && !manager.controls().isCurrent(owner, initialToken)
                             && manager.controls().isCurrent(intruder, token) && manager.controls().count() == 1,
                             "other connected player controls its own body after owner exits; old owner lease stays released");
+                    manager.active(actorId).removeEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
                     signal(root, "intruder-pass", "independent owned-body session"); next(4);
                 }
                 case 4 -> {

@@ -95,6 +95,10 @@ public final class PigmeeConnectionClientTests {
                     if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0) return;
                     initialToken = state().token(); write(root, "owner-bootstrap", initialToken.toString());
                     if (!ready(root, "intruder-denied")) return;
+                    var actor = mc.level.getPlayerByUUID(state().actor());
+                    if (actor == null || !actor.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)) return;
+                    var view = ((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$renderPlayer();
+                    require(view != null && view.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION) && !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION), "native effect update reaches remote body over real TCP and preserves owner effect state");
                     mc.screen.onClose(); write(root, "owner-challenge-complete", "normal owner exit"); challengeDone = true; return;
                 }
                 if (!reopened) {

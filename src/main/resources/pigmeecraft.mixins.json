@@ -42,6 +42,7 @@
     "client.PigmeeRenderFluidAccessor",
     "client.PigmeeViewEffectsMixin",
     "client.PigmeeScreenEffectsMixin",
+    "client.PigmeeLightTextureMixin",
     "client.PigmeeRenderOriginMixin",
     "client.PigmeeRenderReloadMixin",
     "client.PigmeeClientChunkCacheMixin",

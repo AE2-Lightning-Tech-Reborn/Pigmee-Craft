@@ -88,6 +88,20 @@ public final class PigmeeRenderPlayer extends LocalPlayer {
     @Override public float getAttackStrengthScale(float delta) { return actor == null ? 1 : actor.getAttackStrengthScale(delta); }
     @Override public boolean isBlocking() { return actor != null && actor.isBlocking(); }
     @Override public boolean isInvisible() { return actor != null && actor.isInvisible(); }
+    @Override public boolean hasEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) { return actor != null && actor.hasEffect(effect); }
+    @Override public net.minecraft.world.effect.MobEffectInstance getEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        var source = actor == null ? null : actor.getEffect(effect);
+        return source == null ? null : new net.minecraft.world.effect.MobEffectInstance(source) {
+            @Override public float getBlendFactor(net.minecraft.world.entity.LivingEntity entity, float delta) { return source.getBlendFactor(actor, delta); }
+        };
+    }
+    @Override public java.util.Collection<net.minecraft.world.effect.MobEffectInstance> getActiveEffects() { return getActiveEffectsMap().values(); }
+    @Override public java.util.Map<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>, net.minecraft.world.effect.MobEffectInstance> getActiveEffectsMap() {
+        if (actor == null) return java.util.Map.of();
+        return actor.getActiveEffectsMap().keySet().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(java.util.function.Function.identity(), this::getEffect));
+    }
+    @Override public float getWaterVision() { return actor instanceof LocalPlayer local ? local.getWaterVision() : 1F; }
+    @Override public boolean isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart part) { return actor != null && actor.isModelPartShown(part); }
     @Override public boolean isSpectator() { return actor != null && actor.isSpectator(); }
     @Override public boolean isOnFire() { return actor != null && actor.isOnFire(); }
     @Override public boolean isEyeInFluid(net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> fluid) { return actor != null && actor.isEyeInFluid(fluid); }

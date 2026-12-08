@@ -52,6 +52,12 @@ public final class PigmeeControlScreen extends Screen {
     public static PigmeeControlStatePacket renderState() {
         return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed ? screen.state : null;
     }
+    public static net.minecraft.client.player.LocalPlayer renderPlayer(net.minecraft.client.player.LocalPlayer original) {
+        var mc = Minecraft.getInstance();
+        if (renderState() == null || mc.gameRenderer == null) return original;
+        var view = ((PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$prepareRenderPlayer();
+        return view == null ? original : view;
+    }
     public static void receiveMenu(PigmeeMenuStatePacket packet) {
         var mc = Minecraft.getInstance();
         if (mc.screen instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token()) && !screen.closed) {

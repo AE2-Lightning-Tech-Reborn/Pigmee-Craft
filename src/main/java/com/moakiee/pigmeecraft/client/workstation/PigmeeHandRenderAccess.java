@@ -5,4 +5,5 @@ public interface PigmeeHandRenderAccess {
             float mainHeight, float oldMainHeight, float offHeight, float oldOffHeight) {}
     void pigmeecraft$clearHands();
     PigmeeRenderPlayer pigmeecraft$renderPlayer();
+    PigmeeRenderPlayer pigmeecraft$prepareRenderPlayer();
 }

@@ -34,6 +34,7 @@ public abstract class PigmeeHandRendererMixin implements PigmeeHandRenderAccess 
     }
     @Override public void pigmeecraft$clearHands() { pigmeecraft$player = null; pigmeecraft$cache = null; }
     @Override public PigmeeRenderPlayer pigmeecraft$renderPlayer() { return pigmeecraft$player; }
+    @Override public PigmeeRenderPlayer pigmeecraft$prepareRenderPlayer() { return pigmeecraft$prepare() ? pigmeecraft$player : null; }
     @Unique private boolean pigmeecraft$prepare() {
         var mc = Minecraft.getInstance(); var state = PigmeeControlScreen.renderState();
         if (state == null || mc.level == null || mc.getConnection() == null

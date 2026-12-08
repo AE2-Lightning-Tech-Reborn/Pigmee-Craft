@@ -205,9 +205,14 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         @Override public void tick() { }
         @Override public void send(Packet<?> packet) { send(packet, null); }
         @Override public void send(Packet<?> packet, PacketSendListener listener) {
-            if (packet instanceof net.minecraft.network.protocol.game.ClientboundMapItemDataPacket map && player.server.isSameThread() && player.server.isRunning()) {
-                var manager = PigmeeWorkstationRuntime.existingManager(player.server);
-                if (manager != null) manager.controls().forwardMap((PigmeeServerPlayer) player, map);
+            if (!player.server.isSameThread() || !player.server.isRunning()) return;
+            var manager = PigmeeWorkstationRuntime.existingManager(player.server); if (manager == null) return;
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundMapItemDataPacket map) manager.controls().forwardMap((PigmeeServerPlayer) player, map);
+            else if (!player.isRemoved() && manager.active(player.getUUID()) == player
+                    && (packet instanceof net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket update && update.getEntityId() == player.getId()
+                        || packet instanceof net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket removal && removal.entityId() == player.getId())) {
+                // Exclude the subject's own sink; foreign effect IDs are ignored by other bodies' sinks.
+                player.serverLevel().getChunkSource().broadcast(player, packet);
             }
         }
         @Override public void disconnect(Component reason) { player.discard(); }
