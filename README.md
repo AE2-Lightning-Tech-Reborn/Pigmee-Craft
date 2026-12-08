@@ -171,11 +171,13 @@
 
 ---
 
-## 本地构建与开发测试
+## 正式发布
 
 正式发布使用 GitHub Release：从对应分支构建正式 JAR（`-Pmod_version=<版本>`），再创建独立标签 `v<版本>+mc1.21.1-neoforge` 或 `v<版本>+mc1.20.1-forge`。发布前在草稿中附上 `pigmee-craft-<版本>+mc<游戏版本>-<加载器>.jar` 和单行 `SHA256SUMS`（64 位小写 SHA-256、两个空格、JAR 文件名）。`Release` 工作流会核对附件、版本和目标环境，不会重新构建 JAR，也不会改动滚动开发版。
 
-若需自动提交 CurseForge，在 GitHub 仓库配置 Actions 变量 `CURSEFORGE_PROJECT_ID` 和 Secret `CURSEFORGE_TOKEN`，并在发布说明中加入 `<!-- publish-curseforge -->`。也可在 Actions 里对已发布标签手动运行 `Release`；仅对尚未提交 CurseForge 的文件使用，避免重复上传。
+若需复核已发布的附件，可在 GitHub Actions 中手动运行 `Release` 并填写对应标签。工作流只读取 GitHub Release，不会上传到其他平台。
+
+## 本地构建与开发测试
 
 构建环境需要 **JDK 21**。AE2、LT、Thunderbolt、Create、Productive Bees 与 GuideME 均作为编译期可选 API 依赖；本地构建时需通过 `-PlightningTechJar`（或本机 Maven 仓库）提供对应版本的 LT 依赖，必要时用 `-PthunderboltJar` 指定 Thunderbolt。
 
