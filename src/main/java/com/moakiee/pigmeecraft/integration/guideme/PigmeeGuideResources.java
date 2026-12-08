@@ -2,8 +2,14 @@ package com.moakiee.pigmeecraft.integration.guideme;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import java.util.Optional;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.BuiltInPackSource;
+import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.fml.ModList;
@@ -31,10 +37,20 @@ public final class PigmeeGuideResources {
     }
 
     private static void addPack(AddPackFindersEvent event, String name) {
-        // Keep absent integrations out of navigation, full-text search and the item index.
-        event.addPackFinders(PigmeeCraft.id("resourcepacks/guide_" + name),
+        var packLocation = PigmeeCraft.id("resourcepacks/guide_" + name);
+        var modInfo = ModList.get().getModContainerById(PigmeeCraft.MODID).orElseThrow().getModInfo();
+        var resourcePath = modInfo.getOwningFile().getFile().findResource(packLocation.getPath());
+        var packId = "mod/" + packLocation;
+        var pack = Pack.readMetaAndCreate(
+                new PackLocationInfo(packId, Component.translatable("pigmeecraft.guide.pack." + name),
+                        PackSource.BUILT_IN, Optional.of(new KnownPack("neoforge", packId, modInfo.getVersion().toString()))),
+                BuiltInPackSource.fromName(location -> new PathPackResources(location, resourcePath)),
                 PackType.CLIENT_RESOURCES,
-                Component.translatable("pigmeecraft.guide.pack." + name),
-                PackSource.BUILT_IN, true, Pack.Position.TOP);
+                new PackSelectionConfig(true, Pack.Position.TOP, false));
+        if (pack != null) {
+            // Required packs still load when hidden from the resource pack selector.
+            var hiddenPack = pack.hidden();
+            event.addRepositorySource(consumer -> consumer.accept(hiddenPack));
+        }
     }
 }
