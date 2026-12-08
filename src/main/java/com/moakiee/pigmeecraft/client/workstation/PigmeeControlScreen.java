@@ -232,6 +232,7 @@ public final class PigmeeControlScreen extends Screen {
         PigmeeHandRenderScope.clear();
         if (minecraft != null) {
             if (previousCameraType != null) minecraft.options.setCameraType(previousCameraType);
+            if (minecraft.level != null && minecraft.player != null) minecraft.gameRenderer.pick(1F);
             if (minecraft.getConnection() != null) PacketDistributor.sendToServer(new PigmeeControlInputPacket(state.token(), sequence, 0, yaw, pitch, true));
             net.minecraft.client.KeyMapping.releaseAll();
         }

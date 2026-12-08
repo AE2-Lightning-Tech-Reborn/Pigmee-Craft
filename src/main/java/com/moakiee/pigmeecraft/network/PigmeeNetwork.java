@@ -29,7 +29,7 @@ public final class PigmeeNetwork {
         registrar.playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket::handle);
-        event.registrar("pigmee-control-4").playToClient(com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket.TYPE,
+        event.registrar("pigmee-control-5").playToClient(com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket::handle);
         registrar.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeIdentityPacket.TYPE,

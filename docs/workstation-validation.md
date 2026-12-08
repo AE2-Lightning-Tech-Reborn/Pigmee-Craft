@@ -197,6 +197,16 @@ Sodium NeoForge 0.8.13 的首次真实客户端探针在 720 格远端收到 25 
 
 2026-12-08：核心、AE2、LT、Sodium 0.8.13、Embeddium 1.0.15 五组完整效果探针全部通过。核心完整手持、资源重载与界面生命周期回归通过，三环境地图回归 **12/12 必需 GameTest 通过**，完整构建 **40/40 JUnit 通过**。真实 TCP 的远端效果检查、两玩家权限隔离、跨维度、断开、库存结算及同身份重连全部通过。发布 jar 未包含开发探针。
 
+## 第十五阶段：权威玩家状态与目标选取
+
+客户端负控复现了飞行能力读取错误：服务端猪咪正在飞行且已单独关闭无限物品能力，渲染快照仍显示未飞行和无限物品。新增不可变的玩家渲染状态，直接同步服务端的五个能力标志、飞行与行走速度、饱和度、消耗度、经验等级、总经验、经验进度、附魔种子及吸收生命。快照不再从客户端远端玩家的默认能力或游戏模式推断这些值，控制协议更新为 `pigmee-control-5`。
+
+能力和资源查询修复后，目标准星负控继续复现了本体目标被选中。原生选取现在使用实际猪咪实体作为起点，使用渲染快照中的原生交互距离，保留原生自身排除、最近目标和距离过滤。飞行视野计算使用权威快照；关闭或失焦退出时立即重新计算本体目标。
+
+`-Probe state` 检查初始能力与资源、重开后的动态修改、零行走速度的原生有限视野回退、修改快照后恢复权威值、2/6 格方块范围、2/4 格实体范围、自身排除、菜单失焦、切换身体及本体状态隔离。创造模式的范围测试计入原生 0.5 格方块和 2 格实体加成。`state` 服务端组检查全部 32 种能力组合、原生有符号与大数值、未知能力标志、每个截断位置、不可变服务端捕获及非法快捷栏选择在读取库存前拒绝。TCP 探针增加远端饱食、经验、吸收生命与速度字段检查。
+
+2026-12-08：核心、AE2、LT、Sodium 0.8.13、Embeddium 1.0.15 五组完整状态探针全部通过。核心手持、效果与界面生命周期回归通过，三环境状态、地图、菜单与菜单交互 **102/102 必需 GameTest 通过**，完整构建 **40/40 JUnit 通过**。真实 TCP 的资源字段、效果、权限隔离、跨维度、断开、库存结算和重连全部通过。TCP 测试世界关闭自然恢复，使和平难度的饱食恢复不会改变固定资源断言。发布 jar 包含新状态与目标选取实现，未包含开发探针。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。每组测试使用新的存档目录：
@@ -218,7 +228,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Build -Restart
 ```
 
-可用 `-Modes core` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
+可用 `-Modes core` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 独立客户端验证：
 
@@ -229,7 +239,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Renderer sodium -RendererJar <对应1.21.1-NeoForge渲染器.jar>
 ```
 
-`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`。`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
+`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`。`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 真实连接生命周期验证：
 

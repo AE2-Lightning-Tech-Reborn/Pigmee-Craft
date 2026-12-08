@@ -42,9 +42,14 @@ public final class PigmeeConnectionServerTests {
                     if (owner == null) return;
                     require(manager.ids().isEmpty(), "connection suite needs fresh server world");
                     var level = server.overworld(); platform(level, 0); platform(level, 720);
+                    level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_NATURAL_REGENERATION).set(false, server);
                     ownerId = owner.getUUID(); setupPrincipal(owner, new Vec3(.5, 100, .5));
                     var actor = manager.create(ownerId, level, new Vec3(720.5, 100, .5), 0); actorId = actor.getUUID();
                     actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+                    actor.getFoodData().setFoodLevel(12); actor.getFoodData().setSaturation(3.75F); actor.getFoodData().setExhaustion(1.5F);
+                    actor.experienceLevel = 8; actor.totalExperience = 100; actor.experienceProgress = .4F;
+                    actor.getAbilities().setFlyingSpeed(.07F); actor.getAbilities().setWalkingSpeed(.115F); actor.onUpdateAbilities();
+                    actor.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION).setBaseValue(4); actor.setAbsorptionAmount(3);
                     owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
                     owner.teleportTo(level, 718.5, 100, .5, java.util.Set.of(), 0, 0);
                     PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor);

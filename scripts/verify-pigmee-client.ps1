@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'capacity', 'hands', 'visuals')][string]$Probe = 'remote',
+    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'capacity', 'hands', 'visuals', 'state')][string]$Probe = 'remote',
     [ValidateSet('vanilla', 'sodium', 'embeddium')][string]$Renderer = 'vanilla',
     [string]$RendererJar,
     [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core',
@@ -43,6 +43,7 @@ if ($Probe -eq 'menus') { $arguments += '-PpigmeeMenuClientProbe=true' }
 if ($Probe -eq 'capacity') { $arguments += '-PpigmeeCapacityClientProbe=true' }
 if ($Probe -eq 'hands') { $arguments += '-PpigmeeHandClientProbe=true' }
 if ($Probe -eq 'visuals') { $arguments += '-PpigmeeVisualStateProbe=true' }
+if ($Probe -eq 'state') { $arguments += '-PpigmeePlayerStateProbe=true' }
 if ($Probe -eq 'overlap') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeOverlapClientProbe=true') }
 if ($Probe -eq 'lifecycle') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeViewLifecycleProbe=true') }
 if ($Negative) {

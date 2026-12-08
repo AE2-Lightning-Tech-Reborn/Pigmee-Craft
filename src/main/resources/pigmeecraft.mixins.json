@@ -41,6 +41,7 @@
     "client.PigmeeHandRendererMixin",
     "client.PigmeeRenderFluidAccessor",
     "client.PigmeeViewEffectsMixin",
+    "client.PigmeeTargetingMixin",
     "client.PigmeeScreenEffectsMixin",
     "client.PigmeeLightTextureMixin",
     "client.PigmeeRenderOriginMixin",

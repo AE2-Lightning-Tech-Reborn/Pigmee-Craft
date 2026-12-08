@@ -99,6 +99,11 @@ public final class PigmeeConnectionClientTests {
                     if (actor == null || !actor.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)) return;
                     var view = ((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$renderPlayer();
                     require(view != null && view.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION) && !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION), "native effect update reaches remote body over real TCP and preserves owner effect state");
+                    require(view.getFoodData().getFoodLevel() == 12 && view.getFoodData().getSaturationLevel() == 3.75F && view.getFoodData().getExhaustionLevel() == 1.5F
+                            && view.experienceLevel == 8 && view.totalExperience == 100 && view.experienceProgress == .4F && view.getAbsorptionAmount() == 3
+                            && view.getAbilities().getFlyingSpeed() == .07F && view.getAbilities().getWalkingSpeed() == .115F && mc.player.experienceLevel == 0,
+                            "authoritative remote resource fields decode over TCP without replacing owner XP: food=" + view.getFoodData().getFoodLevel()
+                                    + ", render=" + state().render() + ", view absorption=" + view.getAbsorptionAmount() + ", owner XP=" + mc.player.experienceLevel);
                     mc.screen.onClose(); write(root, "owner-challenge-complete", "normal owner exit"); challengeDone = true; return;
                 }
                 if (!reopened) {

@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 /** Disposable render subject. It never joins the world and its connection discards every packet. */
 public final class PigmeeRenderPlayer extends LocalPlayer {
     private final AbstractClientPlayer actor;
+    private int renderEnchantmentSeed;
     public PigmeeRenderPlayer(Minecraft mc, AbstractClientPlayer actor) {
         super(mc, mc.level, listener(mc, actor), new StatsCounter(), new ClientRecipeBook(), false, false);
         this.actor = actor;
@@ -57,16 +58,19 @@ public final class PigmeeRenderPlayer extends LocalPlayer {
         setPose(actor.getPose()); setDeltaMovement(actor.getDeltaMovement());
         boolean scaleChanged = getScale() != actor.getScale(); getAttributes().assignAllValues(actor.getAttributes());
         if (scaleChanged) refreshDimensions();
-        setHealth(state.health()); getFoodData().setFoodLevel(state.food());
+        var render = state.render();
+        setHealth(state.health()); getFoodData().setFoodLevel(state.food()); getFoodData().setSaturation(render.saturation()); getFoodData().setExhaustion(render.exhaustion());
+        experienceLevel = render.experienceLevel(); totalExperience = render.totalExperience(); experienceProgress = render.experienceProgress(); renderEnchantmentSeed = render.enchantmentSeed();
+        setAbsorptionAmount(render.absorption());
         var ownFluid = (PigmeeRenderFluidAccess) (Object) this; var sourceFluid = (PigmeeRenderFluidAccess) actor;
         ownFluid.pigmeecraft$fluidOnEyes(actor.getEyeInFluidType());
         ownFluid.pigmeecraft$fluidHeights().clear(); ownFluid.pigmeecraft$fluidHeights().putAll(sourceFluid.pigmeecraft$fluidHeights());
         getInventory().selected = state.selected();
         for (int slot = 0; slot < 41; slot++) copySlot(slot, state.inventory().get(slot));
-        var abilities = getAbilities(); var source = actor.getAbilities();
-        abilities.instabuild = actor.isCreative(); abilities.mayfly = source.mayfly || actor.isCreative();
-        abilities.flying = source.flying; abilities.invulnerable = source.invulnerable || actor.isCreative();
-        abilities.setFlyingSpeed(source.getFlyingSpeed()); abilities.setWalkingSpeed(source.getWalkingSpeed());
+        var abilities = getAbilities(); int flags = render.abilities();
+        abilities.invulnerable = (flags & 1) != 0; abilities.flying = (flags & 2) != 0; abilities.mayfly = (flags & 4) != 0;
+        abilities.instabuild = (flags & 8) != 0; abilities.mayBuild = (flags & 16) != 0;
+        abilities.setFlyingSpeed(render.flyingSpeed()); abilities.setWalkingSpeed(render.walkingSpeed());
     }
     private void copySlot(int slot, ItemStack stack) { if (!ItemStack.matches(getInventory().getItem(slot), stack)) getInventory().setItem(slot, stack.copy()); }
     @Override public void tick() { }
@@ -78,6 +82,8 @@ public final class PigmeeRenderPlayer extends LocalPlayer {
     @Override public boolean startRiding(net.minecraft.world.entity.Entity vehicle, boolean force) { return false; }
     @Override public void stopRiding() { }
     @Override public boolean isFakePlayer() { return true; }
+    @Override public int getEnchantmentSeed() { return renderEnchantmentSeed; }
+    @Override public boolean isNoGravity() { return actor != null && actor.isNoGravity(); }
     @Override public HumanoidArm getMainArm() { return actor == null ? super.getMainArm() : actor.getMainArm(); }
     @Override public boolean isUsingItem() { return actor != null && actor.isUsingItem(); }
     @Override public InteractionHand getUsedItemHand() { return actor == null ? InteractionHand.MAIN_HAND : actor.getUsedItemHand(); }
