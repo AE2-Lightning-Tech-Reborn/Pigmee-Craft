@@ -4,9 +4,11 @@ param(
     [string]$JavaHome = $env:JAVA_HOME,
     [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core',
     [switch]$LargeSnapshots,
+    [switch]$MenuPressure,
     [int]$CompressionThreshold = 256
 )
 $ErrorActionPreference = 'Stop'
+if ($MenuPressure -and !$LargeSnapshots) { throw 'MenuPressure requires LargeSnapshots.' }
 $repo = Split-Path -Parent $PSScriptRoot
 $java = Join-Path $JavaHome 'bin/java.exe'
 foreach ($path in @($java, $LightningTechJar, $ThunderboltJar)) {
@@ -33,6 +35,7 @@ $arguments = @('--no-daemon', '--max-workers=2', '-I', 'scripts/pigmee-p0-test.i
 if ($Mode -eq 'ae2') { $arguments += '-PpigmeeWithAe2=true' }
 if ($Mode -eq 'lt') { $arguments += '-PpigmeeWithLightningTech=true' }
 if ($LargeSnapshots) { $arguments += '-PpigmeeLargeSnapshots=true' }
+if ($MenuPressure) { $arguments += '-PpigmeeMenuPressure=true' }
 $processes = [System.Collections.Generic.List[object]]::new()
 function ArgLine([string]$Value) { return '"' + $Value.Replace('\', '/').Replace('"', '\"') + '"' }
 function Start-Probe([string]$Role, [string]$Run) {
@@ -103,7 +106,8 @@ try {
     if ($Mode -eq 'lt' -and !$serverLog.Contains('(ae2lt)')) { throw 'The requested LT runtime was not loaded.' }
     if (!(Test-Path -LiteralPath (Join-Path $shared 'shutdown-packets-sent'))) { throw 'Client did not exercise packets during server shutdown.' }
     if ($LargeSnapshots -and !(Test-Path -LiteralPath (Join-Path $shared 'large-snapshots-pass'))) { throw 'Large inventory/menu scenario did not complete.' }
-    [pscustomobject]@{ passed = $true; mode = $Mode; server = 'dedicated'; clients = 3; transport = 'TCP loopback'; largeSnapshots = [bool]$LargeSnapshots; compressionThreshold = $CompressionThreshold } |
+    if ($MenuPressure -and !(Test-Path -LiteralPath (Join-Path $shared 'menu-pressure-pass'))) { throw 'Menu pressure scenario did not complete.' }
+    [pscustomobject]@{ passed = $true; mode = $Mode; server = 'dedicated'; clients = 3; transport = 'TCP loopback'; largeSnapshots = [bool]$LargeSnapshots; menuPressure = [bool]$MenuPressure; compressionThreshold = $CompressionThreshold } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'results.json') -Encoding utf8
     Write-Host "Connection lifecycle passed. Report: $root/results.json"
 } finally {

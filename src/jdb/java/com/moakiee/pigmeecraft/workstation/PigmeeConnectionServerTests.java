@@ -31,6 +31,8 @@ public final class PigmeeConnectionServerTests {
     private static PigmeeLargeSnapshotTests.Traffic largeTraffic;
     private static int largeSince;
     private static long largeNbtBefore, largeWireBefore, largeMenusBefore;
+    private static int pressureSince;
+    private static long pressureWireBefore, pressureNbtBefore, pressureMenusBefore, pressureRepliesBefore;
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         String directory = System.getProperty("pigmeecraft.pigmeeConnectionDirectory", "");
@@ -131,6 +133,31 @@ public final class PigmeeConnectionServerTests {
                             signal(root, "server-large-max", "128 native slots plus cursor; 9030000 random NBT bytes");
                         }
                         if (!exists(root, "owner-large-max")) return;
+                        if (Boolean.getBoolean("pigmeecraft.pigmeeMenuPressure")) {
+                            if (!exists(root, "menu-pressure-pass")) {
+                                if (!exists(root, "server-menu-pressure-ready")) {
+                                    pressureWireBefore = largeTraffic.wire.get(); pressureNbtBefore = largeTraffic.nbt.get(); pressureMenusBefore = largeTraffic.menus.get();
+                                    pressureRepliesBefore = largeTraffic.replies.get();
+                                    signal(root, "menu-pressure-before", largeTraffic.snapshot());
+                                    signal(root, "server-menu-pressure-ready", "send rejected requests against the unchanged 128-slot menu");
+                                }
+                                if (!exists(root, "owner-menu-pressure-sent")) return;
+                                if (pressureSince == 0) pressureSince = ticks;
+                                if (ticks - pressureSince < 40 || !exists(root, "owner-menu-pressure-confirmed")) return;
+                                signal(root, "menu-pressure-after", largeTraffic.snapshot());
+                                require(largeTraffic.nbt.get() == pressureNbtBefore && largeTraffic.menus.get() == pressureMenusBefore
+                                                && largeTraffic.replies.get() - pressureRepliesBefore == 12 && largeTraffic.wire.get() - pressureWireBefore < 100_000,
+                                        "12 rejected menu requests resend no inventory/menu NBT and use less than 100 KB: " + largeTraffic.snapshot());
+                                for (int slot = 0; slot < 128; slot++) PigmeeLargeSnapshotTests.verify(actor.containerMenu.slots.get(slot).getItem(), slot);
+                                PigmeeLargeSnapshotTests.verify(actor.containerMenu.getCarried(), 128);
+                                signal(root, "menu-pressure-pass", "bounded rejection replies and unchanged native menu/cursor");
+                            }
+                            if (!exists(root, "owner-menu-noop-confirmed")) return;
+                            signal(root, "menu-noop-after", largeTraffic.snapshot());
+                            require(largeTraffic.nbt.get() == pressureNbtBefore && largeTraffic.menus.get() == pressureMenusBefore
+                                            && largeTraffic.replies.get() - pressureRepliesBefore == 13 && largeTraffic.wire.get() - pressureWireBefore < 100_000,
+                                    "accepted no-op uses one compact reply and no menu NBT: " + largeTraffic.snapshot());
+                        }
                         actor.containerMenu.setCarried(ItemStack.EMPTY);
                         for (int slot = 0; slot < 41; slot++) actor.getInventory().setItem(slot, largeOriginal.get(slot).copy());
                         actor.beginAction(() -> manager.controls().isCurrent(owner, lease.token));

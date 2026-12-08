@@ -22,7 +22,10 @@ public final class PigmeeNetwork {
         event.registrar("pigmee-actions-3").playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket::handle);
-        var menus = event.registrar("pigmee-menu-2");
+        var menus = event.registrar("pigmee-menu-3");
+        menus.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeMenuReplyPacket.TYPE,
+                com.moakiee.pigmeecraft.workstation.PigmeeMenuReplyPacket.STREAM_CODEC,
+                com.moakiee.pigmeecraft.workstation.PigmeeMenuReplyPacket::handle);
         menus.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket::handle);

@@ -70,6 +70,13 @@ public final class PigmeeControlScreen extends Screen {
             screen.menuQueue.update(packet);
         }
     }
+    public static void receiveMenuReply(com.moakiee.pigmeecraft.workstation.PigmeeMenuReplyPacket packet) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen instanceof PigmeeControlScreen screen && !screen.closed && screen.state.token().equals(packet.token())) {
+            var updated = packet.apply(screen.menu);
+            if (updated != null) { screen.menu = updated; screen.menuQueue.update(updated); }
+        }
+    }
     @Override protected void init() {
         var actor = minecraft.level.getPlayerByUUID(state.actor());
         if (actor != null) { yaw = actor.getYRot(); pitch = actor.getXRot(); ready = true; }

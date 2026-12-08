@@ -82,6 +82,90 @@ public final class PigmeeSnapshotGameTests {
     }
     private static RegistryFriendlyByteBuf buffer(GameTestHelper h) { return new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess()); }
     @GameTest(template = "empty")
+    public static void compactRepliesPreserveLargeMenusAndConfirmQueuedClicks(GameTestHelper h) {
+        var slots = java.util.stream.IntStream.range(0, 128).mapToObj(slot -> new PigmeeMenuStatePacket.SlotView(PigmeeLargeSnapshotTests.stack(slot), -1)).toList();
+        var menu = new PigmeeMenuStatePacket(UUID.randomUUID(), UUID.randomUUID(), true, 1, -1, 0,
+                net.minecraft.network.chat.Component.literal("Reply QA"), slots, PigmeeLargeSnapshotTests.stack(128));
+        for (int status = PigmeeMenuStatePacket.ACCEPTED; status <= PigmeeMenuStatePacket.REJECTED; status++) {
+            var queue = new PigmeeMenuQueue(); queue.update(menu);
+            queue.offer(0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE);
+            queue.offer(1, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE);
+            h.assertTrue(queue.tick(7) != null, "first queued request dispatched");
+            var reply = new PigmeeMenuReplyPacket(menu.token(), menu.menuToken(), menu.revision(), 7, status);
+            var buffer = buffer(h);
+            try {
+                PigmeeMenuReplyPacket.STREAM_CODEC.encode(buffer, reply);
+                h.assertTrue(buffer.readableBytes() < 48, "reply size is independent of 9 MB menu");
+                var decoded = PigmeeMenuReplyPacket.STREAM_CODEC.decode(buffer);
+                h.assertTrue(reply.equals(decoded) && !buffer.isReadable(), "reply fields round trip exactly");
+                var applied = decoded.apply(menu);
+                h.assertTrue(applied != null && applied.carried() == menu.carried() && applied.title() == menu.title(), "reply retains authoritative cursor and title");
+                for (int slot = 0; slot < 128; slot++) {
+                    h.assertTrue(applied.slots().get(slot).stack() == menu.slots().get(slot).stack(), "reply reuses complete slot state");
+                    PigmeeLargeSnapshotTests.verify(applied.slots().get(slot).stack(), slot);
+                }
+                PigmeeLargeSnapshotTests.verify(applied.carried(), 128); queue.update(applied);
+                if (status == PigmeeMenuStatePacket.ACCEPTED) h.assertTrue(queue.tick(8).slot() == 1, "accepted no-op permits next queued click");
+                else if (status == PigmeeMenuStatePacket.REJECTED) h.assertTrue(queue.tick(8) == null && "rejected".equals(queue.notice()), "permanent rejection ends chain");
+                else {
+                    h.assertTrue(queue.tick(8) == null && queue.tick(8) == null, "explicit retryable denial waits two ticks");
+                    h.assertTrue(queue.tick(8).slot() == 0, "unchanged intent retries with a new sequence");
+                }
+            } finally { buffer.release(); }
+        }
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void unrelatedAndLateRepliesCannotReplaceOrAcknowledgeMenus(GameTestHelper h) {
+        var menu = new PigmeeMenuStatePacket(UUID.randomUUID(), UUID.randomUUID(), true, 3, 5, PigmeeMenuStatePacket.ACCEPTED,
+                net.minecraft.network.chat.Component.literal("Current menu"), java.util.List.of(new PigmeeMenuStatePacket.SlotView(net.minecraft.world.item.ItemStack.EMPTY, 0)), net.minecraft.world.item.ItemStack.EMPTY);
+        for (int fault = 0; fault < 5; fault++) {
+            var reply = new PigmeeMenuReplyPacket(fault == 0 ? UUID.randomUUID() : menu.token(), fault == 1 ? UUID.randomUUID() : menu.menuToken(),
+                    fault == 2 ? 2 : fault == 3 ? 4 : 3, 7, PigmeeMenuStatePacket.ACCEPTED);
+            var current = fault == 4 ? new PigmeeMenuStatePacket(menu.token(), menu.menuToken(), false, 3, 5, 1, menu.title(), java.util.List.of(), menu.carried()) : menu;
+            var queue = new PigmeeMenuQueue(); queue.update(current); queue.offer(0, 0, net.minecraft.world.inventory.ClickType.PICKUP);
+            var request = queue.tick(7);
+            h.assertTrue(reply.apply(current) == null, "wrong lease, generation, revision or closed menu ignored");
+            if (request != null) h.assertTrue(queue.tick(8) == null, "unrelated reply cannot release pending click");
+        }
+        var queue = new PigmeeMenuQueue(); queue.update(menu);
+        queue.offer(0, 0, net.minecraft.world.inventory.ClickType.PICKUP); queue.offer(0, 0, net.minecraft.world.inventory.ClickType.PICKUP); queue.tick(7);
+        for (int sequence : new int[]{4, 2000}) {
+            menu = new PigmeeMenuReplyPacket(menu.token(), menu.menuToken(), menu.revision(), sequence, PigmeeMenuStatePacket.REJECTED).apply(menu);
+            queue.update(menu); h.assertTrue(queue.tick(8) == null, "unrelated sequence cannot acknowledge pending click");
+        }
+        queue.update(new PigmeeMenuReplyPacket(menu.token(), menu.menuToken(), menu.revision(), 7, PigmeeMenuStatePacket.ACCEPTED).apply(menu));
+        h.assertTrue(queue.tick(8) != null, "a high rejected sequence cannot suppress the matching legitimate confirmation");
+        h.assertTrue(new PigmeeMenuReplyPacket(menu.token(), menu.menuToken(), 3, 7, 1).apply(null) == null, "reply cannot open a menu");
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void invalidAndTruncatedReplyHeadersAreRejected(GameTestHelper h) {
+        for (int[] header : new int[][]{{-1, 0, 1}, {0, -1, 1}, {0, 0, 0}, {0, 0, 5}}) {
+            var buffer = buffer(h);
+            try {
+                buffer.writeUUID(UUID.randomUUID()); buffer.writeUUID(UUID.randomUUID()); buffer.writeVarInt(header[0]); buffer.writeVarInt(header[1]); buffer.writeByte(header[2]);
+                boolean rejected = false;
+                try { PigmeeMenuReplyPacket.STREAM_CODEC.decode(buffer); } catch (io.netty.handler.codec.DecoderException expected) { rejected = true; }
+                h.assertTrue(rejected, "invalid reply header rejected");
+            } finally { buffer.release(); }
+        }
+        var buffer = buffer(h);
+        try {
+            var reply = new PigmeeMenuReplyPacket(UUID.randomUUID(), UUID.randomUUID(), Integer.MAX_VALUE, Integer.MAX_VALUE, PigmeeMenuStatePacket.REJECTED);
+            PigmeeMenuReplyPacket.STREAM_CODEC.encode(buffer, reply);
+            byte[] bytes = new byte[buffer.readableBytes()]; buffer.readBytes(bytes);
+            for (int length = 0; length < bytes.length; length++) {
+                buffer.clear(); buffer.writeBytes(bytes, 0, length); boolean rejected = false;
+                try { PigmeeMenuReplyPacket.STREAM_CODEC.decode(buffer); } catch (IndexOutOfBoundsException | io.netty.handler.codec.DecoderException expected) { rejected = true; }
+                h.assertTrue(rejected, "every reply truncation rejected");
+            }
+            buffer.clear(); buffer.writeBytes(bytes);
+            h.assertTrue(PigmeeMenuReplyPacket.STREAM_CODEC.decode(buffer).equals(reply), "largest sequence and revision are accepted");
+        } finally { buffer.release(); }
+        h.succeed();
+    }
+    @GameTest(template = "empty")
     public static void metadataOnlyStateRetainsInventoryAndRejectsIncompleteOpening(GameTestHelper h) {
         var stacks = java.util.stream.IntStream.range(0, 41).mapToObj(PigmeeLargeSnapshotTests::stack).toList();
         var resources = new PigmeeRenderState(6, .07F, .115F, 3.75F, 1.5F, 8, 100, .4F, Integer.MIN_VALUE, 3);

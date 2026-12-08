@@ -161,17 +161,21 @@ public final class PigmeeControlLeases {
     }
     private void sendState(Lease lease, boolean active, boolean acknowledge) {
         if (lease.controller.connection != null) {
-            var state = PigmeeControlStatePacket.of(lease, active);
             boolean changed = lease.sentInventory == null;
-            if (!changed) for (int slot = 0; slot < 41; slot++) if (!net.minecraft.world.item.ItemStack.matches(state.inventory().get(slot), lease.sentInventory.get(slot))) { changed = true; break; }
-            PigmeeSnapshotPacket.send(lease.controller, changed ? state : state.withInventory(java.util.List.of()));
+            if (!changed) for (int slot = 0; slot < 41; slot++) if (!net.minecraft.world.item.ItemStack.matches(lease.actor.getInventory().getItem(slot), lease.sentInventory.get(slot))) { changed = true; break; }
+            var state = PigmeeControlStatePacket.of(lease, active, changed);
+            PigmeeSnapshotPacket.send(lease.controller, state);
             if (changed) lease.sentInventory = state.inventory();
             var menu = lease.menus.snapshot(); var previous = lease.sentMenu;
-            if (acknowledge || previous == null || menu.visible() != previous.visible() || !menu.menuToken().equals(previous.menuToken())
-                    || menu.revision() != previous.revision() || menu.replySequence() != previous.replySequence() || menu.replyStatus() != previous.replyStatus()
-                    || !menu.title().equals(previous.title())) {
-                PigmeeSnapshotPacket.send(lease.controller, menu); lease.sentMenu = menu;
+            if (previous == null || menu.visible() != previous.visible() || !menu.menuToken().equals(previous.menuToken())
+                    || menu.revision() != previous.revision() || !menu.title().equals(previous.title())) {
+                PigmeeSnapshotPacket.send(lease.controller, menu);
+            } else if ((acknowledge || menu.replySequence() != previous.replySequence() || menu.replyStatus() != previous.replyStatus())
+                    && menu.replySequence() >= 0 && menu.replyStatus() != PigmeeMenuStatePacket.NONE) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(lease.controller,
+                        new PigmeeMenuReplyPacket(menu.token(), menu.menuToken(), menu.revision(), menu.replySequence(), menu.replyStatus()));
             }
+            lease.sentMenu = menu;
             if (active) syncMaps(lease);
         }
     }

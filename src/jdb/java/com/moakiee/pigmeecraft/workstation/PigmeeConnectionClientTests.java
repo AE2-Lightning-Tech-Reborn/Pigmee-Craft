@@ -22,6 +22,8 @@ public final class PigmeeConnectionClientTests {
     private static int ticks, phase;
     private static boolean done, challengeDone, reopened, largeState, largeMenu;
     private static boolean largeReopenRequested, largeReopenOpened, largeReopenVerified, largeMaxVerified;
+    private static boolean pressureSent, pressureNoopQueued;
+    private static int pressureNoopSequence;
     private static UUID largeOldToken;
     private static UUID initialToken, shutdownToken;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
@@ -160,6 +162,33 @@ public final class PigmeeConnectionClientTests {
                         for (int slot = 0; slot < 128; slot++) { require(menu().slots().get(slot).inventoryIndex() == -1, "native container index stays distinct from player inventory"); PigmeeLargeSnapshotTests.verify(menu().slots().get(slot).stack(), slot); }
                         PigmeeLargeSnapshotTests.verify(menu().carried(), 128);
                         write(root, "owner-large-max", "128 native slots and cursor preserve every byte over TCP"); largeMaxVerified = true;
+                    }
+                    if (Boolean.getBoolean("pigmeecraft.pigmeeMenuPressure") && !ready(root, "large-snapshots-pass")) {
+                        if (!ready(root, "server-menu-pressure-ready")) return;
+                        if (!pressureSent) {
+                            var snapshot = menu();
+                            for (int request = 0; request < 12; request++) PacketDistributor.sendToServer(new PigmeeMenuClickPacket(
+                                    snapshot.token(), snapshot.menuToken(), snapshot.revision(), 2000 + request, -998, 0, ClickType.PICKUP.ordinal()));
+                            write(root, "owner-menu-pressure-sent", "12 invalid requests in one client tick"); pressureSent = true; return;
+                        }
+                        if (!ready(root, "menu-pressure-pass")) {
+                            if (menu().replySequence() != 2011) return;
+                            require(menu().replyStatus() == PigmeeMenuStatePacket.REJECTED || menu().replyStatus() == PigmeeMenuStatePacket.BUSY, "last rejection is authoritatively acknowledged");
+                            write(root, "owner-menu-pressure-confirmed", "matching last reply"); return;
+                        }
+                        if (!pressureNoopQueued) {
+                            var counter = PigmeeControlScreen.class.getDeclaredField("actionSequence"); counter.setAccessible(true); pressureNoopSequence = counter.getInt(mc.screen);
+                            require(pressureNoopSequence < 2000, "legitimate queued sequence remains independent of rejected forged requests");
+                            var click = PigmeeControlScreen.class.getDeclaredMethod("menuClick", int.class, int.class, ClickType.class); click.setAccessible(true);
+                            click.invoke(mc.screen, 0, 0, ClickType.QUICK_MOVE); pressureNoopQueued = true; return;
+                        }
+                        if (menu().replySequence() != pressureNoopSequence || menu().replyStatus() != PigmeeMenuStatePacket.ACCEPTED) return;
+                        var queueField = PigmeeControlScreen.class.getDeclaredField("menuQueue"); queueField.setAccessible(true);
+                        var pendingField = PigmeeMenuQueue.class.getDeclaredField("pending"); pendingField.setAccessible(true);
+                        require(pendingField.get(queueField.get(mc.screen)) == null, "compact accepted reply settles actual client queue");
+                        for (int slot = 0; slot < 128; slot++) PigmeeLargeSnapshotTests.verify(menu().slots().get(slot).stack(), slot);
+                        PigmeeLargeSnapshotTests.verify(menu().carried(), 128);
+                        write(root, "owner-menu-noop-confirmed", "legitimate no-op accepted after rejection burst; all native slot and cursor bytes unchanged");
                     }
                     if (!ready(root, "large-snapshots-pass") || !state().inventory().getFirst().is(net.minecraft.world.item.Items.DIAMOND)
                             || menu().slots().stream().noneMatch(slot -> slot.inventoryIndex() == 0 && slot.stack().is(net.minecraft.world.item.Items.DIAMOND))) return;

@@ -35,7 +35,10 @@ public record PigmeeControlStatePacket(UUID actor, UUID token, boolean active, b
             });
     @Override public Type<PigmeeControlStatePacket> type() { return TYPE; }
     static PigmeeControlStatePacket of(PigmeeControlLeases.Lease lease, boolean active) {
-        return new PigmeeControlStatePacket(lease.actor.getUUID(), lease.token, active, false, lease.actor.getHealth(), lease.actor.getFoodData().getFoodLevel(), lease.actor.getYRot(), lease.actor.getXRot(), lease.actor.noPhysics, lease.actor.getInventory().selected, inventory(lease.actor), PigmeeRenderState.of(lease.actor), lease.actionResult);
+        return of(lease, active, true);
+    }
+    static PigmeeControlStatePacket of(PigmeeControlLeases.Lease lease, boolean active, boolean includeInventory) {
+        return new PigmeeControlStatePacket(lease.actor.getUUID(), lease.token, active, false, lease.actor.getHealth(), lease.actor.getFoodData().getFoodLevel(), lease.actor.getYRot(), lease.actor.getXRot(), lease.actor.noPhysics, lease.actor.getInventory().selected, includeInventory ? inventory(lease.actor) : java.util.List.of(), PigmeeRenderState.of(lease.actor), lease.actionResult);
     }
     static PigmeeControlStatePacket opening(PigmeeControlLeases.Lease lease) {
         return new PigmeeControlStatePacket(lease.actor.getUUID(), lease.token, true, true, lease.actor.getHealth(), lease.actor.getFoodData().getFoodLevel(), lease.actor.getYRot(), lease.actor.getXRot(), lease.actor.noPhysics, lease.actor.getInventory().selected, inventory(lease.actor), PigmeeRenderState.of(lease.actor), lease.actionResult);

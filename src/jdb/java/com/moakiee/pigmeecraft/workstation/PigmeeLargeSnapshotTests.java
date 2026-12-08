@@ -34,7 +34,7 @@ final class PigmeeLargeSnapshotTests {
         if (tag.getInt("slot") != slot || tag.getInt("revision") != revision || !Arrays.equals(tag.getByteArray("payload"), expected)) throw new AssertionError("every NBT byte preserved slot=" + slot + " revision=" + revision);
     }
     static final class Traffic {
-        final AtomicLong wire = new AtomicLong(), states = new AtomicLong(), menus = new AtomicLong(), nbt = new AtomicLong();
+        final AtomicLong wire = new AtomicLong(), states = new AtomicLong(), menus = new AtomicLong(), nbt = new AtomicLong(), replies = new AtomicLong();
         Traffic(net.minecraft.network.Connection connection) {
             var pipeline = connection.channel().pipeline();
             pipeline.addFirst("pigmee-qa-wire", new io.netty.channel.ChannelOutboundHandlerAdapter() {
@@ -46,6 +46,7 @@ final class PigmeeLargeSnapshotTests {
             pipeline.addLast("pigmee-qa-snapshots", new io.netty.channel.ChannelOutboundHandlerAdapter() {
                 @Override public void write(io.netty.channel.ChannelHandlerContext ctx, Object message, io.netty.channel.ChannelPromise promise) throws Exception {
                     if (message instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket packet) {
+                        if (packet.payload() instanceof PigmeeMenuReplyPacket) replies.incrementAndGet();
                         if (packet.payload() instanceof PigmeeControlStatePacket state) { states.incrementAndGet(); count(state.inventory()); }
                         if (packet.payload() instanceof PigmeeMenuStatePacket menu) { menus.incrementAndGet(); count(menu.slots().stream().map(PigmeeMenuStatePacket.SlotView::stack).toList()); }
                         if (packet.payload() instanceof PigmeeSnapshotPacket part && part.index() == 0) {
@@ -60,7 +61,7 @@ final class PigmeeLargeSnapshotTests {
                 }
             });
         }
-        String snapshot() { return "wireBytes=" + wire.get() + ", statePackets=" + states.get() + ", menuPackets=" + menus.get() + ", nbtBytes=" + nbt.get(); }
+        String snapshot() { return "wireBytes=" + wire.get() + ", statePackets=" + states.get() + ", menuPackets=" + menus.get() + ", nbtBytes=" + nbt.get() + ", replies=" + replies.get(); }
     }
     static PigmeeControlLeases.Lease lease(PigmeeControlLeases controls, net.minecraft.server.level.ServerPlayer owner) throws ReflectiveOperationException {
         var field = PigmeeControlLeases.class.getDeclaredField("owners"); field.setAccessible(true);
