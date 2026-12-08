@@ -121,7 +121,9 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
         float g = ((tint >>> 8) & 0xFF) / 255.0F;
         float b = (tint & 0xFF) / 255.0F;
 
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS));
+        // Render on Sheets.translucentCullBlockSheet() so the fluid flushes BEFORE the chunk translucent
+        // glass shell, avoiding depth-buffer occlusion from the outer glass panes.
+        VertexConsumer vc = bufferSource.getBuffer(Sheets.translucentCullBlockSheet());
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
 
@@ -132,7 +134,7 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
         float heightFrac = Mth.clamp((topY - FLUID_MIN_Y) / (FLUID_MAX_Y - FLUID_MIN_Y), 0.02F, 1.0F);
         float vSide1 = Mth.lerp(heightFrac, v0, v1);
 
-        // Top surface
+        // Top surface (+Y, CCW outward)
         quad(vc, pose, mat,
                 INNER_MIN, topY, INNER_MIN,
                 INNER_MIN, topY, INNER_MAX,
@@ -140,36 +142,36 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
                 INNER_MAX, topY, INNER_MIN,
                 u0, v0, u1, v1, r, g, b, a, 0.0F, 1.0F, 0.0F, packedLight, packedOverlay);
 
-        // Four vertical sides
+        // Four vertical sides (CCW outward normals so front faces are never back-face culled)
         float sr = r * 0.88F, sg = g * 0.88F, sb = b * 0.88F;
         // North (-Z)
         quad(vc, pose, mat,
-                INNER_MAX, topY, INNER_MIN,
                 INNER_MIN, topY, INNER_MIN,
-                INNER_MIN, FLUID_MIN_Y, INNER_MIN,
+                INNER_MAX, topY, INNER_MIN,
                 INNER_MAX, FLUID_MIN_Y, INNER_MIN,
+                INNER_MIN, FLUID_MIN_Y, INNER_MIN,
                 u0, v0, u1, vSide1, sr, sg, sb, a, 0.0F, 0.0F, -1.0F, packedLight, packedOverlay);
         // South (+Z)
         quad(vc, pose, mat,
-                INNER_MIN, topY, INNER_MAX,
                 INNER_MAX, topY, INNER_MAX,
-                INNER_MAX, FLUID_MIN_Y, INNER_MAX,
+                INNER_MIN, topY, INNER_MAX,
                 INNER_MIN, FLUID_MIN_Y, INNER_MAX,
+                INNER_MAX, FLUID_MIN_Y, INNER_MAX,
                 u0, v0, u1, vSide1, sr, sg, sb, a, 0.0F, 0.0F, 1.0F, packedLight, packedOverlay);
         // West (-X)
         float er = r * 0.78F, eg = g * 0.78F, eb = b * 0.78F;
         quad(vc, pose, mat,
-                INNER_MIN, topY, INNER_MIN,
                 INNER_MIN, topY, INNER_MAX,
-                INNER_MIN, FLUID_MIN_Y, INNER_MAX,
+                INNER_MIN, topY, INNER_MIN,
                 INNER_MIN, FLUID_MIN_Y, INNER_MIN,
+                INNER_MIN, FLUID_MIN_Y, INNER_MAX,
                 u0, v0, u1, vSide1, er, eg, eb, a, -1.0F, 0.0F, 0.0F, packedLight, packedOverlay);
         // East (+X)
         quad(vc, pose, mat,
-                INNER_MAX, topY, INNER_MAX,
                 INNER_MAX, topY, INNER_MIN,
-                INNER_MAX, FLUID_MIN_Y, INNER_MIN,
+                INNER_MAX, topY, INNER_MAX,
                 INNER_MAX, FLUID_MIN_Y, INNER_MAX,
+                INNER_MAX, FLUID_MIN_Y, INNER_MIN,
                 u0, v0, u1, vSide1, er, eg, eb, a, 1.0F, 0.0F, 0.0F, packedLight, packedOverlay);
     }
 
