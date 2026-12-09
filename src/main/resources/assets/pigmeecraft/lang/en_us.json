@@ -270,6 +270,8 @@
   "message.pigmeecraft.running_wheel.resumed_honey": "The Pigmee happily eats the honey-glazed carrot, resuming with a %s-second boost.",
   "pigmeecraft.guide.title": "Pigmee Craft Guide",
   "pigmeecraft.guide.tooltip": "From your first Pigmee to flight, building and storage",
+  "pigmeecraft.pack.classic_building_textures": "Pigmee Building Materials: Classic Textures",
+  "pigmeecraft.pack.classic_building_textures.description": "Original connected textures for plain panels, framed panels, and slabs",
   "pigmeecraft.guide.pack.integrations": "Pigmee Guide: Mod Integrations",
   "pigmeecraft.guide.pack.ae2": "Pigmee Guide: Applied Energistics 2",
   "pigmeecraft.guide.pack.ae2lt": "Pigmee Guide: AE2 Lightning Tech",
