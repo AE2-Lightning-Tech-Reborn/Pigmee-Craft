@@ -34,6 +34,8 @@ public final class PigmeeMenuClientTests {
         var mc = Minecraft.getInstance();
         try {
             if (++ticks > 4000) throw new AssertionError("menu client timeout phase=" + phase);
+            if (ticks % 100 == 0) System.out.println("PIGMEE_MENU_CLIENT_PROGRESS phase=" + phase
+                    + " active=" + mc.isWindowActive() + " screen=" + mc.screen);
             if (pending != null) { if (!pending.isDone()) return; pending.join(); pending = null; }
             if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ticks % 20 != 0) return;
             switch (phase) {
@@ -55,6 +57,7 @@ public final class PigmeeMenuClientTests {
                     });
                 }
                 case 1 -> {
+                    mc.setWindowActive(true);
                     mc.player.getInventory().selected = 0; mc.gameMode.tick();
                     if (!id.equals(PigmeeRemoteControlItem.bound(mc.player.getMainHandItem()))) return;
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);

@@ -27,6 +27,7 @@ allprojects {
                 programArguments.addAll '--quickPlayMultiplayer', providers.gradleProperty('pigmeeConnectionEndpoint').get()
             } else programArguments.addAll '--quickPlaySingleplayer', 'PigmeeQA'
             systemProperty 'pigmeecraft.pigmeeP0', 'true'
+            systemProperty 'pigmeecraft.pigmeeDisposableFixture', 'true'
             systemProperty 'pigmeecraft.pigmeeClientProbe', providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeViewLifecycleProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeMenuClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeCapacityClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeHandClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeVisualStateProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeePlayerStateProbe').getOrElse('false').toBoolean() ? 'false' : 'true'
             systemProperty 'pigmeecraft.pigmeePlayerStateProbe', providers.gradleProperty('pigmeePlayerStateProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeVisualStateProbe', providers.gradleProperty('pigmeeVisualStateProbe').getOrElse('false')
