@@ -24,3 +24,9 @@ navigation:
 - **闪电感知**：AE2 Lightning Tech 的[闪电感知](../lightning-tech/lightning-and-research.md)同样仅识别**原版头盔槽**与 **Curios 功能性头部槽**，外观槽不会将自然闪电显示为粉色。
 
 </OptionalSection>
+
+<OptionalSection modId="anvilcraft">
+
+- [皇家](../anvilcraft/royal-pigmee.md)、[余烬](../anvilcraft/ember-pigmee.md)、[浮霜](../anvilcraft/frost-pigmee.md)与[超限](../anvilcraft/transcendent-pigmee.md)猪咪的佩戴能力在原版头盔槽和 Curios 功能性头部槽生效。功能槽里的皇家猪咪可保护原版头盔的耐久。携带副作用与浮霜猪咪的空手附魔加成也会检查该槽位。
+
+</OptionalSection>

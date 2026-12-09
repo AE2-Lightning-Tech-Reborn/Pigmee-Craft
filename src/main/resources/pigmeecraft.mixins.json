@@ -31,7 +31,19 @@
     "PigmeeDeathMessageMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",
-    "PigmeeRemoteEntityTrackingMixin"
+    "PigmeeRemoteEntityTrackingMixin",
+    "anvilcraft.AnvilSmithingMenuMixin",
+    "anvilcraft.PigmeeArmorInventoryMixin",
+    "anvilcraft.PigmeeFallingBlockInvoker",
+    "anvilcraft.PigmeeFallingBlockMixin",
+    "anvilcraft.PigmeeItemEntityMixin",
+    "anvilcraft.PigmeePiglinAiMixin",
+    "anvilcraft.PigmeePlayerMixin",
+    "anvilcraft.PigmeePowderSnowMixin",
+    "anvilcraft.PigmeeSmithingMenuMixin",
+    "anvilcraft.PigmeeSmithingTransformMixin",
+    "anvilcraft.PigmeeSmithingTrimMixin",
+    "anvilcraft.PigmeeVillagerMixin"
   ],
   "client": [
     "lt.LightningBoltRendererMixin",

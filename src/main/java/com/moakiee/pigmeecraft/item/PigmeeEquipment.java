@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.item;
 
+import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmeeItem;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import net.minecraft.network.chat.Component;
@@ -16,7 +17,8 @@ public final class PigmeeEquipment {
     }
 
     public static boolean isPigmee(ItemStack stack) {
-        return stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
+        return stack.getItem() instanceof AnvilPigmeeItem
+                || stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.HAKIMI_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())

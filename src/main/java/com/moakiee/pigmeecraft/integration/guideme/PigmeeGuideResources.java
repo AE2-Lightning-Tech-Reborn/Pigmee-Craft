@@ -2,6 +2,7 @@ package com.moakiee.pigmeecraft.integration.guideme;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
@@ -30,12 +31,15 @@ public final class PigmeeGuideResources {
         boolean hasBees = ModList.get().isLoaded("productivebees");
         boolean hasCurios = ModList.get().isLoaded("curios");
 
-        if (hasAe2 || hasLt || hasCreate || hasBees || hasCurios) addPack(event, modFile, "integrations");
+        boolean hasAnvilCraft = AnvilPigmees.loaded();
+
+        if (hasAe2 || hasLt || hasCreate || hasBees || hasCurios || hasAnvilCraft) addPack(event, modFile, "integrations");
         if (hasAe2) addPack(event, modFile, "ae2");
         if (hasLt) addPack(event, modFile, "ae2lt");
         if (hasCreate) addPack(event, modFile, "create");
         if (hasBees) addPack(event, modFile, "productivebees");
         if (hasCurios) addPack(event, modFile, "curios");
+        if (hasAnvilCraft) addPack(event, modFile, "anvilcraft");
     }
 
     private static void addPack(AddPackFindersEvent event, IModFile modFile, String suffix) {

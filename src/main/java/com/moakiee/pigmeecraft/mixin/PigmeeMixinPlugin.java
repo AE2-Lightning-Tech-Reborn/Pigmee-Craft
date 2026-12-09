@@ -12,6 +12,7 @@ public final class PigmeeMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String mixinPackage) {}
     @Override public String getRefMapperConfig() { return null; }
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith("AnvilSmithingMenuMixin")) return loaded("anvilcraft");
         if (mixinClassName.endsWith("LightningBoltRendererMixin")) return loaded("ae2") && loaded("ae2lt");
         if (mixinClassName.endsWith("PigmeeRecipeTransferStorageMixin")) return loaded("ae2");
         if (mixinClassName.endsWith("PigmeeStationPowerSourceMixin")) return loaded("ae2");

@@ -1,0 +1,22 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "anvilcraft"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "anvilcraft:royal_steel_upgrade_smithing_template"
+    },
+    {
+      "item": "anvilcraft:royal_steel_block"
+    }
+  ],
+  "result": {
+    "item": "pigmeecraft:royal_pigmee_fumo",
+    "count": 1
+  }
+}

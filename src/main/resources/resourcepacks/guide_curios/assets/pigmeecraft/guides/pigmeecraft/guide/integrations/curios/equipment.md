@@ -24,3 +24,9 @@ All Pigmee plushies can be worn in either the vanilla helmet slot or the Curios 
 - **Lightning Perception**: AE2 Lightning Tech's [Lightning Perception](../lightning-tech/lightning-and-research.md) also checks only the **vanilla helmet slot** and **Curios functional head slot**; cosmetic slots will not turn natural lightning pink.
 
 </OptionalSection>
+
+<OptionalSection modId="anvilcraft">
+
+- [Royal](../anvilcraft/royal-pigmee.md), [Ember](../anvilcraft/ember-pigmee.md), [Frost](../anvilcraft/frost-pigmee.md), and [Transcendent](../anvilcraft/transcendent-pigmee.md) Pigmees grant wearing abilities in the vanilla helmet slot and the Curios functional head slot. A Royal Pigmee in the functional head slot protects the equipped helmet. The slot also counts toward carrying penalties and the Frost unarmed damage bonus.
+
+</OptionalSection>

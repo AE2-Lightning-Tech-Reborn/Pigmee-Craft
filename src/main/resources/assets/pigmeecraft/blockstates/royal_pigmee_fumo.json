@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "pigmeecraft:block/royal_pigmee_fumo"
+    },
+    "facing=east": {
+      "model": "pigmeecraft:block/royal_pigmee_fumo",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "pigmeecraft:block/royal_pigmee_fumo",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pigmeecraft:block/royal_pigmee_fumo",
+      "y": 270
+    }
+  }
+}

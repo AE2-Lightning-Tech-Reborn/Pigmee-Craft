@@ -1,0 +1,10 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "anvilcraft"
+    }
+  ],
+  "type": "pigmeecraft:feed_transcendent_pigmee",
+  "category": "misc"
+}

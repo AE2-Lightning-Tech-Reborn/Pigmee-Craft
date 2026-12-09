@@ -29,6 +29,8 @@ def withAe2 = withLightningTech || providers.gradleProperty('pigmeeWithAe2').map
 def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
 def withCreate = providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)
 def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
+def withAnvilCraft = providers.gradleProperty('pigmeeWithAnvilCraft').map { it.toBoolean() }.getOrElse(false)
+def anvilCraftVersion = providers.gradleProperty('pigmeeAnvilCraftVersion').getOrElse('lef9bUVg')
 def withUiMods = providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)
 def localModJars = ['lightningTechJar', 'thunderboltJar']
         .collect { providers.gradleProperty(it) }
@@ -90,7 +92,8 @@ minecraft {
 
 apply from: 'scripts/pigmee-test-common.gradle'
 def gameTestIntegrations = [ae2: withAe2, lt: withLightningTech, guideme: withGuideMe && !withAe2,
-                            create: withCreate, productivebees: withProductiveBees, ui: withUiMods]
+                            create: withCreate, productivebees: withProductiveBees,
+                            ("anvilcraft-${anvilCraftVersion}"): withAnvilCraft, ui: withUiMods]
         .findAll { id, enabled -> enabled }.keySet().join('-')
 pigmeeTest.server("gametest/${gameTestIntegrations ?: 'core'}")
 
@@ -187,6 +190,33 @@ dependencies {
     compileOnly productiveBees
     if (withProductiveBees) runtimeOnly productiveBees
 
+    if (withAnvilCraft) {
+        def anvilCraft = "maven.modrinth:anvilcraft:${anvilCraftVersion}"
+        // ForgeGradle remaps only top-level jars. Unpack this runtime so each Minecraft reference is remapped once.
+        def bundledDir = layout.buildDirectory.dir("anvilcraft-runtime/${anvilCraftVersion}").get().asFile
+        def librariesDir = new File(bundledDir, 'libraries')
+        def artifact = net.minecraftforge.gradle.common.util.MavenArtifactDownloader.manual(project, anvilCraft, false)
+        if (artifact == null) throw new GradleException("AnvilCraft artifact unavailable: ${anvilCraft}")
+        def jars = new groovy.json.JsonSlurper().parseText(zipTree(artifact)
+                .matching { include 'META-INF/jarjar/metadata.json' }.singleFile.getText('UTF-8')).jars
+                .findAll { it.identifier.artifact != 'mixinextras-forge' }
+        project.sync {
+            from(zipTree(artifact)) { include jars.collect { it.path } }
+            into librariesDir
+        }
+        def rootJar = new File(bundledDir, "anvilcraft-forge-${anvilCraftVersion}.jar")
+        if (!rootJar.isFile() || rootJar.lastModified() < artifact.lastModified()) {
+            ant.zip(destfile: rootJar) {
+                zipfileset(src: artifact, excludes: 'META-INF/jarjar/**,META-INF/jars/**')
+            }
+        }
+        repositories.flatDir { dirs bundledDir, new File(librariesDir, 'META-INF/jars') }
+        runtimeOnly fg.deobf("local:anvilcraft-forge:${anvilCraftVersion}")
+        jars.each { jar ->
+            runtimeOnly fg.deobf("local:${jar.identifier.artifact}:${jar.version.artifactVersion}")
+        }
+    }
+
     compileOnly fg.deobf('com.simibubi.create:create-1.20.1:6.0.8-291:all')
     compileOnly fg.deobf('net.createmod.ponder:Ponder-Forge-1.20.1:1.0.80')
     if (withCreate) {
@@ -253,7 +283,7 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
 } else {
     sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeDataPackGameTests.java',
-            '**/PigmeeDimensionGameTests.java', '**/PigFriendshipGameTests.java'])
+            '**/PigmeeDimensionGameTests.java', '**/PigFriendshipGameTests.java', '**/PigmeeAnvilCraftGameTests.java'])
     if (withCreate) {
         sourceSets.jdb.java.include '**/RunningWheelGameTests.java'
     }

@@ -47,11 +47,12 @@ public class FumoBlock extends Block implements EntityBlock {
     private static final VoxelShape SHAPE_EAST = Block.box(1.3, 0, 3.8, 12, 13.6, 12.2);
 
     public FumoBlock() {
-        super(BlockBehaviour.Properties.of()
-                .mapColor(MapColor.NONE)
-                .sound(SoundType.WOOL)
-                .strength(0.5f)
-                .noOcclusion());
+        this(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(SoundType.WOOL)
+                .strength(0.5f).noOcclusion());
+    }
+
+    protected FumoBlock(BlockBehaviour.Properties properties) {
+        super(properties);
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(WATERLOGGED, false));

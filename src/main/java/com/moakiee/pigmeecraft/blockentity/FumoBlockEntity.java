@@ -6,9 +6,11 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Nameable;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -25,6 +27,7 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     public static final float SPIN_DEGREES_PER_TICK = 6.0F;
 
     private static final String TAG_SPINNING = "Spinning";
+    private static final String TAG_ANVIL_PIGMEE = "AnvilPigmeeData";
 
     /** Set while the renderer, rather than the chunk mesh, draws this Pigmee. */
     public static final ModelProperty<Boolean> ANIMATED = new ModelProperty<>();
@@ -33,6 +36,8 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
 
     @Nullable
     private Component customName;
+    @Nullable
+    private CompoundTag anvilPigmeeData;
     private boolean rainbowName;
 
     private boolean spinning;
@@ -59,6 +64,16 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         rainbowName = PigmeeEquipment.matchesRainbowName(name);
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    public void storeAnvilPigmee(ItemStack stack) {
+        anvilPigmeeData = stack.hasTag() ? stack.getTag().copy() : null;
+        setCustomName(stack.hasCustomHoverName() ? stack.getHoverName() : null);
+    }
+
+    public void restoreAnvilPigmee(ItemStack stack) {
+        if (anvilPigmeeData != null) stack.setTag(anvilPigmeeData.copy());
+        if (customName != null) stack.setHoverName(customName);
     }
 
     public boolean isSpinning() {
@@ -109,6 +124,7 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        if (anvilPigmeeData != null) tag.put(TAG_ANVIL_PIGMEE, anvilPigmeeData.copy());
         if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName));
         tag.putBoolean(TAG_SPINNING, spinning);
     }
@@ -116,6 +132,8 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        anvilPigmeeData = tag.contains(TAG_ANVIL_PIGMEE, Tag.TAG_COMPOUND)
+                ? tag.getCompound(TAG_ANVIL_PIGMEE).copy() : null;
         customName = tag.contains("CustomName", 8) ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
         rainbowName = PigmeeEquipment.matchesRainbowName(customName);
         spinning = tag.getBoolean(TAG_SPINNING);

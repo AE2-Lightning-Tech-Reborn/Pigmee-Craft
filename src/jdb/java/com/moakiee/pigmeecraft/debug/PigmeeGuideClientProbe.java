@@ -2,7 +2,9 @@ package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
 import com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import guideme.Guides;
 import guideme.color.SymbolicColor;
 import guideme.document.block.LytVisitor;
@@ -14,6 +16,8 @@ import java.nio.file.Files;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -76,7 +80,7 @@ public final class PigmeeGuideClientProbe {
         var mods = ModList.get();
         var integrations = Map.of("ae2", PigmeeCompat.hasAe2(), "lightning-tech", PigmeeCompat.hasLightningTech(),
                 "create", PigmeeCompat.hasCreate(), "productive-bees", mods.isLoaded("productivebees"),
-                "curios", mods.isLoaded("curios"));
+                "curios", mods.isLoaded("curios"), "anvilcraft", mods.isLoaded("anvilcraft"));
         boolean anyIntegration = integrations.containsValue(true);
         require(guide.pageExists(PigmeeCraft.id("integrations/index.md")) == anyIntegration, "Integration root visibility");
         for (var integration : integrations.entrySet()) {
@@ -101,7 +105,21 @@ public final class PigmeeGuideClientProbe {
             });
         }
         var rainbowPage = PigmeeCraft.id("pigmees/rainbow.md");
+        validateFlyingPigmeeModels();
         var itemIndex = guide.getIndex(ItemIndex.class);
+        var transcendent = itemIndex.get(PigmeeCraft.id("transcendent_pigmee_fumo"));
+        require((transcendent != null) == mods.isLoaded("anvilcraft"), "Transcendent Pigmee item index");
+        if (transcendent != null) {
+            require(transcendent.pageId().equals(PigmeeCraft.id("integrations/anvilcraft/transcendent-pigmee.md")),
+                    "Transcendent Pigmee guide link");
+            var minecraft = Minecraft.getInstance();
+            for (var variant : AnvilPigmees.Variant.values()) {
+                require(minecraft.getItemRenderer().getItemModelShaper().getItemModel(AnvilPigmees.item(variant).getDefaultInstance())
+                        != minecraft.getModelManager().getMissingModel(), "Missing Pigmee item model: " + variant);
+                require(minecraft.getBlockRenderer().getBlockModel(AnvilPigmees.block(variant).defaultBlockState())
+                        != minecraft.getModelManager().getMissingModel(), "Missing Pigmee block model: " + variant);
+            }
+        }
         require(itemIndex.get(PigmeeCraft.id("rainbow_pigmee_fumo")).pageId().equals(rainbowPage), "Rainbow Pigmee item index");
         var journal = itemIndex.get(PigmeeCraft.id("hyperdimensional_pigmee_fumo"));
         require((journal != null) == PigmeeCompat.hasLightningTech(), "Hyperdimensional Pigmee item index");
@@ -120,6 +138,24 @@ public final class PigmeeGuideClientProbe {
             }
         }
         return guide.getPages().size();
+    }
+
+    private static void validateFlyingPigmeeModels() {
+        var minecraft = Minecraft.getInstance();
+        for (var state : PigmeeFumos.FLYING_PIGMEE_FUMO.get().getStateDefinition().getPossibleStates()) {
+            var model = minecraft.getBlockRenderer().getBlockModel(state);
+            var random = RandomSource.create(42);
+            require(model != minecraft.getModelManager().getMissingModel(), "Missing Flying Pigmee block model");
+            require(model.getQuads(state, null, random).isEmpty(), "Flying Pigmee preview has static geometry");
+            for (var direction : Direction.values()) {
+                require(model.getQuads(state, direction, random).isEmpty(), "Flying Pigmee preview has static faces");
+            }
+            require(model.getParticleIcon().contents().name().equals(PigmeeCraft.id("block/pigmee_fumo")),
+                    "Flying Pigmee block particles");
+        }
+        var stack = PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get().getDefaultInstance();
+        require(minecraft.getItemRenderer().getItemModelShaper().getItemModel(stack).isCustomRenderer(),
+                "Flying Pigmee item uses its animated renderer");
     }
 
     private static void require(boolean condition, String message) {

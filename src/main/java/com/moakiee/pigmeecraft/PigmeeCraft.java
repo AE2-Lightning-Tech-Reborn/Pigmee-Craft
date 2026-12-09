@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft;
 
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
 import com.moakiee.pigmeecraft.integration.lt.LightningTechIntegration;
 
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
@@ -52,6 +53,7 @@ public final class PigmeeCraft {
                                                 output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL.get());
                                                 output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
+                                                AnvilPigmees.addCreativeItems(output);
                                                 output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
                                                 output.accept(PigmeeItems.WOODEN_PIGMEE_WINGS.get());
                                                 output.accept(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get());
@@ -108,6 +110,7 @@ public final class PigmeeCraft {
         com.moakiee.pigmeecraft.network.PigmeeNetwork.register();
         com.moakiee.pigmeecraft.config.PigmeeConfigMigration.runIfNeeded();
         PigmeeFumos.register();
+        AnvilPigmees.register();
         if (PigmeeCompat.hasCreate())
             com.moakiee.pigmeecraft.integration.create.CreateIntegration.register(bus);
         if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.initialize(bus);

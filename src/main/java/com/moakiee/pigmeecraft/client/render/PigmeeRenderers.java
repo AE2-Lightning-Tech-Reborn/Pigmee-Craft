@@ -1,11 +1,13 @@
 package com.moakiee.pigmeecraft.client.render;
 
+import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.api.distmarker.Dist;
@@ -52,6 +54,11 @@ public final class PigmeeRenderers {
 
     @SubscribeEvent
     public static void wrapModels(ModelEvent.ModifyBakingResult event) {
+        for (var variant : AnvilPigmees.Variant.values()) {
+            var block = AnvilPigmees.block(variant);
+            wrapFumoBlockModels(event, block);
+            wrapFumoItemModel(event, BuiltInRegistries.BLOCK.getKey(block).getPath());
+        }
         wrapFumoItemModel(event, "pigmee_fumo");
         wrapFumoItemModel(event, "hakimi_fumo");
         wrapFumoItemModel(event, "flying_pigmee_fumo");

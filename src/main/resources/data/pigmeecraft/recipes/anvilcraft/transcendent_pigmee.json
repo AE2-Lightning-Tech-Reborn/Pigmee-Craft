@@ -1,0 +1,25 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "anvilcraft"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "pigmeecraft:ember_pigmee_fumo"
+    },
+    {
+      "item": "pigmeecraft:frost_pigmee_fumo"
+    },
+    {
+      "item": "minecraft:nether_star"
+    }
+  ],
+  "result": {
+    "item": "pigmeecraft:transcendent_pigmee_fumo",
+    "count": 1
+  }
+}

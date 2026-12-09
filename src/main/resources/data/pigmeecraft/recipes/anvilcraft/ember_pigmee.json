@@ -1,0 +1,60 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "anvilcraft"
+    }
+  ],
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:item_exists",
+          "item": "anvilcraft:ember_metal_upgrade_smithing_template"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:smithing_transform",
+        "template": {
+          "item": "anvilcraft:ember_metal_upgrade_smithing_template"
+        },
+        "base": {
+          "item": "pigmeecraft:royal_pigmee_fumo"
+        },
+        "addition": {
+          "item": "anvilcraft:ember_metal_block"
+        },
+        "result": {
+          "item": "pigmeecraft:ember_pigmee_fumo"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:item_exists",
+            "item": "anvilcraft:ember_metal_upgrade_smithing_template"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:smithing_transform",
+        "template": {
+          "item": "minecraft:netherite_upgrade_smithing_template"
+        },
+        "base": {
+          "item": "pigmeecraft:royal_pigmee_fumo"
+        },
+        "addition": {
+          "item": "minecraft:magma_block"
+        },
+        "result": {
+          "item": "pigmeecraft:ember_pigmee_fumo"
+        }
+      }
+    }
+  ]
+}
