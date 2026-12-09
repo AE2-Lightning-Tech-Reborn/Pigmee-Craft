@@ -35,7 +35,11 @@ public final class PigmeeRemoteView {
         if (!next.equals(center)) {
             for (long key : Set.copyOf(queued)) {
                 var pos = new ChunkPos(key);
-                if (!inside(next, pos.x, pos.z)) { drop(pos); queued.remove(key); }
+                if (!inside(next, pos.x, pos.z)) {
+                    queued.remove(key);
+                    drop(pos);
+                    if (closed || !valid()) return;
+                }
             }
             center = next;
             PacketDistributor.sendToPlayer(owner, new PigmeeRemoteViewPacket(lease.token, true, center.x, center.z));
@@ -73,36 +77,46 @@ public final class PigmeeRemoteView {
     public int chunkCount() { return queued.size(); }
     private void drop(ChunkPos pos) {
         var owner = lease.controller;
-        if (!owner.getChunkTrackingView().contains(pos)) {
-            EventHooks.fireChunkUnWatch(owner, pos, owner.serverLevel());
-            owner.connection.chunkSender.dropChunk(owner, pos);
+        if (owner.serverLevel() != level || !owner.getChunkTrackingView().contains(pos)) {
+            EventHooks.fireChunkUnWatch(owner, pos, level);
+            // Native callbacks can hand this coordinate to the body or change its dimension.
+            if (owner.serverLevel() == level) {
+                if (owner.getChunkTrackingView().contains(pos)) installNative(pos);
+                else owner.connection.chunkSender.dropChunk(owner, pos);
+            }
         }
+    }
+    private void installNative(ChunkPos pos) {
+        var owner = lease.controller;
+        if (owner.serverLevel() != level) return;
+        var chunk = level.getChunkSource().chunkMap.getChunkToSend(pos.toLong());
+        if (chunk != null) owner.connection.send(chunk.getAuxLightManager(pos).sendLightDataTo(
+                new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null)));
     }
     void close() {
         if (closed) return;
         closed = true;
         var owner = lease.controller;
+        var previous = Set.copyOf(queued);
+        queued.clear();
         if (owner.serverLevel() != level) {
             // Native dimension travel releases before transfer. If a third-party path
             // skipped that hook, preserve all pending coordinates needed by the new body.
             // Removing an actually pending entry sends no forget packet.
-            for (long key : queued) {
+            for (long key : previous) {
                 var pos = new ChunkPos(key);
                 if (!owner.getChunkTrackingView().contains(pos) && owner.connection.chunkSender.isPending(key)) owner.connection.chunkSender.dropChunk(owner, pos);
             }
-            queued.clear(); return;
+            return;
         }
-        for (long key : queued) {
+        for (long key : previous) {
             var pos = new ChunkPos(key);
             if (owner.getChunkTrackingView().contains(pos)) {
                 // If the body was teleported toward the view, install its native chunk before
                 // clearing the supplemental cache. Never let teardown erase body collision.
-                var chunk = owner.serverLevel().getChunkSource().chunkMap.getChunkToSend(key);
-                if (chunk != null) owner.connection.send(chunk.getAuxLightManager(pos).sendLightDataTo(
-                        new ClientboundLevelChunkWithLightPacket(chunk, owner.serverLevel().getLightEngine(), null, null)));
+                installNative(pos);
             } else drop(pos);
         }
-        queued.clear();
         owner.serverLevel().getChunkSource().chunkMap.move(owner);
         PacketDistributor.sendToPlayer(owner, new PigmeeRemoteViewPacket(lease.token, false, 0, 0));
     }

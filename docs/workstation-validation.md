@@ -257,9 +257,25 @@ Sodium NeoForge 0.8.13 的首次真实客户端探针在 720 格远端收到 25 
 
 新增回归同时检查 100 次静态刷新的线程分配、仅修改物品组件和光标组件时的修订号、当前内容，以及旧快照的独立性。本体、AE2、LT、AnvilCraft、LT＋AnvilCraft 五个环境的快照 9 项、菜单 8 项、菜单交互 18 项和装备 4 项均通过，共 **195/195 必需 GameTest**。同一分配检查分别为 **120、120、72、120、72 字节**；完整构建及 **40/40 JUnit 通过**。
 
+## 第二十一阶段：独立松手与区块退订交接
+
+松开挖掘键与结束持续使用现在分别处理，并各自保留每 tick 一次的预算。松开左键会取消挖掘，继续保持副手举盾；同一 tick 再松开使用键仍会执行原生物品释放。
+
+远端窗口移动和关闭现在先移除待退订坐标，再调用原生 `UnWatch` 事件。回调中释放租约、建立新租约或停驻身体后，旧流程立即结束；回调将坐标交给本体原生订阅时，保留本体待发区块并安装原生区块副本。退订使用原订阅维度，回调后重新检查当前维度与订阅，控制循环也重新检查当前租约、权限和范围。
+
+新增 `release` 组的五项同步回归，覆盖独立松手及同 tick 双松手、退订回调中的释放/换代/停驻、回调中的本体区块订阅交接。夹具将无 TCP 的操作者注册到原生世界，捕获窗口包并执行真正的退订事件路径。旧代码负控五项全部失败：松开左键结束盾，三种退出回调各产生两次退订及一次关闭后的活动窗口，本体待发区块被取消。初版负控夹具未注册操作者而触发距离管理空指针；注册后重新执行上述负控与正向验证。
+
+2026-12-09：本体、AnvilCraft、LT＋AnvilCraft 三环境的释放 5 项、工具 6 项、动作 1 项、兼容 8 项和控制租约 1 项均通过，共 **63/63 必需 GameTest**；完整构建及 **40/40 JUnit 通过**。
+
+LT＋AnvilCraft 真实客户端的放置、连续挖掘、挤奶、背包/箱子/光标同步、关闭菜单、独立举盾与同客户端 tick 双松手全部通过，操作者库存保持独立。首轮 1536 MiB 测试堆在资源加载后不足，铁砧工艺测试客户端默认堆调整为 3 GiB；动作探针等待当前遥控器绑定同步，明确选择快捷栏并取得窗口焦点，再等待原生接管界面就绪。
+
+2026-12-10：Sodium 0.8.13＋AnvilCraft 的单租约近处/远端/近处往返通过，核对原生缓存交接与退出、标牌方块实体与光照保留、25 区块窗口、本体碰撞和双方库存独立。交接探针的进度日志在身份尚未初始化时跳过 UUID 查询，并在接管前取得窗口焦点。
+
+LT＋AnvilCraft 的真实专用服、所有者、另一名玩家和同身份重连三个 TCP 客户端全部通过。默认压缩下完成 2.87 MB 库存与 9.03 MB 菜单/光标、NBT 修改、重开、12 次拒绝及合法空操作确认、远端玩家状态与效果同步、权限隔离、跨维度、断开结算、重连、关服期间请求和最终保存。静止 200 tick 线路增加 **5,904 字节**；12 次拒绝增加 **4,164 字节**，包含随后合法空操作共 **4,796 字节**，两个窗口均未重发库存或菜单 NBT。发布 jar 未包含工作站开发测试或探针。
+
 ## 运行方法
 
-使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。每组测试使用新的存档目录：
+使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
 
 ```powershell
 ./gradlew.bat --no-daemon --max-workers=2 -I scripts/pigmee-p0-test.init.gradle `
@@ -278,7 +294,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Build -Restart
 ```
 
-可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
+可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 独立客户端验证：
 
@@ -289,7 +305,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Renderer sodium -RendererJar <对应1.21.1-NeoForge渲染器.jar>
 ```
 
-`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`。`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
+`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 真实连接生命周期验证：
 
@@ -299,7 +315,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Mode core
 ```
 
-脚本创建一次性专用服和客户端目录，绑定本机回环地址及空闲端口，依次启动所有者、另一名玩家和重连进程。模式可选择 `core`、`ae2`、`lt`；结果要求三个客户端分别返回通过标记、服务端完成所有断言及保存，日志未出现连接处理异常。中止时只停止脚本记录且启动路径匹配的测试 JVM。
+脚本创建一次性专用服和客户端目录，绑定本机回环地址及空闲端口，依次启动所有者、另一名玩家和重连进程。模式可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`；结果要求三个客户端分别返回通过标记、服务端完成所有断言及保存，日志未出现连接处理异常。中止时只停止脚本记录且启动路径匹配的测试 JVM。
 
 加上 `-LargeSnapshots` 可运行大库存、菜单、组件变化、重开与静止流量场景。`-CompressionThreshold` 默认为 256；设为 `-1` 验证关闭压缩的连接。每次大库存运行均记录静止窗口前后的线路字节及快照计数。
 

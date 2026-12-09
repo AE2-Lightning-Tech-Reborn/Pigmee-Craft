@@ -41,7 +41,7 @@ public final class PigmeeOverlapClientTests {
             if (++ticks > 5000) throw new AssertionError("overlap timeout phase=" + phase);
             if (failure != null) throw new AssertionError(failure);
             if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ticks % 20 != 0) return;
-            if (ticks % 100 == 0) System.out.println("PIGMEE_OVERLAP_PROGRESS phase=" + phase + " actor=" + mc.level.getPlayerByUUID(actorId)
+            if (ticks % 100 == 0) System.out.println("PIGMEE_OVERLAP_PROGRESS phase=" + phase + " actor=" + (actorId == null ? null : mc.level.getPlayerByUUID(actorId))
                     + " retained=" + cache().pigmeecraft$remoteChunks().count() + " exclusive=" + cache().pigmeecraft$remoteChunks().exclusiveCount());
             switch (phase) {
                 case 0 -> {
@@ -64,7 +64,8 @@ public final class PigmeeOverlapClientTests {
                     });
                 }
                 case 1 -> {
-                    mc.player.getInventory().selected = 0;
+                    mc.setWindowActive(true);
+                    mc.player.getInventory().selected = 0; mc.gameMode.tick();
                     if (actorId == null || !actorId.equals(PigmeeRemoteControlItem.bound(mc.player.getMainHandItem()))) return;
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 }

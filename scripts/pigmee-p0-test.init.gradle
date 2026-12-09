@@ -52,7 +52,9 @@ allprojects {
             systemProperty 'pigmeecraft.pigmeeConnectionDirectory', providers.gradleProperty('pigmeeConnectionDirectory').getOrElse('')
             systemProperty 'pigmeecraft.pigmeeLargeSnapshots', providers.gradleProperty('pigmeeLargeSnapshots').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeMenuPressure', providers.gradleProperty('pigmeeMenuPressure').getOrElse('false')
-            jvmArguments.add '-Xmx1536m'
+            def clientHeap = providers.gradleProperty('pigmeeClientHeap').getOrElse(
+                    providers.gradleProperty('pigmeeWithAnvilCraft').getOrElse('false').toBoolean() ? '3g' : '1536m')
+            jvmArguments.add "-Xmx${clientHeap}"
         }
         tasks.matching { it.name == 'runPigmeeClient' }.configureEach {
             def directory = project.layout.buildDirectory.dir(providers.gradleProperty('pigmeeClientDirectory').getOrElse('pigmee-p1-client')).get().asFile

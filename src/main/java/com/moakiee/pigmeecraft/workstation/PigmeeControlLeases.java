@@ -21,7 +21,7 @@ public final class PigmeeControlLeases {
         public final PigmeeServerPlayer actor;
         private PigmeeRemoteView remote;
         final PigmeeMenuBridge menus = new PigmeeMenuBridge(this);
-        private int actionSequence = -1, lastActionTick = -1, lastReleaseTick = -1;
+        private int actionSequence = -1, lastActionTick = -1, lastReleaseTick = -1, lastBreakReleaseTick = -1;
         private int lastCloseTick = -1;
         private UUID lastCloseGeneration;
         private final java.util.Set<net.minecraft.world.level.saveddata.maps.MapId> sentMaps = new java.util.HashSet<>();
@@ -98,9 +98,12 @@ public final class PigmeeControlLeases {
         if (action == PigmeeNativeActions.CLOSE_MENU) {
             if (!lease.menus.visible() || lease.lastCloseTick == now && lease.menus.generation().equals(lease.lastCloseGeneration)) return false;
             lease.lastCloseTick = now; lease.lastCloseGeneration = lease.menus.generation();
-        } else if (action == PigmeeNativeActions.RELEASE_USE || action == PigmeeNativeActions.STOP_BREAK) {
+        } else if (action == PigmeeNativeActions.RELEASE_USE) {
             if (lease.lastReleaseTick == now) return false;
             lease.lastReleaseTick = now;
+        } else if (action == PigmeeNativeActions.STOP_BREAK) {
+            if (lease.lastBreakReleaseTick == now) return false;
+            lease.lastBreakReleaseTick = now;
         } else if (lease.lastActionTick == now) return false;
         lease.actionSequence = sequence;
         if (action != PigmeeNativeActions.RELEASE_USE && action != PigmeeNativeActions.STOP_BREAK && action != PigmeeNativeActions.CLOSE_MENU) lease.lastActionTick = now;
@@ -239,6 +242,8 @@ public final class PigmeeControlLeases {
             int now = lease.controller.server.getTickCount();
             if (!authorized(lease.controller, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); continue; }
             if (lease.remote != null) lease.remote.tick();
+            if (!isCurrent(lease.controller, lease.token)) continue;
+            if (!authorized(lease.controller, lease.actor) || !validRange(lease)) { release(lease); continue; }
             // Missing heartbeat stops intent promptly, while native gravity/hunger/damage continue.
             if (now - lease.lastInputTick > 5) { lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel(); }
             else if (!lease.actor.processingAction()) {

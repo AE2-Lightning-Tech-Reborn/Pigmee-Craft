@@ -20,7 +20,8 @@ final class PigmeeNativeActions {
             actor.getInventory().selected = slot;
             return "selected";
         }
-        if (action == RELEASE_USE || action == STOP_BREAK) { actor.breaking.cancel(); actor.releaseUsingItem(); return "released"; }
+        if (action == STOP_BREAK) { actor.breaking.cancel(); return "released"; }
+        if (action == RELEASE_USE) { actor.releaseUsingItem(); return "released"; }
         if (actor.isUsingItem()) return "busy";
         if (action != START_BREAK) actor.breaking.cancel();
         var level = actor.serverLevel();

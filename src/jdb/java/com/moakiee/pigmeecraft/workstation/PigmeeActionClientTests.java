@@ -61,11 +61,14 @@ public final class PigmeeActionClientTests {
                     });
                 }
                 case 1 -> {
-                    if (!mc.isWindowActive() || id == null || mc.level.getPlayerByUUID(id) == null) return;
+                    mc.setWindowActive(true);
+                    mc.player.getInventory().selected = 0; mc.gameMode.tick();
+                    if (id == null || mc.level.getPlayerByUUID(id) == null
+                            || !id.equals(PigmeeRemoteControlItem.bound(mc.player.getMainHandItem()))) return;
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 }
                 case 2 -> {
-                    require(mc.screen instanceof PigmeeControlScreen, "native remote opens control screen");
+                    if (!(mc.screen instanceof PigmeeControlScreen)) return;
                     mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_2, 0, 0);
                     mc.screen.keyReleased(org.lwjgl.glfw.GLFW.GLFW_KEY_2, 0, 0);
                 }
@@ -158,10 +161,29 @@ public final class PigmeeActionClientTests {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                         require(p.getInventory().save(new net.minecraft.nbt.ListTag()).equals(ownerInventory), "menu interactions preserve owner inventory");
                         require(PigmeeWorkstationRuntime.manager(p.server).active(id).containerMenu == PigmeeWorkstationRuntime.manager(p.server).active(id).inventoryMenu, "native menu closed");
+                        PigmeeWorkstationRuntime.manager(p.server).active(id).setItemInHand(InteractionHand.OFF_HAND, Items.SHIELD.getDefaultInstance());
                     });
-                    mc.screen.onClose();
                 }
                 case 16 -> {
+                    require(state().inventory().get(40).is(Items.SHIELD), "offhand shield synchronized");
+                    mc.screen.mouseDragged(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE, 0, -240);
+                    mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_R, 0, 0);
+                }
+                case 17 -> {
+                    require(mc.level.getPlayerByUUID(id).isUsingItem(), "native offhand shield is held");
+                    mc.screen.mouseClicked(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                    mc.screen.mouseReleased(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                }
+                case 18 -> {
+                    require(mc.level.getPlayerByUUID(id).isUsingItem(), "left click and release keep the held shield");
+                    mc.screen.mouseReleased(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                    mc.screen.keyReleased(org.lwjgl.glfw.GLFW.GLFW_KEY_R, 0, 0);
+                }
+                case 19 -> {
+                    require(!mc.level.getPlayerByUUID(id).isUsingItem(), "same-client-tick mining and item releases both reach the server");
+                    mc.screen.onClose();
+                }
+                case 20 -> {
                     require(mc.screen == null, "control screen exits");
                     finish(null); return;
                 }
@@ -211,8 +233,9 @@ public final class PigmeeActionClientTests {
     private static void server(Runnable action) { Minecraft.getInstance().getSingleplayerServer().execute(() -> { try { action.run(); } catch (Throwable t) { failure = t; } }); }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private static void finish(Throwable problem) {
-        done = true; String result = problem == null ? "PIGMEE_ACTION_CLIENT_PASS: real packets, camera/body isolation, placement/mining/milking, proxy inventory/chest/cursor sync, Esc closes only menu, unchanged owner inventory and screen exit"
-                : "PIGMEE_ACTION_CLIENT_FAIL phase=" + phase + ": " + problem;
+        done = true; String result = problem == null ? "PIGMEE_ACTION_CLIENT_PASS: real packets, camera/body isolation, placement/mining/milking, proxy inventory/chest/cursor sync, independent shield/mining releases, Esc closes only menu, unchanged owner inventory and screen exit"
+                : "PIGMEE_ACTION_CLIENT_FAIL phase=" + phase + " focus=" + Minecraft.getInstance().isWindowActive()
+                        + " screen=" + Minecraft.getInstance().screen + ": " + problem;
         System.out.println(result); if (problem != null) problem.printStackTrace();
         try { java.nio.file.Files.writeString(Minecraft.getInstance().gameDirectory.toPath().resolve("pigmee-action-result.txt"), result); } catch (Exception ignored) {}
         Minecraft.getInstance().stop();
