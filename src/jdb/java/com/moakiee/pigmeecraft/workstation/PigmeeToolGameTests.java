@@ -36,9 +36,11 @@ public final class PigmeeToolGameTests {
     private static final Map<UUID, Consumer<PlayerInteractEvent.LeftClickBlock>> LEFT = new HashMap<>();
     private static final Map<UUID, Consumer<BlockEvent.BreakEvent>> BREAK = new HashMap<>();
     private static final Map<UUID, Consumer<PlayerInteractEvent.EntityInteract>> ENTITY = new HashMap<>();
+    private static final Map<UUID, Consumer<PlayerInteractEvent.EntityInteractSpecific>> ENTITY_AT = new HashMap<>();
     @SubscribeEvent public static void left(PlayerInteractEvent.LeftClickBlock e) { var f = LEFT.get(e.getEntity().getUUID()); if (f != null) f.accept(e); }
     @SubscribeEvent public static void broken(BlockEvent.BreakEvent e) { var f = BREAK.get(e.getPlayer().getUUID()); if (f != null) f.accept(e); }
     @SubscribeEvent public static void entity(PlayerInteractEvent.EntityInteract e) { var f = ENTITY.get(e.getEntity().getUUID()); if (f != null) f.accept(e); }
+    @SubscribeEvent public static void entityAt(PlayerInteractEvent.EntityInteractSpecific e) { var f = ENTITY_AT.get(e.getEntity().getUUID()); if (f != null) f.accept(e); }
 
     @GameTest(template = "empty", timeoutTicks = 160)
     public static void survivalMiningUsesNativeDropsAndDurability(GameTestHelper h) {
@@ -148,6 +150,67 @@ public final class PigmeeToolGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 160)
+    public static void entityPassStartsBowAndUsesCurrentHandAfterHook(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL); f.heartbeat(); f.pitch = 15;
+        f.level.setBlockAndUpdate(f.target, Blocks.AIR.defaultBlockState());
+        var cow = EntityType.COW.create(f.level); cow.setNoAi(true); cow.setNoGravity(true);
+        cow.moveTo(f.base.getX() + .5, 100, f.base.getZ() + 2.5, 0, 0); f.level.addFreshEntity(cow);
+        f.actor.setItemInHand(InteractionHand.MAIN_HAND, Items.BOW.getDefaultInstance());
+        f.actor.getInventory().setItem(8, Items.ARROW.getDefaultInstance());
+        f.actor.getFoodData().setFoodLevel(10);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(f.level.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class,
+                f.actor.getBoundingBox().inflate(4)).contains(cow), "cow admitted to native entity query"))
+                .thenExecute(() -> {
+                    f.action(PigmeeNativeActions.USE_MAIN, 0);
+                    h.assertTrue(f.actor.isUsingItem() && f.actor.getUseItem().is(Items.BOW)
+                            && f.actor.getInventory().countItem(Items.ARROW) == 1,
+                            "uncancelled entity PASS falls through to native bow use without spending the arrow");
+                }).thenIdle(2).thenExecute(() -> {
+                    f.actor.stopUsingItem();
+                    ENTITY.put(f.actor.getUUID(), event -> f.actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2)));
+                    f.action(PigmeeNativeActions.USE_MAIN, 1);
+                    h.assertTrue(f.actor.isUsingItem() && f.actor.getUseItem().is(Items.APPLE),
+                            "fallback rereads the current hand after an entity hook replaces the item");
+                }).thenIdle(40).thenExecute(() -> {
+                    h.assertTrue(f.actor.getMainHandItem().is(Items.APPLE) && f.actor.getMainHandItem().getCount() == 1
+                            && f.actor.getInventory().countItem(Items.ARROW) == 1
+                            && f.owner.getMainHandItem().getItem() instanceof PigmeeRemoteControlItem,
+                            "native food completion consumes one actor apple and leaves controller inventory and arrow independent");
+                    cow.discard(); f.finish();
+                });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 160)
+    public static void cancelledEntityPassAndRevocationNeverStartAirUse(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL); f.heartbeat(); f.pitch = 15;
+        f.level.setBlockAndUpdate(f.target, Blocks.AIR.defaultBlockState());
+        var cow = EntityType.COW.create(f.level); cow.setNoAi(true); cow.setNoGravity(true);
+        cow.moveTo(f.base.getX() + .5, 100, f.base.getZ() + 2.5, 0, 0); f.level.addFreshEntity(cow);
+        f.actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
+        f.actor.getFoodData().setFoodLevel(10);
+        ENTITY_AT.put(f.actor.getUUID(), event -> { event.setCanceled(true); event.setCancellationResult(InteractionResult.PASS); });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(f.level.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class,
+                f.actor.getBoundingBox().inflate(4)).contains(cow), "cow admitted to native entity query"))
+                .thenExecute(() -> {
+                    f.action(PigmeeNativeActions.USE_MAIN, 0);
+                    h.assertTrue(!f.actor.isUsingItem() && f.actor.getMainHandItem().getCount() == 2,
+                            "cancelled entity-at PASS does not begin eating");
+                }).thenIdle(2).thenExecute(() -> {
+                    ENTITY_AT.remove(f.actor.getUUID());
+                    ENTITY.put(f.actor.getUUID(), event -> { event.setCanceled(true); event.setCancellationResult(InteractionResult.PASS); });
+                    f.action(PigmeeNativeActions.USE_MAIN, 1);
+                    h.assertTrue(!f.actor.isUsingItem() && f.actor.getMainHandItem().getCount() == 2,
+                            "cancelled general entity PASS does not begin eating");
+                }).thenIdle(2).thenExecute(() -> {
+                    ENTITY.put(f.actor.getUUID(), event -> f.manager.controls().release(f.owner, f.lease.token));
+                    f.action(PigmeeNativeActions.USE_MAIN, 2);
+                    h.assertTrue(!f.manager.controls().isCurrent(f.owner, f.lease.token) && !f.actor.isUsingItem()
+                            && f.actor.getMainHandItem().getCount() == 2, "entity-hook revocation prevents item fallback");
+                    cow.discard(); f.finish();
+                });
+    }
+
     private static final class Fixture {
         final GameTestHelper h; final ServerLevel level; final PigmeeActorManager manager;
         final ServerPlayer owner; final PigmeeServerPlayer actor; final PigmeeControlLeases.Lease lease;
@@ -170,7 +233,7 @@ public final class PigmeeToolGameTests {
         void input() { manager.controls().input(owner, lease.token, inputSequence++, 0, yaw, pitch); }
         void heartbeat() { h.onEachTick(() -> { if (!finished) input(); }); }
         void action(int kind, int seq) { h.assertTrue(manager.controls().action(owner, lease.token, seq, kind, 0, yaw, pitch), "valid tool action dispatched"); }
-        void finish() { finished = true; LEFT.remove(actor.getUUID()); BREAK.remove(actor.getUUID()); ENTITY.remove(actor.getUUID()); manager.deactivate(actor.getUUID()); h.succeed(); }
+        void finish() { finished = true; LEFT.remove(actor.getUUID()); BREAK.remove(actor.getUUID()); ENTITY.remove(actor.getUUID()); ENTITY_AT.remove(actor.getUUID()); manager.deactivate(actor.getUUID()); h.succeed(); }
     }
     private static final class Principal extends ServerPlayer {
         Principal(ServerLevel level) { super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ToolsQA"), ClientInformation.createDefault()); }

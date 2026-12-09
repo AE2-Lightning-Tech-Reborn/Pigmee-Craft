@@ -57,11 +57,10 @@ final class PigmeeNativeActions {
             var relative = target.getLocation().subtract(target.getEntity().position());
             var cancelled = net.neoforged.neoforge.common.CommonHooks.onInteractEntityAt(actor, target.getEntity(), relative, hand);
             if (!current.getAsBoolean()) return "blocked";
-            if (cancelled != null) result = cancelled;
-            else {
-                result = target.getEntity().interactAt(actor, relative, hand);
-                if (result == InteractionResult.PASS && current.getAsBoolean()) result = actor.interactOn(target.getEntity(), hand);
-            }
+            if (cancelled != null) return finish(actor, hand, cancelled);
+            result = target.getEntity().interactAt(actor, relative, hand);
+            if (result == InteractionResult.PASS && current.getAsBoolean()) result = actor.interactOn(target.getEntity(), hand);
+            if (result == InteractionResult.PASS && !actor.entityUseDenied() && current.getAsBoolean()) result = useItem(actor, hand);
             return finish(actor, hand, result);
         }
         if (hit.getType() == HitResult.Type.BLOCK) {
@@ -73,10 +72,15 @@ final class PigmeeNativeActions {
             result = actor.gameMode.useItemOn(actor, level, stack, hand, hit);
         }
         if (result == InteractionResult.PASS && !actor.blockUseDenied() && current.getAsBoolean()) {
-            stack = actor.getItemInHand(hand);
-            if (!stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures())) result = actor.gameMode.useItem(actor, level, stack, hand);
+            result = useItem(actor, hand);
         }
         return finish(actor, hand, result);
+    }
+
+    private static InteractionResult useItem(PigmeeServerPlayer actor, InteractionHand hand) {
+        var stack = actor.getItemInHand(hand); var level = actor.serverLevel();
+        return !stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures())
+                ? actor.gameMode.useItem(actor, level, stack, hand) : InteractionResult.PASS;
     }
 
     static net.minecraft.world.phys.BlockHitResult blockHit(PigmeeServerPlayer actor, double reach) {

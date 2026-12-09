@@ -181,9 +181,46 @@ public final class PigmeeActionClientTests {
                 }
                 case 19 -> {
                     require(!mc.level.getPlayerByUUID(id).isUsingItem(), "same-client-tick mining and item releases both reach the server");
-                    mc.screen.onClose();
+                    server(() -> {
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var level = p.serverLevel();
+                        var actor = PigmeeWorkstationRuntime.manager(p.server).active(id);
+                        if (level.getBlockEntity(TARGET) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) chest.clearContent();
+                        level.setBlockAndUpdate(TARGET, Blocks.AIR.defaultBlockState());
+                        for (var cow : level.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class, actor.getBoundingBox().inflate(4))) cow.discard();
+                        var cow = net.minecraft.world.entity.EntityType.COW.create(level); cow.setNoAi(true); cow.setNoGravity(true);
+                        cow.moveTo(actor.getX(), actor.getY(), actor.getZ() + 2, 0, 0); level.addFreshEntity(cow);
+                        actor.getInventory().setItem(7, Items.BOW.getDefaultInstance());
+                        actor.getInventory().setItem(8, Items.ARROW.getDefaultInstance());
+                    });
                 }
                 case 20 -> {
+                    if (!state().hotbar().get(7).is(Items.BOW)) return;
+                    var yaw = PigmeeControlScreen.class.getDeclaredField("yaw"); yaw.setAccessible(true);
+                    var pitch = PigmeeControlScreen.class.getDeclaredField("pitch"); pitch.setAccessible(true);
+                    mc.screen.mouseDragged(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE,
+                            -yaw.getFloat(mc.screen) * 4, (15 - pitch.getFloat(mc.screen)) * 4);
+                    mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_8, 0, 0);
+                    mc.screen.keyReleased(org.lwjgl.glfw.GLFW.GLFW_KEY_8, 0, 0);
+                }
+                case 21 -> {
+                    if (state().selected() != 7 || !(mc.crosshairPickEntity instanceof net.minecraft.world.entity.animal.Cow)) return;
+                    mc.screen.mouseClicked(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                }
+                case 22 -> {
+                    require(mc.level.getPlayerByUUID(id).isUsingItem() && state().hotbar().get(8).getCount() == 1,
+                            "native entity-target bow draw keeps the arrow until release");
+                    mc.screen.mouseReleased(100, 100, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                }
+                case 23 -> {
+                    require(!mc.level.getPlayerByUUID(id).isUsingItem() && state().hotbar().get(8).isEmpty()
+                            && state().hotbar().get(7).getDamageValue() == 1, "native bow release spends one actor arrow and one durability");
+                    server(() -> {
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        require(p.getInventory().save(new net.minecraft.nbt.ListTag()).equals(ownerInventory), "bow draw and release preserve owner inventory");
+                    });
+                    mc.screen.onClose();
+                }
+                case 24 -> {
                     require(mc.screen == null, "control screen exits");
                     finish(null); return;
                 }
@@ -233,7 +270,7 @@ public final class PigmeeActionClientTests {
     private static void server(Runnable action) { Minecraft.getInstance().getSingleplayerServer().execute(() -> { try { action.run(); } catch (Throwable t) { failure = t; } }); }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private static void finish(Throwable problem) {
-        done = true; String result = problem == null ? "PIGMEE_ACTION_CLIENT_PASS: real packets, camera/body isolation, placement/mining/milking, proxy inventory/chest/cursor sync, independent shield/mining releases, Esc closes only menu, unchanged owner inventory and screen exit"
+        done = true; String result = problem == null ? "PIGMEE_ACTION_CLIENT_PASS: real packets, camera/body isolation, placement/mining/milking, proxy inventory/chest/cursor sync, independent shield/mining releases, entity-target bow draw and one-arrow release, Esc closes only menu, unchanged owner inventory and screen exit"
                 : "PIGMEE_ACTION_CLIENT_FAIL phase=" + phase + " focus=" + Minecraft.getInstance().isWindowActive()
                         + " screen=" + Minecraft.getInstance().screen + ": " + problem;
         System.out.println(result); if (problem != null) problem.printStackTrace();

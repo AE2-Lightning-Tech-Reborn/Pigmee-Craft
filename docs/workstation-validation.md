@@ -317,6 +317,14 @@ LT＋AnvilCraft 的真实专用服、所有者、另一名玩家和同身份重�
 
 三套静止及压力窗口的库存/菜单 NBT 计数均保持不变，拒绝窗口均收到十二个小型确认。
 
+## 第二十五阶段：原生持续使用与停驻
+
+旧代码的两项 `ticks` 负控分别复现：牛奶完成回调中停驻丢失原生返回的桶；玩家 tick 的 Post 回调先停驻再把七颗钻石增加为十一颗，恢复库存仍为七颗。身体现在把完整原生 tick 标记为正在结算，期间停驻请求在 tick 返回后执行；已移除的身体停止更新，最终物品赋值和回调库存改动先完成，再保存停驻状态。
+
+新增工具负控复现瞄准牛时无法开始拉弓。未取消的实体交互返回 PASS 后，现在继续使用当前主手或副手物品；实体精确交互或普通交互保护取消时，即使返回 PASS 也不继续使用。实体回调替换手持物品后重新读取当前物品，租约撤销后保持拒绝。
+
+2026-12-10：修复后核心 `ticks` **2/2**、`tools` **8/8 必需 GameTest 通过**。覆盖原生桶返回、Post 回调十一颗钻石恢复、实体目标拉弓、回调换成食物及一次进食、两种取消 PASS 和租约撤销。核心与当前 LT＋AnvilCraft 两个真实动作客户端均通过完整原有动作/菜单/独立松手流程，以及新增的实体目标拉弓、松手一支箭和一次耐久、操作者库存独立检查。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -338,7 +346,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Build -Restart
 ```
 
-可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
+可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 独立客户端验证：
 

@@ -29,9 +29,11 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     private int controlFlags;
     private boolean deathSettled;
     private boolean processingDeath;
+    private boolean processingBodyTick;
     private boolean deactivationRequested;
     private java.util.function.BooleanSupplier actionGuard;
     private boolean blockUseDenied;
+    private boolean entityUseDenied;
     private boolean blockBreakDenied;
     private boolean deferredMenuClose;
     private boolean finalizingAction;
@@ -64,10 +66,11 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     public long bodyTicks() { return bodyTicks; }
     public boolean deathSettled() { return deathSettled; }
     boolean processingDeath() { return processingDeath; }
+    boolean processingBodyTick() { return processingBodyTick; }
     void requestDeactivation() { deactivationRequested = true; }
     boolean deactivationRequested() { return deactivationRequested; }
     boolean processingAction() { return actionGuard != null; }
-    void beginAction(java.util.function.BooleanSupplier guard) { actionGuard = guard; blockUseDenied = false; blockBreakDenied = false; }
+    void beginAction(java.util.function.BooleanSupplier guard) { actionGuard = guard; blockUseDenied = false; entityUseDenied = false; blockBreakDenied = false; }
     void endAction() {
         boolean valid = nativeActionCurrent();
         finalizingAction = true;
@@ -81,6 +84,8 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     }
     public void denyBlockUse() { blockUseDenied = true; }
     boolean blockUseDenied() { return blockUseDenied; }
+    public void denyEntityUse() { entityUseDenied = true; }
+    boolean entityUseDenied() { return entityUseDenied; }
     public void denyBlockBreak() { blockBreakDenied = true; }
     boolean blockBreakDenied() { return blockBreakDenied; }
     Component menuTitle() { return containerMenu == inventoryMenu ? Component.translatable("container.inventory") : currentMenuTitle; }
@@ -135,21 +140,26 @@ public final class PigmeeServerPlayer extends ServerPlayer {
 
     @Override
     public void tick() {
-        super.tick();
-        // Real players receive Player.tick() from their connection. This connection is never
-        // registered with ServerConnectionListener: the world is the only tick owner here.
-        zza = walkingTicks-- > 0 && isAlive() ? 1.0F : 0.0F;
-        if (walkingTicks < 0) walkingTicks = 0;
-        if (controlFlags != 0 && isAlive()) {
-            zza = ((controlFlags & 1) != 0 ? 1 : 0) - ((controlFlags & 2) != 0 ? 1 : 0);
-            xxa = ((controlFlags & 4) != 0 ? 1 : 0) - ((controlFlags & 8) != 0 ? 1 : 0);
-        } else xxa = 0;
-        setJumping((controlFlags & 16) != 0 && isAlive());
-        setShiftKeyDown((controlFlags & 32) != 0);
-        setSprinting((controlFlags & 64) != 0 && zza > 0);
-        doTick();
-        bodyTicks++;
-        serverLevel().getChunkSource().move(this);
+        if (processingBodyTick || isRemoved()) return;
+        processingBodyTick = true;
+        try {
+            super.tick();
+            if (isRemoved()) return;
+            // Real players receive Player.tick() from their connection. This connection is never
+            // registered with ServerConnectionListener: the world is the only tick owner here.
+            zza = walkingTicks-- > 0 && isAlive() ? 1.0F : 0.0F;
+            if (walkingTicks < 0) walkingTicks = 0;
+            if (controlFlags != 0 && isAlive()) {
+                zza = ((controlFlags & 1) != 0 ? 1 : 0) - ((controlFlags & 2) != 0 ? 1 : 0);
+                xxa = ((controlFlags & 4) != 0 ? 1 : 0) - ((controlFlags & 8) != 0 ? 1 : 0);
+            } else xxa = 0;
+            setJumping((controlFlags & 16) != 0 && isAlive());
+            setShiftKeyDown((controlFlags & 32) != 0);
+            setSprinting((controlFlags & 64) != 0 && zza > 0);
+            doTick();
+            bodyTicks++;
+            if (!isRemoved()) serverLevel().getChunkSource().move(this);
+        } finally { processingBodyTick = false; }
     }
 
     @Override

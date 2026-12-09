@@ -12,7 +12,11 @@ public abstract class PigmeeEntityActionGuardMixin {
     @ModifyExpressionValue(method = "interactOn", at = @At(value = "INVOKE",
             target = "Lnet/neoforged/neoforge/common/CommonHooks;onInteractEntity(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
     private InteractionResult pigmeecraft$guardEntityUse(InteractionResult result) {
-        return (Object) this instanceof PigmeeServerPlayer actor && !actor.nativeActionCurrent() ? InteractionResult.FAIL : result;
+        if ((Object) this instanceof PigmeeServerPlayer actor) {
+            if (result != null) actor.denyEntityUse();
+            if (!actor.nativeActionCurrent()) return InteractionResult.FAIL;
+        }
+        return result;
     }
 
     @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
