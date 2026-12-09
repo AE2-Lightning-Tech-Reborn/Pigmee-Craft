@@ -276,6 +276,7 @@
   "pigmeecraft.guide.pack.create": "Pigmee Guide: Create",
   "pigmeecraft.guide.pack.productivebees": "Pigmee Guide: Productive Bees",
   "pigmeecraft.guide.pack.curios": "Pigmee Guide: Curios API",
+  "pigmeecraft.guide.pack.anvilcraft": "Pigmee Guide: AnvilCraft",
   "item.pigmeecraft.advanced_pigmee_storage_cell": "Advanced Pigmee Storage Cell",
   "tooltip.pigmeecraft.advanced_cell.food": "Food: %s / %s carrots",
   "tooltip.pigmeecraft.advanced_cell.feeding": "In a powered ME Drive/Chest, eats exactly 1 carrot per second",

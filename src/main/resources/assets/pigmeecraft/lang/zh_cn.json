@@ -276,6 +276,7 @@
   "pigmeecraft.guide.pack.create": "猪咪手册：Create",
   "pigmeecraft.guide.pack.productivebees": "猪咪手册：Productive Bees",
   "pigmeecraft.guide.pack.curios": "猪咪手册：Curios API",
+  "pigmeecraft.guide.pack.anvilcraft": "猪咪手册：AnvilCraft",
   "item.pigmeecraft.advanced_pigmee_storage_cell": "高级猪咪存储元件",
   "tooltip.pigmeecraft.advanced_cell.food": "口粮：%s / %s 根胡萝卜",
   "tooltip.pigmeecraft.advanced_cell.feeding": "运行中的 ME 驱动器／箱子内，每秒固定吃 1 根胡萝卜",

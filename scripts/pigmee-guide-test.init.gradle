@@ -4,6 +4,8 @@ allprojects {
     def guide = ae2 || lt || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
     def extras = providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean() }.getOrElse(false)
             || providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
+            || providers.gradleProperty('pigmeeWithAnvilCraft').map { it.toBoolean() }.getOrElse(false)
+            || providers.gradleProperty('pigmeeWithPigsPlus').map { it.toBoolean() }.getOrElse(false)
     def mode = extras ? 'integrations' : lt ? 'lt' : ae2 ? 'ae2' : guide ? 'core' : 'absent'
     layout.buildDirectory.set(file("build/guide-${mode}"))
     afterEvaluate {
