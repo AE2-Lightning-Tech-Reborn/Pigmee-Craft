@@ -5,7 +5,7 @@ allprojects {
         sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/workstation/*Tests.java',
                 'com/moakiee/pigmeecraft/workstation/PigmeeRestartProbe.java',
                 'com/moakiee/pigmeecraft/workstation/PigmeeClientProbe.java'])
-        pigmeeTest.retainRuntime(true)
+        // Runtime dependencies already follow the explicit build.gradle integration flags.
         tasks.register('writePigmeeConnectionClasspath') {
             doLast {
                 def output = project.layout.buildDirectory.file('moddev/pigmeeConnectionRuntimeClasspath.txt').get().asFile

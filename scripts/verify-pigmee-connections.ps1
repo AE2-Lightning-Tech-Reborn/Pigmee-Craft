@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core',
+    [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string]$Mode = 'core',
     [switch]$LargeSnapshots,
     [switch]$MenuPressure,
     [int]$CompressionThreshold = 256
@@ -33,7 +33,8 @@ $arguments = @('--no-daemon', '--max-workers=2', '-I', 'scripts/pigmee-p0-test.i
     "-PpigmeeConnectionDirectory=$shared", "-PpigmeeRestartDirectory=$name/server", "-PpigmeeClientDirectory=$name/owner",
     '-PpigmeeClientUsername=PigmeeOwnerQA', '-PpigmeeConnectionRole=owner', "-PpigmeeConnectionEndpoint=127.0.0.1:$port")
 if ($Mode -eq 'ae2') { $arguments += '-PpigmeeWithAe2=true' }
-if ($Mode -eq 'lt') { $arguments += '-PpigmeeWithLightningTech=true' }
+if ($Mode -in @('lt', 'lt-anvil')) { $arguments += '-PpigmeeWithLightningTech=true' }
+if ($Mode -in @('anvil', 'lt-anvil')) { $arguments += '-PpigmeeWithAnvilCraft=true' }
 if ($LargeSnapshots) { $arguments += '-PpigmeeLargeSnapshots=true' }
 if ($MenuPressure) { $arguments += '-PpigmeeMenuPressure=true' }
 $processes = [System.Collections.Generic.List[object]]::new()
@@ -102,8 +103,9 @@ try {
     $serverLog = Get-Content -LiteralPath (Join-Path $serverDirectory 'stdout.log') -Raw
     if (!$serverLog.Contains('All dimensions are saved')) { throw 'Dedicated server did not finish world save.' }
     if ($serverLog.Contains('Exception caught in connection') -or $serverLog.Contains('P0 disabled or not server thread')) { throw 'Connection packet handler failed during shutdown.' }
-    if ($Mode -in @('ae2','lt') -and !$serverLog.Contains('(ae2)')) { throw 'The requested AE2 runtime was not loaded.' }
-    if ($Mode -eq 'lt' -and !$serverLog.Contains('(ae2lt)')) { throw 'The requested LT runtime was not loaded.' }
+    if ($Mode -in @('ae2','lt','lt-anvil') -and !$serverLog.Contains('(ae2)')) { throw 'The requested AE2 runtime was not loaded.' }
+    if ($Mode -in @('lt','lt-anvil') -and !$serverLog.Contains('(ae2lt)')) { throw 'The requested LT runtime was not loaded.' }
+    if ($Mode -in @('anvil','lt-anvil') -and !$serverLog.Contains('(anvilcraft)')) { throw 'The requested AnvilCraft runtime was not loaded.' }
     if (!(Test-Path -LiteralPath (Join-Path $shared 'shutdown-packets-sent'))) { throw 'Client did not exercise packets during server shutdown.' }
     if ($LargeSnapshots -and !(Test-Path -LiteralPath (Join-Path $shared 'large-snapshots-pass'))) { throw 'Large inventory/menu scenario did not complete.' }
     if ($MenuPressure -and !(Test-Path -LiteralPath (Join-Path $shared 'menu-pressure-pass'))) { throw 'Menu pressure scenario did not complete.' }

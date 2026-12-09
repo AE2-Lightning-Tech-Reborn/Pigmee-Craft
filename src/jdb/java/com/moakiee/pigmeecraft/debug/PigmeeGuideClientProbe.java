@@ -86,7 +86,8 @@ public final class PigmeeGuideClientProbe {
                 }
                 case 8 -> {
                     screenshot(mc, "zh-integrations");
-                    open(mc, loaded("create") ? "integrations/create/running-wheel.md" : "pigmees/dyes.md");
+                    open(mc, loaded("anvilcraft") ? "integrations/anvilcraft/transcendent-pigmee.md"
+                            : loaded("create") ? "integrations/create/running-wheel.md" : "pigmees/dyes.md");
                 }
                 case 9 -> {
                     screenshot(mc, "zh-details");
@@ -140,10 +141,15 @@ public final class PigmeeGuideClientProbe {
         optionalPage(guide, "ae2lt", "integrations/lightning-tech/lightning-and-research.md", "research_note");
         optionalPage(guide, "ae2lt", "hidden/hyperdimensional-pigmee.md", "hyperdimensional_pigmee_fumo");
         optionalPage(guide, "create", "integrations/create/running-wheel.md", "pigmee_running_wheel");
+        optionalPage(guide, "anvilcraft", "integrations/anvilcraft/royal-pigmee.md", "royal_pigmee_fumo");
+        optionalPage(guide, "anvilcraft", "integrations/anvilcraft/ember-pigmee.md", "ember_pigmee_fumo");
+        optionalPage(guide, "anvilcraft", "integrations/anvilcraft/frost-pigmee.md", "frost_pigmee_fumo");
+        optionalPage(guide, "anvilcraft", "integrations/anvilcraft/transcendent-pigmee.md", "transcendent_pigmee_fumo");
+        optionalPage(guide, "anvilcraft", "integrations/anvilcraft/transcendent-pigmee.md", "enchanted_golden_carrot");
         require(guide.pageExists(PigmeeCraft.id("integrations/productive-bees/pig-bee.md")) == loaded("productivebees"), "PB page availability");
         for (var entry : List.of(new String[] {"ae2", "ae2"}, new String[] {"ae2lt", "lightning-tech"},
                 new String[] {"create", "create"}, new String[] {"productivebees", "productive-bees"},
-                new String[] {"curios", "curios"})) {
+                new String[] {"curios", "curios"}, new String[] {"anvilcraft", "anvilcraft"})) {
             var group = PigmeeCraft.id("integrations/" + entry[1] + "/index.md");
             require(guide.pageExists(group) == loaded(entry[0]), "Mod directory availability: " + group);
             if (guide.pageExists(group)) require(guide.getParsedPage(group).getFrontmatter().navigationEntry()
@@ -160,9 +166,15 @@ public final class PigmeeGuideClientProbe {
             for (String other : List.of("LT Overload Crystal Block", "AE2 Fluix Block"))
                 require(!startText.contains(other), "Removed core foundation visible: " + other);
             var rainbow = guide.getPage(PigmeeCraft.id("pigmees/rainbow.md")).document().getTextContent();
-            require(rainbow.contains("no survival acquisition route") != loaded("ae2lt"), "Rainbow availability explanation");
+            require(rainbow.contains("jeb_"), "Rainbow acquisition explanation");
             var flight = guide.getPage(PigmeeCraft.id("pigmees/flight.md")).document().getTextContent();
             require(flight.contains("Curios") == loaded("curios"), "Curios section visibility");
+            if (loaded("anvilcraft")) {
+                var transcendent = guide.getPage(PigmeeCraft.id("integrations/anvilcraft/transcendent-pigmee.md"))
+                        .document().getTextContent();
+                require(transcendent.contains("AnvilCraft: PigsPlus") == loaded("anvilcraft_pigsplus"),
+                        "PigsPlus collision section visibility");
+            }
             try (var search = new GuideSearch()) {
                 search.index(guide);
                 for (int work = 0; work < 100; work++) search.processWork();
@@ -175,7 +187,8 @@ public final class PigmeeGuideClientProbe {
                             "Removed foundation must not be indexed: " + other);
                 for (var integration : List.of(new String[] {"create", "integrations/create/running-wheel.md", "Running Wheel"},
                         new String[] {"ae2", "integrations/ae2/synthesis-station.md", "Synthesis Station"},
-                        new String[] {"productivebees", "integrations/productive-bees/pig-bee.md", "Pig Bee"})) {
+                        new String[] {"productivebees", "integrations/productive-bees/pig-bee.md", "Pig Bee"},
+                        new String[] {"anvilcraft", "integrations/anvilcraft/transcendent-pigmee.md", "Transcendent Pigmee"})) {
                     boolean found = search.searchGuide("\"" + integration[2] + "\"", guide).stream()
                             .anyMatch(resultPage -> resultPage.pageId().equals(PigmeeCraft.id(integration[1])));
                     require(found == loaded(integration[0]), "Conditional search page: " + integration[1]);

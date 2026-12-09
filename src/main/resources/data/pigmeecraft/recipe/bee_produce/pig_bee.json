@@ -10,7 +10,7 @@
         },
         "items": "productivebees:configurable_honeycomb"
       },
-      "chance": 0.05
+      "chance": 0.02
     }
   ],
   "neoforge:conditions": [

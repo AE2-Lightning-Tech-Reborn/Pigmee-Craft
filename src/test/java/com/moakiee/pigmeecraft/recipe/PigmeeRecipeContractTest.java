@@ -146,10 +146,11 @@ class PigmeeRecipeContractTest {
         JsonObject pigBeeData = JsonParser.parseString(Files.readString(
                 Path.of("src/main/resources/data/pigmeecraft/productivebees/pig_bee.json"))).getAsJsonObject();
         assertTrue(pigBeeData.get("createComb").getAsBoolean());
+        assertEquals("pigmeecraft:honey_glazed_carrot", pigBeeData.get("breedingItem").getAsString());
 
         JsonObject produce = readRecipe("bee_produce/pig_bee.json");
         assertEquals("productivebees:advanced_beehive", produce.get("type").getAsString());
-        assertEquals(0.05, produce.getAsJsonArray("results").get(0).getAsJsonObject().get("chance").getAsDouble(), 1e-6);
+        assertEquals(0.02, produce.getAsJsonArray("results").get(0).getAsJsonObject().get("chance").getAsDouble(), 1e-6);
 
         JsonObject centrifuge = readRecipe("centrifuge/honeycomb_pig_bee.json");
         assertEquals("productivebees:centrifuge", centrifuge.get("type").getAsString());
@@ -159,7 +160,7 @@ class PigmeeRecipeContractTest {
         assertTrue(centJson.contains("pigmeecraft:dye_base"));
         assertTrue(centJson.contains("pigmeecraft:honey_glazed_carrot"));
         assertTrue(centJson.contains("pigmeecraft:pigmee_fumo"));
-        assertEquals(25, centrifuge.getAsJsonObject("fluid").get("amount").getAsInt());
+        assertEquals(10, centrifuge.getAsJsonObject("fluid").get("amount").getAsInt());
     }
 
     private static JsonObject readRecipe(String filename) throws Exception {

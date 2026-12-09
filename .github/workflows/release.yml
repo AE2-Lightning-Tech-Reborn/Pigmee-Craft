@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag to verify
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pigmee-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Resolve release and verify its JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)\+mc(1\.20\.1-forge|1\.21\.1-neoforge)$ ]]; then
+            echo "Expected v<version>+mc1.20.1-forge or v<version>+mc1.21.1-neoforge" >&2
+            exit 1
+          fi
+          export VERSION="${BASH_REMATCH[1]}" VARIANT="${BASH_REMATCH[2]}"
+          export GAME="${VARIANT%-*}" LOADER="${VARIANT##*-}" ASSET="pigmee-craft-$VERSION+mc$VARIANT.jar"
+          if [[ "$LOADER" == forge ]]; then export JAVA_VERSION=17; else export JAVA_VERSION=21; fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
+            | jq -e '(.isDraft or .isPrerelease) | not' >/dev/null
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --pattern SHA256SUMS
+          python3 - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import tomllib
+          from zipfile import ZipFile
+
+          asset = Path(os.environ['ASSET'])
+          checksum = f'{hashlib.sha256(asset.read_bytes()).hexdigest()}  {asset.name}'
+          if Path('SHA256SUMS').read_text(encoding='ascii').splitlines() != [checksum]:
+              raise SystemExit('JAR does not match SHA256SUMS')
+
+          loader = os.environ['LOADER']
+          descriptor = 'mods.toml' if loader == 'forge' else 'neoforge.mods.toml'
+          with ZipFile(asset) as jar:
+              metadata = tomllib.loads(jar.read(f'META-INF/{descriptor}').decode())
+              if not any(mod['modId'] == 'pigmeecraft' and mod['version'] == os.environ['VERSION']
+                         for mod in metadata['mods']):
+                  raise SystemExit('Tag does not match the mod version')
+              required = {dep['modId']: dep for dep in metadata['dependencies']['pigmeecraft']
+                          if dep.get('mandatory') or dep.get('type') == 'required'}
+              if loader not in required or not required.get('minecraft', {}).get('versionRange', '').startswith(
+                      f'[{os.environ["GAME"]},'):
+                  raise SystemExit('Tag does not match the loader or game version')
+              classes = [name for name in jar.namelist() if name.startswith('com/moakiee/pigmeecraft/')
+                         and name.endswith('.class')]
+              major = int(os.environ['JAVA_VERSION']) + 44
+              if not classes or any(int.from_bytes(jar.read(name)[6:8], 'big') != major for name in classes):
+                  raise SystemExit('Unexpected Java class version')
+          print(f'Verified {checksum}')
+          PY

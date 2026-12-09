@@ -46,6 +46,6 @@ While **Pig Friendship** is active:
 
 <OptionalSection modId="productivebees">
 
-- **Productive Bees Integration**: Centrifuging a **Pigbee Honeycomb** has a **5%** chance to yield a Honey-Glazed Carrot; see [Pig Bee](../integrations/productive-bees/pig-bee.md).
+- **Productive Bees Integration**: Used to breed **Pig Bees**, and centrifuging a **Pigbee Honeycomb** also has a **2%** chance to yield a Honey-Glazed Carrot; see [Pig Bee](../integrations/productive-bees/pig-bee.md).
 
 </OptionalSection>

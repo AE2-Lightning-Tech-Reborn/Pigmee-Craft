@@ -6,7 +6,7 @@ param(
     [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'capacity', 'hands', 'visuals', 'state')][string]$Probe = 'remote',
     [ValidateSet('vanilla', 'sodium', 'embeddium')][string]$Renderer = 'vanilla',
     [string]$RendererJar,
-    [ValidateSet('core', 'ae2', 'lt')][string]$Mode = 'core',
+    [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string]$Mode = 'core',
     [switch]$Negative,
     [switch]$Restore
 )
@@ -37,7 +37,8 @@ Set-Content -LiteralPath (Join-Path $directory 'options.txt') -Encoding utf8 -Va
 $arguments = @('--no-daemon', '--max-workers=2', '-I', 'scripts/pigmee-p0-test.init.gradle',
     "-PlightningTechJar=$LightningTechJar", "-PthunderboltJar=$ThunderboltJar", "-PpigmeeClientDirectory=$name")
 if ($Mode -eq 'ae2') { $arguments += '-PpigmeeWithAe2=true' }
-if ($Mode -eq 'lt') { $arguments += '-PpigmeeWithLightningTech=true' }
+if ($Mode -in @('lt', 'lt-anvil')) { $arguments += '-PpigmeeWithLightningTech=true' }
+if ($Mode -in @('anvil', 'lt-anvil')) { $arguments += '-PpigmeeWithAnvilCraft=true' }
 if ($Probe -eq 'actions') { $arguments += '-PpigmeeActionClientProbe=true' }
 if ($Probe -eq 'menus') { $arguments += '-PpigmeeMenuClientProbe=true' }
 if ($Probe -eq 'capacity') { $arguments += '-PpigmeeCapacityClientProbe=true' }
@@ -62,8 +63,9 @@ try {
     $code = $LASTEXITCODE
     $text = Get-Content -LiteralPath $log -Raw
     $passed = $code -eq 0 -and ($Renderer -eq 'vanilla' -or $text.Contains("($Renderer)"))
-    if ($Mode -in @('ae2','lt')) { $passed = $passed -and $text.Contains('(ae2)') }
-    if ($Mode -eq 'lt') { $passed = $passed -and $text.Contains('(ae2lt)') }
+    if ($Mode -in @('ae2','lt','lt-anvil')) { $passed = $passed -and $text.Contains('(ae2)') }
+    if ($Mode -in @('lt','lt-anvil')) { $passed = $passed -and $text.Contains('(ae2lt)') }
+    if ($Mode -in @('anvil','lt-anvil')) { $passed = $passed -and $text.Contains('(anvilcraft)') }
     $restoreCode = $null
     if ($passed -and $Restore) {
         $restoreArguments = @($arguments | Where-Object { $_ -ne '-PpigmeeRemoteShutdownProbe=true' }) + '-PpigmeeRemoteRestoreProbe=true'
@@ -73,8 +75,9 @@ try {
         $restoreText = Get-Content -LiteralPath $restoreLog -Raw
         $passed = $restoreCode -eq 0 -and $restoreText.Contains('PIGMEE_REMOTE_RESTORE_PASS')
         if ($Renderer -ne 'vanilla') { $passed = $passed -and $restoreText.Contains("($Renderer)") }
-        if ($Mode -in @('ae2','lt')) { $passed = $passed -and $restoreText.Contains('(ae2)') }
-        if ($Mode -eq 'lt') { $passed = $passed -and $restoreText.Contains('(ae2lt)') }
+        if ($Mode -in @('ae2','lt','lt-anvil')) { $passed = $passed -and $restoreText.Contains('(ae2)') }
+        if ($Mode -in @('lt','lt-anvil')) { $passed = $passed -and $restoreText.Contains('(ae2lt)') }
+        if ($Mode -in @('anvil','lt-anvil')) { $passed = $passed -and $restoreText.Contains('(anvilcraft)') }
         if (!$passed) { $log = $restoreLog }
     }
     [pscustomobject]@{ passed = $passed; exitCode = $code; renderer = $Renderer; probe = $Probe; mode = $Mode; negative = $Negative.IsPresent; restore = $Restore.IsPresent; restoreExitCode = $restoreCode } |

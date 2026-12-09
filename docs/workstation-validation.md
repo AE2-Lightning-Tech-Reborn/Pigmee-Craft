@@ -243,6 +243,14 @@ Sodium NeoForge 0.8.13 的首次真实客户端探针在 720 格远端收到 25 
 
 发布 jar 包含确认包，未包含工作站开发测试或探针。
 
+## 第十九阶段：最新主线与装备联动
+
+2026-12-09 将 `alpha` 的铁砧工艺联动、资源包与手册更新整合到工作站开发分支。工作站验证现在保留 `build.gradle` 明确选择的运行依赖，新增 `anvil` 与 `lt-anvil` 环境；服务端、客户端和 TCP 入口均检查所选联动确实加载。
+
+新增 `equipment` 原生 GameTest 组，覆盖冰霜装备对实际猪咪身体的冻伤保护、玩家 tick 清火/解冻、徒手附魔伤害、余烬持续使用的心跳中断、超限充能投掷扣除猪咪物品、充能后超时中止且不发射，以及超限模板在原生锻造菜单中的结果取出与光标归还。每项同时核对操作者库存和生命独立。未安装铁砧工艺时，投掷场景按实际联动门槛结束，其余三项仍验证本体中保留的装备实现。
+
+本体、AnvilCraft 和 LT＋AnvilCraft 各 **4/4 必需 GameTest 通过，共 12/12**；整合后的完整构建及 **40/40 JUnit 通过**。首轮新增夹具在绑定距离检查失败，调整为近处绑定后将操作者移出拾取范围，三个环境重新通过。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。每组测试使用新的存档目录：
@@ -264,7 +272,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Build -Restart
 ```
 
-可用 `-Modes core` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
+可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 独立客户端验证：
 

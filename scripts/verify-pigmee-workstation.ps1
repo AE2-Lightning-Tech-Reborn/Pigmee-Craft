@@ -2,8 +2,8 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('core', 'ae2', 'lt')][string[]]$Modes = @('core', 'ae2', 'lt'),
-    [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions', 'identity', 'maps', 'state', 'snapshots'),
+    [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string[]]$Modes = @('core', 'ae2', 'lt'),
+    [string[]]$Suites = @('p0', 'p1', 'p2', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions', 'identity', 'maps', 'state', 'snapshots', 'equipment'),
     [switch]$Restart,
     [switch]$CapacityRestart,
     [switch]$AdmissionRestart,
@@ -36,6 +36,8 @@ function Invoke-Validation([string]$Name, [string[]]$Arguments, [string]$PassMar
     $timer.Stop()
     $text = Get-Content -LiteralPath $log -Raw
     $passed = $exitCode -eq $ExpectedExit -and (!$PassMarker -or $text.Contains($PassMarker))
+    if ($Arguments -contains '-PpigmeeWithAnvilCraft=true') { $passed = $passed -and $text.Contains('(anvilcraft)') }
+    if ($Arguments -contains '-PpigmeeWithLightningTech=true') { $passed = $passed -and $text.Contains('(ae2lt)') }
     # Gradle wraps the intentional exit 86 in its own nonzero exit code.
     if ($ExpectedExit -eq 86) { $passed = $exitCode -ne 0 -and $text.Contains($PassMarker) -and $text.Contains('exit value 86') }
     $results.Add([pscustomobject]@{ name = $Name; passed = $passed; exitCode = $exitCode; seconds = [math]::Round($timer.Elapsed.TotalSeconds, 1) })
@@ -52,10 +54,12 @@ try {
         $runtime = switch ($mode) {
             'ae2' { @('-PpigmeeWithAe2=true') }
             'lt' { @('-PpigmeeWithLightningTech=true') }
+            'anvil' { @('-PpigmeeWithAnvilCraft=true') }
+            'lt-anvil' { @('-PpigmeeWithLightningTech=true', '-PpigmeeWithAnvilCraft=true') }
             default { @() }
         }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|p2|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|p2|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }
@@ -94,7 +98,7 @@ try {
             New-Item -ItemType Directory -Path $admissionServerDirectory -Force | Out-Null
             Set-Content -LiteralPath (Join-Path $admissionServerDirectory 'eula.txt') -Value 'eula=true'
             Set-Content -LiteralPath (Join-Path $admissionServerDirectory 'server.properties') -Value @('online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2', 'simulation-distance=2', 'level-type=minecraft:flat', 'level-seed=0')
-            $admissionRuntime = switch ($admissionMode) { 'ae2' { @('-PpigmeeWithAe2=true') } 'lt' { @('-PpigmeeWithLightningTech=true') } default { @() } }
+            $admissionRuntime = switch ($admissionMode) { 'ae2' { @('-PpigmeeWithAe2=true') } 'lt' { @('-PpigmeeWithLightningTech=true') } 'anvil' { @('-PpigmeeWithAnvilCraft=true') } 'lt-anvil' { @('-PpigmeeWithLightningTech=true', '-PpigmeeWithAnvilCraft=true') } default { @() } }
             foreach ($admissionPhase in @('prepare_admission','verify_admission')) {
                 $marker = if ($admissionPhase -eq 'prepare_admission') { 'PIGMEE_ADMISSION_SHUTDOWN_PREPARE_PASS' } else { 'PIGMEE_ADMISSION_SHUTDOWN_VERIFY_PASS' }
                 Invoke-Validation "$admissionMode-$admissionPhase" ($init + $admissionRuntime + @("-PpigmeeRestartDirectory=$admissionDirectory", "-PpigmeeRestartPhase=$admissionPhase", 'runServer')) $marker

@@ -51,6 +51,8 @@
 
 用 8 块圆石围绕 1 只彩虹猪咪（不消耗）合成 8 块**猪咪基础建材**。放入切石机无需染料即可 1:1 切出全部 **16 色 ×（素板 / 框板）** 及其对应台阶，任意颜色与款式之间也可在切石机 1:1 互转。相邻的同色同款板材会自动连纹（CTM），同样支持用彩虹猪咪直接换色。
 
+在「选项 → 资源包」中启用内置的「猪咪建材：经典纹理」，即可切换到素板、框板及对应台阶的旧版连纹外观。
+
 ### 猪咪烟火之星
 
 在工作台无序放入 **1 份火药 + 至少 1 份染料 + 1 只普通猪咪**（消耗猪咪，不可叠加其他图案材料），合成带「猪咪形」爆炸图案的烟火之星。沿用原版烟火规则（支持钻石拖尾、荧石粉闪烁与二次渐变色），爆炸粒子勾勒出猪咪的轮廓与五官。
@@ -170,6 +172,12 @@
 推送到 `alpha` 分支后，GitHub Actions 会自动编译并运行单元测试，通过后更新滚动标签 [dev Pre-release](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/tag/dev)（固定下载链接：[pigmee-craft-dev.jar](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/releases/download/dev/pigmee-craft-dev.jar)）。每次构建的版本、源码提交与 SHA-256 记录在 Release 说明及 `build-info.json` 中，Actions Artifact 保留 14 天。
 
 ---
+
+## 正式发布
+
+正式发布使用 GitHub Release：从对应分支构建正式 JAR（`-Pmod_version=<版本>`），再创建独立标签 `v<版本>+mc1.21.1-neoforge` 或 `v<版本>+mc1.20.1-forge`。发布前在草稿中附上 `pigmee-craft-<版本>+mc<游戏版本>-<加载器>.jar` 和单行 `SHA256SUMS`（64 位小写 SHA-256、两个空格、JAR 文件名）。`Release` 工作流会核对附件、版本和目标环境，不会重新构建 JAR，也不会改动滚动开发版。
+
+若需复核已发布的附件，可在 GitHub Actions 中手动运行 `Release` 并填写对应标签。工作流只读取 GitHub Release，不会上传到其他平台。
 
 ## 本地构建与开发测试
 

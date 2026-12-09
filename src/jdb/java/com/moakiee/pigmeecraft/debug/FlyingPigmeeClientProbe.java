@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.client.render.FlyingPigmeeRendererHelper;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import java.nio.file.Files;
@@ -175,14 +176,26 @@ public final class FlyingPigmeeClientProbe {
     }
 
     private static void checkModels(Minecraft mc) {
-        var state = PigmeeFumos.FLYING_PIGMEE_FUMO.get().defaultBlockState();
-        var world = mc.getBlockRenderer().getBlockModel(state);
+        for (var state : PigmeeFumos.FLYING_PIGMEE_FUMO.get().getStateDefinition().getPossibleStates()) {
+            var world = mc.getBlockRenderer().getBlockModel(state);
+            require(world != mc.getModelManager().getMissingModel(), "Missing Flying Pigmee block model");
+            var random = RandomSource.create(42);
+            require(world.getQuads(state, null, random).isEmpty(), "Flying Pigmee block model has static geometry");
+            for (var dir : Direction.values()) {
+                require(world.getQuads(state, dir, random).isEmpty(), "Flying Pigmee block model has static faces");
+            }
+            require(world.getParticleIcon().contents().name().toString().equals("pigmeecraft:block/pigmee_fumo"),
+                    "Missing Flying Pigmee block particles");
+        }
         var item = mc.getModelManager().getModel(ModelResourceLocation.inventory(
                 com.moakiee.pigmeecraft.PigmeeCraft.id("flying_pigmee_fumo")));
-        for (var model : new net.minecraft.client.resources.model.BakedModel[] {world, item}) {
+        require(item.isCustomRenderer(), "Flying Pigmee item does not use its animation renderer");
+        var leftWing = mc.getModelManager().getModel(FlyingPigmeeRendererHelper.WING_LEFT_MODEL);
+        var rightWing = mc.getModelManager().getModel(FlyingPigmeeRendererHelper.WING_RIGHT_MODEL);
+        for (var model : new net.minecraft.client.resources.model.BakedModel[] {item, leftWing, rightWing}) {
             require(model != mc.getModelManager().getMissingModel(), "Missing Flying Pigmee model");
-            var quads = new java.util.ArrayList<>(model.getQuads(state, null, RandomSource.create(42)));
-            for (var dir : Direction.values()) quads.addAll(model.getQuads(state, dir, RandomSource.create(42)));
+            var quads = new java.util.ArrayList<>(model.getQuads(null, null, RandomSource.create(42)));
+            for (var dir : Direction.values()) quads.addAll(model.getQuads(null, dir, RandomSource.create(42)));
             require(!quads.isEmpty(), "Empty Flying Pigmee model");
             require(quads.stream().anyMatch(q -> q.getSprite().contents().name().toString().equals("pigmeecraft:block/flying_pigmee_wings")),
                     "Wing geometry missing");

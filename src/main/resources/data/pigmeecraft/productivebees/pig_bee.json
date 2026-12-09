@@ -3,6 +3,7 @@
   "secondaryColor": "#e4ad32",
   "particleColor": "#ed99b0",
   "description": "productivebees.pigmeecraft.pig_bee.description",
+  "breedingItem": "pigmeecraft:honey_glazed_carrot",
   "flowerItem": "pigmeecraft:pigmee_core",
   "renderer": "pigmeecraft_pig_bee",
   "beeTexture": "pigmeecraft:textures/entity/pig_bee/bee",
