@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "anvilcraft"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "pigmeecraft:transcendent_pigmee_fumo"
+    }
+  ],
+  "result": {
+    "id": "anvilcraft:transcendium_ingot",
+    "count": 9
+  }
+}

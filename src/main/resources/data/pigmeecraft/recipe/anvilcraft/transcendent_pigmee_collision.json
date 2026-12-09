@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "anvilcraft"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "anvilcraft_pigsplus"
+    }
+  ],
+  "type": "anvilcraft:anvil_collision",
+  "anvil": {
+    "blocks": "anvilcraft_pigsplus:pig_anvil"
+  },
+  "consume": true,
+  "hitBlock": {
+    "blocks": "anvilcraft:transcendium_block"
+  },
+  "output_items": [
+    {
+      "count": {
+        "type": "minecraft:binomial",
+        "n": 1,
+        "p": 1
+      },
+      "id": "pigmeecraft:transcendent_pigmee_fumo"
+    }
+  ],
+  "speed": 32,
+  "transform_blocks": []
+}

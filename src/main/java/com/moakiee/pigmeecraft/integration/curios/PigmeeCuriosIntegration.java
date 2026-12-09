@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.integration.curios;
 
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -20,5 +21,19 @@ public final class PigmeeCuriosIntegration {
                     return false;
                 })
                 .orElse(false);
+    }
+
+    public static int sumHeadItems(Player player, ToIntFunction<ItemStack> value) {
+        return CuriosApi.getCuriosInventory(player)
+                .flatMap(inventory -> inventory.getStacksHandler("head"))
+                .map(handler -> {
+                    var stacks = handler.getStacks();
+                    int total = 0;
+                    for (int slot = 0; slot < stacks.getSlots(); slot++) {
+                        total += value.applyAsInt(stacks.getStackInSlot(slot));
+                    }
+                    return total;
+                })
+                .orElse(0);
     }
 }

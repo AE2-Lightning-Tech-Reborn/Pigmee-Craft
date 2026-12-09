@@ -70,3 +70,17 @@ type = "optional"
 versionRange = "[9.5.1,)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.pigmeecraft]]
+modId = "anvilcraft"
+type = "optional"
+versionRange = "[1.6.0-rc.1,1.7)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.pigmeecraft]]
+modId = "anvilcraft_pigsplus"
+type = "optional"
+versionRange = "[2.17.1,3)"
+ordering = "AFTER"
+side = "BOTH"

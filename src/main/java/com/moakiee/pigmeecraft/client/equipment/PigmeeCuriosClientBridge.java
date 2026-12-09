@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.client.equipment;
 
 import com.moakiee.pigmeecraft.client.render.FlyingPigmeeRendererHelper;
+import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,6 +32,9 @@ public final class PigmeeCuriosClientBridge {
     }
 
     public static void registerRenderers() {
+        for (AnvilPigmees.Variant variant : AnvilPigmees.Variant.values()) {
+            CuriosRendererRegistry.register(AnvilPigmees.item(variant), PigmeeHeadRenderer::new);
+        }
         CuriosRendererRegistry.register(PigmeeFumos.HAKIMI_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
