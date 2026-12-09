@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "pigmeecraft:block/pigmee_fumo"
+      "model": "pigmeecraft:block/ember_pigmee_fumo"
     },
     "facing=east": {
-      "model": "pigmeecraft:block/pigmee_fumo",
+      "model": "pigmeecraft:block/ember_pigmee_fumo",
       "y": 90
     },
     "facing=south": {
-      "model": "pigmeecraft:block/pigmee_fumo",
+      "model": "pigmeecraft:block/ember_pigmee_fumo",
       "y": 180
     },
     "facing=west": {
-      "model": "pigmeecraft:block/pigmee_fumo",
+      "model": "pigmeecraft:block/ember_pigmee_fumo",
       "y": 270
     }
   }
