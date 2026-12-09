@@ -38,6 +38,7 @@ public final class PigmeeActorManager {
     private CompoundTag cleanSnapshot;
     private boolean stopping;
     private final java.util.Set<UUID> activating = new java.util.HashSet<>();
+    private final java.util.Set<UUID> detaching = new java.util.HashSet<>();
     private final Map<UUID, Integer> preparingOwners = new java.util.HashMap<>();
     boolean drainingShutdown;
     boolean reportedShutdownYield;
@@ -113,6 +114,7 @@ public final class PigmeeActorManager {
 
     public PigmeeServerPlayer activate(UUID id) {
         checkAdmission();
+        if (detaching.contains(id)) throw new IllegalStateException("Workstation is completing body removal");
         markRunning();
         PigmeeServerPlayer existing = store.live.get(id);
         if (existing != null) return existing;
@@ -185,6 +187,7 @@ public final class PigmeeActorManager {
 
     public void deactivate(UUID id) {
         checkThread();
+        if (detaching.contains(id)) return;
         var record = require(id);
         if (record.state != PigmeeActorStore.State.ACTIVE) return;
         var actor = store.live.get(id);
@@ -196,17 +199,36 @@ public final class PigmeeActorManager {
     }
 
     private void detach(PigmeeActorStore.Record record, PigmeeActorStore.State state) {
-        controls.releaseActor(record.id);
-        PigmeeServerPlayer actor = store.live.remove(record.id);
-        if (actor != null) {
-            actor.closeContainer();
-            store.snapshot(record, actor);
-            actor.detach(); // Native tracking removal releases only this body's loading source.
-            server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(record.id)));
-            net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new PigmeeIdentityPacket(record.id, -1));
-        }
-        record.state = state;
-        store.setDirty();
+        if (!detaching.add(record.id)) return;
+        try {
+            PigmeeServerPlayer actor = store.live.get(record.id);
+            if (actor != null) actor.requestDeactivation();
+            controls.releaseActor(record.id);
+            boolean notifyDeath = false;
+            if (actor != null) {
+                actor.detach(); // Close and native removal callbacks finish before the saved inventory is captured.
+                if (actor.deathSettled()) {
+                    notifyDeath = record.death == null;
+                    if (notifyDeath) {
+                        var owner = server.getPlayerList().getPlayer(record.owner);
+                        if (owner != null) record.ownerName = owner.getGameProfile().getName();
+                        record.death = actor.confirmedDeath(record.ownerName.isEmpty() ? record.owner.toString() : record.ownerName);
+                    }
+                    state = PigmeeActorStore.State.DEAD;
+                }
+                store.snapshot(record, actor);
+                store.live.remove(record.id, actor);
+            }
+            record.state = state;
+            store.setDirty();
+            if (actor != null) {
+                server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(record.id)));
+                net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new PigmeeIdentityPacket(record.id, -1));
+            }
+            if (notifyDeath && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled")) {
+                server.getPlayerList().broadcastSystemMessage(record.death.message(), false);
+            }
+        } finally { detaching.remove(record.id); }
     }
 
     void restore() {
@@ -236,18 +258,7 @@ public final class PigmeeActorManager {
     }
 
     private void settleDeath(PigmeeServerPlayer actor) {
-        var record = require(actor.getUUID());
-        boolean first = record.death == null;
-        if (first) {
-            var owner = server.getPlayerList().getPlayer(record.owner);
-            if (owner != null) record.ownerName = owner.getGameProfile().getName();
-            record.death = actor.confirmedDeath(record.ownerName.isEmpty() ? record.owner.toString() : record.ownerName);
-        }
-        // Tombstone and release before notification; a send failure cannot repeat native drops.
-        detach(record, PigmeeActorStore.State.DEAD);
-        if (first && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled")) {
-            server.getPlayerList().broadcastSystemMessage(record.death.message(), false);
-        }
+        detach(require(actor.getUUID()), PigmeeActorStore.State.DEAD);
     }
 
     void shutdown() {

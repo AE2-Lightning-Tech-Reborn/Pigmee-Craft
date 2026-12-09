@@ -30,6 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeReleaseGameTests {
     private static final Map<UUID, Hook> HOOKS = new HashMap<>();
+    private static final Map<UUID, Runnable> CLOSE_HOOKS = new HashMap<>(), LEAVE_HOOKS = new HashMap<>();
     private static int nextFixture;
     private static final class Hook {
         final ChunkPos pos; Runnable action; int count;
@@ -40,6 +41,70 @@ public final class PigmeeReleaseGameTests {
         if (hook == null || !hook.pos.equals(event.getPos())) return;
         hook.count++; var action = hook.action; hook.action = null;
         if (action != null) action.run();
+    }
+    @SubscribeEvent public static void close(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close event) {
+        var hook = CLOSE_HOOKS.remove(event.getEntity().getUUID());
+        if (hook != null) hook.run();
+    }
+    @SubscribeEvent public static void leave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        var hook = LEAVE_HOOKS.remove(event.getEntity().getUUID());
+        if (hook != null) hook.run();
+    }
+
+    @GameTest(template = "empty")
+    public static void deathDuringStopCloseKeepsNativeTombstone(GameTestHelper h) {
+        try (var f = new Fixture(h, false)) {
+            f.level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY).set(false, f.level.getServer());
+            f.actor.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 7));
+            CLOSE_HOOKS.put(f.actor.getUUID(), () -> f.actor.hurt(f.level.damageSources().genericKill(), 1000));
+            f.manager.deactivate(f.actor.getUUID());
+            h.assertTrue(f.manager.active(f.actor.getUUID()) == null && f.manager.status(f.actor.getUUID()).contains("DEAD")
+                    && f.manager.death(f.actor.getUUID()) != null && f.actor.getInventory().getItem(0).isEmpty(),
+                    "death in native close settles the tombstone and cannot become a dormant inventory");
+            boolean refused = false;
+            try { f.manager.activate(f.actor.getUUID()); } catch (IllegalStateException expected) { refused = true; }
+            h.assertTrue(refused, "the dead identity cannot be restarted");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void nestedStopWaitsForCloseInventorySettlement(GameTestHelper h) {
+        try (var f = new Fixture(h, false)) {
+            f.actor.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 7));
+            CLOSE_HOOKS.put(f.actor.getUUID(), () -> {
+                f.manager.deactivate(f.actor.getUUID());
+                f.actor.getInventory().getItem(0).grow(4);
+            });
+            f.manager.deactivate(f.actor.getUUID());
+            var restored = f.manager.activate(f.actor.getUUID());
+            h.assertTrue(restored != f.actor && restored.getInventory().getItem(0).is(Items.DIAMOND)
+                    && restored.getInventory().getItem(0).getCount() == 11,
+                    "one snapshot captures the inventory after the outer native close returns");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void nativeLeaveCannotRestartIdentityBeforeStopCompletes(GameTestHelper h) {
+        try (var f = new Fixture(h, false)) {
+            int[] attempts = {0}, refusals = {0};
+            CLOSE_HOOKS.put(f.actor.getUUID(), () -> {
+                attempts[0]++;
+                try { f.manager.activate(f.actor.getUUID()); } catch (IllegalStateException expected) { refusals[0]++; }
+            });
+            LEAVE_HOOKS.put(f.actor.getUUID(), () -> {
+                attempts[0]++;
+                try { f.manager.activate(f.actor.getUUID()); } catch (IllegalStateException expected) { refusals[0]++; }
+            });
+            f.manager.deactivate(f.actor.getUUID());
+            h.assertTrue(attempts[0] == 2 && refusals[0] == 2 && f.manager.active(f.actor.getUUID()) == null,
+                    "native close and leave reject activation until the original body is fully detached");
+            var restored = f.manager.activate(f.actor.getUUID());
+            h.assertTrue(restored != f.actor && f.manager.active(f.actor.getUUID()) == restored,
+                    "ordinary activation works after stop settlement");
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty")
@@ -152,6 +217,7 @@ public final class PigmeeReleaseGameTests {
         }
         @Override public void close() {
             HOOKS.remove(owner.getUUID());
+            CLOSE_HOOKS.remove(actor.getUUID()); LEAVE_HOOKS.remove(actor.getUUID());
             try { manager.controls().releaseOwner(owner); manager.deactivate(actor.getUUID()); }
             finally {
                 if (remote) level.removePlayerImmediately(owner, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
