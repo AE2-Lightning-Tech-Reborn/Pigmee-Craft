@@ -325,6 +325,39 @@ LT＋AnvilCraft 的真实专用服、所有者、另一名玩家和同身份重�
 
 2026-12-10：修复后核心 `ticks` **2/2**、`tools` **8/8 必需 GameTest 通过**。覆盖原生桶返回、Post 回调十一颗钻石恢复、实体目标拉弓、回调换成食物及一次进食、两种取消 PASS 和租约撤销。核心与当前 LT＋AnvilCraft 两个真实动作客户端均通过完整原有动作/菜单/独立松手流程，以及新增的实体目标拉弓、松手一支箭和一次耐久、操作者库存独立检查。
 
+## 第二十六阶段：最终兼容验证与交付
+
+以 `fe241f3` 的原生身体 tick 与实体物品使用修复为最终源码基线，每组使用独立存档。2026-12-10 在 Minecraft `1.21.1`、NeoForge `21.1.220`、Java 21 下完成以下矩阵：
+
+| 环境 | 测试范围 | 必需 GameTest |
+| --- | --- | ---: |
+| 本体 | 全部 16 组 | 89/89 |
+| LT beta4＋Thunderbolt 2.0.4＋AnvilCraft | 全部 16 组 | 89/89 |
+| AE2 19.2.17 | 身体 tick、工具 | 10/10 |
+| LT alpha.2＋Thunderbolt 2.0.3 | 身体 tick、工具 | 10/10 |
+| AnvilCraft 1.6.1+build.3162 | 身体 tick、工具 | 10/10 |
+
+最终源码共 **208/208 必需 GameTest 通过**。汇总逐组核对退出码、实际通过数量及日志中的准确联动版本。两个完整矩阵同时回归激活与保护、租约、原生动作、持续使用与挖掘、死亡、原生菜单与连续点击、身份额度、地图、玩家状态、大快照、装备、释放回调和身体 tick。
+
+最终源码的核心、当前 LT＋AnvilCraft 两个动作客户端和 Sodium `0.8.13` 生命周期客户端均通过，共三个集成客户端 JVM。动作检查包含实体目标拉弓、松手只消耗一支箭和一次耐久，以及操作者库存独立；生命周期覆盖原生视距变化、资源重载、1024 格范围边界、失焦和退出缓存释放。
+
+核心无压缩和当前 LT＋AnvilCraft 默认压缩两套真实 TCP 全流程通过，每套包含一个专用服和三个客户端。两套均完成两玩家权限隔离、2.87 MB 库存与 9.03 MB 菜单/光标、NBT 修改、重开、12 次拒绝及合法空操作确认、跨维度、断开结算、同身份重连、关服期间请求和全部维度保存。
+
+| 最终源码 TCP 环境 | 压缩阈值 | 静止 200 tick 线路增量 | 12 次拒绝线路增量 | 拒绝及随后合法空操作线路增量 |
+| --- | ---: | ---: | ---: | ---: |
+| 核心 | -1 | 3,913 字节 | 3,177 字节 | 3,811 字节 |
+| LT beta4＋Thunderbolt 2.0.4＋AnvilCraft | 256 | 4,643 字节 | 3,380 字节 | 4,717 字节 |
+
+两套的静止与压力窗口均未重发库存或菜单 NBT；拒绝窗口收到十二个确认，随后合法空操作收到第十三个确认。
+
+清理正常生成类目录后重新完成完整构建及 **40/40 JUnit**，无失败、错误或跳过。保存正常生产类哈希，再按当前 LT 测试环境重新生成验证类，并直接核对发布 jar 条目；**324 个生产类逐个字节一致**。jar 保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`，未包含工作站开发测试、探针或测试结构。
+
+发布产物为 `build/libs/pigmee-craft-1.0.0-alpha.11.jar`，大小 **1,258,315 字节**，SHA-256 为 `00082CA0E252B0B90BE69EF24888DC8C4AFA38B98D0603AF63D0FA83A3BC5702`。
+
+本轮已将 **468 个一次性验证目录、10 个临时文件和一个草稿目录回收至回收站**。回收前逐项核对绝对目标位于工作区指定子目录，保留可复用存档模板、渲染器输入及日志、截图、TCP 阶段信号和流量计数；回收后核对目标全部消失，可复用输入完整，测试 JVM 已全部退出。
+
+本地证据保存在 `build/workstation-verification/`：最终服务端与客户端汇总分别为 `final-postfix-server-summary.json`、`final-postfix-client-summary.json`，产物记录为 `final-release.json`，回收记录为 `final-cleanup.json` 和 `final-temporary-cleanup.json`。客户端日志、截图与 TCP 信号保存在 `final-client-evidence/`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -357,7 +390,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Renderer sodium -RendererJar <对应1.21.1-NeoForge渲染器.jar>
 ```
 
-`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
+`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 真实连接生命周期验证：
 

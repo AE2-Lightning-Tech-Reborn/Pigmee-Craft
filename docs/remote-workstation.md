@@ -47,4 +47,6 @@
 
 ## 兼容验证
 
-完整阶段记录、测试矩阵及复现脚本见 [workstation-validation.md](workstation-validation.md)。已保存真实客户端、独立专用服、多玩家 TCP 连接、重连、跨维度、关服恢复、损坏存档、Sodium / Embeddium 以及大库存分片传输的验证入口。
+已验证 AE2 `19.2.17`、LT `2.1.4-alpha.2`＋Thunderbolt `2.0.3` 和 AnvilCraft `1.6.1+build.3162` 的单独加载。AnvilCraft 组合同时覆盖上述 LT 基线及 LT `2.1.4-beta4`＋Thunderbolt `2.0.4`。渲染验证覆盖原生、Sodium NeoForge `0.8.13` 和 Embeddium `1.0.15`。
+
+完整阶段记录、测试矩阵及复现脚本见 [workstation-validation.md](workstation-validation.md)，包含真实客户端、独立专用服、多玩家 TCP 连接、重连、跨维度、关服恢复、损坏存档和大库存分片传输。
