@@ -16,19 +16,26 @@ import dev.dubhe.anvilcraft.inventory.RoyalSmithingMenu;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.ItemStack;
@@ -36,14 +43,21 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PowderSnowBlock;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -140,6 +154,114 @@ public final class PigmeeAnvilCraftGameTests {
         h.succeedWhen(() -> h.assertTrue(ember.isRemoved()
                 && PigmeeStackData.is(piglin.getItemBySlot(EquipmentSlot.HEAD), Variant.EMBER),
                 "Piglin must walk to the Ember Pigmee and equip it"));
+    }
+
+    @GameTest(template = "pigmee_station_empty")
+    public static void royalPigmeeDiscountsVillagerOffers(GameTestHelper h) {
+        var villager = h.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 2));
+        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.LIBRARIAN));
+        var offer = new MerchantOffer(new ItemCost(Items.EMERALD, 10), Items.BOOK.getDefaultInstance(), 4, 1, 0.0F);
+        villager.getOffers().clear();
+        villager.getOffers().add(offer);
+
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        villager.mobInteract(player, InteractionHand.MAIN_HAND);
+        h.assertTrue(offer.getCostA().getCount() == 10, "Normal trade price changed");
+        villager.setTradingPlayer(null);
+        player.setItemSlot(EquipmentSlot.HEAD, AnvilPigmees.item(Variant.ROYAL).getDefaultInstance());
+        villager.mobInteract(player, InteractionHand.MAIN_HAND);
+        h.assertTrue(offer.getCostA().getCount() == 8, "Royal Pigmee did not discount the trade");
+        villager.setTradingPlayer(null);
+        h.succeed();
+    }
+
+    @GameTest(template = "pigmee_station_empty")
+    public static void royalPigmeeIncreasesRiptideDamage(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(40.0);
+        var trident = Items.TRIDENT.getDefaultInstance();
+        var control = h.spawn(EntityType.VILLAGER, new BlockPos(1, 2, 2));
+        player.startAutoSpinAttack(20, 8.0F, trident);
+        player.attack(control);
+        h.assertTrue(control.getHealth() == 12.0F, "Expected an unmodified Riptide hit");
+
+        var boosted = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 2));
+        player.setItemSlot(EquipmentSlot.HEAD, AnvilPigmees.item(Variant.ROYAL).getDefaultInstance());
+        player.startAutoSpinAttack(20, 8.0F, trident);
+        player.attack(boosted);
+        h.assertTrue(boosted.getHealth() == 8.0F, "Royal Pigmee must add four damage to the Riptide hit");
+        h.succeed();
+    }
+
+    @GameTest(template = "pigmee_station_empty")
+    public static void elementalPigmeesApplyBiomePenalties(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var origin = h.absolutePos(new BlockPos(2, 2, 2));
+        var pos = new BlockPos((origin.getX() & ~15) + 8, (origin.getY() & ~15) + 8, (origin.getZ() & ~15) + 8);
+        player.setPos(Vec3.atCenterOf(pos));
+        player.setItemSlot(EquipmentSlot.OFFHAND, AnvilPigmees.item(Variant.EMBER).getDefaultInstance());
+        withBiome(h.getLevel(), pos, Biomes.DESERT, () -> {
+            tickPigmeeEffects(player);
+            h.assertTrue(player.hasEffect(MobEffects.WEAKNESS), "Carrying Ember Pigmee in a desert must cause Weakness");
+        });
+        player.setItemSlot(EquipmentSlot.OFFHAND, AnvilPigmees.item(Variant.FROST).getDefaultInstance());
+        withBiome(h.getLevel(), pos, Biomes.SNOWY_PLAINS, () -> {
+            float before = player.getHealth();
+            tickPigmeeEffects(player);
+            h.assertTrue(player.getHealth() == before - 1.0F && player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                    "Carrying Frost Pigmee in a snowy biome must damage and slow the player");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "pigmee_station_empty")
+    public static void emberPigmeeBurnsItsCarrierInTheNether(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var player = new Player(nether, BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "NetherPigmeeQA")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        };
+        tickPigmeeEffects(player);
+        h.assertTrue(!player.isOnFire(), "Nether player without Ember Pigmee caught fire");
+
+        player.getInventory().setItem(9, AnvilPigmees.item(Variant.EMBER).getDefaultInstance());
+        tickPigmeeEffects(player);
+        h.assertTrue(player.isOnFire(), "Ember Pigmee in the backpack must ignite its Nether carrier");
+        float before = player.getHealth();
+        player.hurt(nether.damageSources().inFire(), 2.0F);
+        h.assertTrue(player.getHealth() == before - 4.0F, "Ember Pigmee carrier must receive double fire damage");
+        h.succeed();
+    }
+
+    private static void withBiome(ServerLevel level, BlockPos pos, ResourceKey<Biome> key, Runnable test) {
+        var biome = level.holderLookup(Registries.BIOME).getOrThrow(key);
+        var chunk = level.getChunkAt(pos);
+        var sections = chunk.getSections();
+        int index = chunk.getSectionIndex(pos.getY());
+        var original = sections[index];
+        var fixture = new LevelChunkSection(original.getStates(), original.getBiomes());
+        fixture.fillBiomesFromNoise((x, y, z, sampler) -> biome, level.getChunkSource().randomState().sampler(),
+                SectionPos.blockToSectionCoord(pos.getX()) * 4, SectionPos.blockToSectionCoord(pos.getY()) * 4,
+                SectionPos.blockToSectionCoord(pos.getZ()) * 4);
+        sections[index] = fixture;
+        try {
+            if (!level.getBiome(pos).is(key)) throw new AssertionError("Incorrect test biome at " + pos);
+            test.run();
+        } finally {
+            sections[index] = original;
+        }
+    }
+
+    private static void tickPigmeeEffects(Player player) {
+        player.tickCount = 20;
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
     }
 
     private static ItemStack craft(GameTestHelper h, String path, ItemStack... ingredients) {

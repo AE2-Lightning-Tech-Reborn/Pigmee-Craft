@@ -1,0 +1,22 @@
+// Run with -PpigmeeWithAnvilCraft=true runClient.
+allprojects {
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeAnvilCraftGameTests.java', '**/PigmeeAnvilCraftClientProbe.java'])
+        dependencies.add('runtimeOnly', 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1')
+        def runDirectory = 'anvilcraft-probe-check/client'
+        pigmeeTest.client(runDirectory, ['pigmee.anvilCraftClientProbe': 'true'])
+
+        tasks.named('runClient').configure {
+            def report = project.layout.buildDirectory.file("${runDirectory}/probe-result.txt")
+            doFirst {
+                java.nio.file.Files.deleteIfExists(report.get().asFile.toPath())
+            }
+            doLast {
+                def result = report.get().asFile
+                if (!result.isFile() || !result.getText('UTF-8').startsWith('PASS')) {
+                    throw new GradleException("AnvilCraft client probe did not pass. See ${result}")
+                }
+            }
+        }
+    }
+}
