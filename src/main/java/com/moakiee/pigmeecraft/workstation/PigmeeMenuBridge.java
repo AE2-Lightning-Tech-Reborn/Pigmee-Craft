@@ -44,16 +44,29 @@ final class PigmeeMenuBridge {
         if (observed.slots.size() > PigmeeMenuStatePacket.MAX_SLOTS) { close(); lease.actionResult = "container_unavailable"; return true; }
         if (lease.actor.containerMenu != observed || !observed.stillValid(lease.actor)) { close(); return true; }
         if (!visible || menu != observed) return true;
-        var next = observed.slots.stream().map(slot -> new PigmeeMenuStatePacket.SlotView(slot.getItem().copy(),
-                slot.container == lease.actor.getInventory() ? slot.getContainerSlot() : -1)).toList();
-        if (!visible || menu != observed) return true;
-        boolean changed = next.size() != slots.size() || !ItemStack.matches(observed.getCarried(), carried);
-        if (!changed) for (int i = 0; i < next.size(); i++) {
-            if (next.get(i).inventoryIndex() != slots.get(i).inventoryIndex()
-                    || !ItemStack.matches(next.get(i).stack(), slots.get(i).stack())) { changed = true; break; }
+        boolean sameSize = observed.slots.size() == slots.size();
+        java.util.ArrayList<PigmeeMenuStatePacket.SlotView> next = sameSize ? null : new java.util.ArrayList<>(observed.slots.size());
+        // Keep prior captures for unchanged slots; native component equality detects NBT-only edits.
+        for (int i = 0; i < observed.slots.size(); i++) {
+            var slot = observed.slots.get(i); var stack = slot.getItem();
+            int inventoryIndex = slot.container == lease.actor.getInventory() ? slot.getContainerSlot() : -1;
+            if (!visible || menu != observed) return true;
+            var previous = sameSize ? slots.get(i) : null;
+            if (previous != null && previous.inventoryIndex() == inventoryIndex && ItemStack.matches(stack, previous.stack())) {
+                if (next != null) next.add(previous);
+            } else {
+                if (next == null) {
+                    next = new java.util.ArrayList<>(observed.slots.size());
+                    for (int earlier = 0; earlier < i; earlier++) next.add(slots.get(earlier));
+                }
+                next.add(new PigmeeMenuStatePacket.SlotView(stack.copy(), inventoryIndex));
+            }
         }
+        boolean cursorChanged = !ItemStack.matches(observed.getCarried(), carried);
+        boolean changed = next != null || cursorChanged;
         if (changed) {
-            slots = next; carried = observed.getCarried().copy();
+            if (next != null) slots = List.copyOf(next);
+            if (cursorChanged) carried = observed.getCarried().copy();
             if (revision == Integer.MAX_VALUE) { generation = UUID.randomUUID(); revision = 0; replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE; } else revision++;
         }
         return changed;

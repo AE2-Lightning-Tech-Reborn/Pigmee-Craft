@@ -11,6 +11,57 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("pigmeecraft_pigmee_snapshots")
 @PrefixGameTestTemplate(false)
 public final class PigmeeSnapshotGameTests {
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void idleLargeMenuAvoidsCopiesAndDetectsComponentOnlyChanges(GameTestHelper h) {
+        var level = h.getLevel(); var manager = PigmeeWorkstationRuntime.manager(level.getServer());
+        var owner = new net.minecraft.server.level.ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "SnapshotAllocationQA"), net.minecraft.server.level.ClientInformation.createDefault()) {
+            @Override public net.minecraft.core.BlockPos adjustSpawnLocation(net.minecraft.server.level.ServerLevel world, net.minecraft.core.BlockPos pos) { return pos; }
+        };
+        owner.moveTo(82008.5, 100, 82008.5, 0, 0);
+        var actor = manager.create(owner.getUUID(), level, owner.position().add(0, 0, 1), 0);
+        owner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_REMOTE_CONTROL.get().getDefaultInstance());
+        PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor);
+        var lease = manager.controls().acquire(owner, actor.getUUID());
+        var storage = new net.minecraft.world.SimpleContainer(128);
+        for (int slot = 0; slot < 128; slot++) storage.setItem(slot, PigmeeLargeSnapshotTests.stack(slot));
+        var nativeMenu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 1) {
+            { for (int i = 0; i < 128; i++) addSlot(new net.minecraft.world.inventory.Slot(storage, i, 0, 0)); }
+            @Override public net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) { return net.minecraft.world.item.ItemStack.EMPTY; }
+            @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+        };
+        nativeMenu.setCarried(PigmeeLargeSnapshotTests.stack(128)); actor.containerMenu = nativeMenu;
+        actor.beginAction(() -> true);
+        try {
+            h.assertTrue(lease.menus.adopt(), "large native menu adopted");
+            var before = lease.menus.snapshot();
+            for (int i = 0; i < 4; i++) lease.menus.refresh();
+            var bean = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+            h.assertTrue(bean.isThreadAllocatedMemorySupported(), "verification JVM exposes allocation counters");
+            bean.setThreadAllocatedMemoryEnabled(true); long thread = Thread.currentThread().threadId();
+            long start = bean.getThreadAllocatedBytes(thread);
+            for (int i = 0; i < 100; i++) h.assertTrue(!lease.menus.refresh(), "unchanged menu retains revision");
+            long allocated = bean.getThreadAllocatedBytes(thread) - start;
+            System.out.println("PIGMEE_IDLE_MENU_ALLOCATED_BYTES=" + allocated);
+            h.assertTrue(allocated < 512 * 1024, "100 unchanged 128-slot refreshes allocate less than 512 KiB: " + allocated);
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    storage.getItem(64), tag -> tag.putInt("RemoteRevision", 1));
+            h.assertTrue(lease.menus.refresh(), "same item/count with changed component advances revision");
+            var after = lease.menus.snapshot();
+            h.assertTrue(after.revision() == before.revision() + 1 && after.slots().get(64).stack().get(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().getInt("RemoteRevision") == 1,
+                    "new snapshot captures component-only mutation");
+            h.assertTrue(!before.slots().get(64).stack().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().contains("RemoteRevision"),
+                    "previous capture remains independent");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    nativeMenu.getCarried(), tag -> tag.putInt("CursorRevision", 1));
+            h.assertTrue(lease.menus.refresh(), "cursor component-only change advances revision");
+            h.assertTrue(lease.menus.snapshot().carried().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().getInt("CursorRevision") == 1,
+                    "new cursor component captured");
+        } finally { actor.endAction(); manager.controls().release(owner, lease.token); manager.deactivate(actor.getUUID()); }
+        h.succeed();
+    }
     @GameTest(template = "empty")
     public static void exactPartsAndFinalPartialPartRoundTrip(GameTestHelper h) {
         for (int size : new int[]{1, PigmeeSnapshotPacket.PART_BYTES, PigmeeSnapshotPacket.PART_BYTES + 1, 11 * PigmeeSnapshotPacket.PART_BYTES + 19}) {
