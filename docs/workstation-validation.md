@@ -443,6 +443,16 @@ AnvilCraft 1.6.1+build.3162 要求 JEI 19.70.0.469 或以上。该最低版本�
 
 完整构建通过 40 项 JUnit。阶段日志、客户端结果和 JEI 版本元数据保存在 `build/workstation-verification/phase-flight`。
 
+## 第三十二阶段　超维过载防护
+
+超维猪咪用本体的 32 点储备支付完整伤害拦截，恢复速率为每 20 游戏 tick 1 点。储备按世界时间从存档计算，停驻和重新接管沿用同一结算状态。储备不足时，伤害继续走原生装备与生命值结算。主动的 LT 多维防护优先生效，同一次完整拦截只使用一套防护来源。
+
+受防护的原生死亡回调消耗 16 点储备并留下至少 1 点生命。同一 tick 的后续死亡回调沿用已完成的救命结算，保留原库存，不产生死亡记录。带原生绕过无敌标记的伤害可触发真正死亡及工作站死亡记录。
+
+测试覆盖普通猪咪伤害回归、超维空装备储备、扣费失败、按游戏时间恢复、停驻保存、同一 tick 两次死亡回调和真实死亡。LT 测试运行了实际安装多维防护模块的护甲，验证装备优先和卸下后恢复本体扣费。
+
+核心、LT alpha.2、LT beta4 及 LT beta4＋AnvilCraft＋Curios 四环境通过过载组，核心环境回归死亡和相位飞行。共通过 21 项 GameTest 和 40 项 JUnit。阶段日志保存在 `build/workstation-verification/overload`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

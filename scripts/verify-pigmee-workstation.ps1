@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
     [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string[]]$Modes = @('core', 'ae2', 'lt'),
-    [string[]]$Suites = @('p0', 'p1', 'activation', 'creative', 'phase_flight', 'p2', 'parking', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions', 'identity', 'maps', 'state', 'snapshots', 'equipment', 'release', 'ticks'),
+    [string[]]$Suites = @('p0', 'p1', 'activation', 'creative', 'phase_flight', 'overload', 'p2', 'parking', 'death', 'actions', 'compat', 'tools', 'menus', 'menu_interactions', 'identity', 'maps', 'state', 'snapshots', 'equipment', 'release', 'ticks'),
     [switch]$Restart,
     [switch]$CapacityRestart,
     [switch]$AdmissionRestart,
@@ -59,7 +59,7 @@ try {
             default { @() }
         }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|p2|parking|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|release|ticks)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|release|ticks)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }

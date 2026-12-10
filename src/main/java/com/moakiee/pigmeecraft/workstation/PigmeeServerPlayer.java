@@ -229,6 +229,12 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         }
     }
 
+    void recoverFromPreventedDeath() {
+        if (getHealth() <= 0) setHealth(1);
+        dead = false;
+        super.deathTime = 0;
+    }
+
     PigmeeDeathRecord confirmedDeath(String ownerName) {
         if (!deathSettled || deathPosition == null) throw new IllegalStateException("No confirmed native death");
         return new PigmeeDeathRecord(UUID.randomUUID(), getUUID(), owner, variant, deathDimension,
