@@ -86,6 +86,20 @@ public final class PigmeeCarrierGameTests {
         owner.setItemInHand(InteractionHand.OFF_HAND, copied);
         click(owner, InteractionHand.OFF_HAND, floor.east());
         h.assertTrue(manager.active(id) == restored && nether.getEntity(id) == restored, "copy cannot deploy a second body");
+        owner.setItemInHand(InteractionHand.OFF_HAND, carrier);
+        owner.interactOn(restored, InteractionHand.OFF_HAND);
+        var end = origin.getServer().getLevel(Level.END);
+        buildSpace(end, floor);
+        standNear(owner, end, floor);
+        owner.setItemInHand(InteractionHand.OFF_HAND, copied);
+        click(owner, InteractionHand.OFF_HAND, floor);
+        h.assertTrue(manager.active(id) == null && nether.getEntity(id) == null,
+                "an earlier token remains invalid after the same Pigmee is repacked");
+        owner.setItemInHand(InteractionHand.OFF_HAND, carrier);
+        click(owner, InteractionHand.OFF_HAND, floor);
+        var inEnd = manager.active(id);
+        h.assertTrue(inEnd != null && end.getEntity(id) == inEnd && inEnd.getInventory().countItem(Items.DIAMOND) == 7,
+                "the current carrier restores the original body and inventory in the End");
         manager.deactivate(id);
         h.succeed();
     }

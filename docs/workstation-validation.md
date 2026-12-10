@@ -583,7 +583,7 @@ NeoForge 21.1.220 下，本体、AE2 19.2.17 及 LT 2.1.4-alpha.2＋Thunderbolt 
 
 4 个独立专用服进程依次完成回收并保存、从磁盘在下界部署原创造身体并再次回收、从第二次回收存档部署后模拟进程中断，以及复核旧携带袋和身体均保持隔离。两次无中断过程保留原 UUID 和 13 颗绿宝石，模拟中断进程以预期状态 86 结束。报告为 `build/workstation-verification/20261210-171236/`。
 
-真实客户端在 LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 组合中通过副手原生点击回收、客户端切换到下界、部署、原遥控器接管和空格驱动喷气背包。验证保留了猪咪的 7 颗钻石和玩家的 19 根木棍，并核对携带袋返空、背包氢气减少及所有维度正常保存。结果为 `client-20261210-171823-044-lt-anvil-vanilla-carrier`。
+真实客户端在 LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 组合中通过副手原生点击回收、客户端切换到下界、部署、原遥控器接管和空格驱动喷气背包。验证保留了猪咪的 7 颗钻石和玩家的 19 根木棍，并核对携带袋返空、背包氢气减少及所有维度正常保存。结果归档在 `build/workstation-verification/followup-20261210/clients/client-20261210-171823-044-lt-anvil-vanilla-carrier/`。
 
 ## 第四十三阶段　墓碑模组与死亡归属
 
@@ -592,6 +592,21 @@ Corpse 的仅所有者模式原先使用死亡身体的 UUID，猪咪所有者�
 回归用例核对一次死亡、七颗钻石和一件 Curios 饰品的实际归属。Corpse 用例操作原生背包与附加物品页，验证所有者能领取、访客无法打开受限遗体。Corail 用例在原生世界中清点地面掉落。
 
 [Corpse 1.21.1-1.1.22](https://modrinth.com/mod/corpse/version/SElnDbg1) 与 [Corail Tombstone 9.5.6](https://modrinth.com/mod/corail-tombstone/version/e68NhQJm) 各在本体＋Curios＋Mekanism 和 LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 中独立加载，每次运行通过两项 GameTest，共 **8/8**。报告为 `build/workstation-verification/20261210-172453/` 和 `build/workstation-verification/20261210-172617/`。
+
+## 第四十四阶段　整合回归与构建验收
+
+跨维度 GameTest 追加下界至末地场景，复核同一猪咪再次回收后拒绝上一轮携带袋，当前携带袋可在末地恢复原 UUID 和 7 颗钻石。
+
+| Minecraft 1.21.1 / NeoForge 21.1.220 | 验证项 | 必需 GameTest | 报告目录 |
+| --- | --- | ---: | --- |
+| 本体 | 跨维度部署、保护事件与重入、失联停驻、死亡结算 | 18/18 | `20261210-172836` |
+| LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism | 携带袋、危险环境和喷气背包、AE2 终端与扩展 CPU、镜像电炉、天枢、HTTP 和真实 MCP 作业 | 23/23 | `20261210-173112` |
+
+第四十一至四十四阶段累计通过 **73/73 必需 GameTest**，以测试在各阶段和环境中的实际执行次数计。最终构建通过 **43/43 JUnit**，独立 MCP stdio 协议测试通过。
+
+本地构建物为 `build/libs/pigmee-craft-1.0.0-alpha.11.jar`，大小 1,380,481 字节，SHA-256 为 `8fe95f97edc8dfa5b42acaf95e26313b9e45ec90eea9e108b304efe848fe10ee`。包内 362 个类与生产及 GameTest 编译输出逐个字节一致，包含许可证、第三方署名、携带袋模型及配方。开发探针由发布包检查排除。
+
+汇总、客户端记录与构建校验保存在 `build/workstation-verification/followup-20261210/`。29 个本轮临时测试及依赖目录已移入回收站，处理清单为同目录下的 `cleanup.json`。
 
 ## 运行方法
 
