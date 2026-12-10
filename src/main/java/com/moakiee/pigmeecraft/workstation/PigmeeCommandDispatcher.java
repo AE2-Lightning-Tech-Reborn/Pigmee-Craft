@@ -17,6 +17,7 @@ public final class PigmeeCommandDispatcher {
     private final UUID epoch = UUID.randomUUID();
     private final Map<UUID, UUID> ownerWindows = new HashMap<>();
     private final Map<UUID, Control> controls = new HashMap<>();
+    private final Map<UUID, PigmeeNavigation> navigation = new HashMap<>();
     private final Map<String, Receipt> receipts = new LinkedHashMap<>();
     private final java.util.Set<UUID> transitioning = new java.util.HashSet<>();
     private boolean closed;
@@ -28,6 +29,7 @@ public final class PigmeeCommandDispatcher {
         final PigmeeServerPlayer actor;
         int deadline, actionTick = -1, inputTick = -1;
         String actionResult = "ready";
+        PigmeeNavigation navigation;
         net.minecraft.world.inventory.AbstractContainerMenu menu;
         UUID menuId;
         int menuRevision;
@@ -69,6 +71,7 @@ public final class PigmeeCommandDispatcher {
                     || operation.equals("pigmee.receipt")
                     || operation.equals("pigmee.new_window")
                     || operation.equals("ae2.inventory") || operation.equals("ae2.task_status") || operation.equals("ae2.pattern_providers") || operation.equals("configuration.describe")
+                    || operation.equals("pigmee.task_status")
                     || operation.equals("pigmee.observe") || operation.equals("recipes.query") || operation.equals("recipes.inspect");
             if (!read) {
                 if (!epoch(owner).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
@@ -104,6 +107,7 @@ public final class PigmeeCommandDispatcher {
             var operations = new JsonArray();
             for (String name : new String[] {"pigmee.list", "pigmee.status", "pigmee.receipt", "pigmee.new_window", "pigmee.acquire", "pigmee.release", "pigmee.heartbeat", "pigmee.observe",
                     "pigmee.select_slot", "pigmee.input", "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click", "pigmee.menu_close"}) operations.add(name);
+            operations.add("pigmee.move_to"); operations.add("pigmee.task_status"); operations.add("pigmee.cancel"); operations.add("pigmee.toggle_flight");
             operations.add("recipes.query"); operations.add("recipes.inspect");
             if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.forget_task", "ae2.cancel", "configuration.describe", "configuration.apply"}) operations.add(name);
             response.add("supported_operations", operations); return response;
@@ -128,6 +132,12 @@ public final class PigmeeCommandDispatcher {
         }
         UUID id = UUID.fromString(text(request, "actor_id"));
         if (!manager.ownedBy(id, owner)) return result("NO_CONTROL");
+        if (operation.equals("pigmee.task_status")) {
+            var task = navigation.get(id);
+            if (task == null || !task.id.toString().equals(text(request, "task_id"))) return result("STALE_STATE");
+            var response = result(task.state()); response.addProperty("task_id", task.id.toString()); response.addProperty("elapsed_ticks", task.elapsed());
+            response.addProperty("x", task.target.getX()); response.addProperty("y", task.target.getY()); response.addProperty("z", task.target.getZ()); return response;
+        }
         if (operation.equals("ae2.task_status") || operation.equals("ae2.forget_task")) {
             if (!com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) return result("AE2_UNAVAILABLE");
             if (ae2Operations == null) return result("STALE_STATE");
@@ -173,25 +183,52 @@ public final class PigmeeCommandDispatcher {
         control.actionTick = server.getTickCount();
         actor.beginAction(() -> current(control));
         try {
+            if (operation.equals("pigmee.move_to")) {
+                if (!actor.level().dimension().location().toString().equals(text(request, "dimension"))) return result("WRONG_DIMENSION");
+                var target = new BlockPos(integer(request, "x", -30_000_000, 30_000_000), integer(request, "y", -20_000_000, 20_000_000), integer(request, "z", -30_000_000, 30_000_000));
+                if (actor.distanceToSqr(target.getX() + .5, target.getY(), target.getZ() + .5) > 64 * 64) return result("OUT_OF_REACH");
+                if (actor.containerMenu != actor.inventoryMenu) return result("NATIVE_MENU_OPEN");
+                if (actor.getAbilities().flying || actor.hasIntrinsicPhaseFlight()) return result("GROUND_MODE_REQUIRED");
+                if (control.navigation != null) control.navigation.cancel();
+                actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel();
+                control.navigation = new PigmeeNavigation(actor, target); navigation.put(id, control.navigation);
+                if (!current(control)) { control.navigation.cancel(); return result("STALE_SESSION"); }
+                var response = result(control.navigation.running() ? "ACCEPTED" : control.navigation.state()); response.addProperty("task_id", control.navigation.id.toString()); return response;
+            }
+            if (operation.equals("pigmee.cancel")) {
+                if (control.navigation == null || !control.navigation.id.toString().equals(text(request, "task_id"))) return result("STALE_STATE");
+                control.navigation.cancel(); return result("CANCELED");
+            }
+            if (operation.equals("pigmee.toggle_flight")) {
+                if (control.navigation != null) control.navigation.cancel();
+                var outcome = PigmeeNativeActions.perform(actor, PigmeeControlActionPacket.TOGGLE_FLIGHT, actor.getInventory().selected, actor::nativeActionCurrent);
+                var response = result(outcome.equals("flight_started") || outcome.equals("flight_stopped") ? "COMPLETED" : "BLOCKED"); response.addProperty("native_result", outcome); return response;
+            }
             if (operation.startsWith("ae2.") || operation.startsWith("configuration.")) {
                 if (!com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) return result("AE2_UNAVAILABLE");
                 if (ae2Operations == null) ae2Operations = new PigmeeAe2Operations();
                 return ((PigmeeAe2Operations) ae2Operations).execute(actor, operation, request);
             }
             if (operation.equals("pigmee.select_slot")) return result(PigmeeNativeActions.perform(actor, PigmeeNativeActions.SELECT_SLOT, integer(request, "slot", 0, 8), actor::nativeActionCurrent).equals("selected") ? "COMPLETED" : "BLOCKED");
-            if (operation.equals("pigmee.stop")) { actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); return result("COMPLETED"); }
+            if (operation.equals("pigmee.stop")) { if (control.navigation != null) control.navigation.cancel(); actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); return result("COMPLETED"); }
             if (operation.equals("pigmee.input")) {
                 if (actor.containerMenu != actor.inventoryMenu) return result("BUSY");
-                actor.controlInput(integer(request, "flags", 0, 127), (float) number(request, "yaw", -360, 360), (float) number(request, "pitch", -90, 90));
+                int flags = integer(request, "flags", 0, 127); float yaw = (float) number(request, "yaw", -360, 360), pitch = (float) number(request, "pitch", -90, 90);
+                if (control.navigation != null) control.navigation.cancel(); actor.controlInput(flags, yaw, pitch);
                 control.inputTick = server.getTickCount();
                 control.deadline = server.getTickCount() + 40; return result("ACCEPTED");
             }
             if (operation.equals("pigmee.interact")) {
-                actor.clearControlInput();
-                actor.setYRot((float) number(request, "yaw", -360, 360)); actor.setYHeadRot(actor.getYRot()); actor.setXRot((float) number(request, "pitch", -90, 90));
+                if (request.has("sneaking") && (!request.get("sneaking").isJsonPrimitive() || !request.get("sneaking").getAsJsonPrimitive().isBoolean())) return result("INVALID_REQUEST");
+                float yaw = (float) number(request, "yaw", -360, 360), pitch = (float) number(request, "pitch", -90, 90);
                 int action = integer(request, "action", 1, 11);
                 if (action == PigmeeNativeActions.OPEN_INVENTORY || action == PigmeeNativeActions.CLOSE_MENU) return result("UNSUPPORTED_OPERATION");
-                var outcome = PigmeeNativeActions.perform(actor, action, actor.getInventory().selected, actor::nativeActionCurrent);
+                if (control.navigation != null) control.navigation.cancel(); actor.clearControlInput();
+                actor.setShiftKeyDown(request.has("sneaking") && request.get("sneaking").getAsBoolean());
+                actor.setYRot(yaw); actor.setYHeadRot(actor.getYRot()); actor.setXRot(pitch);
+                String outcome;
+                try { outcome = PigmeeNativeActions.perform(actor, action, actor.getInventory().selected, actor::nativeActionCurrent); }
+                finally { actor.setShiftKeyDown(false); }
                 control.actionResult = outcome;
                 String status = switch (outcome) {
                     case "breaking" -> "RUNNING";
@@ -204,27 +241,33 @@ public final class PigmeeCommandDispatcher {
                 var response = result(status); response.addProperty("native_result", outcome); return response;
             }
             if (operation.equals("pigmee.menu")) {
-                if (!actor.containerMenu.stillValid(actor)) { actor.closeContainer(); return result("TARGET_CHANGED"); }
+                if (!actor.containerMenu.stillValid(actor) || !menuInReach(actor)) { actor.closeContainer(); return result("TARGET_CHANGED"); }
                 actor.containerMenu.broadcastChanges();
                 if (!refreshMenu(control)) return result("STALE_SESSION");
                 var response = result("COMPLETED"); response.addProperty("window", actor.containerMenu.containerId); response.addProperty("revision", control.menuRevision);
                 response.addProperty("menu_id", control.menuId.toString());
                 var slots = new JsonArray();
-                if (actor.containerMenu.slots.size() > 128) return result("UNSUPPORTED_OPERATION");
+                if (actor.containerMenu.slots.size() > 256) return result("UNSUPPORTED_OPERATION");
                 int offset = request.has("offset") ? integer(request, "offset", 0, actor.containerMenu.slots.size()) : 0;
-                for (int i = offset; i < Math.min(offset + 32, actor.containerMenu.slots.size()); i++) { var slot = item(actor.containerMenu.slots.get(i).getItem()); slot.addProperty("slot", i); slots.add(slot); }
+                for (int i = offset; i < Math.min(offset + 32, actor.containerMenu.slots.size()); i++) {
+                    var nativeSlot = actor.containerMenu.slots.get(i); var slot = item(nativeSlot.getItem()); slot.addProperty("slot", i);
+                    slot.addProperty("inventory_index", nativeSlot.container == actor.getInventory() ? nativeSlot.getContainerSlot() : -1);
+                    if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) slot.addProperty("semantic", PigmeeAe2Operations.slotSemantic(actor, nativeSlot));
+                    slots.add(slot);
+                }
                 if (offset + 32 < actor.containerMenu.slots.size()) response.addProperty("next_offset", offset + 32);
                 response.add("slots", slots); response.add("carried", item(actor.containerMenu.getCarried())); return response;
             }
             if (operation.equals("pigmee.menu_click")) {
                 var menu = actor.containerMenu;
-                if (!menu.stillValid(actor)) { actor.closeContainer(); return result("TARGET_CHANGED"); }
+                if (!menu.stillValid(actor) || !menuInReach(actor)) { actor.closeContainer(); return result("TARGET_CHANGED"); }
                 menu.broadcastChanges();
                 if (!refreshMenu(control)) return result("STALE_SESSION");
                 if (control.menuId == null || !control.menuId.toString().equals(text(request, "menu_id")) || integer(request, "window", 0, 100) != menu.containerId
                         || integer(request, "revision", 0, Integer.MAX_VALUE) != control.menuRevision) return result("STALE_STATE");
                 int slot = integer(request, "slot", 0, menu.slots.size() - 1), button = integer(request, "button", 0, 1);
-                if (menu.slots.size() > 128) return result("UNSUPPORTED_OPERATION");
+                if (menu.slots.size() > 256) return result("UNSUPPORTED_OPERATION");
+                if (control.navigation != null) control.navigation.cancel(); actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel();
                 menu.clicked(slot, button, net.minecraft.world.inventory.ClickType.PICKUP, actor); menu.broadcastChanges();
                 return result("COMPLETED");
             }
@@ -239,6 +282,9 @@ public final class PigmeeCommandDispatcher {
         result.addProperty("components_truncated", components.length() > 128);
         result.addProperty("component_hash", Integer.toHexString(stack.getComponentsPatch().hashCode()));
         String name = stack.getHoverName().getString(); result.addProperty("display_name", name.substring(0, Math.min(name.length(), 128))); return result;
+    }
+    private static boolean menuInReach(PigmeeServerPlayer actor) {
+        return !com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2() || PigmeeAe2Operations.menuInReach(actor);
     }
     private boolean refreshMenu(Control control) {
         var menu = control.actor.containerMenu;
@@ -281,6 +327,7 @@ public final class PigmeeCommandDispatcher {
     void revoke(UUID id) {
         if (ae2Operations != null) ((PigmeeAe2Operations) ae2Operations).revoke(id);
         var control = controls.remove(id); if (control == null) return;
+        if (control.navigation != null) control.navigation.cancel();
         transitioning.add(id);
         var actor = control.actor;
         try { actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); actor.closeContainer(); }
@@ -292,7 +339,10 @@ public final class PigmeeCommandDispatcher {
             else if (!control.actor.processingAction()) {
                 if (server.getTickCount() - control.inputTick > 5) control.actor.clearControlInput();
                 control.actor.beginAction(() -> current(control));
-                try { var outcome = control.actor.breaking.tick(); if (outcome != null) control.actionResult = outcome; }
+                try {
+                    if (control.navigation != null && control.navigation.running()) { control.navigation.tick(); control.inputTick = server.getTickCount(); control.actionResult = control.navigation.state(); }
+                    var outcome = control.actor.breaking.tick(); if (outcome != null) control.actionResult = outcome;
+                }
                 finally { control.actor.endAction(); }
             }
         }

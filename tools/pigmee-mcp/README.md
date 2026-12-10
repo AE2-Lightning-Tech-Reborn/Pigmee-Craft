@@ -55,8 +55,12 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.observe` | 可选 `offset`；返回独立库存和 32 个附近方块，按 `next_offset` 继续 |
 | `pigmee.select_slot` | `slot: 0..8` |
 | `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；有限原生输入 |
-| `pigmee.interact` | `action`、`yaw`、`pitch`；动作码见下表，结果包含 `native_result` |
-| `pigmee.menu` | 可选 `offset`；返回窗口、独立 `menu_id`、修订号和最多 32 个槽位 |
+| `pigmee.move_to` | 同维度的 `dimension`、整数 `x/y/z`；64 格内的地面任务，返回 `task_id` |
+| `pigmee.task_status` | `task_id`；查询寻路、移动、完成、取消或路径变更；每只身体保留最近任务 |
+| `pigmee.cancel` | 当前移动任务的 `task_id`；清空输入并取消 |
+| `pigmee.toggle_flight` | 切换身体已有许可的原生飞行或内置相位飞行 |
+| `pigmee.interact` | `action`、`yaw`、`pitch`，可选 `sneaking: true` 用于潜行放置；动作码见下表，结果包含 `native_result` |
+| `pigmee.menu` | 可选 `offset`；最多 256 个槽位，每页 32 个；返回 `inventory_index`、AE2 `semantic`、独立 `menu_id` 和修订号 |
 | `pigmee.menu_click` | `menu_id`、`window`、`revision`、`slot`、`button: 0..1`；原生取放 |
 | `pigmee.menu_close` | 原生关闭菜单并归还光标 |
 | `recipes.query` | 可选 `filter` 与 `offset`；每页 16 条运行时配方 |
@@ -69,7 +73,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `ae2.forget_task` | 清理已完成或取消的 `task_id`，释放任务记录额度；同时最多保留 32 个任务 |
 | `ae2.craft` | `task_id`；对已完成的可执行计划提交一次原生 CPU 任务 |
 | `ae2.cancel` | `task_id`；取消计算或原生合成链接 |
-| `ae2.encode_pattern` | 已打开编码终端，空白样板槽有真实材料；`mode: CRAFTING/PROCESSING`，`inputs` 与 `outputs` 为 `{slot, amount}` 的猪咪库存引用数组 |
+| `ae2.encode_pattern` | 已打开编码终端，空白样板槽有真实材料；`mode: CRAFTING/PROCESSING`，`inputs` 与 `outputs` 为 `{slot, amount}` 的猪咪库存引用数组；加工模式可用原生烧炼 `recipe_id` 推导输出，省略 `outputs` |
 | `ae2.pattern_providers` | 已打开供应器或样板管理终端；可选 `offset`；管理终端返回 `provider_id` |
 | `ae2.install_pattern` | 光标持有真实样板；`provider_slot`；管理终端还需发现颁发的 `provider_id` |
 | `ae2.remove_pattern` | 光标为空；同上；真实样板返回光标 |
@@ -86,5 +90,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | 10 / 11 | 丢弃主手的一件 / 一组 |
 
 AE2 能力由当前原生菜单、连接、机器状态和猪咪自身库存决定。合成完成通过原生链接与实际网络产物核对；专用 CPU 未提供可跟踪链接时返回 `TRACKING_UNAVAILABLE`。配方来自当前服务端 RecipeManager，特殊机器的能量、流体和结构条件还需实际生产验证。
+
+地面寻路逐 tick 最多展开 16 个节点，最多访问 1024 个位置、运行 1200 tick，使用已加载碰撞形状和原生玩家移动，可绕障碍并上下一级台阶。目标或路线变化后停止并保留诊断状态。飞行开启时先切回地面模式再提交寻路；飞行移动继续使用有限输入。移动期间发送心跳，人工接管、释放、停止或有效现场交互会取消旧移动任务。
 
 HTTP 请求使用 `POST /v1/command`、`Authorization: Bearer ...` 和 `Content-Type: application/json`。入口绑定回环地址，拒绝浏览器 Origin、重复 JSON 字段和过深输入。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。

@@ -258,6 +258,9 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         }
 
         @Override public void tick() { }
+        // Server-owned bodies have no negotiated client payload channels. Native menus still
+        // run their synchronizer; the command and remote-view layers supply their snapshots.
+        @Override public boolean hasChannel(net.minecraft.resources.ResourceLocation id) { return false; }
         @Override public void send(Packet<?> packet) { send(packet, null); }
         @Override public void send(Packet<?> packet, PacketSendListener listener) {
             if (!player.server.isSameThread() || !player.server.isRunning()) return;

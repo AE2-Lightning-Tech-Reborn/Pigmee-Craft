@@ -141,6 +141,20 @@ public final class PigmeeAe2CommandTests {
             h.assertTrue(provider.getConfigManager().getSetting(appeng.api.config.Settings.BLOCKING_MODE) == appeng.api.config.YesNo.YES, "native setting applied and read back"); f.finish();
         });
     }
+    @GameTest(template = "empty", timeoutTicks = 50)
+    public static void nativeMenuRejectsActorLeavingInteractionReach(GameTestHelper h) {
+        var f = new Fixture(h);
+        h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        f.actor.containerMenu = new appeng.menu.implementations.PatternProviderMenu(appeng.menu.implementations.PatternProviderMenu.TYPE, 4, f.actor.getInventory(), provider);
+        f.expect(f.execute("pigmee.menu"), "COMPLETED");
+        h.runAtTickTime(5, () -> {
+            f.actor.moveTo(f.pos.getX() + 8.5, f.pos.getY(), f.pos.getZ() + .5, 0, 0);
+            f.expect(f.execute("pigmee.menu"), "TARGET_CHANGED");
+            h.assertTrue(f.actor.containerMenu == f.actor.inventoryMenu && provider.getLogic().getPatternInv().getStackInSlot(0).isEmpty(), "out-of-range native menu closes without changing provider");
+            f.finish();
+        });
+    }
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void poweredNetworkPlansSubmitsAndReturnsRealProducts(GameTestHelper h) {
         var f = new Fixture(h); var level = h.getLevel();

@@ -14,6 +14,7 @@ OPERATIONS = (
     "pigmee.list", "pigmee.status", "pigmee.receipt", "pigmee.new_window", "pigmee.acquire", "pigmee.release",
     "pigmee.heartbeat", "pigmee.observe", "pigmee.select_slot", "pigmee.input",
     "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click",
+    "pigmee.move_to", "pigmee.task_status", "pigmee.cancel", "pigmee.toggle_flight",
     "pigmee.menu_close", "recipes.query", "recipes.inspect", "ae2.inventory",
     "ae2.transfer", "ae2.craft_manual", "ae2.plan_craft", "ae2.craft",
     "ae2.task_status", "ae2.forget_task", "ae2.cancel", "ae2.encode_pattern", "ae2.pattern_providers",

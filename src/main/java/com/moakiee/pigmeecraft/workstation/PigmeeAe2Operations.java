@@ -25,6 +25,11 @@ import net.minecraft.world.inventory.ClickType;
 
 /** Loaded only with AE2. Uses the actor's open native menu and its action source. */
 final class PigmeeAe2Operations {
+    static String slotSemantic(PigmeeServerPlayer actor, net.minecraft.world.inventory.Slot slot) {
+        if (!(actor.containerMenu instanceof AEBaseMenu menu)) return "";
+        var semantic = menu.getSlotSemantic(slot);
+        return semantic == null ? "" : semantic.id();
+    }
     private record Key(UUID actor, AEKey key) {}
     private final Map<UUID, Key> keys = new HashMap<>();
     private final Map<UUID, Plan> plans = new HashMap<>();
@@ -49,6 +54,12 @@ final class PigmeeAe2Operations {
     private static JsonObject result(String status) { return PigmeeCommandDispatcher.result(status); }
     private static String text(JsonObject request, String key) { return PigmeeCommandDispatcher.text(request, key); }
     private static int integer(JsonObject request, String key, int min, int max) { return PigmeeCommandDispatcher.integer(request, key, min, max); }
+    static boolean menuInReach(PigmeeServerPlayer actor) {
+        if (!(actor.containerMenu instanceof AEBaseMenu menu) || menu.getBlockEntity() == null) return true;
+        var entity = menu.getBlockEntity(); var pos = entity.getBlockPos(); var level = actor.serverLevel();
+        return entity.getLevel() == level && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null
+                && level.getBlockEntity(pos) == entity && actor.canInteractWithBlock(pos, 0) && level.mayInteract(actor, pos);
+    }
     JsonObject execute(PigmeeServerPlayer actor, String operation, JsonObject request) {
         if (operation.equals("ae2.cancel")) {
             var plan = plans.get(UUID.fromString(text(request, "task_id")));
@@ -198,9 +209,17 @@ final class PigmeeAe2Operations {
         var mode = appeng.parts.encoding.EncodingMode.valueOf(text(request, "mode"));
         if (mode != appeng.parts.encoding.EncodingMode.CRAFTING && mode != appeng.parts.encoding.EncodingMode.PROCESSING) return result("UNSUPPORTED_OPERATION");
         var inputs = request.getAsJsonArray("inputs"); var outputs = request.getAsJsonArray("outputs");
-        if (inputs == null || outputs == null || inputs.size() > 9 || outputs.size() > 3) return result("INVALID_REQUEST");
+        if (inputs == null || (outputs == null && !request.has("recipe_id")) || inputs.size() > 9 || (outputs != null && outputs.size() > 3)) return result("INVALID_REQUEST");
         var inputStacks = inputs.asList().stream().map(element -> reference(actor, element.getAsJsonObject())).toList();
-        var outputStacks = outputs.asList().stream().map(element -> reference(actor, element.getAsJsonObject())).toList();
+        java.util.List<ItemStack> outputStacks;
+        if (request.has("recipe_id")) {
+            var recipe = actor.server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse(text(request, "recipe_id")));
+            if (mode != appeng.parts.encoding.EncodingMode.PROCESSING || recipe.isEmpty() || !(recipe.get().value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking)) return result("UNSUPPORTED_RECIPE");
+            if (inputStacks.size() != 1 || !cooking.getIngredients().getFirst().test(inputStacks.getFirst()) || outputs != null && !outputs.isEmpty()) return result("INVALID_REQUEST");
+            var output = cooking.getResultItem(actor.registryAccess()); int amount = Math.multiplyExact(output.getCount(), inputStacks.getFirst().getCount());
+            if (output.isEmpty() || amount > 64) return result("INVALID_REQUEST");
+            outputStacks = java.util.List.of(output.copyWithCount(amount));
+        } else outputStacks = outputs.asList().stream().map(element -> reference(actor, element.getAsJsonObject())).toList();
         var blank = menu.getSlots(SlotSemantics.BLANK_PATTERN); var encoded = menu.getSlots(SlotSemantics.ENCODED_PATTERN);
         if (blank.size() != 1 || encoded.size() != 1 || blank.getFirst().getItem().isEmpty()) return result("INSUFFICIENT_ITEMS");
         if (!encoded.getFirst().getItem().isEmpty()) return result("TARGET_CHANGED");

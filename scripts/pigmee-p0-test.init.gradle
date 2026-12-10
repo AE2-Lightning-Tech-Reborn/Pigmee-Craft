@@ -8,6 +8,7 @@ allprojects {
         if (!providers.gradleProperty('pigmeeWithAe2').getOrElse('false').toBoolean()
                 && !providers.gradleProperty('pigmeeWithLightningTech').getOrElse('false').toBoolean()) {
             sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeAe2CommandTests.java')
+            sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeProductionTests.java')
         }
         // Runtime dependencies already follow the explicit build.gradle integration flags.
         tasks.register('writePigmeeConnectionClasspath') {
