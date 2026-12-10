@@ -29,6 +29,30 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class PigmeeMekanismTests {
     private static int coordinate = 33504;
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void editableSidesMapToBothRotatedMachines(GameTestHelper h) { configurationPackage(h, Direction.EAST); }
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void editableSidesMapToWestMachine(GameTestHelper h) { configurationPackage(h, Direction.WEST); }
+    private static void configurationPackage(GameTestHelper h, Direction facing) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL); var pos = f.pos.north(2); h.getLevel().setBlockAndUpdate(pos, MekanismBlocks.ENERGIZED_SMELTER.defaultState());
+        var machine = (mekanism.common.tile.machine.TileEntityEnergizedSmelter) h.getLevel().getBlockEntity(pos); machine.setFacing(facing);
+        var describe = f.request("configuration.describe"); describe.addProperty("adapter_id", "mekanism.sides"); describe.addProperty("dimension", h.getLevel().dimension().location().toString());
+        describe.addProperty("x", pos.getX()); describe.addProperty("y", pos.getY()); describe.addProperty("z", pos.getZ());
+        var snapshot = f.execute(describe); f.expect(snapshot, "COMPLETED"); var pack = snapshot.getAsJsonObject("template").deepCopy();
+        for (var side : new RelativeSide[]{RelativeSide.LEFT, RelativeSide.RIGHT}) {
+            var setting = snapshot.getAsJsonArray("settings").asList().stream().map(element -> element.getAsJsonObject()).filter(entry -> entry.get("resource").getAsString().equals("ITEM") && entry.get("side").getAsString().equals(side.name())).findFirst().orElseThrow();
+            var step = new JsonObject(); step.addProperty("resource", "ITEM"); step.addProperty("side", side.name()); step.addProperty("value", side == RelativeSide.LEFT ? "INPUT" : "OUTPUT"); step.add("expected_value", setting.get("value")); pack.getAsJsonArray("steps").add(step);
+        }
+        h.runAtTickTime(5, () -> { var invalid = pack.deepCopy(); invalid.getAsJsonArray("steps").get(1).getAsJsonObject().addProperty("inventory", 64); var command = describe.deepCopy(); command.addProperty("operation", "configuration.apply"); command.addProperty("request_id", UUID.randomUUID().toString()); command.add("pack", invalid); f.expect(f.execute(command), "INVALID_REQUEST"); });
+        h.runAtTickTime(10, () -> {
+            var command = describe.deepCopy(); command.addProperty("operation", "configuration.apply"); command.addProperty("request_id", UUID.randomUUID().toString()); command.add("pack", pack); var response = f.execute(command); f.expect(response, "COMPLETED");
+            h.assertTrue(response.get("completed_steps").getAsInt() == 2 && f.execute(command).equals(response), "native multi-step side package has one receipt");
+            var info = machine.getConfig().getConfig(TransmissionType.ITEM);
+            h.assertTrue(info.getDataType(RelativeSide.LEFT) == DataType.INPUT && info.getDataType(RelativeSide.RIGHT) == DataType.OUTPUT, "relative sides follow actual rotated facing");
+            var after = response.getAsJsonObject("target_after"); var left = after.getAsJsonArray("settings").asList().stream().map(element -> element.getAsJsonObject()).filter(entry -> entry.get("resource").getAsString().equals("ITEM") && entry.get("side").getAsString().equals("LEFT")).findFirst().orElseThrow();
+            h.assertTrue(left.get("world_side").getAsString().equals(RelativeSide.LEFT.getDirection(facing).getSerializedName()) && f.actor.getMainHandItem().getCount() == 7, "read-back world mapping and real inventory"); f.finish();
+        });
+    }
     private static final class Fixture {
         final GameTestHelper h;
         final UUID owner = UUID.randomUUID();

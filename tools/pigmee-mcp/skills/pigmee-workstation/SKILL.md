@@ -9,6 +9,8 @@ description: 通过猪咪工作站 MCP 操作 Minecraft 中已授权的猪咪代
 
 现场有 Mekanism 辐射时，先用 `pigmee.hazards` 查看环境与装备防护。现场抢修后复查环境辐射和身体剂量。配置机器前用 `machine.describe` 读取朝向和当前侧面设置，把原值与期望值一起提交至 `machine.configure`，最后核对读回的世界方向。
 
+多项配置先用 `configuration.describe` 选择 `ae2.settings` 或 `mekanism.sides`，填写返回模板的 1–8 个步骤，保留包版本、Mod 版本、机器族和每项旧值，再提交 `configuration.apply` 或 `pigmee.configure`。Mekanism 使用机器相对面，实际世界方向从读回结果确认。部分完成后核对各步结果与现场，再规划剩余步骤。复制原生设置使用 `ae2.memory_card`，实际持有记忆卡后先 capture 再 apply，提交目标查询返回的版本、机器族与状态；升级仍消耗真实库存。
+
 通过 `pigmee.acquire` 获得当前身体的 `session_id` 和 `generation`。修改请求保留唯一 `request_id` 和当前账本窗口 ID。每只身体每 tick 只有一次作业预算；`BUSY` 后等待下一 tick 再用新请求继续。重复相同请求返回原回执，修改同 ID 的参数会被拒绝。HTTP 响应未知时保留原请求，通过 `pigmee.receipt` 或相同请求确认结果。完成阶段作业后可用 `pigmee.new_window` 释放自己的 AI 控制并续开账本。服务端或窗口 ID、控制代次改变后，重新观察资源再制定下一步。
 
 用 `pigmee.observe` 分页读取附近已加载方块、实体、掉落物、环境与独立库存；方块和实体分别使用各自的分页游标。用 `pigmee.inspect` 读取具体目标的原生 NBT、红石和流体；AE2 同坐标部件须指定世界方向 `face`，中心线缆用 `center`。`nbt_truncated` 表示只返回了有界摘要，后续判断以语义字段和实际操作读回为依据。原生动作依照服务端视线定位：先选格，再给出有限的朝向和动作参数。放置、挖掘和工具使用由原生服务端规则结算。使用 `pigmee.menu` 获取独立菜单 ID、修订号与槽位，再提交 `pigmee.menu_click`；外部库存改变后先重新读取。关闭菜单与释放控制会结算猪咪的光标物品。

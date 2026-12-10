@@ -45,6 +45,13 @@ async def run():
                     break
                 await asyncio.sleep(.01)
             assert finished["status"] == "COMPLETED" and finished["kind"] == "WAIT", finished
+            renewed = await call("pigmee.heartbeat", dict(control, request_id=str(uuid.uuid4())))
+            if renewed["status"] == "STALE_SESSION":
+                lease = await call("pigmee.acquire", dict(root, request_id=str(uuid.uuid4())))
+                assert lease["status"] == "COMPLETED", lease
+                control.update(session_id=lease["session_id"], generation=lease["generation"])
+            else:
+                assert renewed["status"] == "COMPLETED", renewed
             drop = dict(control, request_id=str(uuid.uuid4()), action=11, yaw=0, pitch=0)
             first = await call("pigmee.interact", drop)
             second = await call("pigmee.interact", drop)

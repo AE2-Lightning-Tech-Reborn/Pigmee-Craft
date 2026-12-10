@@ -68,6 +68,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.use_item` | 可选 `hand: main/off`、`mode: start/release`、`budget_ticks: 1..1200`；持续使用返回任务，release 使用原生松手语义，cancel 停止使用 |
 | `pigmee.wait` | `ticks: 1..1200`；清空动作输入并等待游戏 tick，返回任务；身体、环境与机器继续原生更新 |
 | `pigmee.transfer` | `menu_id`、`window`、`revision`、`source_slot`、`destination_slot`、`amount: 1..64`；光标为空时启动实际槽位转移任务，每 tick 至多一次原生点击。完成后光标为空，余量返回来源；取消与失败报告 `details.transferred_amount` |
+| `pigmee.configure` | 提交版本化 `pack`；AE2 当前菜单设置、Mekanism 机器相对侧面均支持 1–8 步原生应用与读回。`configuration.apply` 使用同一配置包协议 |
 | `pigmee.menu` | 可选 `offset`；最多 256 个槽位，每页 32 个；返回 `inventory_index`、AE2 `semantic`、独立 `menu_id` 和修订号 |
 | `pigmee.menu_click` | `menu_id`、`window`、`revision`、`slot`、`button: 0..1`；原生取放 |
 | `pigmee.menu_close` | 原生关闭菜单并归还光标 |
@@ -87,8 +88,8 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `ae2.pattern_providers` | 已打开供应器或样板管理终端；可选 `offset`；管理终端返回 `provider_id` |
 | `ae2.install_pattern` | 光标持有真实样板；`provider_slot`；管理终端还需发现颁发的 `provider_id` |
 | `ae2.remove_pattern` | 光标为空；同上；真实样板返回光标 |
-| `configuration.describe` | 已打开受支持的 AE2 菜单；返回实际设置和合法值 |
-| `configuration.apply` | `setting`、`expected_value`、`value`；先核对旧值，再按原生配置写入并读回 |
+| `configuration.describe` | 可选 `adapter_id: ae2.settings/mekanism.sides/ae2.memory_card`；返回包版本、Mod 版本、机器族、实际设置与模板。AE2 设置使用当前菜单；Mekanism 和记忆卡提供维度、坐标 |
+| `configuration.apply` | `pack` 包含 `package_version: 1`、`adapter_id`、`mod_id`、`mod_version`、`machine_family`、1–8 个步骤。AE2 使用 `setting/value/expected_value`；Mekanism 使用 `resource/side/value/expected_value`。保留单项 AE2 设置协议 |
 
 | 动作码 | 原生动作 |
 | --- | --- |
@@ -102,6 +103,10 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 AE2 能力由当前原生菜单、连接、机器状态和猪咪自身库存决定。合成完成通过原生链接与实际网络产物核对；专用 CPU 未提供可跟踪链接时返回 `TRACKING_UNAVAILABLE`。配方来自当前服务端 RecipeManager，特殊机器的能量、流体和结构条件还需实际生产验证。
 
 Mekanism 侧面配置遵循原生安全权限和 NeoForge 交互保护。机器转向或当前配置与预期不符时返回 `STALE_STATE`，重新读取后再提交。运行时配方会用 `output_available` 与 `ingredients_available` 标记可从通用配方接口取得的物品数据。
+
+配置包先验证全部字段、版本、机器族和预期旧值，再逐步执行并读回，返回 `completed_steps`、各步结果和 `target_after`。Mekanism 的 `side` 使用机器相对方向，读回的 `world_side` 按当前朝向映射。发生部分完成时先查回执和实际设置，再为剩余步骤生成新请求。
+
+原生记忆卡使用 `adapter_id: ae2.memory_card`，先查询目标，再连同查询返回的 `package_version/mod_version/machine_family/expected_state` 提交 `mode: capture/apply`、实际点击面和手。AE2 部件另外提供 `kind: ae2_part` 和 `part_face`。捕获与应用使用实际手持卡片和原生交互，返回目标及卡片的读回数据；缺少升级资源时保留已应用结果并报告 `INSUFFICIENT_ITEMS`。
 
 地面寻路逐 tick 最多展开 16 个节点，最多访问 1024 个位置、运行 1200 tick，使用已加载碰撞形状和原生玩家移动，可绕障碍并上下一级台阶。目标或路线变化后停止并保留诊断状态。飞行开启时先切回地面模式再提交寻路；飞行移动继续使用有限输入。移动期间发送心跳，人工接管、释放、停止或有效现场交互会取消旧移动任务。
 

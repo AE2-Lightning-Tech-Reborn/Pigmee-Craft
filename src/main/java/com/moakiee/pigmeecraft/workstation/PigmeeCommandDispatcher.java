@@ -113,8 +113,9 @@ public final class PigmeeCommandDispatcher {
             operations.add("recipes.query"); operations.add("recipes.inspect");
             operations.add("pigmee.inspect");
             for (String name : new String[]{"pigmee.place", "pigmee.break", "pigmee.interact_entity", "pigmee.use_item", "pigmee.wait", "pigmee.transfer"}) operations.add(name);
+            for (String name : new String[]{"configuration.describe", "configuration.apply", "pigmee.configure"}) operations.add(name);
             if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) for (String name : new String[]{"pigmee.hazards", "machine.describe", "machine.configure"}) operations.add(name);
-            if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.forget_task", "ae2.cancel", "configuration.describe", "configuration.apply"}) operations.add(name);
+            if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.forget_task", "ae2.cancel"}) operations.add(name);
             int offset = request.has("offset") ? integer(request, "offset", 0, operations.size()) : 0;
             response.add("supported_operations", operations); response.add("operation_descriptions", PigmeeOperationDescriptions.describeAll(operations, offset));
             if (offset + 16 < operations.size()) response.addProperty("next_offset", offset + 16); return response;
@@ -243,6 +244,14 @@ public final class PigmeeCommandDispatcher {
                     nativeTasks.put(id, control.nativeTask); response.addProperty("task_id", control.nativeTask.id.toString());
                 }
                 return response;
+            }
+            if (operation.equals("configuration.describe") || operation.equals("configuration.apply") || operation.equals("pigmee.configure")) {
+                var configurationActor = actor;
+                return PigmeeConfiguration.execute(actor, operation.equals("pigmee.configure") ? "configuration.apply" : operation, request, (op, parameters) -> {
+                    if (!com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) return result("AE2_UNAVAILABLE");
+                    if (ae2Operations == null) ae2Operations = new PigmeeAe2Operations();
+                    return ((PigmeeAe2Operations) ae2Operations).execute(configurationActor, op, parameters);
+                });
             }
             if (operation.equals("machine.describe") || operation.equals("machine.configure")) return net.neoforged.fml.ModList.get().isLoaded("mekanism") ? PigmeeMekanismOperations.execute(actor, operation, request) : result("MEKANISM_UNAVAILABLE");
             if (operation.equals("pigmee.move_to")) {

@@ -32,6 +32,84 @@ import net.neoforged.fml.ModList;
 
 /** Loaded only with AE2. Uses the actor's open native menu and its action source. */
 final class PigmeeAe2Operations {
+    static JsonObject memoryCard(PigmeeServerPlayer actor, String operation, JsonObject request) {
+        var level = actor.serverLevel();
+        if (!level.dimension().location().toString().equals(text(request, "dimension"))) return result("WRONG_DIMENSION");
+        var pos = new net.minecraft.core.BlockPos(integer(request, "x", -30_000_000, 30_000_000), integer(request, "y", -20_000_000, 20_000_000), integer(request, "z", -30_000_000, 30_000_000));
+        if (!actor.canInteractWithBlock(pos, 0) || level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) return result("OUT_OF_REACH");
+        if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) return result("UNLOADED_TARGET");
+        if (!level.mayInteract(actor, pos)) return result("NO_CONTROL");
+        var target = cardTarget(actor, pos, request); if (target == null) return result("UNSUPPORTED_TARGET");
+        String family = target instanceof appeng.parts.AEBasePart part ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) part.getPartItem()).toString()
+                : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
+        var before = exportCard(target, actor); var response = result("COMPLETED");
+        response.addProperty("package_version", 1); response.addProperty("adapter_id", "ae2.memory_card"); response.addProperty("mod_version", PigmeeConfiguration.modVersion("ae2")); response.addProperty("machine_family", family);
+        response.addProperty("expected_state", level.getBlockState(pos).toString()); response.add("target_settings", cardSummary(before));
+        var hand = request.has("hand") && text(request, "hand").equals("off") ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        var card = actor.getItemInHand(hand);
+        response.addProperty("card_available", card.getItem() instanceof appeng.items.tools.MemoryCardItem);
+        response.add("card_settings", cardSummary(card.getComponents()));
+        if (operation.equals("configuration.describe")) return response;
+        if (!(card.getItem() instanceof appeng.items.tools.MemoryCardItem)) return result("INSUFFICIENT_ITEMS");
+        if (integer(request, "package_version", 1, Integer.MAX_VALUE) != 1) return result("UNSUPPORTED_VERSION");
+        if (!text(request, "mod_version").equals(PigmeeConfiguration.modVersion("ae2"))) return result("VERSION_MISMATCH");
+        if (!text(request, "machine_family").equals(family)) return result("UNSUPPORTED_TARGET");
+        String mode = text(request, "mode"); if (!mode.equals("capture") && !mode.equals("apply")) return result("INVALID_REQUEST");
+        var desired = mode.equals("capture") ? before : card.getComponents();
+        if (!hasCardSettings(desired)) return result("UNSUPPORTED_OPERATION");
+        var nativeRequest = request.deepCopy(); nativeRequest.addProperty("sneaking", mode.equals("capture")); nativeRequest.remove("mode");
+        if (!nativeRequest.has("kind")) nativeRequest.addProperty("kind", "block");
+        var outcome = PigmeeTargetActions.execute(actor, "pigmee.interact", nativeRequest);
+        response.addProperty("status", outcome.state()); response.addProperty("native_result", outcome.nativeResult()); response.add("details", outcome.details());
+        if (!actor.nativeActionCurrent() || cardTarget(actor, pos, request) != target) { response.addProperty("status", "TARGET_CHANGED"); return response; }
+        if (mode.equals("capture")) desired = exportCard(target, actor);
+        var actual = mode.equals("capture") ? actor.getItemInHand(hand).getComponents() : exportCard(target, actor);
+        var missing = new JsonArray();
+        boolean upgradesMatch = true;
+        for (var holder : net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getTagOrEmpty(appeng.datagen.providers.tags.ConventionTags.EXPORTED_SETTINGS)) {
+            var type = holder.value();
+            if (type == appeng.api.ids.AEComponents.EXPORTED_SETTINGS_SOURCE || desired.get(type) == null) continue;
+            if (!cardComponentMatches(type, desired, actual, actor)) {
+                missing.add(net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type).toString());
+                if (type == appeng.api.ids.AEComponents.EXPORTED_UPGRADES) upgradesMatch = false;
+            }
+        }
+        if (outcome.state().equals("COMPLETED") && !missing.isEmpty()) response.addProperty("status", upgradesMatch ? "TARGET_CHANGED" : "INSUFFICIENT_ITEMS");
+        response.add("unapplied_fields", missing); response.add("target_after", cardSummary(exportCard(target, actor))); response.add("card_after", cardSummary(actor.getItemInHand(hand).getComponents())); return response;
+    }
+    private static Object cardTarget(PigmeeServerPlayer actor, net.minecraft.core.BlockPos pos, JsonObject request) {
+        var entity = actor.level().getBlockEntity(pos);
+        if (request.has("kind") && text(request, "kind").equals("ae2_part")) {
+            if (!(entity instanceof appeng.api.parts.IPartHost host)) return null;
+            String face = text(request, "part_face"); var direction = face.equals("center") ? null : net.minecraft.core.Direction.byName(face);
+            if (direction == null && !face.equals("center")) throw new IllegalArgumentException("part_face");
+            return host.getPart(direction) instanceof appeng.parts.AEBasePart part ? part : null;
+        }
+        return entity instanceof appeng.blockentity.AEBaseBlockEntity block ? block : null;
+    }
+    private static net.minecraft.core.component.DataComponentMap exportCard(Object target, PigmeeServerPlayer actor) {
+        return target instanceof appeng.parts.AEBasePart part ? part.exportSettings(appeng.util.SettingsFrom.MEMORY_CARD)
+                : ((appeng.blockentity.AEBaseBlockEntity) target).exportSettings(appeng.util.SettingsFrom.MEMORY_CARD, actor);
+    }
+    private static JsonObject cardSummary(net.minecraft.core.component.DataComponentMap data) {
+        var result = new JsonObject(); var settings = new JsonObject(); var values = data.get(appeng.api.ids.AEComponents.EXPORTED_SETTINGS);
+        if (values != null) values.forEach(settings::addProperty); result.add("settings", settings);
+        var priority = data.get(appeng.api.ids.AEComponents.EXPORTED_PRIORITY); if (priority != null) result.addProperty("priority", priority);
+        var upgrades = new JsonArray(); var exported = data.get(appeng.api.ids.AEComponents.EXPORTED_UPGRADES);
+        if (exported != null) for (var stack : exported.upgrades()) upgrades.add(PigmeeCommandDispatcher.item(stack)); result.add("upgrades", upgrades);
+        var fields = new JsonArray(); for (var holder : net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getTagOrEmpty(appeng.datagen.providers.tags.ConventionTags.EXPORTED_SETTINGS)) if (data.get(holder.value()) != null) fields.add(holder.getRegisteredName()); result.add("native_fields", fields); return result;
+    }
+    private static boolean hasCardSettings(net.minecraft.core.component.DataComponentMap data) {
+        for (var holder : net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getTagOrEmpty(appeng.datagen.providers.tags.ConventionTags.EXPORTED_SETTINGS)) if (holder.value() != appeng.api.ids.AEComponents.EXPORTED_SETTINGS_SOURCE && data.get(holder.value()) != null) return true;
+        return false;
+    }
+    private static <T> boolean cardComponentMatches(net.minecraft.core.component.DataComponentType<T> type, net.minecraft.core.component.DataComponentMap desired, net.minecraft.core.component.DataComponentMap actual, PigmeeServerPlayer actor) {
+        T expected = desired.get(type), value = actual.get(type); if (value == null) return false;
+        if (type.codec() == null) return java.util.Objects.equals(expected, value);
+        var ops = actor.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        var first = type.codec().encodeStart(ops, expected).result(); var second = type.codec().encodeStart(ops, value).result();
+        return first.isPresent() && first.equals(second);
+    }
     static boolean isPartItem(ItemStack stack) { return stack.getItem() instanceof appeng.api.parts.IPartItem<?>; }
     static String validatePartHit(PigmeeServerPlayer actor, net.minecraft.core.BlockPos pos, String face, net.minecraft.world.phys.Vec3 hit) {
         if (!(actor.level().getBlockEntity(pos) instanceof appeng.api.parts.IPartHost host)) return "UNSUPPORTED_TARGET";
@@ -414,7 +492,10 @@ final class PigmeeAe2Operations {
         if (operation.equals("configuration.describe")) {
             var response = result("COMPLETED"); var settings = new JsonArray();
             for (var setting : config.getSettings()) { var entry = new JsonObject(); entry.addProperty("name", setting.getName()); entry.addProperty("value", config.exportSettings().get(setting.getName())); var allowed = new JsonArray(); for (var value : setting.getValues()) allowed.add(value.name()); entry.add("allowed", allowed); settings.add(entry); }
-            response.add("settings", settings); return response;
+            response.add("settings", settings);
+            String family = menu.getTarget() instanceof appeng.parts.AEBasePart part ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) part.getPartItem()).toString()
+                    : menu.getBlockEntity() != null ? net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(menu.getBlockEntity().getBlockState().getBlock()).toString() : menu.getTarget().getClass().getName();
+            return PigmeeConfiguration.describe(response, "ae2.settings", "ae2", family);
         }
         var setting = config.getSettings().stream().filter(candidate -> candidate.getName().equals(text(request, "setting"))).findFirst();
         if (setting.isEmpty()) return result("UNSUPPORTED_OPERATION");
@@ -422,7 +503,8 @@ final class PigmeeAe2Operations {
         if (!expected.equals(config.exportSettings().get(setting.get().getName()))) return result("STALE_STATE");
         if (setting.get().getValues().stream().noneMatch(candidate -> candidate.name().equals(value))) return result("INVALID_REQUEST");
         setting.get().setFromString(config, value); menu.broadcastChanges();
-        return result(value.equals(config.exportSettings().get(setting.get().getName())) && actor.nativeActionCurrent() ? "COMPLETED" : "TARGET_CHANGED");
+        var response = result(value.equals(config.exportSettings().get(setting.get().getName())) && actor.nativeActionCurrent() ? "COMPLETED" : "TARGET_CHANGED");
+        response.addProperty("setting", setting.get().getName()); response.addProperty("value", config.exportSettings().get(setting.get().getName())); return response;
     }
     void revoke(UUID actor) {
         keys.values().removeIf(key -> key.actor.equals(actor)); providers.values().removeIf(provider -> provider.actor.equals(actor));

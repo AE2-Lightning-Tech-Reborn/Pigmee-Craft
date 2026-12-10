@@ -32,7 +32,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("pigmeecraft_pigmee_ae2_commands")
 @PrefixGameTestTemplate(false)
+@net.neoforged.fml.common.EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeAe2CommandTests {
+    private static final java.util.Map<UUID, Runnable> CONFIG_HOOKS = new java.util.HashMap<>();
+    @net.neoforged.bus.api.SubscribeEvent public static void configurationHook(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        var hook = CONFIG_HOOKS.get(event.getEntity().getUUID()); if (hook != null) hook.run();
+    }
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void observeDistinctPartsAtOneCoordinate(GameTestHelper h) {
         var f = new Fixture(h);
@@ -53,6 +58,100 @@ public final class PigmeeAe2CommandTests {
         f.finish();
     }
     private static int coordinate = 28008;
+    @GameTest(template = "empty", timeoutTicks = 90)
+    public static void editablePackageValidatesAllStepsAndReadsBack(GameTestHelper h) {
+        var f = new Fixture(h); h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        f.actor.containerMenu = new appeng.menu.implementations.PatternProviderMenu(appeng.menu.implementations.PatternProviderMenu.TYPE, 1, f.actor.getInventory(), provider);
+        var describe = f.request("configuration.describe"); describe.addProperty("adapter_id", "ae2.settings"); var snapshot = f.execute(describe); f.expect(snapshot, "COMPLETED");
+        var pack = snapshot.getAsJsonObject("template").deepCopy();
+        for (var element : snapshot.getAsJsonArray("settings")) {
+            var setting = element.getAsJsonObject(); if (setting.getAsJsonArray("allowed").size() < 2 || pack.getAsJsonArray("steps").size() == 2) continue;
+            var step = new JsonObject(); step.add("setting", setting.get("name")); step.add("expected_value", setting.get("value"));
+            step.add("value", setting.getAsJsonArray("allowed").asList().stream().filter(value -> !value.equals(setting.get("value"))).findFirst().orElseThrow()); pack.getAsJsonArray("steps").add(step);
+        }
+        h.assertTrue(pack.getAsJsonArray("steps").size() == 2, "provider offers two editable native settings");
+        h.runAtTickTime(5, () -> {
+            var invalid = pack.deepCopy(); invalid.getAsJsonArray("steps").get(1).getAsJsonObject().addProperty("value", "invented");
+            var command = f.request("configuration.apply"); command.add("pack", invalid); f.expect(f.execute(command), "INVALID_REQUEST");
+        });
+        h.runAtTickTime(10, () -> { var command = f.request("configuration.apply"); var wrong = pack.deepCopy(); wrong.addProperty("mod_version", "other-version"); command.add("pack", wrong); f.expect(f.execute(command), "VERSION_MISMATCH"); });
+        h.runAtTickTime(15, () -> {
+            var command = f.request("pigmee.configure"); command.add("pack", pack); var response = f.execute(command); f.expect(response, "COMPLETED");
+            h.assertTrue(response.get("completed_steps").getAsInt() == 2 && response.getAsJsonArray("steps").size() == 2 && f.execute(command).equals(response), "two read-back native settings and one receipt");
+        });
+        h.runAtTickTime(20, () -> { var command = f.request("configuration.apply"); command.add("pack", pack); f.expect(f.execute(command), "STALE_STATE"); f.finish(); });
+    }
+    @GameTest(template = "empty", timeoutTicks = 90)
+    public static void memoryCardCaptureAndApplyUseRealNativeItem(GameTestHelper h) {
+        var f = new Fixture(h); h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        var source = (appeng.blockentity.crafting.PatternProviderBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        source.getConfigManager().putSetting(appeng.api.config.Settings.BLOCKING_MODE, appeng.api.config.YesNo.YES);
+        f.actor.getInventory().setItem(0, AEItems.MEMORY_CARD.stack());
+        var request = f.request("configuration.describe"); request.addProperty("adapter_id", "ae2.memory_card"); request.addProperty("dimension", h.getLevel().dimension().location().toString());
+        request.addProperty("x", f.pos.getX()); request.addProperty("y", f.pos.getY()); request.addProperty("z", f.pos.getZ()); request.addProperty("face", "north");
+        var snapshot = f.execute(request); f.expect(snapshot, "COMPLETED");
+        var cardRequest = request.deepCopy(); for (String field : new String[]{"package_version", "mod_version", "machine_family", "expected_state"}) cardRequest.add(field, snapshot.get(field)); cardRequest.addProperty("operation", "configuration.apply");
+        h.runAtTickTime(5, () -> {
+            cardRequest.addProperty("request_id", UUID.randomUUID().toString()); cardRequest.addProperty("mode", "capture"); var response = f.execute(cardRequest); f.expect(response, "COMPLETED");
+            h.assertTrue(f.actor.getMainHandItem().get(appeng.api.ids.AEComponents.EXPORTED_SETTINGS).get(appeng.api.config.Settings.BLOCKING_MODE.getName()).equals("YES") && f.execute(cardRequest).equals(response), "actual memory card captures once");
+            source.getConfigManager().putSetting(appeng.api.config.Settings.BLOCKING_MODE, appeng.api.config.YesNo.NO);
+        });
+        h.runAtTickTime(10, () -> {
+            cardRequest.addProperty("request_id", UUID.randomUUID().toString()); cardRequest.addProperty("mode", "apply"); f.expect(f.execute(cardRequest), "COMPLETED");
+            h.assertTrue(source.getConfigManager().getSetting(appeng.api.config.Settings.BLOCKING_MODE) == appeng.api.config.YesNo.YES && f.actor.getMainHandItem().getCount() == 1, "native card applies settings without creating another item"); f.finish();
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void nativePartCardKeepsOpaqueFrequencyAndOtherParts(GameTestHelper h) {
+        var f = new Fixture(h); h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        var bus = (appeng.blockentity.networking.CableBusBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        var center = bus.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, f.actor);
+        var tunnel = (appeng.parts.p2p.P2PTunnelPart<?>) bus.addPart(AEParts.ME_P2P_TUNNEL.asItem(), Direction.NORTH, f.actor);
+        var other = bus.addPart(AEParts.CRAFTING_TERMINAL.asItem(), Direction.SOUTH, f.actor);
+        h.getLevel().setBlockAndUpdate(f.pos.east(), AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState()); f.actor.getInventory().setItem(0, AEItems.MEMORY_CARD.stack());
+        var command = f.request("configuration.describe"); command.addProperty("adapter_id", "ae2.memory_card"); command.addProperty("dimension", h.getLevel().dimension().location().toString());
+        command.addProperty("kind", "ae2_part"); command.addProperty("part_face", "north"); command.addProperty("x", f.pos.getX()); command.addProperty("y", f.pos.getY()); command.addProperty("z", f.pos.getZ()); command.addProperty("face", "north"); command.addProperty("hit_z", .01);
+        h.runAtTickTime(10, () -> {
+            var snapshot = f.execute(command); f.expect(snapshot, "COMPLETED"); for (String field : new String[]{"package_version", "mod_version", "machine_family", "expected_state"}) command.add(field, snapshot.get(field));
+        });
+        h.runAtTickTime(15, () -> {
+            command.addProperty("operation", "configuration.apply"); command.addProperty("request_id", UUID.randomUUID().toString()); command.addProperty("mode", "capture"); f.expect(f.execute(command), "COMPLETED");
+            h.assertTrue(f.actor.getMainHandItem().get(appeng.api.ids.AEComponents.EXPORTED_P2P_FREQUENCY) != null, "native capture keeps frequency component without JSON edits");
+        });
+        h.runAtTickTime(20, () -> {
+            command.addProperty("request_id", UUID.randomUUID().toString()); command.addProperty("mode", "apply"); f.expect(f.execute(command), "COMPLETED");
+            h.assertTrue(tunnel.getFrequency() == f.actor.getMainHandItem().get(appeng.api.ids.AEComponents.EXPORTED_P2P_FREQUENCY) && bus.getPart(null) == center && bus.getPart(Direction.SOUTH) == other, "native part card reads back opaque frequency and preserves other parts"); f.finish();
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void packageRevocationReportsCompletedNativeStep(GameTestHelper h) {
+        interruptedPackage(h, false);
+    }
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void packageCallbackFailureRetainsCompletedStepAndReceipt(GameTestHelper h) {
+        interruptedPackage(h, true);
+    }
+    private static void interruptedPackage(GameTestHelper h, boolean fail) {
+        var f = new Fixture(h); h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        f.actor.containerMenu = new appeng.menu.implementations.PatternProviderMenu(appeng.menu.implementations.PatternProviderMenu.TYPE, 1, f.actor.getInventory(), provider);
+        var snapshot = f.execute("configuration.describe"); f.expect(snapshot, "COMPLETED"); var pack = snapshot.getAsJsonObject("template").deepCopy();
+        for (var element : snapshot.getAsJsonArray("settings")) {
+            var setting = element.getAsJsonObject(); if (setting.getAsJsonArray("allowed").size() < 2 || pack.getAsJsonArray("steps").size() == 2) continue;
+            var step = new JsonObject(); step.add("setting", setting.get("name")); step.add("expected_value", setting.get("value")); step.add("value", setting.getAsJsonArray("allowed").asList().stream().filter(value -> !value.equals(setting.get("value"))).findFirst().orElseThrow()); pack.getAsJsonArray("steps").add(step);
+        }
+        h.runAtTickTime(5, () -> {
+            var count = new int[1]; CONFIG_HOOKS.put(f.actor.getUUID(), () -> { if (++count[0] == 3) { if (fail) throw new IllegalStateException("configuration callback fixture"); f.dispatcher.revoke(f.actor.getUUID()); } });
+            try {
+                var command = f.request("configuration.apply"); command.add("pack", pack); var response = f.execute(command);
+                h.assertTrue(!PigmeeCommandGameTests.status(response).equals("COMPLETED") && response.get("completed_steps").getAsInt() == 1 && response.getAsJsonArray("steps").size() == 2, "callback revocation retains the completed first step and stops remaining work: " + response);
+                h.assertTrue(f.execute(command).equals(response), "interrupted package replay retains its original receipt");
+                var first = pack.getAsJsonArray("steps").get(0).getAsJsonObject(); h.assertTrue(provider.getConfigManager().exportSettings().get(first.get("setting").getAsString()).equals(first.get("value").getAsString()), "completed native mutation remains readable");
+            } finally { CONFIG_HOOKS.remove(f.actor.getUUID()); }
+            f.finish();
+        });
+    }
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void nativePartPlacementAndLogicalTargetSelection(GameTestHelper h) {
         var f = new Fixture(h); h.getLevel().setBlockAndUpdate(f.pos, Blocks.STONE.defaultBlockState());

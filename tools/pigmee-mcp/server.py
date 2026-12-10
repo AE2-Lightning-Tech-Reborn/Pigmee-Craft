@@ -21,7 +21,7 @@ OPERATIONS = (
     "ae2.transfer", "ae2.craft_manual", "ae2.plan_craft", "ae2.craft",
     "ae2.task_status", "ae2.forget_task", "ae2.cancel", "ae2.encode_pattern", "ae2.pattern_providers",
     "ae2.install_pattern", "ae2.remove_pattern", "configuration.describe",
-    "configuration.apply",
+    "configuration.apply", "pigmee.configure",
 )
 
 

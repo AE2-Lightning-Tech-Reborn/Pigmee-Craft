@@ -125,7 +125,7 @@ final class PigmeeMekanismOperations {
             }
         }
         response.add("settings", settings);
-        return response;
+        return PigmeeConfiguration.describe(response, "mekanism.sides", "mekanism", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString());
     }
 
     private static boolean canReach(PigmeeServerPlayer actor, BlockPos pos) {
