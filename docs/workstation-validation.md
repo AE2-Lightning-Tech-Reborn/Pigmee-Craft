@@ -383,6 +383,36 @@ LT＋AnvilCraft 的真实专用服、所有者、另一名玩家和同身份重�
 
 汇总证据为 `build/workstation-verification/stage27-summary.json`；服务端报告为 `20261210-091555`、`20261210-091625`、`20261210-091912`、`20261210-092356`、`20261210-092523`。客户端目录为 `client-20261210-093459-839-core-vanilla-basic` 和 `client-20261210-093646-058-lt-anvil-vanilla-basic`。
 
+## 第二十八阶段：创造目录、原生换手与丢弃收尾
+
+创造猪咪可通过 C 打开服务端物品目录，使用原生创造分类生成器和 NeoForge 分类事件收集原生、模组及药水、附魔等组件变体。目录按服务端缓存、去重并限制为 16,384 条，生成参数始终关闭管理员权限；单人集成服也不会改写客户端共享的创造分类。数据包重载清除缓存、关闭已有目录并结算光标。
+
+目录菜单包含 54 个虚拟来源槽和猪咪的 41 个真实库存槽。左键取满组、右键取一件，Shift 点击通过原生创造槽位入口填充匹配的未满物品组或空背包槽；不同物品的光标保持原值。虚拟来源拒绝快捷栏交换、丢弃和双击收集，真实库存保留护甲槽规则及原始槽位编号。PgUp / PgDn 翻页会创建新菜单代次，旧页请求不能创建新页物品。普通和超维类型即使被改为创造模式，也不能使用目录或中键复制；创造类型失去实际创造模式时关闭目录并归还光标。
+
+F 换手使用原生 `LivingSwapItemsEvent.Hands`，保留取消和替换结果，并在回调返回后复核当前租约。Q / Shift+Q 使用原生丢弃和 `ItemTossEvent`；物品的 `onDroppedByPlayer` 回调返回后重新检查授权及选中物品实例，避免丢出回调替换的物品。动作期间停驻在原生结算完成后保存，恢复不会重建已经丢弃的物品。
+
+新增 `creative` 组八项 GameTest，覆盖分类和组件、共享分类独立性、重载、取物及光标结算、可信类型和模式、虚拟槽限制、翻页防重放、原生槽位编号、换手取消/替换/撤销/重入、丢弃及停驻保存、丢弃前物品回调中的替换和撤销。临时撤去换手回调复核及丢弃保护的负控准确失败两项：`handSwapUsesNativeCancellationReplacementAndLeaseGuard`、`itemDropHookCannotRemoveReplacementOrActAfterRevocation`；恢复后两项通过。
+
+2026-12-10 在 Minecraft `1.21.1`、NeoForge `21.1.220`、Java 21 下完成：
+
+| 环境 | 最终验收范围 | 必需 GameTest |
+| --- | --- | ---: |
+| 本体 | 全部 18 组 | 106/106 |
+| LT beta4＋Thunderbolt 2.0.4＋AnvilCraft | 全部 18 组 | 106/106 |
+| AE2 19.2.17 | 创造目录与原生库存动作 | 8/8 |
+| LT alpha.2＋Thunderbolt 2.0.3 | 创造目录与原生库存动作 | 8/8 |
+| AnvilCraft 1.6.1+build.3162 | 创造目录与原生库存动作 | 8/8 |
+
+最终汇总为 **236/236 GameTest、40/40 JUnit、2/2 真实客户端 JVM 全部通过**。两个完整矩阵各包含 98 项其他测试和 8 项创造组测试；最终汇总用最后五环境的创造组报告替换此前两个创造组报告，计入 39 个服务端 GameTest JVM。重载测试会关闭全服创造菜单，早期同批次执行时干扰分页夹具；将重载用例放入独立 batch 后，五环境各八项全部通过。
+
+两个真实客户端分别使用本体与当前 LT＋AnvilCraft 环境，通过原生按键和鼠标入口检查连续点击、32 项队列与溢出、窗口分页、双 Esc、F 换手、Q / Shift+Q 丢弃、创造目录两页左右取物、光标关闭归还、停驻恢复后的精确库存及生存操作者隔离。两份创造目录截图已检查，目录页分别为 33 页和 55 页；界面滚轮查看当前目录页内的剩余槽位，PgUp / PgDn 切换物品来源页。
+
+最终正常构建的发布包为 `build/libs/pigmee-craft-1.0.0-alpha.11.jar`，大小 **1,276,170 字节**，SHA-256 为 `A37258E8AC9FB854C9DAF304665D59068FBCE752BC4AFEBBB44276FDE9B279C8`。**333 个生产类与测试基线逐个字节一致**，译文与 Mixin 配置也与当前源码一致；`META-INF/LICENSE` 和 `META-INF/THIRD_PARTY_NOTICES.md` 与仓库文件一致，包内没有开发测试、探针、测试结构或本地 `AGENTS.md`。
+
+本轮 **82 个一次性测试目录和一个草稿目录已回收至回收站**，回收前逐项核对绝对路径，回收后目标全部消失。四份可复用输入、服务端日志、客户端日志/截图/结果、设计原文与负控索引均已保留；工作站测试 JVM 已全部退出。当前开发分支保留两阶段本地提交。
+
+本地汇总、产物和回收记录分别为 `build/workstation-verification/stage28-summary.json`、`stage28-release.json` 和 `stage28-cleanup.json`。服务端报告为 `20261210-100408`、`20261210-101351`、`20261210-103410`、`20261210-103630`，最终构建为 `20261210-103716`。客户端证据保存在 `design-client-evidence/`，设计原文和三份负控索引保存在 `design-source-evidence/`。本轮完成生存激活与创造库存动作阶段的交付；加载宽限、超维内置能力、AE2 作业、HTTP 与 MCP 的后续验收项见 [设计落实状态](workstation-design-status.md)。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -404,7 +434,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Build -Restart
 ```
 
-可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,activation,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
+可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,activation,creative,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 独立客户端验证：
 
@@ -415,7 +445,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Renderer sodium -RendererJar <对应1.21.1-NeoForge渲染器.jar>
 ```
 
-`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe basic -Restore` 使用空身份模板，执行三种生存激活、绑定、停驻及新进程恢复，核对三份成本回执与操作者剩余控制器；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
+`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe basic -Restore` 使用空身份模板，执行三种生存激活、绑定、停驻及新进程恢复，核对三份成本回执与操作者剩余控制器；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页、菜单关闭、F 换手、Q / Shift+Q 原生丢弃、创造目录两页取物及精确停驻恢复，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 真实连接生命周期验证：
 

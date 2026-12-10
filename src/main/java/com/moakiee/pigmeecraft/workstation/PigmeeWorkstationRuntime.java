@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** Explicitly opt-in P0 diagnostics, not the final survival activation or offline policy. */
+/** Opt-in workstation runtime, server lifecycle, and control-session coordination. */
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeWorkstationRuntime {
     private static final Map<MinecraftServer, PigmeeActorManager> MANAGERS = new IdentityHashMap<>();
@@ -80,6 +80,14 @@ public final class PigmeeWorkstationRuntime {
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (enabled() && event.getEntity() instanceof ServerPlayer viewer && !viewer.isFakePlayer()) {
             manager(viewer.server).informViewer(viewer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void syncDatapacks(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        if (event.getPlayer() == null) {
+            var manager = MANAGERS.get(event.getPlayerList().getServer());
+            if (manager != null) { manager.creativeCatalog().invalidate(); manager.controls().closeCreativeMenus(); }
         }
     }
 

@@ -118,6 +118,11 @@ public final class PigmeeControlScreen extends Screen {
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
         if (menu != null) {
             if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_I) closeMenu();
+            if (key == GLFW.GLFW_KEY_C) action(12, 0);
+            if (menu.slots().stream().anyMatch(view -> view.inventoryIndex() == -2)) {
+                if (key == GLFW.GLFW_KEY_PAGE_UP) action(13, 0);
+                if (key == GLFW.GLFW_KEY_PAGE_DOWN) action(14, 0);
+            }
             int slot = menuSlot(menuMouseX, menuMouseY);
             if (slot >= 0 && key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9) menuClick(slot, key - GLFW.GLFW_KEY_1, net.minecraft.world.inventory.ClickType.SWAP);
             if (slot >= 0 && key == GLFW.GLFW_KEY_Q) menuClick(slot, hasShiftDown() ? 1 : 0, net.minecraft.world.inventory.ClickType.THROW);
@@ -129,6 +134,9 @@ public final class PigmeeControlScreen extends Screen {
         if (key == GLFW.GLFW_KEY_E) action(1, 0);
         if (key == GLFW.GLFW_KEY_R) action(2, 0);
         if (key == GLFW.GLFW_KEY_I) action(7, 0);
+        if (key == GLFW.GLFW_KEY_F) action(9, 0);
+        if (key == GLFW.GLFW_KEY_Q) action((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 || hasShiftDown() ? 11 : 10, 0);
+        if (key == GLFW.GLFW_KEY_C) action(12, 0);
         return true;
     }
     @Override public boolean keyReleased(int key, int scan, int modifiers) {
@@ -169,7 +177,7 @@ public final class PigmeeControlScreen extends Screen {
         int left = width / 2 - 90, bottom = height - 25;
         graphics.fill(left - 6, bottom - 21, left + 186, height, 0xE0000000);
         String actionKey = switch (state.actionResult()) {
-            case "selected", "released", "attacked", "used" -> "ready";
+            case "selected", "released", "attacked", "used", "swapped", "dropped" -> "ready";
             default -> state.actionResult();
         };
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_action." + actionKey), width / 2, bottom - 16, 0xFFDD88);
@@ -214,20 +222,21 @@ public final class PigmeeControlScreen extends Screen {
         menuPage = Mth.clamp(menuPage, 0, pages - 1);
         graphics.fill(left - 8, 65, left + menuColumns() * 22 + 8, 96 + menuRows() * 22 + 28, 0xEE111111);
         graphics.drawCenteredString(font, font.plainSubstrByWidth(menu.title().getString(), Math.max(20, width - 30)), width / 2, 69, 0xFFFFFF);
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_keys"), width / 2, 82, 0xCCCCCC);
+        boolean creative = menu.slots().stream().anyMatch(view -> view.inventoryIndex() == -2);
+        graphics.drawCenteredString(font, Component.translatable(creative ? "screen.pigmeecraft.pigmee_creative_keys" : "screen.pigmeecraft.pigmee_menu_keys"), width / 2, 82, 0xCCCCCC);
         int hovered = menuSlot(mouseX, mouseY);
         for (int offset = 0; offset < pageSize() && menuPage * pageSize() + offset < menu.slots().size(); offset++) {
             int slot = menuPage * pageSize() + offset;
             int x = left + offset % menuColumns() * 22, y = 96 + offset / menuColumns() * 22;
             var view = menu.slots().get(slot);
-            graphics.renderOutline(x, y, 20, 20, slot == hovered ? 0xFFFFFF55 : view.inventoryIndex() < 0 ? 0xFFAAAAAA : 0xFF6699BB);
+            graphics.renderOutline(x, y, 20, 20, slot == hovered ? 0xFFFFFF55 : view.inventoryIndex() == -2 ? 0xFFFFAA66 : view.inventoryIndex() < 0 ? 0xFFAAAAAA : 0xFF6699BB);
             graphics.renderItem(view.stack(), x + 2, y + 2); graphics.renderItemDecorations(font, view.stack(), x + 2, y + 2);
         }
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_page", menuPage + 1, pages), width / 2, 100 + menuRows() * 22, 0xCCCCCC);
         if (menuQueue.notice() != null) graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_" + menuQueue.notice()), width / 2, 111 + menuRows() * 22, 0xFFDD88);
         if (hovered >= 0) {
             var view = menu.slots().get(hovered);
-            if (menuQueue.notice() == null) graphics.drawCenteredString(font, Component.translatable(view.inventoryIndex() < 0 ? "screen.pigmeecraft.pigmee_menu_container_slot" : "screen.pigmeecraft.pigmee_menu_inventory_slot",
+            if (menuQueue.notice() == null) graphics.drawCenteredString(font, Component.translatable(view.inventoryIndex() == -2 ? "screen.pigmeecraft.pigmee_creative_source" : view.inventoryIndex() < 0 ? "screen.pigmeecraft.pigmee_menu_container_slot" : "screen.pigmeecraft.pigmee_menu_inventory_slot",
                     view.inventoryIndex() < 0 ? hovered + 1 : view.inventoryIndex() + 1), width / 2, 111 + menuRows() * 22, 0x88CCFF);
             if (menu.carried().isEmpty() && !view.stack().isEmpty()) graphics.renderTooltip(font, view.stack(), mouseX, mouseY);
         }

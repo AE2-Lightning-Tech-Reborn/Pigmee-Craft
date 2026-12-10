@@ -333,7 +333,7 @@
   "screen.pigmeecraft.pigmee_control_keys": "WASD / 空格 / Shift / Ctrl · 方向键或中键拖动转向 · Esc 退出",
   "screen.pigmeecraft.pigmee_control_health": "代理生命 %s · 饱食 %s · 本体生命 %s",
   "message.pigmeecraft.pigmee_death": "[猪咪工作站] %s 的 %s 已死亡。维度：%s 坐标：%s, %s, %s。%s",
-  "screen.pigmeecraft.pigmee_control_actions": "1–9 快捷栏 · 右键 / E 交互 · R 副手 · 左键挖掘 / 攻击 · I 物品栏",
+  "screen.pigmeecraft.pigmee_control_actions": "1–9 快捷栏 · E / R 主副手 · 左键挖掘 · I 背包 · C 创造 · F 换手 · Q 丢弃",
   "screen.pigmeecraft.pigmee_action.breaking": "正在挖掘",
   "screen.pigmeecraft.pigmee_action.broken": "方块已挖掘",
   "screen.pigmeecraft.pigmee_action.menu_opened": "猪咪容器",
@@ -386,5 +386,10 @@
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.1": "长按右键蓄力 1 秒后松开投掷，也可作铁砧发射器弹药。",
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.2": "潜行时对空右键切换属性，对方块右键放置。",
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.3": "另一只手持模板时，对空潜行右键可复制该模板。",
-  "tooltip.pigmeecraft.transcendent_pigmee_fumo.4": "与附魔金胡萝卜合成可降低锻造消耗概率。"
+  "tooltip.pigmeecraft.transcendent_pigmee_fumo.4": "与附魔金胡萝卜合成可降低锻造消耗概率。",
+  "screen.pigmeecraft.pigmee_creative_catalog": "猪咪创造目录 · %s / %s",
+  "screen.pigmeecraft.pigmee_creative_keys": "目录：左键一组 / 右键一件 · Shift 存入背包 · PgUp / PgDn 换目录",
+  "screen.pigmeecraft.pigmee_creative_source": "创造目录物品 %s",
+  "screen.pigmeecraft.pigmee_action.creative_required": "需要创造猪咪及创造模式",
+  "screen.pigmeecraft.pigmee_action.catalog_unavailable": "创造目录暂时不可用"
 }

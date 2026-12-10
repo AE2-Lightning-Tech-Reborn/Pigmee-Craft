@@ -25,6 +25,23 @@ final class PigmeeMenuBridge {
         bind(lease.actor.containerMenu); return true;
     }
     void inventory() { lease.actor.closeContainer(); bind(lease.actor.inventoryMenu); }
+    void creative(List<ItemStack> entries) {
+        if (!PigmeeCreativeMenu.permitted(lease.actor)) return;
+        lease.actor.openMenu(new net.minecraft.world.MenuProvider() {
+            @Override public Component getDisplayName() { return Component.translatable("screen.pigmeecraft.pigmee_creative_catalog", 1, Math.max(1, (entries.size() + PigmeeCreativeMenu.PAGE_SIZE - 1) / PigmeeCreativeMenu.PAGE_SIZE)); }
+            @Override public AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
+                return player == lease.actor && PigmeeCreativeMenu.permitted(lease.actor) ? new PigmeeCreativeMenu(id, lease.actor, entries) : null;
+            }
+        });
+        adopt();
+    }
+    boolean creativeVisible() { return visible && menu instanceof PigmeeCreativeMenu; }
+    void creativePage(int delta) {
+        if (!creativeVisible()) return;
+        ((PigmeeCreativeMenu) menu).page(delta);
+        generation = UUID.randomUUID(); revision = 0; replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE;
+        refresh();
+    }
     private void bind(AbstractContainerMenu next) {
         if (!lease.actor.nativeActionCurrent()) return;
         if (next.slots.size() > PigmeeMenuStatePacket.MAX_SLOTS) { close(); lease.actionResult = "container_unavailable"; return; }
@@ -49,7 +66,8 @@ final class PigmeeMenuBridge {
         // Keep prior captures for unchanged slots; native component equality detects NBT-only edits.
         for (int i = 0; i < observed.slots.size(); i++) {
             var slot = observed.slots.get(i); var stack = slot.getItem();
-            int inventoryIndex = slot.container == lease.actor.getInventory() ? slot.getContainerSlot() : -1;
+            int inventoryIndex = slot.container == lease.actor.getInventory() ? slot.getContainerSlot()
+                    : observed instanceof PigmeeCreativeMenu creative && creative.virtual(i) ? -2 : -1;
             if (!visible || menu != observed) return true;
             var previous = sameSize ? slots.get(i) : null;
             if (previous != null && previous.inventoryIndex() == inventoryIndex && ItemStack.matches(stack, previous.stack())) {
@@ -78,13 +96,14 @@ final class PigmeeMenuBridge {
     private boolean validClick(PigmeeMenuClickPacket request) {
         if (request.clickType() < 0 || request.clickType() >= ClickType.values().length) return false;
         var type = ClickType.values()[request.clickType()];
+        if (menu instanceof PigmeeCreativeMenu creative && !creative.allows(request.slot(), request.button(), type)) return false;
         if (request.slot() < 0 || request.slot() >= menu.slots.size()) {
             if (request.slot() != -999 || type != ClickType.PICKUP) return false;
         }
         return switch (type) {
             case PICKUP, QUICK_MOVE, THROW, PICKUP_ALL -> request.button() == 0 || request.button() == 1;
             case SWAP -> request.button() >= 0 && request.button() <= 8 || request.button() == 40;
-            case CLONE -> request.button() == 2 && lease.actor.isCreative();
+            case CLONE -> request.button() == 2 && PigmeeCreativeMenu.permitted(lease.actor);
             default -> false;
         };
     }
@@ -100,6 +119,6 @@ final class PigmeeMenuBridge {
     }
     PigmeeMenuStatePacket snapshot() {
         return new PigmeeMenuStatePacket(lease.token, generation, visible, revision, replySequence, replyStatus,
-                visible ? lease.actor.menuTitle().copy() : Component.empty(), slots, carried.copy());
+                visible ? menu instanceof PigmeeCreativeMenu creative ? creative.title() : lease.actor.menuTitle().copy() : Component.empty(), slots, carried.copy());
     }
 }

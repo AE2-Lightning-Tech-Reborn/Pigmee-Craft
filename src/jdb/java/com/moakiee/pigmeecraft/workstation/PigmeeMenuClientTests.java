@@ -28,6 +28,8 @@ public final class PigmeeMenuClientTests {
     private static UUID id;
     private static UUID leaseToken;
     private static ListTag ownerInventory;
+    private static ItemStack firstCreativeStack, secondCreativeStack;
+    private static UUID catalogGeneration;
     private static CompletableFuture<Void> pending;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (!Boolean.getBoolean("pigmeecraft.pigmeeMenuClientProbe") || done) return;
@@ -115,7 +117,72 @@ public final class PigmeeMenuClientTests {
                         PigmeeWorkstationRuntime.manager(owner().server).deactivate(id);
                     });
                 }
-                case 15 -> { finish(null); return; }
+                case 15 -> server(() -> {
+                    var player = owner(); var manager = PigmeeWorkstationRuntime.manager(player.server);
+                    var creative = manager.activate(manager.prepare(player.getUUID(), player.serverLevel(), new Vec3(.5, 100, .5), 0, PigmeeVariant.CREATIVE).id);
+                    id = creative.getUUID(); creative.getInventory().setItem(0, new ItemStack(Items.STONE, 3)); creative.getInventory().setItem(40, new ItemStack(Items.DIAMOND, 7));
+                    PigmeeRemoteControlItem.bind(player, player.getMainHandItem(), creative); ownerInventory = player.getInventory().save(new ListTag());
+                });
+                case 16 -> {
+                    mc.setWindowActive(true);
+                    if (!id.equals(PigmeeRemoteControlItem.bound(mc.player.getMainHandItem())) || mc.level.getPlayerByUUID(id) == null) return;
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                }
+                case 17 -> { if (!(mc.screen instanceof PigmeeControlScreen)) return; mc.screen.keyPressed(GLFW.GLFW_KEY_F, 0, 0); mc.screen.keyReleased(GLFW.GLFW_KEY_F, 0, 0); }
+                case 18 -> server(() -> require(actor().getMainHandItem().is(Items.DIAMOND) && actor().getMainHandItem().getCount() == 7
+                        && actor().getOffhandItem().is(Items.STONE) && actor().getOffhandItem().getCount() == 3, "F swaps only proxy hands through native event"));
+                case 19 -> { mc.screen.keyPressed(GLFW.GLFW_KEY_Q, 0, 0); mc.screen.keyReleased(GLFW.GLFW_KEY_Q, 0, 0); }
+                case 20 -> server(() -> require(actor().getMainHandItem().getCount() == 6 && droppedDiamonds() == 1, "Q creates one native dropped item and debits proxy hand once"));
+                case 21 -> { mc.screen.keyPressed(GLFW.GLFW_KEY_Q, 0, GLFW.GLFW_MOD_SHIFT); mc.screen.keyReleased(GLFW.GLFW_KEY_Q, 0, GLFW.GLFW_MOD_SHIFT); }
+                case 22 -> server(() -> require(actor().getMainHandItem().isEmpty() && droppedDiamonds() == 7, "Shift Q drops remaining native stack"));
+                case 23 -> {
+                    mc.getWindow().setWindowed(1100, 800); mc.options.guiScale().set(2); mc.resizeDisplay();
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_C, 0, 0); mc.screen.keyReleased(GLFW.GLFW_KEY_C, 0, 0);
+                }
+                case 24 -> {
+                    if (menu() == null || menu().slots().stream().noneMatch(view -> view.inventoryIndex() == -2)) return;
+                    require(menu().slots().size() == 95, "real client receives bounded virtual catalog and proxy inventory");
+                    firstCreativeStack = menu().slots().getFirst().stack().copyWithCount(menu().slots().getFirst().stack().getMaxStackSize());
+                    require(!firstCreativeStack.isEmpty(), "native catalog first source present");
+                    try (var image = net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(mc.gameDirectory.toPath().resolve("pigmee-creative-catalog.png")); }
+                    clickSlot(0, 0);
+                }
+                case 25 -> {
+                    if (!queueIdle()) return;
+                    require(ItemStack.matches(menu().carried(), firstCreativeStack), "left source click creates one authoritative maximum stack"); clickInventory(1);
+                }
+                case 26 -> {
+                    if (!queueIdle()) return;
+                    server(() -> require(ItemStack.matches(actor().getInventory().getItem(1), firstCreativeStack) && actor().containerMenu.getCarried().isEmpty(), "catalog stack transfers into proxy inventory with components"));
+                }
+                case 27 -> { catalogGeneration = menu().menuToken(); mc.screen.keyPressed(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0); }
+                case 28 -> {
+                    if (menu() == null || menu().menuToken().equals(catalogGeneration)) return;
+                    secondCreativeStack = menu().slots().getFirst().stack().copyWithCount(menu().slots().getFirst().stack().getMaxStackSize());
+                    require(!secondCreativeStack.isEmpty(), "next native catalog page synchronized"); clickSlot(0, 1);
+                }
+                case 29 -> {
+                    if (!queueIdle()) return;
+                    require(ItemStack.matches(menu().carried(), secondCreativeStack.copyWithCount(1)), "right source click creates exactly one item on new page");
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                }
+                case 30 -> {
+                    if (menu() != null) return;
+                    require(mc.screen instanceof PigmeeControlScreen && !mc.player.isCreative(), "catalog close preserves proxy control and survival body mode");
+                    server(() -> {
+                        require(actor().getInventory().contains(secondCreativeStack.copyWithCount(1)) && actor().containerMenu.getCarried().isEmpty(), "close returns generated cursor to proxy inventory");
+                        require(!owner().isCreative() && owner().getInventory().save(new ListTag()).equals(ownerInventory), "creative source and dropped items do not alter survival owner's inventory");
+                    });
+                }
+                case 31 -> { mc.screen.onClose(); }
+                case 32 -> server(() -> {
+                    var manager = PigmeeWorkstationRuntime.manager(owner().server); var inventory = actor().getInventory().save(new ListTag());
+                    manager.deactivate(id); var restored = manager.activate(id);
+                    require(restored.variant() == PigmeeVariant.CREATIVE && restored.isCreative() && restored.getInventory().save(new ListTag()).equals(inventory)
+                            && manager.controls().count() == 0, "stop and restore retain exact creative inventory with no control lease");
+                    manager.deactivate(id);
+                });
+                case 33 -> { finish(null); return; }
             }
             phase++;
         } catch (Throwable failure) { finish(failure); }
@@ -132,16 +199,21 @@ public final class PigmeeMenuClientTests {
     private static void clickInventory(int index) throws Exception {
         var snapshot = menu(); int slot = -1;
         for (int i = 0; i < snapshot.slots().size(); i++) if (snapshot.slots().get(i).inventoryIndex() == index) slot = i;
-        require(slot >= 0, "native proxy slot present"); var screen = Minecraft.getInstance().screen;
+        require(slot >= 0, "native proxy slot present"); clickSlot(slot, 0);
+    }
+    private static void clickSlot(int slot, int button) throws Exception {
+        var screen = Minecraft.getInstance().screen;
         int columns = Math.clamp((screen.width - 24) / 22, 1, 9), rows = Math.clamp((screen.height - 140) / 22, 1, 8);
         var page = PigmeeControlScreen.class.getDeclaredField("menuPage"); page.setAccessible(true); page.setInt(screen, slot / (columns * rows)); slot %= columns * rows;
-        screen.mouseClicked((screen.width - columns * 22) / 2 + slot % columns * 22 + 8, 96 + slot / columns * 22 + 8, 0);
+        screen.mouseClicked((screen.width - columns * 22) / 2 + slot % columns * 22 + 8, 96 + slot / columns * 22 + 8, button);
     }
+    private static int droppedDiamonds() { return owner().serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(new BlockPos(0, 100, 0)).inflate(12)).stream().filter(e -> e.getItem().is(Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum(); }
     private static void server(Runnable work) { pending = new CompletableFuture<>(); var result = pending; Minecraft.getInstance().getSingleplayerServer().execute(() -> { try { work.run(); result.complete(null); } catch (Throwable failure) { result.completeExceptionally(failure); } }); }
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static void finish(Throwable failure) {
         done = true; var mc = Minecraft.getInstance();
-        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: same-client-tick transfer, 32-click FIFO and overflow, small-window pagination, sent pickup and double Esc, exact item count, separate body inventory, pending queue teardown" : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
+        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: consecutive native clicks, FIFO and overflow, small-window pagination, cursor settlement, F swap, Q/Shift-Q native drops, creative catalog sources and page generation, exact actor inventory restore, survival owner isolation" : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
         System.out.println(result); if (failure != null) failure.printStackTrace();
         try { Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-menu-client-result.txt"), result); } catch (Exception ignored) { }
         mc.stop();

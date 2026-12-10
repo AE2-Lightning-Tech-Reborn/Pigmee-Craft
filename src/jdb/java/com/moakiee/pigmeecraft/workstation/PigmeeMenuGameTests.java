@@ -183,7 +183,8 @@ public final class PigmeeMenuGameTests {
         final ServerPlayer owner; final PigmeeServerPlayer actor; final PigmeeControlLeases.Lease lease;
         final BlockPos base, target; final ChestBlockEntity chest; final net.minecraft.nbt.ListTag ownerInventory;
         int inputSequence; boolean finished;
-        Fixture(GameTestHelper h) {
+        Fixture(GameTestHelper h) { this(h, PigmeeVariant.NORMAL); }
+        Fixture(GameTestHelper h, PigmeeVariant variant) {
             this.h = h; level = h.getLevel(); manager = PigmeeWorkstationRuntime.manager(level.getServer());
             base = new BlockPos(32000 + 64 * nextFixture++, 100, 32000); target = base.south(2).above();
             for (int x = -3; x <= 3; x++) for (int z = -3; z <= 4; z++) {
@@ -192,7 +193,7 @@ public final class PigmeeMenuGameTests {
             }
             level.setBlockAndUpdate(target, Blocks.CHEST.defaultBlockState()); chest = (ChestBlockEntity) level.getBlockEntity(target); chest.setItem(0, new ItemStack(Items.DIAMOND, 7));
             owner = new Principal(level); owner.moveTo(base.getX() + .5, 100, base.getZ() - 2.5, 0, 0);
-            actor = manager.create(owner.getUUID(), level, new Vec3(base.getX() + .5, 100, base.getZ() + .5), 0);
+            actor = manager.activate(manager.prepare(owner.getUUID(), level, new Vec3(base.getX() + .5, 100, base.getZ() + .5), 0, variant).id);
             actor.getInventory().setItem(0, new ItemStack(Items.STONE, 3));
             owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get())); owner.getInventory().setItem(1, new ItemStack(Items.STICK, 19));
             PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor); ownerInventory = owner.getInventory().save(new net.minecraft.nbt.ListTag());

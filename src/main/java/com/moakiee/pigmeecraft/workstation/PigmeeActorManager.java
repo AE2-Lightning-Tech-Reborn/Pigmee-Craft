@@ -30,6 +30,8 @@ import net.neoforged.neoforge.common.IOUtilities;
 public final class PigmeeActorManager {
     private final MinecraftServer server;
     private final PigmeeControlLeases controls = new PigmeeControlLeases(this);
+    private final PigmeeCreativeCatalog creativeCatalog = new PigmeeCreativeCatalog();
+    PigmeeCreativeCatalog creativeCatalog() { return creativeCatalog; }
     public PigmeeControlLeases controls() { return controls; }
     final PigmeeActorStore store;
     private final Path savePath;

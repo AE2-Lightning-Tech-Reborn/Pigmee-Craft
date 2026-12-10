@@ -173,11 +173,14 @@ public final class PigmeeMenuInteractionTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void cloneUsesProxyCreativeAuthority(GameTestHelper h) {
-        var f = new Fixture(h); f.heartbeat(); f.open(); f.owner.getAbilities().instabuild = true;
+        var f = new Fixture(h, PigmeeVariant.CREATIVE); f.heartbeat(); f.open(); f.owner.getAbilities().instabuild = true;
+        var normal = new Fixture(h); normal.heartbeat(); normal.open(); normal.owner.getAbilities().instabuild = true;
         h.assertTrue(f.owner.hasInfiniteMaterials(), "controller has native infinite material privilege");
         h.runAfterDelay(2, () -> {
-            h.assertTrue(!f.click(1, 0, 2, ClickType.CLONE), "creative controller cannot clone for survival proxy");
-            f.actor.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            h.assertTrue(!normal.click(1, 0, 2, ClickType.CLONE), "creative controller cannot clone for survival proxy");
+            normal.actor.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            h.assertTrue(!normal.click(1, 0, 2, ClickType.CLONE), "changing actual mode cannot grant normal kind creative clone");
+            normal.finished = true; normal.manager.deactivate(normal.actor.getUUID());
             h.assertTrue(f.click(1, 0, 2, ClickType.CLONE) && f.actor.containerMenu.getCarried().getCount() == 64 && f.chest.getItem(0).getCount() == 7, "creative proxy receives native max stack clone");
         });
         h.startSequence().thenIdle(4).thenExecute(() -> {

@@ -90,9 +90,11 @@ public final class PigmeeControlLeases {
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
         if (lease.actor.processingAction()) return false;
-        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.CLOSE_MENU
+        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.CATALOG_NEXT
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
+        if ((action == PigmeeNativeActions.CATALOG_PREVIOUS || action == PigmeeNativeActions.CATALOG_NEXT) && !lease.menus.creativeVisible()) return false;
         if (lease.menus.visible() && action != PigmeeNativeActions.OPEN_INVENTORY && action != PigmeeNativeActions.CLOSE_MENU
+                && action != PigmeeNativeActions.OPEN_CREATIVE && action != PigmeeNativeActions.CATALOG_PREVIOUS && action != PigmeeNativeActions.CATALOG_NEXT
                 && action != PigmeeNativeActions.RELEASE_USE && action != PigmeeNativeActions.STOP_BREAK) return false;
         // An explicit release must not get lost behind another action in the same tick.
         if (action == PigmeeNativeActions.CLOSE_MENU) {
@@ -114,6 +116,19 @@ public final class PigmeeControlLeases {
         try {
             if (action == PigmeeNativeActions.OPEN_INVENTORY) { lease.menus.inventory(); lease.actionResult = "menu_opened"; }
             else if (action == PigmeeNativeActions.CLOSE_MENU) { lease.menus.close(); lease.actionResult = "released"; }
+            else if (action == PigmeeNativeActions.OPEN_CREATIVE) {
+                if (!PigmeeCreativeMenu.permitted(lease.actor)) lease.actionResult = "creative_required";
+                else {
+                    try { lease.menus.creative(manager.creativeCatalog().entries(lease.actor)); lease.actionResult = "menu_opened"; }
+                    catch (RuntimeException | LinkageError unavailable) {
+                        lease.actionResult = "catalog_unavailable";
+                        com.mojang.logging.LogUtils.getLogger().warn("Pigmee creative catalog failed", unavailable);
+                    }
+                }
+            }
+            else if (action == PigmeeNativeActions.CATALOG_PREVIOUS || action == PigmeeNativeActions.CATALOG_NEXT) {
+                lease.menus.creativePage(action == PigmeeNativeActions.CATALOG_NEXT ? 1 : -1); lease.actionResult = "menu_opened";
+            }
             else lease.actionResult = PigmeeNativeActions.perform(lease.actor, action, slot, lease.actor::nativeActionCurrent);
             if (lease.actor.nativeActionCurrent() && !lease.menus.visible()) lease.menus.adopt();
         } finally {
@@ -138,6 +153,15 @@ public final class PigmeeControlLeases {
             else { lease.menus.reply(packet, response); sendState(lease, true, true); }
         }
         return response == PigmeeMenuStatePacket.ACCEPTED;
+    }
+    void closeCreativeMenus() {
+        for (var lease : new ArrayList<>(actors.values())) {
+            if (!lease.menus.creativeVisible()) continue;
+            if (lease.actor.processingAction()) { release(lease); continue; }
+            lease.actor.beginAction(() -> isCurrent(lease.controller, lease.token) && authorized(lease.controller, lease.actor));
+            try { lease.menus.close(); } finally { lease.actor.endAction(); }
+            if (isCurrent(lease.controller, lease.token)) sendState(lease, true);
+        }
     }
     private int processMenuClick(ServerPlayer owner, Lease lease, PigmeeMenuClickPacket packet) {
         int now = owner.server.getTickCount();

@@ -43,6 +43,8 @@
     "PigmeeNativeActionGuardMixin",
     "PigmeeEntityActionGuardMixin",
     "PigmeeMenuActionGuardMixin",
+    "PigmeeCreativeTabAccessor",
+    "PigmeeDropActionGuardMixin",
     "PigmeeSleepStatusMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",
