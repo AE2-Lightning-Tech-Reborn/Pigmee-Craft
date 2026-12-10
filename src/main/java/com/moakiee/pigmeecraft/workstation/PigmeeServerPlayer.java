@@ -171,7 +171,11 @@ public final class PigmeeServerPlayer extends ServerPlayer {
                     setDeltaMovement(getDeltaMovement().add(0, vertical * speed * 3.0F, 0));
                 }
             }
-            doTick();
+            if (jump && !flying && isAlive() && net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
+                PigmeeMekanismOperations.tickWithAscend(this);
+            } else {
+                doTick();
+            }
             bodyTicks++;
             if (!isRemoved()) serverLevel().getChunkSource().move(this);
         } finally { processingBodyTick = false; }

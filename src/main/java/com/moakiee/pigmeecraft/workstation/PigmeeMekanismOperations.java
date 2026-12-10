@@ -6,6 +6,7 @@ import mekanism.api.RelativeSide;
 import mekanism.api.radiation.IRadiationManager;
 import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.Mekanism;
+import mekanism.common.base.KeySync;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.lib.radiation.PlayerExposure;
 import mekanism.common.lib.radiation.RadiationUtil;
@@ -20,8 +21,19 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.TriState;
 
-/** Loaded only with Mekanism. Uses native radiation capabilities and finite side configuration. */
+/** Loaded only with Mekanism. Bridges native equipment, radiation and machine configuration. */
 final class PigmeeMekanismOperations {
+    static void tickWithAscend(PigmeeServerPlayer actor) {
+        // Mekanism's PlayerTick handler reads the key map instead of Player's jump input.
+        var id = actor.getUUID();
+        Mekanism.keyMap.add(id, KeySync.ASCEND);
+        try {
+            actor.doTick();
+        } finally {
+            Mekanism.keyMap.remove(id, KeySync.ASCEND);
+        }
+    }
+
     static JsonObject hazards(PigmeeServerPlayer actor) {
         var response = PigmeeCommandDispatcher.result("COMPLETED");
         var manager = IRadiationManager.INSTANCE;
@@ -38,6 +50,7 @@ final class PigmeeMekanismOperations {
     }
 
     static void detach(PigmeeServerPlayer actor) {
+        Mekanism.keyMap.keys.remove(actor.getUUID());
         PlayerExposure.resetPlayer(actor.getUUID());
         Mekanism.playerState.clearPlayer(actor.getUUID(), false);
     }

@@ -567,6 +567,14 @@ LT beta4＋AnvilCraft＋Curios＋Mekanism 的真实客户端从两路 HTTP 读�
 
 服务端明细为 `build/workstation-verification/closeout-20261210/server-summary.json`。122 个临时目录及 5 个临时文件已移至回收站，回收清单为同目录下的 `cleanup.json`。保留复用存档模板和发布构建物。
 
+## 第四十一阶段　Mekanism 喷气背包
+
+普通猪咪现在将当前租约的上升输入交给 Mekanism 的原生玩家 tick。背包自行结算推力、当前模式、冷却和氢气消耗。上升键仅在该身体执行玩家 tick 时有效，停驻保留背包装备和剩余氢气。
+
+新增回归先在修复前复现上升输入消耗 0 氢气且不产生喷气推力。修复后核对普通背包升力与五 tick 输入窗口、停驻恢复燃料、装甲背包禁用与矢量模式、燃料耗尽和生存飞行权限。
+
+NeoForge 21.1.220 下，本体、AE2 19.2.17 及 LT 2.1.4-alpha.2＋Thunderbolt 2.0.3＋AnvilCraft 三组环境均加载 Mekanism 10.7.19.85 和 Curios 9.5.1+1.21.1，每组通过 7 项工作站 GameTest，共 **21/21**；完整构建通过 **43/43 JUnit**。报告为 `build/workstation-verification/20261210-170343/`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

@@ -5,8 +5,11 @@ import java.util.UUID;
 import mekanism.api.RelativeSide;
 import mekanism.api.radiation.IRadiationManager;
 import mekanism.common.capabilities.Capabilities;
+import mekanism.common.item.interfaces.IJetpackItem.JetpackMode;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
+import mekanism.common.registries.MekanismChemicals;
+import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.interfaces.ISideConfiguration;
@@ -49,6 +52,13 @@ public final class PigmeeMekanismTests {
         JsonObject request(String op) { return PigmeeCommandGameTests.controlled(dispatcher, op, actor.getUUID(), lease); }
         JsonObject execute(String op) { return execute(request(op)); }
         JsonObject execute(JsonObject command) { return dispatcher.execute(owner, command); }
+        JsonObject jetpackInput(int flags) {
+            var command = request("pigmee.input");
+            command.addProperty("flags", flags);
+            command.addProperty("yaw", 0);
+            command.addProperty("pitch", 45);
+            return execute(command);
+        }
         void expect(JsonObject response, String state) { h.assertTrue(PigmeeCommandGameTests.status(response).equals(state), "expected " + state + ": " + response); }
         JsonObject machine(String op) { var command = request(op); command.addProperty("dimension", "minecraft:overworld"); command.addProperty("x", pos.getX() + 2); command.addProperty("y", pos.getY()); command.addProperty("z", pos.getZ()); return command; }
         void finish() { IRadiationManager.INSTANCE.removeRadiationSource(h.getLevel(), pos); manager.deactivate(actor.getUUID()); h.succeed(); }
@@ -83,6 +93,63 @@ public final class PigmeeMekanismTests {
         h.assertTrue(cap.getRadiation() > initial, "partial suit allows native dose and intrinsic overload does not erase it");
         float health = f.actor.getHealth(); f.actor.hurt(radiation.getRadiationDamageSource(f.actor.registryAccess()), 2);
         h.assertTrue(f.actor.getHealth() == health && cap.getRadiation() > initial, "intrinsic reserve intercepts supported damage while preserving actual dose"); f.finish();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void nativeJetpackUsesAiInputAndPersistsFuel(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL);
+        f.actor.setItemSlot(EquipmentSlot.CHEST, MekanismItems.JETPACK.asStack());
+        var pack = f.actor.getItemBySlot(EquipmentSlot.CHEST);
+        fillJetpack(pack, 20);
+        h.runAtTickTime(10, () -> {
+            h.assertTrue(fuel(pack) == 20, "normal mode does not burn fuel while idle");
+            double startY = f.actor.getY();
+            f.expect(f.jetpackInput(16), "ACCEPTED");
+            h.runAfterDelay(12, () -> {
+                long spent = 20 - fuel(pack);
+                h.assertTrue(spent >= 4 && spent <= 6 && f.actor.getY() > startY + 1,
+                        "native thrust and fuel consumption stop with the five-tick input window, spent " + spent);
+                h.assertTrue(!mekanism.common.Mekanism.keyMap.has(f.actor.getUUID(), mekanism.common.base.KeySync.ASCEND),
+                        "ascend input does not leak past the body tick");
+                f.manager.deactivate(f.actor.getUUID());
+                var restored = f.manager.activate(f.actor.getUUID());
+                h.assertTrue(fuel(restored.getItemBySlot(EquipmentSlot.CHEST)) == 20 - spent
+                        && restored.getInventory().getItem(0).getCount() == 7, "remaining native fuel and inventory survive parking");
+                f.finish();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void nativeArmoredJetpackHonorsModeAndEmptyTank(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL);
+        f.actor.setItemSlot(EquipmentSlot.CHEST, MekanismItems.ARMORED_JETPACK.asStack());
+        var pack = f.actor.getItemBySlot(EquipmentSlot.CHEST);
+        pack.set(MekanismDataComponents.JETPACK_MODE.get(), JetpackMode.DISABLED);
+        fillJetpack(pack, 2);
+        h.runAtTickTime(10, () -> {
+            f.expect(f.jetpackInput(16), "ACCEPTED");
+            h.runAfterDelay(9, () -> {
+                h.assertTrue(fuel(pack) == 2, "disabled pack does not spend fuel even with ascend input");
+                pack.set(MekanismDataComponents.JETPACK_MODE.get(), JetpackMode.VECTOR);
+                f.expect(f.jetpackInput(16), "ACCEPTED");
+                h.runAfterDelay(5, () -> {
+                    h.assertTrue(fuel(pack) == 0, "vector mode burns only the available fuel");
+                    h.assertTrue(f.actor.getZ() > f.pos.getZ() + .55, "vector thrust follows body pitch");
+                    h.assertTrue(!f.actor.getAbilities().mayfly, "jetpack does not grant native free flight");
+                    f.finish();
+                });
+            });
+        });
+    }
+
+    private static void fillJetpack(ItemStack stack, long amount) {
+        stack.getCapability(Capabilities.CHEMICAL.item()).setChemicalInTank(0,
+                new mekanism.api.chemical.ChemicalStack(MekanismChemicals.HYDROGEN.get(), amount));
+    }
+
+    private static long fuel(ItemStack stack) {
+        return stack.getCapability(Capabilities.CHEMICAL.item()).getChemicalInTank(0).getAmount();
     }
     @GameTest(template = "empty", timeoutTicks = 90)
     public static void relativeSidesReadBackAfterRotationAndRejectStaleState(GameTestHelper h) {
