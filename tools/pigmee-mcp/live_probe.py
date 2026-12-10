@@ -32,6 +32,9 @@ async def run():
             control = dict(root, session_id=lease["session_id"], generation=lease["generation"])
             observed = await call("pigmee.observe", control)
             assert observed["status"] == "COMPLETED" and observed["inventory"][0]["count"] == 7, observed
+            assert "entities" in observed and "environment" in observed and "supported_operations" in observed, observed
+            described = await call("pigmee.inspect", dict(control, dimension=observed["dimension"], kind="entity", entity_id=actor))
+            assert described["status"] == "COMPLETED" and described["target"]["entity_id"] == actor and "nbt" in described, described
             drop = dict(control, request_id=str(uuid.uuid4()), action=11, yaw=0, pitch=0)
             first = await call("pigmee.interact", drop)
             second = await call("pigmee.interact", drop)
@@ -40,7 +43,7 @@ async def run():
             assert receipt == first, receipt
             released = await call("pigmee.release", dict(control, request_id=str(uuid.uuid4())))
             assert released["status"] == "COMPLETED", released
-            print("PIGMEE_LIVE_MCP_PASS: real observe/action/duplicate/receipt/release", flush=True)
+            print("PIGMEE_LIVE_MCP_PASS: real observe/inspect/action/duplicate/receipt/release", flush=True)
 
 
 if __name__ == "__main__":

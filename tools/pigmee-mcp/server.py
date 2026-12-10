@@ -12,7 +12,7 @@ from mcp.server.fastmcp import FastMCP
 mcp = FastMCP("Pigmee Workstation")
 OPERATIONS = (
     "pigmee.list", "pigmee.status", "pigmee.receipt", "pigmee.new_window", "pigmee.acquire", "pigmee.release",
-    "pigmee.heartbeat", "pigmee.observe", "pigmee.select_slot", "pigmee.input",
+    "pigmee.heartbeat", "pigmee.observe", "pigmee.inspect", "pigmee.select_slot", "pigmee.input",
     "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click",
     "pigmee.move_to", "pigmee.task_status", "pigmee.cancel", "pigmee.toggle_flight",
     "pigmee.hazards", "machine.describe", "machine.configure",
@@ -60,9 +60,9 @@ def call_http(operation: str, request: dict[str, Any]) -> dict[str, Any]:
 
 
 @mcp.tool(name="pigmee.capabilities")
-async def capabilities() -> dict[str, Any]:
-    """Read the current server ID, supported operations and control/request budgets."""
-    return await asyncio.to_thread(call_http, "capabilities", {})
+async def capabilities(offset: int = 0) -> dict[str, Any]:
+    """Read the server ID and supported operations; page operation parameter contracts with next_offset."""
+    return await asyncio.to_thread(call_http, "capabilities", {"offset": offset})
 
 
 def register(operation: str) -> None:

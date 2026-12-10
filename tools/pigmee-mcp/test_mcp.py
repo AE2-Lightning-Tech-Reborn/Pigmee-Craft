@@ -24,7 +24,7 @@ class McpProtocolTest(unittest.TestCase):
                     return
                 request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if request["operation"] == "capabilities":
-                    response = {"status": "COMPLETED", "server_id": "fixture-server"}
+                    response = {"status": "COMPLETED", "server_id": "fixture-server", "offset": request.get("offset", 0)}
                 else:
                     key = request["request_id"]
                     if key not in receipts:
@@ -54,8 +54,11 @@ class McpProtocolTest(unittest.TestCase):
                         tools = await session.list_tools()
                         self.assertIn("pigmee.capabilities", {tool.name for tool in tools.tools})
                         self.assertIn("ae2.encode_pattern", {tool.name for tool in tools.tools})
+                        self.assertIn("pigmee.inspect", {tool.name for tool in tools.tools})
                         capabilities = await session.call_tool("pigmee.capabilities", {})
                         self.assertFalse(capabilities.isError)
+                        page = await session.call_tool("pigmee.capabilities", {"offset": 16})
+                        self.assertEqual(page.structuredContent["offset"], 16)
                         request = {"server_id": "fixture-server", "request_id": "lost-response-1", "actor_id": "fixture-actor", "session_id": "fixture-session", "generation": "fixture-session", "slot": 2}
                         first = await session.call_tool("pigmee.select_slot", {"request": request})
                         second = await session.call_tool("pigmee.select_slot", {"request": request})

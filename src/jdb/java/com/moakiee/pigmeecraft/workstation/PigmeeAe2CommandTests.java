@@ -33,6 +33,25 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("pigmeecraft_pigmee_ae2_commands")
 @PrefixGameTestTemplate(false)
 public final class PigmeeAe2CommandTests {
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void observeDistinctPartsAtOneCoordinate(GameTestHelper h) {
+        var f = new Fixture(h);
+        h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        var bus = (appeng.blockentity.networking.CableBusBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        bus.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, f.actor);
+        bus.addPart(AEParts.PATTERN_ENCODING_TERMINAL.asItem(), Direction.NORTH, f.actor);
+        bus.addPart(AEParts.CRAFTING_TERMINAL.asItem(), Direction.SOUTH, f.actor);
+        var request = f.request("pigmee.inspect"); request.addProperty("dimension", h.getLevel().dimension().location().toString());
+        request.addProperty("kind", "ae2_part"); request.addProperty("x", f.pos.getX()); request.addProperty("y", f.pos.getY()); request.addProperty("z", f.pos.getZ());
+        request.addProperty("face", "north"); var north = f.execute(request); f.expect(north, "COMPLETED");
+        request.addProperty("face", "south"); var south = f.execute(request); f.expect(south, "COMPLETED");
+        h.assertTrue(!north.getAsJsonObject("target").get("part").equals(south.getAsJsonObject("target").get("part")), "same coordinate preserves two distinct face identities");
+        request.addProperty("face", "center"); var center = f.execute(request); f.expect(center, "COMPLETED");
+        h.assertTrue(center.getAsJsonObject("target").get("face").getAsString().equals("center") && center.has("nbt"), "center cable independently inspected");
+        request.addProperty("face", "up"); f.expect(f.execute(request), "TARGET_CHANGED");
+        request.addProperty("face", "invalid"); f.expect(f.execute(request), "INVALID_REQUEST");
+        f.finish();
+    }
     private static int coordinate = 28008;
     private static final class Fixture {
         final GameTestHelper h;

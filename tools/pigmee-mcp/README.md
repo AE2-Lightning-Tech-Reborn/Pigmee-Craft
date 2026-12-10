@@ -52,7 +52,8 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | --- | --- |
 | `pigmee.receipt` | `server_id` 与 `original_request_id`；查询原回执 |
 | `pigmee.new_window` | 当前 `server_id`；结束自己的 AI 会话并续开账本 |
-| `pigmee.observe` | 可选 `offset`；返回独立库存和 32 个附近方块，按 `next_offset` 继续 |
+| `pigmee.observe` | 可选 `radius: 1..8`（默认 3）、`offset`、`entity_offset`；返回独立库存、32 个方块、16 个实体及环境。分别按 `next_offset`、`next_entity_offset` 翻页；实体含 UUID，掉落物含真实物品 |
+| `pigmee.inspect` | `dimension`、`kind: block/entity/ae2_part`；方块使用整数 `x/y/z`，实体使用 `entity_id`，AE2 部件另传 `face`（六个世界方向或 `center`）。读取 16 格内已加载目标，返回红石、流体、原生 NBT 或部件网络状态；`nbt_truncated` 标识有界截断 |
 | `pigmee.hazards` | Mekanism 环境下用 `actor_id` 查询活动身体。返回环境辐射率 `environment_sv_per_hour`、基线 `baseline_sv_per_hour`、可用时的身体剂量 `dose_sv` 及装备防护率 `equipment_shielding` |
 | `pigmee.select_slot` | `slot: 0..8` |
 | `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；有限原生输入 |

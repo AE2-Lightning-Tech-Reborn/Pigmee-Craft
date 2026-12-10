@@ -32,6 +32,25 @@ import net.neoforged.fml.ModList;
 
 /** Loaded only with AE2. Uses the actor's open native menu and its action source. */
 final class PigmeeAe2Operations {
+    static JsonObject inspectPart(PigmeeServerPlayer actor, net.minecraft.core.BlockPos pos, JsonObject request) {
+        if (!(actor.level().getBlockEntity(pos) instanceof appeng.api.parts.IPartHost host)) return result("UNSUPPORTED_TARGET");
+        String face = text(request, "face");
+        net.minecraft.core.Direction side = face.equals("center") ? null : net.minecraft.core.Direction.byName(face);
+        if (side == null && !face.equals("center")) return result("INVALID_REQUEST");
+        var part = host.getPart(side); if (part == null) return result("TARGET_CHANGED");
+        var response = result("COMPLETED"); var target = new JsonObject();
+        target.addProperty("kind", "ae2_part"); target.addProperty("dimension", actor.level().dimension().location().toString());
+        target.addProperty("x", pos.getX()); target.addProperty("y", pos.getY()); target.addProperty("z", pos.getZ()); target.addProperty("face", face);
+        target.addProperty("part", appeng.api.parts.IPartItem.getId(part.getPartItem()).toString());
+        var node = part.getGridNode();
+        if (node != null) {
+            target.addProperty("active", node.isActive()); target.addProperty("powered", node.isPowered());
+            target.addProperty("channels_available", node.meetsChannelRequirements()); target.addProperty("used_channels", node.getUsedChannels());
+            var connections = new JsonArray(); for (var direction : node.getConnectedSides()) connections.add(direction.getSerializedName()); target.add("connections", connections);
+        }
+        var data = new net.minecraft.nbt.CompoundTag(); part.writeToNBT(data, actor.registryAccess()); PigmeeWorldObservation.addNbt(response, data);
+        target.add("supported_operations", PigmeeOperationDescriptions.worldOperations()); response.add("target", target); return response;
+    }
     static String slotSemantic(PigmeeServerPlayer actor, net.minecraft.world.inventory.Slot slot) {
         if (!(actor.containerMenu instanceof AEBaseMenu menu)) return "";
         var semantic = menu.getSlotSemantic(slot);

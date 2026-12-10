@@ -72,7 +72,7 @@ public final class PigmeeCommandDispatcher {
                     || operation.equals("pigmee.new_window")
                     || operation.equals("ae2.inventory") || operation.equals("ae2.task_status") || operation.equals("ae2.pattern_providers") || operation.equals("configuration.describe")
                     || operation.equals("pigmee.task_status") || operation.equals("pigmee.hazards") || operation.equals("machine.describe")
-                    || operation.equals("pigmee.observe") || operation.equals("recipes.query") || operation.equals("recipes.inspect");
+                    || operation.equals("pigmee.observe") || operation.equals("pigmee.inspect") || operation.equals("recipes.query") || operation.equals("recipes.inspect");
             if (!read) {
                 if (!epoch(owner).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
                 receiptKey = owner + ":" + text(request, "request_id");
@@ -109,9 +109,12 @@ public final class PigmeeCommandDispatcher {
                     "pigmee.select_slot", "pigmee.input", "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click", "pigmee.menu_close"}) operations.add(name);
             operations.add("pigmee.move_to"); operations.add("pigmee.task_status"); operations.add("pigmee.cancel"); operations.add("pigmee.toggle_flight");
             operations.add("recipes.query"); operations.add("recipes.inspect");
+            operations.add("pigmee.inspect");
             if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) for (String name : new String[]{"pigmee.hazards", "machine.describe", "machine.configure"}) operations.add(name);
             if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.forget_task", "ae2.cancel", "configuration.describe", "configuration.apply"}) operations.add(name);
-            response.add("supported_operations", operations); return response;
+            int offset = request.has("offset") ? integer(request, "offset", 0, operations.size()) : 0;
+            response.add("supported_operations", operations); response.add("operation_descriptions", PigmeeOperationDescriptions.describeAll(operations, offset));
+            if (offset + 16 < operations.size()) response.addProperty("next_offset", offset + 16); return response;
         }
         if (operation.equals("pigmee.receipt")) {
             if (!epoch(owner).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
@@ -174,7 +177,8 @@ public final class PigmeeCommandDispatcher {
         }
         if (actor == null || actor.isRemoved() || actor.deactivationRequested()) return result("ACTOR_UNAVAILABLE");
         if (operation.equals("recipes.query") || operation.equals("recipes.inspect")) return PigmeeRecipeQueries.query(actor, operation, request);
-        if (operation.equals("pigmee.observe")) return observe(actor, request);
+        if (operation.equals("pigmee.observe")) return PigmeeWorldObservation.observe(actor, request);
+        if (operation.equals("pigmee.inspect")) return PigmeeWorldObservation.inspect(actor, request);
         if (operation.equals("pigmee.hazards")) return net.neoforged.fml.ModList.get().isLoaded("mekanism") ? PigmeeMekanismOperations.hazards(actor) : result("MEKANISM_UNAVAILABLE");
         var control = controls.get(id);
         if (control == null || !control.owner.equals(owner) || !control.token.toString().equals(text(request, "session_id"))
@@ -303,22 +307,6 @@ public final class PigmeeCommandDispatcher {
         }
         control.menuItems = items; control.carried = carried;
         return control.actor.nativeActionCurrent() && control.actor.containerMenu == menu;
-    }
-    private JsonObject observe(PigmeeServerPlayer actor, JsonObject request) {
-        var response = result("COMPLETED"); var inventory = new JsonArray();
-        for (int i = 0; i < actor.getInventory().getContainerSize(); i++) inventory.add(item(actor.getInventory().getItem(i)));
-        response.add("inventory", inventory);
-        var blocks = new JsonArray(); int offset = request.has("offset") ? integer(request, "offset", 0, 342) : 0;
-        var center = actor.blockPosition(); int index = 0, returned = 0;
-        for (var mutable : BlockPos.betweenClosed(center.offset(-3, -3, -3), center.offset(3, 3, 3))) {
-            if (index++ < offset) continue;
-            if (returned++ >= 32) { response.addProperty("next_offset", index - 1); break; }
-            var block = new JsonObject(); block.addProperty("x", mutable.getX()); block.addProperty("y", mutable.getY()); block.addProperty("z", mutable.getZ());
-            if (actor.serverLevel().getChunkSource().getChunkNow(mutable.getX() >> 4, mutable.getZ() >> 4) == null) block.addProperty("status", "UNLOADED_TARGET");
-            else block.addProperty("state", actor.level().getBlockState(mutable).toString());
-            blocks.add(block);
-        }
-        response.add("blocks", blocks); return response;
     }
     private boolean current(Control control) {
         var actor = control.actor;
