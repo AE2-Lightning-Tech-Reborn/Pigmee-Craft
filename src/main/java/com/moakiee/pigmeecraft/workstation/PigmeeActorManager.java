@@ -32,6 +32,8 @@ public final class PigmeeActorManager {
     private final MinecraftServer server;
     private final PigmeeControlLeases controls = new PigmeeControlLeases(this);
     private final PigmeeCreativeCatalog creativeCatalog = new PigmeeCreativeCatalog();
+    private final PigmeeCommandDispatcher commands;
+    public PigmeeCommandDispatcher commands() { return commands; }
     PigmeeCreativeCatalog creativeCatalog() { return creativeCatalog; }
     public PigmeeControlLeases controls() { return controls; }
     final PigmeeActorStore store;
@@ -48,6 +50,7 @@ public final class PigmeeActorManager {
 
     PigmeeActorManager(MinecraftServer server) {
         this.server = server;
+        commands = new PigmeeCommandDispatcher(server, this);
         Path data = server.getWorldPath(LevelResource.ROOT).resolve("data");
         savePath = data.resolve(PigmeeActorStore.KEY + ".dat");
         runningMarker = data.resolve(PigmeeActorStore.KEY + ".running");
@@ -245,6 +248,7 @@ public final class PigmeeActorManager {
         try {
             PigmeeServerPlayer actor = store.live.get(record.id);
             if (actor != null) actor.requestDeactivation();
+            commands.revoke(record.id);
             controls.releaseActor(record.id);
             boolean notifyDeath = false;
             if (actor != null) {
@@ -289,6 +293,7 @@ public final class PigmeeActorManager {
 
     void afterTick() {
         controls.tick();
+        commands.tick();
         int idleGrace = PigmeeCommonConfig.workstationIdleGraceTicks();
         long now = server.overworld().getGameTime();
         for (var actor : new ArrayList<>(store.live.values())) {
@@ -299,7 +304,7 @@ public final class PigmeeActorManager {
                 var record = require(id);
                 record.diagnostic = "Unexpected removal; manual inspection required";
                 detach(record, PigmeeActorStore.State.QUARANTINED);
-            } else if (actor.deactivationRequested() || idleGrace > 0 && !controls.controlsActor(id)
+            } else if (actor.deactivationRequested() || idleGrace > 0 && !controls.controlsActor(id) && !commands.controlsActor(id)
                     && now - require(id).idleSince >= idleGrace) {
                 deactivate(id);
             }
@@ -312,6 +317,7 @@ public final class PigmeeActorManager {
 
     void shutdown() {
         stopping = true;
+        commands.shutdown();
         // Dormant/dead bodies may still have generation and save callbacks to unload.
         drainingShutdown |= markedRunning;
         for (var record : new ArrayList<>(store.records.values())) {

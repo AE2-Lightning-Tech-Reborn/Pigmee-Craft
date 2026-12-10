@@ -68,6 +68,7 @@ public final class PigmeeControlLeases {
             }
             if (!authorized(owner, actor)) throw new IllegalStateException("Control needs your Pigmee in the same dimension; 32-block local range or an enabled remote view up to 1024 blocks");
             if (actor.processingAction() || releasingActors.contains(actorId)) throw new IllegalStateException("Pigmee is completing an action or releasing control");
+            manager.commands().revoke(actorId);
             var existing = actors.get(actorId);
             if (existing != null && existing.controller != owner) throw new IllegalStateException("Pigmee already controlled");
             releaseOwner(owner);

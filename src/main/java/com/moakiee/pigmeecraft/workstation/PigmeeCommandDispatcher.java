@@ -1,0 +1,236 @@
+package com.moakiee.pigmeecraft.workstation;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+
+/** One server-thread ledger and control authority for every automation transport. */
+public final class PigmeeCommandDispatcher {
+    private final MinecraftServer server;
+    private final PigmeeActorManager manager;
+    private final UUID epoch = UUID.randomUUID();
+    private final Map<UUID, Control> controls = new HashMap<>();
+    private final Map<String, Receipt> receipts = new LinkedHashMap<>();
+    private final java.util.Set<UUID> transitioning = new java.util.HashSet<>();
+    private boolean closed;
+    private static final int MAX_RECEIPTS = 1024;
+    private record Receipt(JsonObject request, JsonObject result) {}
+    private static final class Control {
+        final UUID owner, token = UUID.randomUUID();
+        final PigmeeServerPlayer actor;
+        int deadline, actionTick = -1, inputTick = -1;
+        String actionResult = "ready";
+        net.minecraft.world.inventory.AbstractContainerMenu menu;
+        UUID menuId;
+        Control(UUID owner, PigmeeServerPlayer actor, int now) { this.owner = owner; this.actor = actor; deadline = now + 200; }
+    }
+    PigmeeCommandDispatcher(MinecraftServer server, PigmeeActorManager manager) { this.server = server; this.manager = manager; }
+    public UUID epoch() { return epoch; }
+    static JsonObject result(String status) { var result = new JsonObject(); result.addProperty("status", status); return result; }
+    static String text(JsonObject object, String key) {
+        if (!object.has(key) || !object.get(key).isJsonPrimitive() || !object.get(key).getAsJsonPrimitive().isString()) throw new IllegalArgumentException(key);
+        String value = object.get(key).getAsString();
+        if (value.isEmpty() || value.length() > 256) throw new IllegalArgumentException(key);
+        return value;
+    }
+    static int integer(JsonObject object, String key, int min, int max) {
+        if (!object.has(key) || !object.get(key).isJsonPrimitive() || !object.get(key).getAsJsonPrimitive().isNumber()) throw new IllegalArgumentException(key);
+        int value = object.get(key).getAsBigDecimal().intValueExact();
+        if (value < min || value > max) throw new IllegalArgumentException(key);
+        return value;
+    }
+    static double number(JsonObject object, String key, double min, double max) {
+        if (!object.has(key) || !object.get(key).isJsonPrimitive() || !object.get(key).getAsJsonPrimitive().isNumber()) throw new IllegalArgumentException(key);
+        double value = object.get(key).getAsDouble();
+        if (!Double.isFinite(value) || value < min || value > max) throw new IllegalArgumentException(key);
+        return value;
+    }
+    public JsonObject execute(UUID owner, JsonObject request) {
+        if (!server.isSameThread()) throw new IllegalStateException("Commands require the server thread");
+        if (closed || !server.isRunning()) return result("SERVER_STOPPED");
+        String receiptKey = null;
+        try {
+            if (owner == null || request.toString().length() > 32_768 || integer(request, "protocol_version", 1, 1) != 1) return result("INVALID_REQUEST");
+            String operation = text(request, "operation");
+            boolean read = operation.equals("capabilities") || operation.equals("pigmee.list") || operation.equals("pigmee.status")
+                    || operation.equals("pigmee.observe") || operation.equals("recipes.query") || operation.equals("recipes.inspect");
+            if (!read) {
+                if (!epoch.toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
+                receiptKey = owner + ":" + text(request, "request_id");
+                var previous = receipts.get(receiptKey);
+                if (previous != null) return previous.request.equals(request) ? previous.result.deepCopy() : result("REQUEST_CONFLICT");
+                if (receipts.size() >= MAX_RECEIPTS) return result("QUEUE_FULL");
+                receipts.put(receiptKey, new Receipt(request.deepCopy(), result("ACCEPTED")));
+            }
+            var response = dispatch(owner, operation, request);
+            if (receiptKey != null) {
+                response.addProperty("request_id", text(request, "request_id"));
+                receipts.put(receiptKey, new Receipt(request.deepCopy(), response.deepCopy()));
+            }
+            return response;
+        } catch (IllegalArgumentException | ArithmeticException invalid) {
+            var response = result("INVALID_REQUEST");
+            if (receiptKey != null && receipts.containsKey(receiptKey)) receipts.put(receiptKey, new Receipt(request.deepCopy(), response.deepCopy()));
+            return response;
+        } catch (RuntimeException failure) {
+            com.mojang.logging.LogUtils.getLogger().error("Pigmee command failed", failure);
+            var response = result("OPERATION_FAILED");
+            // A native callback can fail after changing inventory. Retain the outcome rather than retry it.
+            if (receiptKey != null) receipts.put(receiptKey, new Receipt(request.deepCopy(), response.deepCopy()));
+            return response;
+        }
+    }
+    private JsonObject dispatch(UUID owner, String operation, JsonObject request) {
+        if (operation.equals("capabilities")) {
+            var response = result("COMPLETED"); response.addProperty("protocol_version", 1); response.addProperty("server_id", epoch.toString());
+            response.addProperty("receipt_capacity", MAX_RECEIPTS); response.addProperty("lease_ticks", 200);
+            var operations = new JsonArray();
+            for (String name : new String[] {"pigmee.list", "pigmee.status", "pigmee.acquire", "pigmee.release", "pigmee.heartbeat", "pigmee.observe",
+                    "pigmee.select_slot", "pigmee.input", "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click", "pigmee.menu_close"}) operations.add(name);
+            response.add("supported_operations", operations); return response;
+        }
+        if (operation.equals("pigmee.list")) {
+            var response = result("COMPLETED"); var actors = new JsonArray();
+            for (var id : manager.ids()) if (manager.ownedBy(id, owner)) { var entry = new JsonObject(); entry.addProperty("actor_id", id.toString()); entry.addProperty("state", manager.status(id)); actors.add(entry); }
+            response.add("actors", actors); return response;
+        }
+        UUID id = UUID.fromString(text(request, "actor_id"));
+        if (!manager.ownedBy(id, owner)) return result("NO_CONTROL");
+        if (operation.equals("pigmee.status")) {
+            var response = result("COMPLETED"); response.addProperty("state", manager.status(id));
+            response.addProperty("control", manager.controls().controlsActor(id) ? "MANUAL" : controls.containsKey(id) ? "AI" : "IDLE");
+            var control = controls.get(id); if (control != null) response.addProperty("native_result", control.actionResult);
+            var death = manager.death(id); if (death != null) response.addProperty("death", death.message().getString());
+            var actor = manager.active(id); if (actor != null) { response.addProperty("health", actor.getHealth()); response.addProperty("dimension", actor.level().dimension().location().toString()); response.addProperty("x", actor.getX()); response.addProperty("y", actor.getY()); response.addProperty("z", actor.getZ()); }
+            return response;
+        }
+        if (manager.death(id) != null) return result("ACTOR_DEAD");
+        var actor = manager.active(id);
+        if (operation.equals("pigmee.acquire")) {
+            if (transitioning.contains(id)) return result("BUSY");
+            if (manager.controls().controlsActor(id)) return result("MANUAL_CONTROL");
+            if (controls.containsKey(id)) return result("ALREADY_CONTROLLED");
+            if (actor == null) actor = manager.activate(id);
+            if (actor.processingAction() || actor.deactivationRequested() || !actor.isAlive() || actor.isRemoved()) return result("ACTOR_UNAVAILABLE");
+            transitioning.add(id);
+            try { actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); actor.closeContainer(); }
+            finally { transitioning.remove(id); }
+            if (manager.active(id) != actor || actor.deactivationRequested() || !actor.isAlive() || actor.isRemoved() || manager.controls().controlsActor(id)) return result("ACTOR_UNAVAILABLE");
+            var control = new Control(owner, actor, server.getTickCount()); controls.put(id, control);
+            var response = result("COMPLETED"); response.addProperty("session_id", control.token.toString()); response.addProperty("generation", control.token.toString()); return response;
+        }
+        if (actor == null || actor.isRemoved() || actor.deactivationRequested()) return result("ACTOR_UNAVAILABLE");
+        if (operation.equals("pigmee.observe")) return observe(actor, request);
+        var control = controls.get(id);
+        if (control == null || !control.owner.equals(owner) || !control.token.toString().equals(text(request, "session_id"))
+                || !control.token.toString().equals(text(request, "generation")) || !current(control)) return result("STALE_SESSION");
+        if (operation.equals("pigmee.heartbeat")) { control.deadline = server.getTickCount() + 200; return result("COMPLETED"); }
+        if (operation.equals("pigmee.release")) { revoke(id); return result("COMPLETED"); }
+        if (actor.processingAction() || control.actionTick == server.getTickCount()) return result("BUSY");
+        control.actionTick = server.getTickCount();
+        actor.beginAction(() -> current(control));
+        try {
+            if (operation.equals("pigmee.select_slot")) return result(PigmeeNativeActions.perform(actor, PigmeeNativeActions.SELECT_SLOT, integer(request, "slot", 0, 8), actor::nativeActionCurrent).equals("selected") ? "COMPLETED" : "BLOCKED");
+            if (operation.equals("pigmee.stop")) { actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); return result("COMPLETED"); }
+            if (operation.equals("pigmee.input")) {
+                if (actor.containerMenu != actor.inventoryMenu) return result("BUSY");
+                actor.controlInput(integer(request, "flags", 0, 127), (float) number(request, "yaw", -360, 360), (float) number(request, "pitch", -90, 90));
+                control.inputTick = server.getTickCount();
+                control.deadline = server.getTickCount() + 40; return result("ACCEPTED");
+            }
+            if (operation.equals("pigmee.interact")) {
+                actor.clearControlInput();
+                actor.setYRot((float) number(request, "yaw", -360, 360)); actor.setYHeadRot(actor.getYRot()); actor.setXRot((float) number(request, "pitch", -90, 90));
+                int action = integer(request, "action", 1, 11);
+                if (action == PigmeeNativeActions.OPEN_INVENTORY || action == PigmeeNativeActions.CLOSE_MENU) return result("UNSUPPORTED_OPERATION");
+                var outcome = PigmeeNativeActions.perform(actor, action, actor.getInventory().selected, actor::nativeActionCurrent);
+                control.actionResult = outcome;
+                String status = switch (outcome) {
+                    case "breaking" -> "RUNNING";
+                    case "used", "menu_opened", "released", "swapped", "dropped", "attacked", "broken" -> "COMPLETED";
+                    case "unloaded" -> "UNLOADED_TARGET";
+                    case "out_of_reach" -> "OUT_OF_REACH";
+                    case "busy", "cooldown" -> "BUSY";
+                    default -> "BLOCKED";
+                };
+                var response = result(status); response.addProperty("native_result", outcome); return response;
+            }
+            if (operation.equals("pigmee.menu")) {
+                if (!actor.containerMenu.stillValid(actor)) { actor.closeContainer(); return result("TARGET_CHANGED"); }
+                actor.containerMenu.broadcastChanges();
+                if (control.menu != actor.containerMenu) { control.menu = actor.containerMenu; control.menuId = UUID.randomUUID(); }
+                var response = result("COMPLETED"); response.addProperty("window", actor.containerMenu.containerId); response.addProperty("revision", actor.containerMenu.getStateId());
+                response.addProperty("menu_id", control.menuId.toString());
+                var slots = new JsonArray();
+                if (actor.containerMenu.slots.size() > 128) return result("UNSUPPORTED_OPERATION");
+                for (var slot : actor.containerMenu.slots) slots.add(item(slot.getItem()));
+                response.add("slots", slots); response.add("carried", item(actor.containerMenu.getCarried())); return response;
+            }
+            if (operation.equals("pigmee.menu_click")) {
+                var menu = actor.containerMenu;
+                if (control.menu != menu || control.menuId == null || !control.menuId.toString().equals(text(request, "menu_id"))) return result("STALE_STATE");
+                if (!menu.stillValid(actor)) { actor.closeContainer(); return result("TARGET_CHANGED"); }
+                menu.broadcastChanges();
+                if (integer(request, "window", 0, 100) != menu.containerId || integer(request, "revision", 0, 32767) != menu.getStateId()) return result("STALE_STATE");
+                int slot = integer(request, "slot", 0, menu.slots.size() - 1), button = integer(request, "button", 0, 1);
+                if (menu.slots.size() > 128) return result("UNSUPPORTED_OPERATION");
+                menu.clicked(slot, button, net.minecraft.world.inventory.ClickType.PICKUP, actor); menu.broadcastChanges();
+                return result("COMPLETED");
+            }
+            if (operation.equals("pigmee.menu_close")) { actor.closeContainer(); control.menu = null; control.menuId = null; return result("COMPLETED"); }
+            return result("UNSUPPORTED_OPERATION");
+        } finally { actor.endAction(); }
+    }
+    static JsonObject item(net.minecraft.world.item.ItemStack stack) {
+        var result = new JsonObject(); result.addProperty("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()); result.addProperty("count", stack.getCount());
+        result.addProperty("components", stack.getComponents().toString()); return result;
+    }
+    private JsonObject observe(PigmeeServerPlayer actor, JsonObject request) {
+        var response = result("COMPLETED"); var inventory = new JsonArray();
+        for (int i = 0; i < actor.getInventory().getContainerSize(); i++) inventory.add(item(actor.getInventory().getItem(i)));
+        response.add("inventory", inventory);
+        var blocks = new JsonArray(); int offset = request.has("offset") ? integer(request, "offset", 0, 342) : 0;
+        var center = actor.blockPosition(); int index = 0, returned = 0;
+        for (var mutable : BlockPos.betweenClosed(center.offset(-3, -3, -3), center.offset(3, 3, 3))) {
+            if (index++ < offset) continue;
+            if (returned++ >= 32) { response.addProperty("next_offset", index - 1); break; }
+            var block = new JsonObject(); block.addProperty("x", mutable.getX()); block.addProperty("y", mutable.getY()); block.addProperty("z", mutable.getZ());
+            if (actor.serverLevel().getChunkSource().getChunkNow(mutable.getX() >> 4, mutable.getZ() >> 4) == null) block.addProperty("status", "UNLOADED_TARGET");
+            else block.addProperty("state", actor.level().getBlockState(mutable).toString());
+            blocks.add(block);
+        }
+        response.add("blocks", blocks); return response;
+    }
+    private boolean current(Control control) {
+        var actor = control.actor;
+        return !closed && controls.get(actor.getUUID()) == control && server.getTickCount() <= control.deadline
+                && manager.active(actor.getUUID()) == actor && actor.isAlive() && !actor.isRemoved() && !actor.deactivationRequested()
+                && !manager.controls().controlsActor(actor.getUUID());
+    }
+    boolean controlsActor(UUID id) { var control = controls.get(id); return control != null && current(control); }
+    void revoke(UUID id) {
+        var control = controls.remove(id); if (control == null) return;
+        transitioning.add(id);
+        var actor = control.actor;
+        try { actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); actor.closeContainer(); }
+        finally { manager.controlReleased(actor); transitioning.remove(id); }
+    }
+    void tick() {
+        for (var control : java.util.List.copyOf(controls.values())) {
+            if (!current(control)) revoke(control.actor.getUUID());
+            else if (!control.actor.processingAction()) {
+                if (server.getTickCount() - control.inputTick > 5) control.actor.clearControlInput();
+                control.actor.beginAction(() -> current(control));
+                try { var outcome = control.actor.breaking.tick(); if (outcome != null) control.actionResult = outcome; }
+                finally { control.actor.endAction(); }
+            }
+        }
+    }
+    void shutdown() { closed = true; for (var id : java.util.List.copyOf(controls.keySet())) revoke(id); }
+}
