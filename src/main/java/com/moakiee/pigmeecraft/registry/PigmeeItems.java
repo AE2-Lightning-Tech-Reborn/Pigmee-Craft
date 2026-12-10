@@ -30,6 +30,9 @@ public final class PigmeeItems {
                     com.moakiee.pigmeecraft.workstation.PigmeeRemoteControlItem::new,
                     new Item.Properties());
 
+    public static final DeferredItem<com.moakiee.pigmeecraft.workstation.PigmeeCarrierItem> PIGMEE_CARRIER =
+            ITEMS.registerItem("pigmee_carrier", com.moakiee.pigmeecraft.workstation.PigmeeCarrierItem::new);
+
     public static final DeferredItem<ResearchNoteItem> RESEARCH_NOTE =
             com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech() ? ITEMS.registerItem(
                     "research_note", ResearchNoteItem::new, new Item.Properties().stacksTo(16)) : null;

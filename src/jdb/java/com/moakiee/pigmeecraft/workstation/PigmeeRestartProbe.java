@@ -4,10 +4,15 @@ import java.nio.file.Files;
 import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +46,9 @@ public final class PigmeeRestartProbe {
             }
             if (phase.startsWith("mekanism_")) {
                 mekanismRestart(phase, manager, level); return;
+            }
+            if (phase.startsWith("carrier_")) {
+                carrierRestart(phase, manager, level); return;
             }
             if (phase.equals("prepare")) {
                 if (ticks == 1) {
@@ -153,6 +161,74 @@ public final class PigmeeRestartProbe {
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
+    }
+
+    private static void carrierRestart(String phase, PigmeeActorManager manager,
+            net.minecraft.server.level.ServerLevel overworld) throws java.io.IOException {
+        if (ticks != 30) return;
+        var server = overworld.getServer();
+        var nether = server.getLevel(Level.NETHER);
+        var hand = InteractionHand.MAIN_HAND;
+        var owner = new ControllerPrincipal(overworld);
+        var floor = new BlockPos(13248, 99, 13248);
+        var carrierSave = server.getWorldPath(LevelResource.ROOT).resolve("pigmee-carrier-probe.dat");
+        if (phase.equals("carrier_pack")) {
+            check(manager.ids().isEmpty(), "carrier probe requires a fresh world");
+            PigmeeCarrierGameTests.buildSpace(overworld, floor);
+            PigmeeCarrierGameTests.standNear(owner, overworld, floor);
+            var actor = manager.activate(manager.prepare(owner.getUUID(), overworld, Vec3.atBottomCenterOf(floor.above()),
+                    0, PigmeeVariant.CREATIVE).id);
+            actor.getInventory().setItem(0, new ItemStack(Items.EMERALD, 13));
+            owner.setItemInHand(hand, com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_CARRIER.toStack());
+            owner.interactOn(actor, hand);
+            check(manager.active(actor.getUUID()) == null && PigmeeCarrierItem.claim(owner.getMainHandItem()) != null,
+                    "real pack leaves one claim and no live body");
+        } else {
+            var saved = NbtIo.readCompressed(carrierSave, NbtAccounter.unlimitedHeap());
+            owner.setItemInHand(hand, ItemStack.parse(overworld.registryAccess(), saved.getCompound("Stack")).orElseThrow());
+            var claim = PigmeeCarrierItem.claim(owner.getMainHandItem());
+            check(claim != null && manager.ids().size() == 1 && manager.activeCount() == 0, "one on-disk carrier and identity");
+            var record = manager.store.records.get(claim.actor());
+            check(claim.token().equals(record.carrierToken), "saved item claim matches world token");
+            if (phase.equals("carrier_verify_crash")) {
+                check(record.state == PigmeeActorStore.State.QUARANTINED, "unclean restart quarantines saved carrier");
+                PigmeeCarrierGameTests.standNear(owner, overworld, floor);
+                PigmeeCarrierGameTests.click(owner, hand, floor);
+                check(manager.activeCount() == 0 && overworld.getEntity(claim.actor()) == null
+                                && nether.getEntity(claim.actor()) == null, "crash does not replay deployment");
+            } else {
+                check(record.state == PigmeeActorStore.State.CARRIED, "clean restart keeps body carried");
+                var destination = phase.equals("carrier_deploy") ? nether : overworld;
+                PigmeeCarrierGameTests.buildSpace(destination, floor);
+                PigmeeCarrierGameTests.standNear(owner, destination, floor);
+                PigmeeCarrierGameTests.click(owner, hand, floor);
+                var actor = manager.active(claim.actor());
+                check(actor != null && actor.serverLevel() == destination && actor.isCreative()
+                        && actor.getInventory().getItem(0).getCount() == 13
+                        && PigmeeCarrierItem.empty(owner.getMainHandItem()), "original creative body deploys from disk exactly once");
+                if (phase.equals("carrier_crash")) {
+                    actor.getInventory().setItem(0, ItemStack.EMPTY);
+                    check(Files.exists(overworld.getServer().getWorldPath(LevelResource.ROOT)
+                            .resolve("data/pigmeecraft_pigmee_p0.running")), "crash marker precedes deployment");
+                    System.out.println("PIGMEE_RESTART_CARRIER_CRASH_PASS");
+                    System.out.flush();
+                    Runtime.getRuntime().halt(86);
+                }
+                owner.interactOn(actor, hand);
+                var repacked = PigmeeCarrierItem.claim(owner.getMainHandItem());
+                check(repacked != null && repacked.actor().equals(claim.actor()) && !repacked.token().equals(claim.token()),
+                        "repacking keeps the identity and rotates its token");
+            }
+        }
+        if (!phase.equals("carrier_verify_crash")) {
+            var saved = new CompoundTag();
+            saved.put("Stack", owner.getMainHandItem().save(overworld.registryAccess()));
+            NbtIo.writeCompressed(saved, carrierSave);
+        }
+        owner.getAdvancements().stopListening();
+        owner.getTextFilter().leave();
+        System.out.println("PIGMEE_RESTART_" + phase.toUpperCase(java.util.Locale.ROOT) + "_PASS");
+        server.halt(false);
     }
 
     private static void mekanismRestart(String phase, PigmeeActorManager manager,

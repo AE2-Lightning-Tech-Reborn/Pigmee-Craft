@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:leather" },
+    { "item": "minecraft:leather" },
+    { "item": "minecraft:string" },
+    { "item": "minecraft:iron_ingot" }
+  ],
+  "result": {
+    "id": "pigmeecraft:pigmee_carrier",
+    "count": 1
+  }
+}

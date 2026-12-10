@@ -17,15 +17,16 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 final class PigmeeActorStore extends SavedData {
     static final String KEY = "pigmeecraft_pigmee_p0";
     static final int MAX_RECORDS = 4096;
-    static final int SCHEMA = 4;
+    static final int SCHEMA = 5;
     static final Factory<PigmeeActorStore> FACTORY = new Factory<>(PigmeeActorStore::new, PigmeeActorStore::load);
-    enum State { ACTIVE, DORMANT, DEAD, QUARANTINED }
+    enum State { ACTIVE, DORMANT, CARRIED, DEAD, QUARANTINED }
 
     static final class Record {
         final UUID id;
         final UUID owner;
         final PigmeeVariant variant;
         CompoundTag origin;
+        UUID carrierToken;
         PigmeeDeathRecord death;
         String ownerName = "";
         State state;
@@ -52,16 +53,17 @@ final class PigmeeActorStore extends SavedData {
     private static PigmeeActorStore load(CompoundTag tag, HolderLookup.Provider registries) {
         PigmeeActorStore store = new PigmeeActorStore();
         try {
-            if (tag.getInt("Schema") < 1 || tag.getInt("Schema") > SCHEMA) throw new IllegalArgumentException("unsupported schema");
+            int schema = tag.getInt("Schema");
+            if (schema < 1 || schema > SCHEMA) throw new IllegalArgumentException("unsupported schema");
             if (!tag.contains("CleanShutdown", Tag.TAG_BYTE)) throw new IllegalArgumentException("missing shutdown state");
             ListTag actorRows = requireList(tag, "Actors", Tag.TAG_COMPOUND);
-            if (actorRows.size() > (tag.getInt("Schema") < 4 ? 8 : MAX_RECORDS)) throw new IllegalArgumentException("unsupported actor count");
+            if (actorRows.size() > (schema < 4 ? 8 : MAX_RECORDS)) throw new IllegalArgumentException("unsupported actor count");
             for (Tag entry : actorRows) {
                 CompoundTag row = (CompoundTag) entry;
                 UUID id = row.getUUID("Id");
                 UUID owner = row.getUUID("Owner");
                 if (id.equals(owner)) throw new IllegalArgumentException("owner identity reused");
-                Record record = new Record(id, owner, tag.getInt("Schema") == 1 ? PigmeeVariant.NORMAL : PigmeeVariant.valueOf(row.getString("Variant")),
+                Record record = new Record(id, owner, schema == 1 ? PigmeeVariant.NORMAL : PigmeeVariant.valueOf(row.getString("Variant")),
                         State.valueOf(row.getString("State")), row.getCompound("Player").copy());
                 validatePlayerData(record.playerData, registries);
                 if (!record.playerData.hasUUID("UUID") || !id.equals(record.playerData.getUUID("UUID"))) {
@@ -69,6 +71,15 @@ final class PigmeeActorStore extends SavedData {
                 }
                 record.diagnostic = row.getString("Diagnostic");
                 record.ownerName = row.getString("OwnerName");
+                if (row.contains("Carrier")) {
+                    if (schema < 5 || !row.hasUUID("Carrier")
+                            || record.state != State.CARRIED && record.state != State.QUARANTINED) {
+                        throw new IllegalArgumentException("invalid carrier state");
+                    }
+                    record.carrierToken = row.getUUID("Carrier");
+                } else if (record.state == State.CARRIED) {
+                    throw new IllegalArgumentException("missing carrier token");
+                }
                 if (row.contains("Death")) {
                     if (!row.contains("Death", Tag.TAG_COMPOUND)) throw new IllegalArgumentException("Malformed death record");
                     record.death = PigmeeDeathRecord.load(row.getCompound("Death"), registries);
@@ -197,6 +208,7 @@ final class PigmeeActorStore extends SavedData {
             if (record.death != null) row.put("Death", record.death.save(registries));
             row.putString("Variant", record.variant.name());
             if (record.origin != null) row.put("Origin", record.origin.copy());
+            if (record.carrierToken != null) row.putUUID("Carrier", record.carrierToken);
             row.putString("State", record.state.name());
             row.putString("Diagnostic", record.diagnostic);
             row.put("Player", record.playerData.copy());

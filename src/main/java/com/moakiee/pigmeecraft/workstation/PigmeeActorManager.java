@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.IOUtilities;
@@ -125,14 +125,14 @@ public final class PigmeeActorManager {
     }
 
     public PigmeeServerPlayer activate(UUID id) {
-        return activate(id, false);
+        return activate(id, false, null);
     }
 
     PigmeeServerPlayer activateControllerConversion(UUID id) {
-        return activate(id, true);
+        return activate(id, true, null);
     }
 
-    private PigmeeServerPlayer activate(UUID id, boolean controllerConversion) {
+    private PigmeeServerPlayer activate(UUID id, boolean controllerConversion, PigmeeCarrierItem.Deployment deployment) {
         checkAdmission();
         if (detaching.contains(id)) throw new IllegalStateException("Workstation is completing body removal");
         var record = require(id);
@@ -144,6 +144,9 @@ public final class PigmeeActorManager {
         if (record.state == PigmeeActorStore.State.DEAD || record.state == PigmeeActorStore.State.QUARANTINED) {
             throw new IllegalStateException("Cannot activate " + record.state + ": " + record.diagnostic);
         }
+        if (record.state == PigmeeActorStore.State.CARRIED && deployment == null) {
+            throw new IllegalStateException("Deploy this Pigmee from its carrier");
+        }
         checkActiveCapacity();
         activating.add(id);
         try {
@@ -151,9 +154,10 @@ public final class PigmeeActorManager {
                 if (world.getEntity(id) != null) throw new IllegalStateException("UUID already exists in world");
             }
             if (server.getPlayerList().getPlayer(id) != null) throw new IllegalStateException("UUID in login list");
-            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION,
-                    ResourceLocation.parse(record.playerData.getString("Dimension"))));
+            ServerLevel level = deployment == null ? server.getLevel(ResourceKey.create(Registries.DIMENSION,
+                    ResourceLocation.parse(record.playerData.getString("Dimension")))) : deployment.level();
             if (level == null) throw new IllegalStateException("Saved dimension unavailable");
+            if (deployment != null) deployment.verify(null);
             if (record.origin != null) {
                 ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION,
                         ResourceLocation.parse(record.origin.getString("Dimension"))));
@@ -165,33 +169,114 @@ public final class PigmeeActorManager {
                 }
             }
             PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, record.owner, record.variant);
+            boolean joinAttempted = false;
+            boolean joinDenied = false;
             try {
                 actor.load(store.activationData(record));
                 if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
+                if (deployment != null) {
+                    var position = deployment.position();
+                    actor.moveTo(position.x, position.y, position.z, deployment.owner().getYRot(), 0);
+                    actor.resetFallDistance();
+                    actor.setPortalCooldown();
+                }
                 actor.setGameMode(record.variant.gameType());
                 if (actor.gameMode.getGameModeForPlayer() != record.variant.gameType()) throw new IllegalStateException("Game mode change denied by native hook");
                 PigmeePhaseFlight.tick(actor);
                 actor.setDeltaMovement(Vec3.ZERO);
                 actor.initInventoryMenu();
+                if (deployment != null) deployment.verify(actor);
                 sendProfile(actor);
+                joinAttempted = true;
                 level.addNewPlayer(actor); // Tracking installs native DistanceManager player tickets.
-                if (level.getEntity(id) != actor) throw new IllegalStateException("EntityJoinLevelEvent denied actor");
+                joinDenied = level.getEntity(id) != actor;
+                if (joinDenied) throw new IllegalStateException("EntityJoinLevelEvent denied actor");
                 checkAdmission();
+                if (deployment != null) {
+                    if (!actor.isAlive() || actor.isRemoved() || !deployment.position().equals(actor.position())) {
+                        throw new IllegalStateException("Pigmee changed during deployment");
+                    }
+                    deployment.verify(actor);
+                }
             } catch (RuntimeException | Error failed) {
+                boolean retry = deployment != null && failed instanceof IllegalStateException
+                        && (!joinAttempted || joinDenied) && actor.isAlive() && !actor.isRemoved();
                 actor.detach();
-                record.state = PigmeeActorStore.State.QUARANTINED;
-                record.diagnostic = "World admission failed: " + failed.getMessage();
+                if (!retry) {
+                    record.state = PigmeeActorStore.State.QUARANTINED;
+                    record.diagnostic = "World admission failed: " + failed.getMessage();
+                }
                 store.setDirty();
                 server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(id)));
                 throw failed;
             }
             store.live.put(id, actor);
             record.state = PigmeeActorStore.State.ACTIVE;
+            record.carrierToken = null;
             record.idleSince = server.overworld().getGameTime();
             store.cleanShutdown = false;
             store.setDirty();
             return actor;
         } finally { activating.remove(id); }
+    }
+
+    void pack(ServerPlayer owner, InteractionHand hand, PigmeeServerPlayer actor) {
+        checkAdmission();
+        var id = actor.getUUID();
+        var level = actor.serverLevel();
+        var stack = owner.getItemInHand(hand);
+        if (!ownedBy(id, owner.getUUID()) || active(id) != actor || detaching.contains(id)
+                || !actor.isAlive() || actor.isRemoved() || actor.isPassenger() || actor.isVehicle()
+                || actor.processingAction() || actor.processingBodyTick() || actor.processingDeath()
+                || !PigmeeCarrierItem.empty(stack) || !canPackAt(owner, actor, level)) {
+            throw new IllegalStateException("Only the owner can pack a nearby, available Pigmee with an empty carrier");
+        }
+        deactivate(id);
+        checkAdmission();
+        var record = require(id);
+        if (record.state != PigmeeActorStore.State.DORMANT || owner.getItemInHand(hand) != stack
+                || !PigmeeCarrierItem.empty(stack) || !canPackAt(owner, actor, level)) {
+            throw new IllegalStateException("Pigmee or held carrier changed during packing");
+        }
+        record.state = PigmeeActorStore.State.CARRIED;
+        issueCarrier(record, owner, stack);
+    }
+
+    private static boolean canPackAt(ServerPlayer owner, PigmeeServerPlayer actor, ServerLevel level) {
+        return PigmeeCarrierItem.validOwner(owner, level) && owner.canInteractWithEntity(actor.getBoundingBox(), 0)
+                && owner.mayInteract(level, actor.blockPosition());
+    }
+
+    void deploy(PigmeeCarrierItem.Deployment deployment) {
+        checkAdmission();
+        var claim = deployment.claim();
+        var record = store.records.get(claim.actor());
+        if (record == null || !record.owner.equals(deployment.owner().getUUID())
+                || record.state != PigmeeActorStore.State.CARRIED || !claim.token().equals(record.carrierToken)) {
+            throw new IllegalStateException("Carrier is out of date or belongs to another owner");
+        }
+        activate(record.id, false, deployment);
+        deployment.clear();
+    }
+
+    void reissueCarrier(ServerPlayer owner, UUID id) {
+        checkAdmission();
+        var record = require(id);
+        var stack = owner.getMainHandItem();
+        if (record.state != PigmeeActorStore.State.CARRIED || activating.contains(id)
+                || !record.owner.equals(owner.getUUID()) || !PigmeeCarrierItem.validOwner(owner, owner.serverLevel())
+                || !PigmeeCarrierItem.empty(stack)) {
+            throw new IllegalStateException("The owner must hold an empty carrier for a stored Pigmee");
+        }
+        markRunning();
+        issueCarrier(record, owner, stack);
+    }
+
+    private void issueCarrier(PigmeeActorStore.Record record, ServerPlayer owner, net.minecraft.world.item.ItemStack stack) {
+        record.carrierToken = UUID.randomUUID();
+        PigmeeCarrierItem.fill(stack, record.id, record.carrierToken);
+        owner.getInventory().setChanged();
+        store.setDirty();
     }
 
     private static boolean sourceRestored(ServerLevel level, CompoundTag origin) {

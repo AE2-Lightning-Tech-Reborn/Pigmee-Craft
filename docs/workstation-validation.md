@@ -575,6 +575,16 @@ LT beta4＋AnvilCraft＋Curios＋Mekanism 的真实客户端从两路 HTTP 读�
 
 NeoForge 21.1.220 下，本体、AE2 19.2.17 及 LT 2.1.4-alpha.2＋Thunderbolt 2.0.3＋AnvilCraft 三组环境均加载 Mekanism 10.7.19.85 和 Curios 9.5.1+1.21.1，每组通过 7 项工作站 GameTest，共 **21/21**；完整构建通过 **43/43 JUnit**。报告为 `build/workstation-verification/20261210-170343/`。
 
+## 第四十二阶段　携带回收与跨维度部署
+
+携带袋沿用工作站的停驻清理顺序，先结束控制、结算菜单并释放旧身体，再为存档中的同一身份签发一次部署凭据。部署检查所有者、手持凭据、世界边界、原生保护事件、可达范围和两格净空。实体入场被正常拒绝时可再次部署。成功部署会使复制品和上一轮回收凭据失效。重新部署保留游戏模式、库存、生命、能力和原遥控绑定。
+
+本体环境通过 2 项携带袋和 1 项存档 GameTest。两个携带袋用例检查主副手、外来玩家、光标物品、防重复部署、目标空间、入场否决、补发以及跨维度部署。存档探针覆盖旧版 schema 1–4 及当前 schema 5。
+
+4 个独立专用服进程依次完成回收并保存、从磁盘在下界部署原创造身体并再次回收、从第二次回收存档部署后模拟进程中断，以及复核旧携带袋和身体均保持隔离。两次无中断过程保留原 UUID 和 13 颗绿宝石，模拟中断进程以预期状态 86 结束。报告为 `build/workstation-verification/20261210-171236/`。
+
+真实客户端在 LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 组合中通过副手原生点击回收、客户端切换到下界、部署、原遥控器接管和空格驱动喷气背包。验证保留了猪咪的 7 颗钻石和玩家的 19 根木棍，并核对携带袋返空、背包氢气减少及所有维度正常保存。结果为 `client-20261210-171823-044-lt-anvil-vanilla-carrier`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -601,6 +611,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
 
 `-Modes ae2,lt -Suites mekanism,electric_production -Mekanism` 验证辐射、防化服、机器侧面配置及镜像电炉产线。`-MekanismRestart` 在三个专用服进程中复核移除和重装 Mekanism 后的原身份、剂量与背包。`-Modes lt -Suites tianshu` 通过组装并连接原生天枢验证真实订单。
+
+`-Suites carrier -CarrierRestart` 运行携带袋逻辑和四进程存档探针。`-Probe carrier -Mekanism` 在真实客户端验证回收、跨维度、部署与原遥控器重新接管，并核对空格输入的原生喷气推力及氢气消耗。
 
 独立客户端验证：
 

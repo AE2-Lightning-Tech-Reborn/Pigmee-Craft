@@ -140,6 +140,21 @@ public final class PigmeeWorkstationRuntime {
             }
             return manager.ids().size();
         }));
+        root.then(Commands.literal("reissue_carrier").then(Commands.argument("id", UuidArgument.uuid()).executes(context -> {
+            try {
+                var manager = manager(context.getSource().getServer());
+                var id = UuidArgument.getUuid(context, "id");
+                var owner = context.getSource().getServer().getPlayerList().getPlayers().stream()
+                        .filter(player -> manager.ownedBy(id, player.getUUID())).findFirst().orElseThrow(
+                                () -> new IllegalStateException("The Pigmee's owner must be online"));
+                manager.reissueCarrier(owner, id);
+                context.getSource().sendSuccess(() -> Component.literal("Reissued Pigmee carrier: " + id), false);
+                return 1;
+            } catch (IllegalArgumentException | IllegalStateException failure) {
+                context.getSource().sendFailure(Component.literal(failure.getMessage()));
+                return 0;
+            }
+        })));
         for (String operation : new String[] {"start", "stop"}) {
             root.then(Commands.literal(operation).then(Commands.argument("id", UuidArgument.uuid()).executes(context -> {
                 try {

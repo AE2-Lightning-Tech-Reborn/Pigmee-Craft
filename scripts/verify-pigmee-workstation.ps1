@@ -7,6 +7,7 @@ param(
     [switch]$Restart,
     [switch]$CapacityRestart,
     [switch]$AdmissionRestart,
+    [switch]$CarrierRestart,
     [switch]$Curios,
     [switch]$CuriosRestart,
     [switch]$Mekanism,
@@ -39,13 +40,12 @@ function Invoke-Validation([string]$Name, [string[]]$Arguments, [string]$PassMar
     $exitCode = $LASTEXITCODE
     $timer.Stop()
     $text = Get-Content -LiteralPath $log -Raw
-    $passed = $exitCode -eq $ExpectedExit -and (!$PassMarker -or $text.Contains($PassMarker))
+    $expectedResult = if ($ExpectedExit -eq 86) { $exitCode -ne 0 -and $text.Contains('exit value 86') } else { $exitCode -eq $ExpectedExit }
+    $passed = $expectedResult -and (!$PassMarker -or $text.Contains($PassMarker))
     if ($Arguments -contains '-PpigmeeWithAnvilCraft=true') { $passed = $passed -and $text.Contains('(anvilcraft)') }
     if ($Arguments -contains '-PpigmeeWithLightningTech=true') { $passed = $passed -and $text.Contains('(ae2lt)') }
     if ($Arguments -contains '-PpigmeeWithCurios=true') { $passed = $passed -and $text.Contains('(curios)') }
     if ($Arguments -contains '-PpigmeeWithMekanism=true') { $passed = $passed -and $text.Contains('(mekanism)') }
-    # Gradle wraps the intentional exit 86 in its own nonzero exit code.
-    if ($ExpectedExit -eq 86) { $passed = $exitCode -ne 0 -and $text.Contains($PassMarker) -and $text.Contains('exit value 86') }
     $results.Add([pscustomobject]@{ name = $Name; passed = $passed; exitCode = $exitCode; seconds = [math]::Round($timer.Elapsed.TotalSeconds, 1) })
     $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $reportDirectory 'results.json') -Encoding utf8
     if (!$passed) { Get-Content -LiteralPath $log -Tail 35; throw "Validation failed: $Name ($log)" }
@@ -67,9 +67,24 @@ try {
         if ($Curios) { $runtime += '-PpigmeeWithCurios=true' }
         if ($Mekanism) { $runtime += '-PpigmeeWithMekanism=true' }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
+        }
+        if ($CarrierRestart) {
+            $directory = "carrier-$stamp-$mode"
+            $serverDirectory = Join-Path $repo "build/p0-validation/$directory"
+            New-Item -ItemType Directory -Path $serverDirectory -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Value 'eula=true'
+            Set-Content -LiteralPath (Join-Path $serverDirectory 'server.properties') -Value @(
+                'online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2',
+                'simulation-distance=2', 'level-type=minecraft:flat', 'level-seed=0')
+            foreach ($phase in @('carrier_pack', 'carrier_deploy', 'carrier_crash', 'carrier_verify_crash')) {
+                $marker = "PIGMEE_RESTART_$($phase.ToUpperInvariant())_PASS"
+                $exit = if ($phase -eq 'carrier_crash') { 86 } else { 0 }
+                Invoke-Validation "$mode-$phase" ($init + $runtime + @("-PpigmeeRestartDirectory=$directory",
+                    "-PpigmeeRestartPhase=$phase", 'runServer')) $marker $exit
+            }
         }
     }
     if ($Restart -or $CapacityRestart) {
