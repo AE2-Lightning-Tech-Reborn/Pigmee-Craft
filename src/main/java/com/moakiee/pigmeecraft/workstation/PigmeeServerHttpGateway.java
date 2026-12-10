@@ -9,7 +9,7 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
     private final PigmeeCommandQueue queue;
     private final PigmeeHttpEndpoint endpoint;
     int port() { return endpoint.port(); }
-    private PigmeeServerHttpGateway(int port, java.util.Map<String, UUID> credentials, PigmeeCommandQueue queue) throws java.io.IOException { this.queue = queue; endpoint = new PigmeeHttpEndpoint(port, credentials, queue::submit); }
+    private PigmeeServerHttpGateway(int port, java.util.Map<String, PigmeeCommandSource> credentials, PigmeeCommandQueue queue) throws java.io.IOException { this.queue = queue; endpoint = PigmeeHttpEndpoint.scoped(port, credentials, queue::submit); }
     static PigmeeServerHttpGateway start(PigmeeCommandQueue queue) {
         if (!Boolean.getBoolean("pigmeecraft.pigmeeServerHttp")) return null;
         try {
@@ -18,10 +18,17 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
             var path = Path.of(filename); if (Files.size(path) > 32_768) throw new IllegalArgumentException("Credential file size");
             var entries = PigmeeHttpEndpoint.parse(Files.readString(path)).getAsJsonArray("owners");
             if (entries == null || entries.isEmpty() || entries.size() > 64) throw new IllegalArgumentException("Credential owner list");
-            var credentials = new HashMap<String, UUID>();
+            var credentials = new HashMap<String, PigmeeCommandSource>(); var controllers = new java.util.HashSet<UUID>();
             for (var entry : entries) {
                 var object = entry.getAsJsonObject(); var token = PigmeeCommandDispatcher.text(object, "token");
-                if (credentials.put(token, UUID.fromString(PigmeeCommandDispatcher.text(object, "owner_id"))) != null) throw new IllegalArgumentException("Duplicate credential");
+                UUID owner = UUID.fromString(PigmeeCommandDispatcher.text(object, "owner_id"));
+                UUID controller = object.has("controller_id") ? UUID.fromString(PigmeeCommandDispatcher.text(object, "controller_id"))
+                        : UUID.nameUUIDFromBytes(("pigmee-server:" + owner + ":" + token).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                if (!controllers.add(controller)) throw new IllegalArgumentException("Duplicate controller");
+                var actors = new java.util.HashSet<UUID>(); if (object.has("actor_ids")) { var ids = object.getAsJsonArray("actor_ids"); if (ids.isEmpty()) throw new IllegalArgumentException("Empty actor scope"); for (var id : ids) actors.add(UUID.fromString(id.getAsString())); }
+                var operations = new java.util.HashSet<String>(); if (object.has("operations")) { var names = object.getAsJsonArray("operations"); if (names.isEmpty()) throw new IllegalArgumentException("Empty operation scope"); for (var name : names) operations.add(name.getAsString()); }
+                var source = new PigmeeCommandSource(owner, controller, "server", actors, operations, PigmeeTargetActions.bool(object, "allow_offline", false), () -> true);
+                if (credentials.put(token, source) != null) throw new IllegalArgumentException("Duplicate credential");
             }
             var gateway = new PigmeeServerHttpGateway(Integer.getInteger("pigmeecraft.pigmeeServerHttpPort", 8765), credentials, queue);
             com.mojang.logging.LogUtils.getLogger().info("Pigmee server HTTP listening on loopback port {}", gateway.endpoint.port()); return gateway;

@@ -65,6 +65,27 @@ public final class PigmeeGatewayGameTests {
         h.assertTrue(PigmeeCommandGameTests.status(stopped.join()).equals("SERVER_STOPPED") && !dispatcher.controlsActor(actor.getUUID()), "shutdown settles pending futures without creating a lease");
         manager.deactivate(actor.getUUID()); h.succeed();
     }
+    @GameTest(template = "empty", timeoutTicks = 1000)
+    public static void scopedHttpTokenCannotEscalateActorOrOperation(GameTestHelper h) throws Exception {
+        var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); var owner = UUID.randomUUID();
+        var actor = PigmeeCommandGameTests.actor(h, owner, 30300); var other = PigmeeCommandGameTests.actor(h, owner, 30332);
+        String token = "scoped-gateway-fixture-" + UUID.randomUUID();
+        var source = new PigmeeCommandSource(owner, UUID.randomUUID(), "client", java.util.Set.of(actor.getUUID()), java.util.Set.of("pigmee.status"), false, () -> true);
+        var endpoint = PigmeeHttpEndpoint.scoped(0, Map.of(token, source), manager.commandQueue()::submit); endpoints.add(endpoint);
+        var status = PigmeeCommandGameTests.request(manager.commands(), "pigmee.status", actor.getUUID());
+        await(h, send(endpoint, token, status), response -> {
+            h.assertTrue(PigmeeCommandGameTests.status(response).equals("COMPLETED"), "scoped credential reads its authorized actor");
+            var forbidden = status.deepCopy(); forbidden.addProperty("actor_id", other.getUUID().toString()); forbidden.addProperty("owner_id", owner.toString());
+            await(h, send(endpoint, token, forbidden), denied -> {
+                h.assertTrue(PigmeeCommandGameTests.status(denied).equals("NO_CONTROL"), "JSON owner field cannot broaden actor scope");
+                var acquire = PigmeeCommandGameTests.request(manager.commands(), "pigmee.acquire", actor.getUUID());
+                await(h, send(endpoint, token, acquire), blocked -> {
+                    h.assertTrue(PigmeeCommandGameTests.status(blocked).equals("NO_CONTROL") && !manager.commands().controlsActor(actor.getUUID()), "token cannot acquire outside its operation scope");
+                    endpoint.close(); endpoints.remove(endpoint); manager.deactivate(actor.getUUID()); manager.deactivate(other.getUUID()); h.succeed();
+                }, 0);
+            }, 0);
+        }, 0);
+    }
     private static CompletableFuture<JsonObject> send(PigmeeHttpEndpoint endpoint, String token, JsonObject request) {
         var http = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + endpoint.port() + "/v1/command"))
                 .timeout(java.time.Duration.ofSeconds(7)).header("Authorization", "Bearer " + token).header("Content-Type", "application/json")

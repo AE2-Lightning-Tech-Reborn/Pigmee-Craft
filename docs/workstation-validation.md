@@ -702,6 +702,27 @@ LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 的原生渲
 
 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,461,943 字节，SHA-256 为 `bfaefb92cc425e54ee9c752a9771c8d9816f0698bda9bc029e2b594527491843`。汇总、协议日志与清理清单保存在 `build/workstation-verification/stage49-configuration/`；18 个一次性测试存档已移入回收站。
 
+## 第五十阶段　控制来源、范围授权与离线策略
+
+服务端凭据与客户端游戏连接各有具体控制者 ID。指令队列传递由可信入口生成的主体、代理范围、操作范围及连接状态，JSON 中的所有者或控制者字段不能扩大权限。能力发现按凭据过滤操作，代理列表按授权范围过滤。客户端控制者绑定同一次游戏连接，断线、换维度及连接失效会拒绝旧队列并结束其租约。
+
+`pigmee.transfer_control` 从新入口验证旧控制者和租约后提升代次，结束旧动作并保留任务结果。同一所有者的另一入口也不能直接使用原租约。请求窗口按控制者隔离，重开窗口只撤销自己的控制与回执。已完成原生请求仍由世界中的统一账本返回原结果，查询原结果不会给新来源签发租约。
+
+服务端凭据支持 `controller_id`、`actor_ids`、`operations` 和 `allow_offline`。无人在线作业需要服务器 `workstation.allowOfflineTasks` 与该凭据的离线权限同时开启；关闭策略后终止旧离线控制。授权的状态查询可在所有者离线时执行。HTTP 连接关闭保留已完成结果，客户端游戏断线按连接租约处理；身体继续物理与环境更新，之后按停驻宽限期保存。
+
+2026-12-11，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+| 环境 | 验收组 | 必需 GameTest | 报告目录 |
+| --- | --- | ---: | --- |
+| 本体 | 授权 5 项、账本 4 项、HTTP 3 项、原生目标 12 项、释放 8 项、真实 MCP 1 项 | 33/33 | `20261211-003521` |
+| AE2 19.2.17、LT alpha.2＋Thunderbolt 2.0.3 | 授权各 5 项、终端与配置各 15 项 | 40/40 | `20261211-004125` |
+
+共通过 **73/73 必需 GameTest**、**43/43 JUnit** 和独立 MCP stdio 协议测试。授权用例覆盖借用租约拒绝、显式转移与旧代次拒绝、代理及操作范围、能力发现、断线停止、服务器与凭据双重离线策略，以及不同控制者的请求窗口。真实 HTTP 用例核对凭据范围，填写 JSON 所有者字段仍无法访问另一只猪咪或取得越权租约。
+
+本体＋Mekanism 10.7.19.85 的真实客户端通过客户端 HTTP、游戏包、服务端 HTTP 查询同一丢弃回执、两入口辐射查询及人工接管。猪咪的七颗钻石只由原生丢弃结算一次，操作者库存保持独立；人工接管后旧 AI 代次被拒绝。验证为 **1/1 客户端 JVM**，记录归档在 `stage50-authority/client/`。
+
+构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,468,651 字节，SHA-256 为 `988495073fe32ba3703a53f5141fb7ac14696de02f3c5ec5f03b80d28f62b283`。汇总、协议日志和清理清单保存在 `build/workstation-verification/stage50-authority/`；11 个本阶段测试目录已移入回收站。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -726,6 +747,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,activation,creative,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 `-Suites target_actions,commands,tools,compat` 验证明确目标作业、原生任务、槽位转移和保护事件；`-Modes ae2,lt -Suites ae2_commands,target_actions` 追加原生终端及同坐标部件选择。`-Suites observation,gateway,mcp` 验证现场观察与真实 HTTP／MCP 调用。
+
+`-Suites authority,commands,gateway` 验证具体控制来源、范围授权、租约转移、离线策略及真实 HTTP。`-Probe gateway -Mekanism` 在实际客户端检查两条入口的原回执与人工接管。
 
 `-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
 

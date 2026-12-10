@@ -21,8 +21,11 @@ public record PigmeeCommandPacket(UUID correlation, String json) implements Cust
             try { request = PigmeeHttpEndpoint.parse(packet.json); }
             catch (RuntimeException invalid) { context.reply(new PigmeeCommandReplyPacket(packet.correlation, PigmeeCommandDispatcher.result("INVALID_REQUEST").toString())); return; }
             var sourceLevel = owner.level();
-            manager.commandQueue().submit(owner.getUUID(), request, () -> owner.level() == sourceLevel && owner.isAlive()
-                            && owner.server.getPlayerList().getPlayer(owner.getUUID()) == owner && owner.connection.isAcceptingMessages())
+            java.util.function.BooleanSupplier connected = () -> owner.level() == sourceLevel && owner.isAlive()
+                    && owner.server.getPlayerList().getPlayer(owner.getUUID()) == owner && owner.connection.isAcceptingMessages();
+            var controller = PigmeeCommandSource.clientController(owner.connection);
+            var source = new PigmeeCommandSource(owner.getUUID(), controller, "client", java.util.Set.of(), java.util.Set.of(), false, connected);
+            manager.commandQueue().submit(source, request, connected)
                     .thenAccept(response -> { if (owner.server.isSameThread() && owner.server.isRunning() && owner.connection.isAcceptingMessages()) context.reply(new PigmeeCommandReplyPacket(packet.correlation, response.toString())); });
         });
     }

@@ -24,9 +24,10 @@ public final class PigmeeCommandDispatcher {
     private boolean closed;
     private Object ae2Operations;
     private static final int MAX_RECEIPTS = 1024;
-    private record Receipt(JsonObject request, JsonObject result) {}
+    private record Receipt(UUID controller, JsonObject request, JsonObject result) {}
     private static final class Control {
         final UUID owner, token = UUID.randomUUID();
+        final PigmeeCommandSource source;
         final PigmeeServerPlayer actor;
         int deadline, actionTick = -1, inputTick = -1;
         String actionResult = "ready";
@@ -38,11 +39,12 @@ public final class PigmeeCommandDispatcher {
         java.util.List<net.minecraft.world.inventory.Slot> menuLayout;
         java.util.List<net.minecraft.world.item.ItemStack> menuItems;
         net.minecraft.world.item.ItemStack carried;
-        Control(UUID owner, PigmeeServerPlayer actor, int now) { this.owner = owner; this.actor = actor; deadline = now + 200; }
+        Control(PigmeeCommandSource source, PigmeeServerPlayer actor, int now) { this.source = source; this.owner = source.owner(); this.actor = actor; deadline = now + 200; }
     }
     PigmeeCommandDispatcher(MinecraftServer server, PigmeeActorManager manager) { this.server = server; this.manager = manager; }
     public UUID epoch() { return epoch; }
     private UUID epoch(UUID owner) { return ownerWindows.getOrDefault(owner, epoch); }
+    private UUID epoch(PigmeeCommandSource source) { return ownerWindows.getOrDefault(source.windowKey(), epoch); }
     static JsonObject result(String status) { var result = new JsonObject(); result.addProperty("status", status); return result; }
     static String text(JsonObject object, String key) {
         if (!object.has(key) || !object.get(key).isJsonPrimitive() || !object.get(key).getAsJsonPrimitive().isString()) throw new IllegalArgumentException(key);
@@ -63,12 +65,19 @@ public final class PigmeeCommandDispatcher {
         return value;
     }
     public JsonObject execute(UUID owner, JsonObject request) {
+        return owner == null ? result("INVALID_REQUEST") : execute(PigmeeCommandSource.internal(owner), request);
+    }
+    public JsonObject execute(PigmeeCommandSource source, JsonObject request) {
         if (!server.isSameThread()) throw new IllegalStateException("Commands require the server thread");
         if (closed || !server.isRunning()) return result("SERVER_STOPPED");
         String receiptKey = null;
+        UUID owner = source.owner();
         try {
             if (owner == null || request.toString().length() > 32_768 || integer(request, "protocol_version", 1, 1) != 1) return result("INVALID_REQUEST");
             String operation = text(request, "operation");
+            UUID requestedActor = request.has("actor_id") ? UUID.fromString(text(request, "actor_id")) : null;
+            if (!source.permits(requestedActor, operation) && !operation.equals("capabilities")) return result("NO_CONTROL");
+            if (!source.connected().getAsBoolean()) return result("SOURCE_DISCONNECTED");
             boolean read = operation.equals("capabilities") || operation.equals("pigmee.list") || operation.equals("pigmee.status")
                     || operation.equals("pigmee.receipt")
                     || operation.equals("pigmee.new_window")
@@ -76,35 +85,42 @@ public final class PigmeeCommandDispatcher {
                     || operation.equals("pigmee.task_status") || operation.equals("pigmee.hazards") || operation.equals("machine.describe")
                     || operation.equals("pigmee.observe") || operation.equals("pigmee.inspect") || operation.equals("recipes.query") || operation.equals("recipes.inspect");
             if (!read) {
-                if (!epoch(owner).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
+                if (!epoch(source).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
                 receiptKey = owner + ":" + text(request, "request_id");
                 var previous = receipts.get(receiptKey);
-                if (previous != null) return previous.request.equals(request) ? previous.result.deepCopy() : result("REQUEST_CONFLICT");
+                if (previous != null) {
+                    if (!previous.request.equals(request)) return result("REQUEST_CONFLICT");
+                    if (!previous.controller.equals(source.controller()) && (operation.equals("pigmee.acquire") || operation.equals("pigmee.transfer_control"))) return result("REQUEST_CONFLICT");
+                    return previous.result.deepCopy();
+                }
+                if (!onlinePolicy(source)) return result("OWNER_OFFLINE");
                 if (receipts.size() >= MAX_RECEIPTS) return result("QUEUE_FULL");
-                receipts.put(receiptKey, new Receipt(request.deepCopy(), result("ACCEPTED")));
+                receipts.put(receiptKey, new Receipt(source.controller(), request.deepCopy(), result("ACCEPTED")));
             }
-            var response = dispatch(owner, operation, request);
+            var response = dispatch(source, operation, request);
             if (response.toString().length() > 30_000) response = result("RESPONSE_TOO_LARGE");
-            if (receiptKey != null && epoch(owner).toString().equals(text(request, "server_id"))) {
+            if (receiptKey != null && epoch(source).toString().equals(text(request, "server_id"))) {
                 response.addProperty("request_id", text(request, "request_id"));
-                receipts.put(receiptKey, new Receipt(request.deepCopy(), response.deepCopy()));
+                receipts.put(receiptKey, new Receipt(source.controller(), request.deepCopy(), response.deepCopy()));
             }
             return response;
         } catch (IllegalArgumentException | ArithmeticException invalid) {
             var response = result("INVALID_REQUEST");
-            if (receiptKey != null && receipts.containsKey(receiptKey)) receipts.put(receiptKey, new Receipt(request.deepCopy(), response.deepCopy()));
+            if (receiptKey != null && receipts.containsKey(receiptKey)) receipts.put(receiptKey, new Receipt(source.controller(), request.deepCopy(), response.deepCopy()));
             return response;
         } catch (RuntimeException failure) {
             com.mojang.logging.LogUtils.getLogger().error("Pigmee command failed", failure);
             var response = result("OPERATION_FAILED");
             // A native callback can fail after changing inventory. Retain the outcome rather than retry it.
-            if (receiptKey != null) receipts.put(receiptKey, new Receipt(request.deepCopy(), response.deepCopy()));
+            if (receiptKey != null) receipts.put(receiptKey, new Receipt(source.controller(), request.deepCopy(), response.deepCopy()));
             return response;
         }
     }
-    private JsonObject dispatch(UUID owner, String operation, JsonObject request) {
+    private JsonObject dispatch(PigmeeCommandSource source, String operation, JsonObject request) {
+        UUID owner = source.owner();
         if (operation.equals("capabilities")) {
-            var response = result("COMPLETED"); response.addProperty("protocol_version", 1); response.addProperty("server_id", epoch(owner).toString());
+            var response = result("COMPLETED"); response.addProperty("protocol_version", 1); response.addProperty("server_id", epoch(source).toString());
+            response.addProperty("controller_id", source.controller().toString()); response.addProperty("control_source", source.path()); response.addProperty("offline_allowed", source.allowOffline() && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.allowOfflineWorkstationTasks());
             response.addProperty("receipt_capacity", MAX_RECEIPTS); response.addProperty("lease_ticks", 200);
             var operations = new JsonArray();
             for (String name : new String[] {"pigmee.list", "pigmee.status", "pigmee.receipt", "pigmee.new_window", "pigmee.acquire", "pigmee.release", "pigmee.heartbeat", "pigmee.observe",
@@ -114,28 +130,31 @@ public final class PigmeeCommandDispatcher {
             operations.add("pigmee.inspect");
             for (String name : new String[]{"pigmee.place", "pigmee.break", "pigmee.interact_entity", "pigmee.use_item", "pigmee.wait", "pigmee.transfer"}) operations.add(name);
             for (String name : new String[]{"configuration.describe", "configuration.apply", "pigmee.configure"}) operations.add(name);
+            operations.add("pigmee.transfer_control");
             if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) for (String name : new String[]{"pigmee.hazards", "machine.describe", "machine.configure"}) operations.add(name);
             if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.forget_task", "ae2.cancel"}) operations.add(name);
+            var permitted = new JsonArray(); for (var name : operations) if (source.permits(null, name.getAsString())) permitted.add(name); operations = permitted;
             int offset = request.has("offset") ? integer(request, "offset", 0, operations.size()) : 0;
             response.add("supported_operations", operations); response.add("operation_descriptions", PigmeeOperationDescriptions.describeAll(operations, offset));
             if (offset + 16 < operations.size()) response.addProperty("next_offset", offset + 16); return response;
         }
         if (operation.equals("pigmee.receipt")) {
-            if (!epoch(owner).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
+            if (!epoch(source).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
             var receipt = receipts.get(owner + ":" + text(request, "original_request_id"));
+            if (receipt != null && receipt.request.has("actor_id") && !source.permits(UUID.fromString(text(receipt.request, "actor_id")), "pigmee.receipt")) return result("NO_CONTROL");
             return receipt == null ? result("REQUEST_UNKNOWN") : receipt.result.deepCopy();
         }
         if (operation.equals("pigmee.new_window")) {
-            if (!epoch(owner).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
-            if (ownerWindows.size() >= 1024 && !ownerWindows.containsKey(owner)) return result("QUEUE_FULL");
-            UUID next = UUID.randomUUID(); ownerWindows.put(owner, next);
-            for (var control : java.util.List.copyOf(controls.values())) if (control.owner.equals(owner)) revoke(control.actor.getUUID());
-            receipts.keySet().removeIf(key -> key.startsWith(owner + ":"));
+            if (!epoch(source).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
+            if (ownerWindows.size() >= 1024 && !ownerWindows.containsKey(source.windowKey())) return result("QUEUE_FULL");
+            UUID next = UUID.randomUUID(); ownerWindows.put(source.windowKey(), next);
+            for (var control : java.util.List.copyOf(controls.values())) if (control.owner.equals(owner) && control.source.controller().equals(source.controller())) revoke(control.actor.getUUID());
+            receipts.entrySet().removeIf(entry -> entry.getKey().startsWith(owner + ":") && entry.getValue().controller.equals(source.controller()));
             var response = result("COMPLETED"); response.addProperty("server_id", next.toString()); return response;
         }
         if (operation.equals("pigmee.list")) {
             var response = result("COMPLETED"); var actors = new JsonArray();
-            for (var id : manager.ids()) if (manager.ownedBy(id, owner)) { var entry = new JsonObject(); entry.addProperty("actor_id", id.toString()); entry.addProperty("state", manager.status(id)); actors.add(entry); }
+            for (var id : manager.ids()) if (manager.ownedBy(id, owner) && source.permits(id, operation)) { var entry = new JsonObject(); entry.addProperty("actor_id", id.toString()); entry.addProperty("state", manager.status(id)); actors.add(entry); }
             response.add("actors", actors); return response;
         }
         UUID id = UUID.fromString(text(request, "actor_id"));
@@ -156,7 +175,7 @@ public final class PigmeeCommandDispatcher {
         if (operation.equals("pigmee.status")) {
             var response = result("COMPLETED"); response.addProperty("state", manager.status(id));
             response.addProperty("control", manager.controls().controlsActor(id) ? "MANUAL" : controls.containsKey(id) ? "AI" : "IDLE");
-            var control = controls.get(id); if (control != null) response.addProperty("native_result", control.actionResult);
+            var control = controls.get(id); if (control != null) { response.addProperty("native_result", control.actionResult); response.addProperty("controller_id", control.source.controller().toString()); response.addProperty("control_source", control.source.path()); }
             var death = manager.death(id); if (death != null) response.addProperty("death", death.message().getString());
             var actor = manager.active(id); if (actor != null) {
                 response.addProperty("health", actor.getHealth()); response.addProperty("dimension", actor.level().dimension().location().toString());
@@ -168,7 +187,14 @@ public final class PigmeeCommandDispatcher {
         }
         if (manager.death(id) != null) return result("ACTOR_DEAD");
         var actor = manager.active(id);
-        if (operation.equals("pigmee.acquire")) {
+        if (operation.equals("pigmee.transfer_control")) {
+            var previous = controls.get(id);
+            if (previous == null || !previous.owner.equals(owner) || !current(previous) || !previous.token.toString().equals(text(request, "session_id"))
+                    || !previous.token.toString().equals(text(request, "generation")) || !previous.source.controller().toString().equals(text(request, "previous_controller_id"))) return result("STALE_SESSION");
+            if (actor == null || actor.processingAction()) return result("BUSY");
+            revoke(id);
+        }
+        if (operation.equals("pigmee.acquire") || operation.equals("pigmee.transfer_control")) {
             if (transitioning.contains(id)) return result("BUSY");
             if (manager.controls().controlsActor(id)) return result("MANUAL_CONTROL");
             if (controls.containsKey(id)) return result("ALREADY_CONTROLLED");
@@ -178,8 +204,8 @@ public final class PigmeeCommandDispatcher {
             try { actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); actor.closeContainer(); }
             finally { transitioning.remove(id); }
             if (manager.active(id) != actor || actor.deactivationRequested() || !actor.isAlive() || actor.isRemoved() || manager.controls().controlsActor(id)) return result("ACTOR_UNAVAILABLE");
-            var control = new Control(owner, actor, server.getTickCount()); controls.put(id, control);
-            var response = result("COMPLETED"); response.addProperty("session_id", control.token.toString()); response.addProperty("generation", control.token.toString()); return response;
+            var control = new Control(source, actor, server.getTickCount()); controls.put(id, control);
+            var response = result("COMPLETED"); response.addProperty("session_id", control.token.toString()); response.addProperty("generation", control.token.toString()); response.addProperty("controller_id", source.controller().toString()); response.addProperty("control_source", source.path()); return response;
         }
         if (actor == null || actor.isRemoved() || actor.deactivationRequested()) return result("ACTOR_UNAVAILABLE");
         if (operation.equals("recipes.query") || operation.equals("recipes.inspect")) return PigmeeRecipeQueries.query(actor, operation, request);
@@ -187,7 +213,7 @@ public final class PigmeeCommandDispatcher {
         if (operation.equals("pigmee.inspect")) return PigmeeWorldObservation.inspect(actor, request);
         if (operation.equals("pigmee.hazards")) return net.neoforged.fml.ModList.get().isLoaded("mekanism") ? PigmeeMekanismOperations.hazards(actor) : result("MEKANISM_UNAVAILABLE");
         var control = controls.get(id);
-        if (control == null || !control.owner.equals(owner) || !control.token.toString().equals(text(request, "session_id"))
+        if (control == null || !control.owner.equals(owner) || !control.source.controller().equals(source.controller()) || !control.source.path().equals(source.path()) || !control.token.toString().equals(text(request, "session_id"))
                 || !control.token.toString().equals(text(request, "generation")) || !current(control)) return result("STALE_SESSION");
         if (operation.equals("pigmee.heartbeat")) { control.deadline = server.getTickCount() + 200; return result("COMPLETED"); }
         if (operation.equals("pigmee.release")) { revoke(id); return result("COMPLETED"); }
@@ -215,13 +241,13 @@ public final class PigmeeCommandDispatcher {
                 if (!control.menuId.toString().equals(text(request, "menu_id")) || integer(request, "window", 0, 100) != menu.containerId
                         || integer(request, "revision", 0, Integer.MAX_VALUE) != control.menuRevision) return result("STALE_STATE");
                 if (menu.slots.size() > 256) return result("UNSUPPORTED_OPERATION");
-                int source = integer(request, "source_slot", 0, menu.slots.size() - 1), destination = integer(request, "destination_slot", 0, menu.slots.size() - 1), amount = integer(request, "amount", 1, 64);
-                String validation = PigmeeNativeTask.validateTransfer(actor, source, destination, amount);
+                int sourceSlot = integer(request, "source_slot", 0, menu.slots.size() - 1), destination = integer(request, "destination_slot", 0, menu.slots.size() - 1), amount = integer(request, "amount", 1, 64);
+                String validation = PigmeeNativeTask.validateTransfer(actor, sourceSlot, destination, amount);
                 if (!validation.equals("COMPLETED")) return result(validation);
                 if (!actor.nativeActionCurrent() || actor.containerMenu != menu) return result("STALE_SESSION");
                 if (!refreshMenu(control) || control.menuRevision != integer(request, "revision", 0, Integer.MAX_VALUE)) return result("STALE_STATE");
                 stopTask(control); actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel();
-                control.nativeTask = PigmeeNativeTask.transfer(actor, source, destination, amount); nativeTasks.put(id, control.nativeTask);
+                control.nativeTask = PigmeeNativeTask.transfer(actor, sourceSlot, destination, amount); nativeTasks.put(id, control.nativeTask);
                 var response = control.nativeTask.snapshot(); response.addProperty("status", "ACCEPTED"); return response;
             }
             if (operation.equals("pigmee.break") && request.has("mode") && text(request, "mode").equals("release")) {
@@ -374,9 +400,13 @@ public final class PigmeeCommandDispatcher {
     }
     private boolean current(Control control) {
         var actor = control.actor;
-        return !closed && controls.get(actor.getUUID()) == control && server.getTickCount() <= control.deadline
+        return !closed && controls.get(actor.getUUID()) == control && server.getTickCount() <= control.deadline && control.source.connected().getAsBoolean() && onlinePolicy(control.source)
                 && manager.active(actor.getUUID()) == actor && actor.isAlive() && !actor.isRemoved() && !actor.deactivationRequested()
                 && !manager.controls().controlsActor(actor.getUUID());
+    }
+    private boolean onlinePolicy(PigmeeCommandSource source) {
+        return !source.path().equals("server") || server.getPlayerList().getPlayer(source.owner()) != null
+                || source.allowOffline() && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.allowOfflineWorkstationTasks();
     }
     boolean controlsActor(UUID id) { var control = controls.get(id); return control != null && current(control); }
     void revoke(UUID id) {

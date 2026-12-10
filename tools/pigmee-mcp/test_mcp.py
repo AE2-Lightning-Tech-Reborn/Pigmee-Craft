@@ -56,6 +56,7 @@ class McpProtocolTest(unittest.TestCase):
                         self.assertIn("ae2.encode_pattern", {tool.name for tool in tools.tools})
                         self.assertIn("pigmee.inspect", {tool.name for tool in tools.tools})
                         self.assertIn("pigmee.configure", {tool.name for tool in tools.tools})
+                        self.assertIn("pigmee.transfer_control", {tool.name for tool in tools.tools})
                         self.assertTrue({"pigmee.place", "pigmee.break", "pigmee.interact_entity", "pigmee.use_item", "pigmee.wait", "pigmee.transfer"}.issubset({tool.name for tool in tools.tools}))
                         capabilities = await session.call_tool("pigmee.capabilities", {})
                         self.assertFalse(capabilities.isError)

@@ -13,6 +13,8 @@ description: 通过猪咪工作站 MCP 操作 Minecraft 中已授权的猪咪代
 
 通过 `pigmee.acquire` 获得当前身体的 `session_id` 和 `generation`。修改请求保留唯一 `request_id` 和当前账本窗口 ID。每只身体每 tick 只有一次作业预算；`BUSY` 后等待下一 tick 再用新请求继续。重复相同请求返回原回执，修改同 ID 的参数会被拒绝。HTTP 响应未知时保留原请求，通过 `pigmee.receipt` 或相同请求确认结果。完成阶段作业后可用 `pigmee.new_window` 释放自己的 AI 控制并续开账本。服务端或窗口 ID、控制代次改变后，重新观察资源再制定下一步。
 
+能力发现公布具体 `controller_id` 和入口来源。切换入口先查询原请求结果，再从新入口使用旧租约与 `previous_controller_id` 显式调用 `pigmee.transfer_control`，随后使用新代次；凭据或连接共享所有者时也不能直接借用另一来源的租约。服务端离线作业需要服务器策略和凭据均允许，客户端断线会撤销该连接的控制。
+
 用 `pigmee.observe` 分页读取附近已加载方块、实体、掉落物、环境与独立库存；方块和实体分别使用各自的分页游标。用 `pigmee.inspect` 读取具体目标的原生 NBT、红石和流体；AE2 同坐标部件须指定世界方向 `face`，中心线缆用 `center`。`nbt_truncated` 表示只返回了有界摘要，后续判断以语义字段和实际操作读回为依据。原生动作依照服务端视线定位：先选格，再给出有限的朝向和动作参数。放置、挖掘和工具使用由原生服务端规则结算。使用 `pigmee.menu` 获取独立菜单 ID、修订号与槽位，再提交 `pigmee.menu_click`；外部库存改变后先重新读取。关闭菜单与释放控制会结算猪咪的光标物品。
 
 地面施工优先用 `pigmee.move_to` 提交同维度 64 格内的坐标目标，并轮询 `pigmee.task_status`。路径变更后重新观察再规划；用 `pigmee.cancel` 取消当前任务。原生移动可上一级台阶，施工脚手架也参与碰撞与寻路。飞行身体先切回地面模式，或用有限飞行输入。向机器顶面放置时使用 `sneaking: true`；依据身体眼高和实际目标面计算视线。菜单 `inventory_index` 指向猪咪背包，AE2 `semantic` 标识空白样板、编码结果等原生槽。

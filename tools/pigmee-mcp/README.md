@@ -10,7 +10,9 @@
 {"owners":[{"owner_id":"玩家的 UUID","token":"至少 32 字符的随机凭据"}]}
 ```
 
-每个凭据只能访问对应玩家拥有的猪咪。服务端入口可在没有客户端连接时工作；管理员配置该文件即授予对应所有者的自动化访问。端口可由 `pigmeecraft.pigmeeServerHttpPort` 调整。端口冲突或凭据无效时停用 HTTP 入口，正常游戏继续运行。
+每个凭据只能访问对应玩家拥有的猪咪。可添加 `controller_id` 指定唯一控制者、`actor_ids` 限定猪咪 UUID、`operations` 限定操作；省略两个范围字段时允许该所有者的全部猪咪及已实现操作，显式空数组会被拒绝。默认根据凭据生成控制者 ID。端口可由 `pigmeecraft.pigmeeServerHttpPort` 调整。端口冲突或凭据无效时停用 HTTP 入口，正常游戏继续运行。
+
+服务端 API 默认要求所有者在线。无人在线作业需同时开启服务端配置 `workstation.allowOfflineTasks`，并为该凭据设置 `allow_offline: true`。离线读取授权状态仍可用；作业继续受租约、预算和停驻规则控制。HTTP 连接关闭保留已经完成的游戏结果，游戏客户端断线则撤销该连接的租约。
 
 客户端入口通过 `-Dpigmeecraft.pigmeeClientHttp=true` 启用，环境变量 `PIGMEE_CLIENT_HTTP_TOKEN` 提供至少 32 字符的随机凭据。默认监听 `127.0.0.1:8766`，可由 `pigmeecraft.pigmeeClientHttpPort` 调整。调用以当前游戏连接的真人身份发往服务端；离开世界或换服后，旧传输请求失效。
 
@@ -27,7 +29,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 
 先调用无参数的 `pigmee.capabilities` 读取 `server_id` 与当前可用操作，再调用 `pigmee.list` 和 `pigmee.status`。其余 MCP 工具接收一个 `request` 对象，参数与 HTTP 作业对象相同，工具自动填写 `operation` 和默认 `protocol_version: 1`。
 
-修改请求需要当前 `server_id` 和唯一 `request_id`。`server_id` 标识服务端启动及所有者的账本窗口。`pigmee.acquire` 还需要 `actor_id`，成功返回 `session_id` 与 `generation`；代次是服务端生成的 UUID。其后的修改使用同一代理 ID、会话 ID 和代次。例如：
+修改请求需要当前 `server_id` 和唯一 `request_id`。`server_id` 标识服务端启动及该控制者的账本窗口。`pigmee.acquire` 还需要 `actor_id`，成功返回 `session_id`、`generation`、`controller_id` 与 `control_source`；代次是服务端生成的 UUID。其后的修改使用同一代理 ID、会话 ID、代次及获租约的控制来源。例如：
 
 ```json
 {
@@ -46,6 +48,8 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 
 每只猪咪每 tick 最多执行一个普通作业。AI 租约有效期 200 tick，使用 `pigmee.heartbeat` 续期；手动接管立即撤销 AI。`pigmee.release` 关闭原生菜单、结算光标并释放租约。输入超过 5 tick 未更新清空移动，输入租约超过 40 tick 失效。
 
+切换控制来源时先在新入口查询能力，再调用 `pigmee.transfer_control`，带上旧租约的 `session_id/generation` 和 `previous_controller_id`。成功后使用新入口返回的代次；旧控制来源不能使用新租约，旧任务保留结束状态。已完成请求可以从同一世界账本查询或原样重试，返回原结果；它不会建立新入口的控制租约。`pigmee.new_window` 只结束该控制者的控制并清理其回执。
+
 ## 操作参数
 
 | 工具 | 附加参数与结果 |
@@ -60,6 +64,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.move_to` | 同维度的 `dimension`、整数 `x/y/z`；64 格内的地面任务，返回 `task_id` |
 | `pigmee.task_status` | `task_id`；查询移动、挖掘、持续使用、等待或转移任务；返回状态、耗时、预算与实际结果，每只身体保留最近原生任务与移动任务 |
 | `pigmee.cancel` | 当前任务的 `task_id`；停止原生动作，转移任务按原生关闭流程结算光标，保留实际完成数量 |
+| `pigmee.transfer_control` | 从新入口提交旧租约的 `session_id/generation` 与 `previous_controller_id`；验证授权后签发新代次，结束旧动作并保留任务结果 |
 | `pigmee.toggle_flight` | 切换身体已有许可的原生飞行或内置相位飞行 |
 | `pigmee.interact` | `action`、`yaw`、`pitch`，或使用 `kind: block/ae2_part/entity` 与下述明确目标字段。AE2 部件用 `part_face` 标识部件所在面或 `center`，`face` 表示实际点击面；两者分别验证。原生工具右键支持 `sneaking`；结果包含 `native_result` |
 | `pigmee.place` | `dimension`、整数 `x/y/z`、`face`，可选 `hand: main/off`、`sneaking`、`expected_state` 和 `hit_x/hit_y/hit_z: 0..1`。坐标指点击的方块，使用猪咪持有的方块或 AE2 部件，放到所选面旁或原生可替换位置 |

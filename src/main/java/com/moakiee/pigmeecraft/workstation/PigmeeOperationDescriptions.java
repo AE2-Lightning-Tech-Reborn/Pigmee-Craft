@@ -53,7 +53,8 @@ final class PigmeeOperationDescriptions {
             field(parameters, "budget_ticks", "integer", "1..1200"); field(parameters, "expected_state", "string", "observed_block_state; optional");
             field(parameters, "kind", "string", "block|ae2_part; place only"); field(parameters, "part_face", "string", "down|up|north|south|west|east|center; kind ae2_part");
             if (operation.equals("pigmee.interact_entity")) field(parameters, "mode", "string", "use|attack");
-        } else if (operation.equals("pigmee.wait")) field(parameters, "ticks", "integer", "1..1200");
+        } else if (operation.equals("pigmee.transfer_control")) field(parameters, "previous_controller_id", "string", "current_controller_uuid; include its session_id and generation");
+        else if (operation.equals("pigmee.wait")) field(parameters, "ticks", "integer", "1..1200");
         else if (operation.equals("pigmee.transfer")) {
             field(parameters, "menu_id", "string", "current_menu_uuid"); field(parameters, "window", "integer", "0..100"); field(parameters, "revision", "integer", "0..2147483647");
             field(parameters, "source_slot", "integer", "native_menu_slot"); field(parameters, "destination_slot", "integer", "native_menu_slot"); field(parameters, "amount", "integer", "1..64");
