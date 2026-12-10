@@ -39,6 +39,9 @@ public final class PigmeeRestartProbe {
             if (phase.startsWith("curios_")) {
                 curios(phase, manager, level); return;
             }
+            if (phase.startsWith("mekanism_")) {
+                mekanismRestart(phase, manager, level); return;
+            }
             if (phase.equals("prepare")) {
                 if (ticks == 1) {
                     check(manager.ids().isEmpty(), "prepare requires a fresh isolated test world");
@@ -150,6 +153,43 @@ public final class PigmeeRestartProbe {
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
+    }
+
+    private static void mekanismRestart(String phase, PigmeeActorManager manager,
+            net.minecraft.server.level.ServerLevel level) throws java.io.IOException {
+        if (ticks != 30) return;
+        var server = level.getServer();
+        var file = server.getWorldPath(LevelResource.ROOT).resolve("pigmee-mekanism-probe.txt");
+        boolean loaded = net.neoforged.fml.ModList.get().isLoaded("mekanism");
+        if (phase.equals("mekanism_expose")) {
+            check(loaded && manager.ids().isEmpty(), "Mekanism starts in a fresh world");
+            var actor = manager.create(OWNER, level, Vec3.atBottomCenterOf(level.getSharedSpawnPos().above(2)), 0);
+            var radiation = mekanism.api.radiation.IRadiationManager.INSTANCE;
+            radiation.radiate(actor, 0.01);
+            double dose = actor.getCapability(mekanism.common.capabilities.Capabilities.RADIATION_ENTITY).getRadiation();
+            check(dose > radiation.baselineRadiation(), "native dose applied to the actor");
+            actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 11));
+            manager.deactivate(actor.getUUID());
+            Files.write(file, java.util.List.of(actor.getUUID().toString(), Double.toString(dose)));
+        } else {
+            var saved = Files.readAllLines(file);
+            var id = UUID.fromString(saved.getFirst());
+            var actor = manager.activate(id);
+            check(manager.ids().size() == 1 && actor.getUUID().equals(id) && actor.owner().equals(OWNER),
+                    "same actor identity survives the restart");
+            var stack = actor.getInventory().getItem(0);
+            if (phase.equals("mekanism_remove")) {
+                check(!loaded && stack.is(Items.DIAMOND) && stack.getCount() == 11, "actor inventory loads without Mekanism");
+                stack.shrink(2);
+            } else if (phase.equals("mekanism_restore")) {
+                check(loaded && stack.is(Items.DIAMOND) && stack.getCount() == 9, "inventory changes survive reinstallation");
+                var dose = actor.getCapability(mekanism.common.capabilities.Capabilities.RADIATION_ENTITY).getRadiation();
+                check(dose == Double.parseDouble(saved.get(1)), "native radiation dose survives missing mod and reload");
+            } else throw new AssertionError("Unknown Mekanism restart phase " + phase);
+            manager.deactivate(id);
+        }
+        System.out.println("PIGMEE_RESTART_" + phase.toUpperCase(java.util.Locale.ROOT) + "_PASS");
+        server.halt(false);
     }
 
     private static void curios(String phase, PigmeeActorManager manager, net.minecraft.server.level.ServerLevel level) throws java.io.IOException {

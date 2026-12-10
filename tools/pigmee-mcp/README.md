@@ -53,6 +53,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.receipt` | `server_id` 与 `original_request_id`；查询原回执 |
 | `pigmee.new_window` | 当前 `server_id`；结束自己的 AI 会话并续开账本 |
 | `pigmee.observe` | 可选 `offset`；返回独立库存和 32 个附近方块，按 `next_offset` 继续 |
+| `pigmee.hazards` | Mekanism 环境下用 `actor_id` 查询活动身体。返回环境辐射率 `environment_sv_per_hour`、基线 `baseline_sv_per_hour`、可用时的身体剂量 `dose_sv` 及装备防护率 `equipment_shielding` |
 | `pigmee.select_slot` | `slot: 0..8` |
 | `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；有限原生输入 |
 | `pigmee.move_to` | 同维度的 `dimension`、整数 `x/y/z`；64 格内的地面任务，返回 `task_id` |
@@ -65,12 +66,14 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.menu_close` | 原生关闭菜单并归还光标 |
 | `recipes.query` | 可选 `filter` 与 `offset`；每页 16 条运行时配方 |
 | `recipes.inspect` | `recipe_id`；返回输入候选、结果、类型和已知加工时间 |
+| `machine.describe` | 持有 AI 租约时指定 `dimension` 与整数 `x/y/z`，读取可交互 Mekanism 机器的朝向、相对面、世界方向及合法配置值 |
+| `machine.configure` | 同上，另传 `expected_facing`、`resource`、`side`、`expected_value` 和 `value`。用查询返回的朝向和原值更新一项设置并读回 |
 | `ae2.inventory` | 已打开原生存储或合成终端；可选 `filter`、`offset`；每页 32 项及 `key_id` |
 | `ae2.transfer` | `direction: deposit/withdraw`、猪咪背包 `slot: 0..35`、`amount: 1..64`；取出另需查询颁发的 `key_id` |
 | `ae2.craft_manual` | 已打开合成终端并填入真实材料；`recipe_id`；执行原生 Shift 合成并报告实际新增产物 |
 | `ae2.plan_craft` | `key_id`、`amount: 1..4096`；返回异步 `task_id` |
 | `ae2.task_status` | `actor_id` 与 `task_id`；区分计算中、计划、缺料、运行中、取消和完成，关闭菜单后仍可查询 |
-| `ae2.forget_task` | 清理已完成或取消的 `task_id`，释放任务记录额度；同时最多保留 32 个任务 |
+| `ae2.forget_task` | 清理已结算或无法追踪的 `task_id`，释放任务记录额度。只清理记录，不修改原生 CPU 订单 |
 | `ae2.craft` | `task_id`；对已完成的可执行计划提交一次原生 CPU 任务 |
 | `ae2.cancel` | `task_id`；取消计算或原生合成链接 |
 | `ae2.encode_pattern` | 已打开编码终端，空白样板槽有真实材料；`mode: CRAFTING/PROCESSING`，`inputs` 与 `outputs` 为 `{slot, amount}` 的猪咪库存引用数组；加工模式可用原生烧炼 `recipe_id` 推导输出，省略 `outputs` |
@@ -90,6 +93,8 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | 10 / 11 | 丢弃主手的一件 / 一组 |
 
 AE2 能力由当前原生菜单、连接、机器状态和猪咪自身库存决定。合成完成通过原生链接与实际网络产物核对；专用 CPU 未提供可跟踪链接时返回 `TRACKING_UNAVAILABLE`。配方来自当前服务端 RecipeManager，特殊机器的能量、流体和结构条件还需实际生产验证。
+
+Mekanism 侧面配置遵循原生安全权限和 NeoForge 交互保护。机器转向或当前配置与预期不符时返回 `STALE_STATE`，重新读取后再提交。运行时配方会用 `output_available` 与 `ingredients_available` 标记可从通用配方接口取得的物品数据。
 
 地面寻路逐 tick 最多展开 16 个节点，最多访问 1024 个位置、运行 1200 tick，使用已加载碰撞形状和原生玩家移动，可绕障碍并上下一级台阶。目标或路线变化后停止并保留诊断状态。飞行开启时先切回地面模式再提交寻路；飞行移动继续使用有限输入。移动期间发送心跳，人工接管、释放、停止或有效现场交互会取消旧移动任务。
 

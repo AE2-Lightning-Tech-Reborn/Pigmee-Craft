@@ -75,8 +75,12 @@ def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map
 def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty("pigmeeUiMods").map { it.toBoolean() }.getOrElse(false)
 def withCurios = withUiMods || providers.gradleProperty('pigmeeWithCurios').map { it.toBoolean() }.getOrElse(false)
+def withMekanism = providers.gradleProperty('pigmeeWithMekanism').map { it.toBoolean() }.getOrElse(false)
 
 dependencies {
+    // Match the optional adapter and opt-in compatibility runtime to one released version.
+    compileOnly('maven.modrinth:mekanism:5KzzycBT') { transitive = false }
+    if (withMekanism) runtimeOnly('maven.modrinth:mekanism:5KzzycBT') { transitive = false }
     def anvilCraft = providers.gradleProperty('pigmeeAnvilCraftJar').isPresent()
             ? files(providers.gradleProperty('pigmeeAnvilCraftJar').get())
             : 'maven.modrinth:anvilcraft:fxerfcz9'

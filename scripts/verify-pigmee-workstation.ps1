@@ -9,6 +9,8 @@ param(
     [switch]$AdmissionRestart,
     [switch]$Curios,
     [switch]$CuriosRestart,
+    [switch]$Mekanism,
+    [switch]$MekanismRestart,
     [switch]$Build
 )
 
@@ -41,6 +43,7 @@ function Invoke-Validation([string]$Name, [string[]]$Arguments, [string]$PassMar
     if ($Arguments -contains '-PpigmeeWithAnvilCraft=true') { $passed = $passed -and $text.Contains('(anvilcraft)') }
     if ($Arguments -contains '-PpigmeeWithLightningTech=true') { $passed = $passed -and $text.Contains('(ae2lt)') }
     if ($Arguments -contains '-PpigmeeWithCurios=true') { $passed = $passed -and $text.Contains('(curios)') }
+    if ($Arguments -contains '-PpigmeeWithMekanism=true') { $passed = $passed -and $text.Contains('(mekanism)') }
     # Gradle wraps the intentional exit 86 in its own nonzero exit code.
     if ($ExpectedExit -eq 86) { $passed = $exitCode -ne 0 -and $text.Contains($PassMarker) -and $text.Contains('exit value 86') }
     $results.Add([pscustomobject]@{ name = $Name; passed = $passed; exitCode = $exitCode; seconds = [math]::Round($timer.Elapsed.TotalSeconds, 1) })
@@ -54,16 +57,17 @@ Push-Location $repo
 try {
     if ($Build) { Invoke-Validation 'build' @('build') }
     foreach ($mode in $Modes) {
-        $runtime = switch ($mode) {
+        $runtime = @(switch ($mode) {
             'ae2' { @('-PpigmeeWithAe2=true') }
             'lt' { @('-PpigmeeWithLightningTech=true') }
             'anvil' { @('-PpigmeeWithAnvilCraft=true') }
             'lt-anvil' { @('-PpigmeeWithLightningTech=true', '-PpigmeeWithAnvilCraft=true') }
             default { @() }
-        }
+        })
         if ($Curios) { $runtime += '-PpigmeeWithCurios=true' }
+        if ($Mekanism) { $runtime += '-PpigmeeWithMekanism=true' }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }
@@ -109,16 +113,20 @@ try {
             }
         }
     }
-    if ($CuriosRestart) {
-        $directory = "curios-restart-$stamp"
+    $optionalRestarts = @(
+        @{ enabled = $CuriosRestart; mod = 'curios'; flag = '-PpigmeeWithCurios=true'; phases = @('curios_equip', 'curios_remove', 'curios_restore') },
+        @{ enabled = $MekanismRestart; mod = 'mekanism'; flag = '-PpigmeeWithMekanism=true'; phases = @('mekanism_expose', 'mekanism_remove', 'mekanism_restore') }
+    )
+    foreach ($restartSpec in $optionalRestarts | Where-Object { $_.enabled }) {
+        $directory = "$($restartSpec.mod)-restart-$stamp"
         $serverDirectory = Join-Path $repo "build/p0-validation/$directory"
         New-Item -ItemType Directory -Path $serverDirectory -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Value 'eula=true'
         Set-Content -LiteralPath (Join-Path $serverDirectory 'server.properties') -Value @(
             'online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2',
             'simulation-distance=2', 'level-type=minecraft:flat', 'level-seed=0')
-        foreach ($phase in @('curios_equip', 'curios_remove', 'curios_restore')) {
-            $optional = if ($phase -ne 'curios_remove') { @('-PpigmeeWithCurios=true') } else { @() }
+        foreach ($phase in $restartSpec.phases) {
+            $optional = if ($phase -notlike '*_remove') { @($restartSpec.flag) } else { @() }
             $marker = "PIGMEE_RESTART_$($phase.ToUpperInvariant())_PASS"
             Invoke-Validation "restart-$phase" ($init + $optional + @("-PpigmeeRestartDirectory=$directory",
                 "-PpigmeeRestartPhase=$phase", 'runServer')) $marker

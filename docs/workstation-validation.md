@@ -522,6 +522,22 @@ MCP 使用官方 Python SDK 1.30.0 的 stdio 传输，提供标准初始化、�
 
 2026-12-10 核心、AE2 19.2.17、LT 2.1.4-alpha.2＋Thunderbolt 2.0.3 三环境的寻路、账本、菜单和交互共 **99/99 GameTest** 通过；AE2 与 LT 两环境另通过 **18/18 GameTest**，包括各 7 项终端和 2 条真实产线。完整构建与 **43/43 JUnit** 通过，标准 MCP 协议及配套 skill 校验通过。记录在 `build/workstation-verification/20261210-150908/` 和 `20261210-151636/`，初次产线成功记录为 `20261210-150815/`。
 
+## 第三十八阶段　Mekanism 辐射与电炉产线
+
+工作站从 Mekanism 原生接口分别读取环境辐射、身体剂量和装备防护率。暴露由原生玩家 tick 结算，随身体保留原生序列化剂量。防化服阻止身体吸收剂量，超维身体储备可拦截原生辐射伤害。测试使用装有废料的原生桶，验证破坏时产生辐射、从猪咪背包消耗一个新桶完成更换，以及更换后环境仍可观测残余污染。
+
+`machine.describe` 枚举机器侧面的合法参数及实际朝向，`machine.configure` 校验旧值、朝向、触及距离和原生安全权限，再触发 Mekanism 的侧面变更回调。旋转与过期请求用例验证相对面到世界方向的映射。运行时配方查询用可用性字段区分普通物品配方和缺少通用物品描述的机器配方。
+
+电炉产线沿用两种镜像施工位置。测试提供已供电的 ME 网络、脚手架及电源，普通猪咪原生放置设备、配置电炉各面、编码并安装样板，将 2 个沙子存入 ME，最后核对 2 个玻璃回网与材料准确扣减。
+
+在 NeoForge 21.1.220、Mekanism 10.7.19.85 下，AE2 19.2.17 与 LT 2.1.4-alpha.2＋Thunderbolt 2.0.3 各通过 5 项原生联动和 2 项电炉产线测试，共 **14/14 GameTest**。运行记录为 `build/workstation-verification/20261210-161027/`。
+
+## 第三十九阶段　原生与扩展 CPU 的订单跟踪
+
+合成前检查终端仍连接到计划计算时的同一网络。提交给 AE2 或 Thunderbolt 的原生合成服务时，选取有足够存储且原生规则允许自动选择的 CPU。提交结果省略链接时，只从选中的 CPU 获取本次调用创建的唯一订单链接。任务查询可在关闭菜单后继续，返回订单状态与已核对的 ME 产物。取消已计算的计划会永久关闭该计划的提交入口。
+
+GameTest 使用真实的供应器、分子装配室和 ME 存储，从两个原木生产八个木板。覆盖普通 AE2 CPU、独立 AE2 环境的猪咪口算单元、LT 的 Thunderbolt 时间轮口算单元及通过 ME 端口接网的完整天枢多方块。单 CPU 测试要求原生订单 ID、重复提交得到同一回执、实际产物回网及关闭菜单后的任务查询。LT alpha.2 下 8 项 AE2 终端和 1 项天枢用例通过，记录为 `build/workstation-verification/20261210-162324/`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -546,6 +562,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,activation,creative,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 `-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
+
+`-Modes ae2,lt -Suites mekanism,electric_production -Mekanism` 验证辐射、防化服、机器侧面配置及镜像电炉产线。`-MekanismRestart` 在三个专用服进程中复核移除和重装 Mekanism 后的原身份、剂量与背包。`-Modes lt -Suites tianshu` 通过组装并连接原生天枢验证真实订单。
 
 独立客户端验证：
 

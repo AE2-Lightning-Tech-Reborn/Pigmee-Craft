@@ -30,7 +30,7 @@ public final class PigmeeProductionTests {
     @GameTest(template = "empty", timeoutTicks = 1800)
     public static void westLineUsesMirroredNativeFacing(GameTestHelper h) { new Line(h, -1, 32104).build(); }
 
-    private static final class Line {
+    static class Line {
         final GameTestHelper h;
         final int sign;
         final BlockPos base, machine;
@@ -52,7 +52,7 @@ public final class PigmeeProductionTests {
             lease = dispatcher.execute(owner, PigmeeCommandGameTests.request(dispatcher, "pigmee.acquire", actor.getUUID())); expect(lease, "COMPLETED");
             actor.getInventory().setItem(0, new ItemStack(Items.SAND, 2)); actor.getInventory().setItem(1, new ItemStack(Items.COAL));
             actor.getInventory().setItem(2, AEItems.BLANK_PATTERN.stack()); actor.getInventory().setItem(3, AEBlocks.INTERFACE.stack());
-            actor.getInventory().setItem(4, new ItemStack(Items.HOPPER)); actor.getInventory().setItem(5, new ItemStack(Items.FURNACE));
+            actor.getInventory().setItem(4, new ItemStack(Items.HOPPER)); actor.getInventory().setItem(5, new ItemStack(machineBlock()));
             actor.getInventory().setItem(6, AEBlocks.PATTERN_PROVIDER.stack());
             for (int y = -3; y <= 0; y++) {
                 var pos = base.offset(0, y, 0); h.getLevel().setBlockAndUpdate(pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
@@ -113,15 +113,18 @@ public final class PigmeeProductionTests {
             });
         }
         void build() {
-            move(base.offset(sign * 3, -2, 0), () -> place(3, machine.below(), AEBlocks.INTERFACE.block(),
-                () -> place(4, machine, Blocks.HOPPER, () -> place(5, machine.above(), Blocks.FURNACE, () -> {
-                    phase = "load furnace fuel"; use(Vec3.atCenterOf(machine.above(2)), false,
-                        () -> click(slot -> slot.get("inventory_index").getAsInt() == 1,
-                            () -> click(slot -> slot.get("slot").getAsInt() == 1, () -> close(() ->
-                                move(base.offset(sign * 4, -1, 0), () -> place(6, machine.above(2), AEBlocks.PATTERN_PROVIDER.block(),
-                                    () -> move(base.offset(0, -3, -2), this::encode)))))));
-                }))));
+            move(base.offset(sign * 3, -2, 0), () -> place(3, machine.below(), AEBlocks.INTERFACE.block(), this::buildMachine));
         }
+        void buildMachine() { place(4, machine, Blocks.HOPPER, () -> place(5, machine.above(), machineBlock(), () -> loadFuel(this::buildProvider))); }
+        void buildProvider() { move(base.offset(sign * 4, -1, 0), () -> place(6, machine.above(2), AEBlocks.PATTERN_PROVIDER.block(), () -> move(base.offset(0, -3, -2), this::encode))); }
+        net.minecraft.world.level.block.Block machineBlock() { return Blocks.FURNACE; }
+        void loadFuel(Runnable next) {
+            phase = "load furnace fuel"; use(Vec3.atCenterOf(machine.above(2)), false,
+                () -> click(slot -> slot.get("inventory_index").getAsInt() == 1,
+                    () -> click(slot -> slot.get("slot").getAsInt() == 1, () -> close(next))));
+        }
+        void verifyFacing() { h.assertTrue(h.getLevel().getBlockState(machine.above(2)).getValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING) == (sign > 0 ? Direction.EAST : Direction.WEST), "furnace placement follows mirrored actor facing"); }
+        String diagnostics() { return ""; }
         void openTerminal(Runnable next) { select(6, () -> use(new Vec3(base.getX() + .5, base.getY() + .5, base.getZ() + .01), false, next)); }
         void encode() {
             phase = "native encoding terminal"; openTerminal(() -> click(slot -> slot.get("inventory_index").getAsInt() == 2,
@@ -159,12 +162,12 @@ public final class PigmeeProductionTests {
             h.runAfterDelay(10, () -> {
                 expect(execute("pigmee.heartbeat"), "COMPLETED"); var response = task(id);
                 if (PigmeeCommandGameTests.status(response).equals("RUNNING") && tries < 80) { pollProduct(id, tries + 1); return; }
-                phase = "completed glass line"; expect(response, "COMPLETED");
+                phase = "completed glass line " + diagnostics(); expect(response, "COMPLETED");
                 var grid = terminal.getGridNode().getGrid();
                 var stacks = grid.getStorageService().getInventory().getAvailableStacks();
                 h.assertTrue(stacks.get(AEItemKey.of(Items.GLASS)) == 2 && stacks.get(AEItemKey.of(Items.SAND)) == 0, "two actual glass returned to ME and two sand consumed");
                 h.assertTrue(h.getLevel().getBlockState(machine.above()).getValue(HopperBlock.FACING) == Direction.DOWN, "native hopper faces down into interface");
-                h.assertTrue(h.getLevel().getBlockState(machine.above(2)).getValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING) == (sign > 0 ? Direction.EAST : Direction.WEST), "furnace placement follows mirrored actor facing");
+                verifyFacing();
                 for (int i = 0; i <= 6; i++) h.assertTrue(actor.getInventory().getItem(i).isEmpty(), "initial slot consumed " + i);
                 var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) h.getLevel().getBlockEntity(base.offset(sign, 0, 0));
                 h.assertTrue(provider.getLogic().getPatternInv().getStackInSlot(0).getCount() == 1, "one native pattern stays installed");

@@ -71,7 +71,7 @@ public final class PigmeeCommandDispatcher {
                     || operation.equals("pigmee.receipt")
                     || operation.equals("pigmee.new_window")
                     || operation.equals("ae2.inventory") || operation.equals("ae2.task_status") || operation.equals("ae2.pattern_providers") || operation.equals("configuration.describe")
-                    || operation.equals("pigmee.task_status")
+                    || operation.equals("pigmee.task_status") || operation.equals("pigmee.hazards") || operation.equals("machine.describe")
                     || operation.equals("pigmee.observe") || operation.equals("recipes.query") || operation.equals("recipes.inspect");
             if (!read) {
                 if (!epoch(owner).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
@@ -109,6 +109,7 @@ public final class PigmeeCommandDispatcher {
                     "pigmee.select_slot", "pigmee.input", "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click", "pigmee.menu_close"}) operations.add(name);
             operations.add("pigmee.move_to"); operations.add("pigmee.task_status"); operations.add("pigmee.cancel"); operations.add("pigmee.toggle_flight");
             operations.add("recipes.query"); operations.add("recipes.inspect");
+            if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) for (String name : new String[]{"pigmee.hazards", "machine.describe", "machine.configure"}) operations.add(name);
             if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.forget_task", "ae2.cancel", "configuration.describe", "configuration.apply"}) operations.add(name);
             response.add("supported_operations", operations); return response;
         }
@@ -174,6 +175,7 @@ public final class PigmeeCommandDispatcher {
         if (actor == null || actor.isRemoved() || actor.deactivationRequested()) return result("ACTOR_UNAVAILABLE");
         if (operation.equals("recipes.query") || operation.equals("recipes.inspect")) return PigmeeRecipeQueries.query(actor, operation, request);
         if (operation.equals("pigmee.observe")) return observe(actor, request);
+        if (operation.equals("pigmee.hazards")) return net.neoforged.fml.ModList.get().isLoaded("mekanism") ? PigmeeMekanismOperations.hazards(actor) : result("MEKANISM_UNAVAILABLE");
         var control = controls.get(id);
         if (control == null || !control.owner.equals(owner) || !control.token.toString().equals(text(request, "session_id"))
                 || !control.token.toString().equals(text(request, "generation")) || !current(control)) return result("STALE_SESSION");
@@ -183,6 +185,7 @@ public final class PigmeeCommandDispatcher {
         control.actionTick = server.getTickCount();
         actor.beginAction(() -> current(control));
         try {
+            if (operation.equals("machine.describe") || operation.equals("machine.configure")) return net.neoforged.fml.ModList.get().isLoaded("mekanism") ? PigmeeMekanismOperations.execute(actor, operation, request) : result("MEKANISM_UNAVAILABLE");
             if (operation.equals("pigmee.move_to")) {
                 if (!actor.level().dimension().location().toString().equals(text(request, "dimension"))) return result("WRONG_DIMENSION");
                 var target = new BlockPos(integer(request, "x", -30_000_000, 30_000_000), integer(request, "y", -20_000_000, 20_000_000), integer(request, "z", -30_000_000, 30_000_000));

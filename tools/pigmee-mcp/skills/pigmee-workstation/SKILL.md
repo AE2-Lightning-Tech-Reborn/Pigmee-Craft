@@ -7,6 +7,8 @@ description: 通过猪咪工作站 MCP 操作 Minecraft 中已授权的猪咪代
 
 先调用 `pigmee.capabilities`，读取当前 `server_id` 和 `supported_operations`，再用 `pigmee.list` 与 `pigmee.status` 确定有权控制的身体、死亡记录及控制来源。使用本 skill 前按 [接口说明](../../README.md) 配置 MCP 进程与本地 HTTP 凭据。
 
+现场有 Mekanism 辐射时，先用 `pigmee.hazards` 查看环境与装备防护。现场抢修后复查环境辐射和身体剂量。配置机器前用 `machine.describe` 读取朝向和当前侧面设置，把原值与期望值一起提交至 `machine.configure`，最后核对读回的世界方向。
+
 通过 `pigmee.acquire` 获得当前身体的 `session_id` 和 `generation`。修改请求保留唯一 `request_id` 和当前账本窗口 ID。每只身体每 tick 只有一次作业预算；`BUSY` 后等待下一 tick 再用新请求继续。重复相同请求返回原回执，修改同 ID 的参数会被拒绝。HTTP 响应未知时保留原请求，通过 `pigmee.receipt` 或相同请求确认结果。完成阶段作业后可用 `pigmee.new_window` 释放自己的 AI 控制并续开账本。服务端或窗口 ID、控制代次改变后，重新观察资源再制定下一步。
 
 用 `pigmee.observe` 分页读取附近已加载方块与独立库存。原生动作依照服务端视线定位：先选格，再给出有限的朝向和动作参数。放置、挖掘和工具使用由原生服务端规则结算。使用 `pigmee.menu` 获取独立菜单 ID、修订号与槽位，再提交 `pigmee.menu_click`；外部库存改变后先重新读取。关闭菜单与释放控制会结算猪咪的光标物品。

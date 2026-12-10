@@ -5,10 +5,21 @@ allprojects {
         sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/workstation/*Tests.java',
                 'com/moakiee/pigmeecraft/workstation/PigmeeRestartProbe.java',
                 'com/moakiee/pigmeecraft/workstation/PigmeeClientProbe.java'])
-        if (!providers.gradleProperty('pigmeeWithAe2').getOrElse('false').toBoolean()
-                && !providers.gradleProperty('pigmeeWithLightningTech').getOrElse('false').toBoolean()) {
+        def withLightningTech = providers.gradleProperty('pigmeeWithLightningTech').getOrElse('false').toBoolean()
+        def withAe2 = providers.gradleProperty('pigmeeWithAe2').getOrElse('false').toBoolean() || withLightningTech
+        def withMekanism = providers.gradleProperty('pigmeeWithMekanism').getOrElse('false').toBoolean()
+        if (!withAe2) {
             sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeAe2CommandTests.java')
             sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeProductionTests.java')
+        }
+        if (!withMekanism) {
+            sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeMekanismTests.java')
+        }
+        if (!withAe2 || !withMekanism) {
+            sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeElectricProductionTests.java')
+        }
+        if (!withLightningTech) {
+            sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeTianshuTests.java')
         }
         // Runtime dependencies already follow the explicit build.gradle integration flags.
         tasks.register('writePigmeeConnectionClasspath') {

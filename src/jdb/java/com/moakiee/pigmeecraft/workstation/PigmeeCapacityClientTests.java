@@ -137,7 +137,9 @@ public final class PigmeeCapacityClientTests {
     private static void report(String phase) {
         var runtime = Runtime.getRuntime(); System.out.println("PIGMEE_CAPACITY_METRIC phase=" + phase + " active=" + manager().activeCount() + " ticketSources=" + ticketSources()
                 + " viewDistance=" + owner().server.getPlayerList().getViewDistance() + " simulationDistance=" + owner().server.getPlayerList().getSimulationDistance()
-                + " visibleChunks=" + owner().serverLevel().getChunkSource().chunkMap.size() + " heapMiB=" + (runtime.totalMemory() - runtime.freeMemory()) / 1048576);
+                + " visibleChunks=" + owner().serverLevel().getChunkSource().chunkMap.size()
+                + " averageTickMs=" + owner().server.getAverageTickTimeNanos() / 1_000_000.0
+                + " heapMiB=" + (runtime.totalMemory() - runtime.freeMemory()) / 1048576);
     }
     private static void metadataBounds() {
         PigmeeClientIdentity.logout(null); var names = new ArrayList<UUID>();

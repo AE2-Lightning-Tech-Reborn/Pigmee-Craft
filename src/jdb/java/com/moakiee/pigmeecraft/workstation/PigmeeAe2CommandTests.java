@@ -17,6 +17,7 @@ import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.menu.PigmeeSynthesisStationMenu;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -157,13 +158,22 @@ public final class PigmeeAe2CommandTests {
     }
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void poweredNetworkPlansSubmitsAndReturnsRealProducts(GameTestHelper h) {
+        runAutomaticCrafting(h, (actor, pos) -> h.getLevel().setBlockAndUpdate(pos.above(), AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState()));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void mentalmathCpuTracksTheSubmittedNetworkOrder(GameTestHelper h) {
+        runAutomaticCrafting(h, (actor, pos) -> h.getLevel().setBlockAndUpdate(pos.above(), Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get().defaultBlockState()));
+    }
+
+    static void runAutomaticCrafting(GameTestHelper h, BiConsumer<PigmeeServerPlayer, BlockPos> buildCpu) {
         var f = new Fixture(h); var level = h.getLevel();
         level.setBlockAndUpdate(f.pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
         var bus = (appeng.blockentity.networking.CableBusBlockEntity) level.getBlockEntity(f.pos);
         bus.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, f.actor);
         var terminal = bus.addPart(AEParts.CRAFTING_TERMINAL.asItem(), Direction.NORTH, f.actor);
         level.setBlockAndUpdate(f.pos.south(), AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState());
-        level.setBlockAndUpdate(f.pos.above(), AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState());
+        buildCpu.accept(f.actor, f.pos);
         level.setBlockAndUpdate(f.pos.west(), AEBlocks.DRIVE.block().defaultBlockState());
         var drive = (appeng.blockentity.storage.DriveBlockEntity) level.getBlockEntity(f.pos.west());
         h.assertTrue(drive.getInternalInventory().insertItem(0, AEItems.ITEM_CELL_1K.stack(), false).isEmpty(), "native drive inventory accepts the cell");
@@ -178,7 +188,10 @@ public final class PigmeeAe2CommandTests {
         f.actor.containerMenu.setCarried(pattern);
         h.runAtTickTime(5, () -> { var install = f.request("ae2.install_pattern"); install.addProperty("provider_slot", 0); f.expect(f.execute(install), "COMPLETED"); f.actor.closeContainer(); });
         h.runAtTickTime(60, () -> {
-            f.actor.containerMenu = new CraftingTermMenu(6, f.actor.getInventory(), terminal);
+            var menu = new CraftingTermMenu(6, f.actor.getInventory(), terminal);
+            f.actor.containerMenu = menu;
+            h.assertTrue(menu.getGridNode().getGrid().getCraftingService().getCpus().size() == 1,
+                    "network has exactly the CPU supplied by the test");
             var deposit = f.request("ae2.transfer"); deposit.addProperty("direction", "deposit"); deposit.addProperty("slot", 0); deposit.addProperty("amount", 2);
             var response = f.execute(deposit);
             h.assertTrue(PigmeeCommandGameTests.status(response).equals("COMPLETED"), "deposit result " + response + " drive powered=" + drive.isPowered() + " cell=" + drive.getCellInventory(0)
@@ -188,19 +201,39 @@ public final class PigmeeAe2CommandTests {
             var inventory = f.execute("ae2.inventory"); f.expect(inventory, "COMPLETED");
             h.assertTrue(((CraftingTermMenu) f.actor.containerMenu).getHost().getInventory().getAvailableStacks().get(AEItemKey.of(Items.OAK_LOG)) == 2, "powered terminal sees two seeded logs: " + inventory);
             var key = inventory.getAsJsonArray("items").asList().stream().map(element -> element.getAsJsonObject()).filter(entry -> entry.get("item").getAsString().equals("minecraft:oak_planks")).findFirst().orElseThrow();
-            h.runAfterDelay(5, () -> {
-                var plan = f.request("ae2.plan_craft"); plan.addProperty("key_id", key.get("key_id").getAsString()); plan.addProperty("amount", 8);
-                var response = f.execute(plan); f.expect(response, "ACCEPTED"); pollPlan(f, response.get("task_id").getAsString(), 0);
-            });
+            h.runAfterDelay(5, () -> planOrder(f, key.get("key_id").getAsString(), true));
         });
     }
-    private static void pollPlan(Fixture f, String task, int attempts) {
+    private static void planOrder(Fixture f, String key, boolean cancel) {
+        var plan = f.request("ae2.plan_craft");
+        plan.addProperty("key_id", key);
+        plan.addProperty("amount", 8);
+        var response = f.execute(plan);
+        f.expect(response, "ACCEPTED");
+        pollPlan(f, response.get("task_id").getAsString(), cancel ? () -> planOrder(f, key, false) : null, 0);
+    }
+    private static void pollPlan(Fixture f, String task, Runnable replan, int attempts) {
         f.h.runAfterDelay(5, () -> {
+            f.expect(f.execute("pigmee.heartbeat"), "COMPLETED");
             var request = f.request("ae2.task_status"); request.addProperty("task_id", task); var response = f.execute(request);
-            if (PigmeeCommandGameTests.status(response).equals("RUNNING") && attempts < 20) { pollPlan(f, task, attempts + 1); return; }
+            if (PigmeeCommandGameTests.status(response).equals("RUNNING") && attempts < 40) { pollPlan(f, task, replan, attempts + 1); return; }
             f.expect(response, "PLANNED"); f.h.assertTrue(!response.get("simulation").getAsBoolean(), "real ME resources make executable plan: " + response);
             f.h.runAfterDelay(5, () -> {
+                if (replan != null) {
+                    var cancel = f.request("ae2.cancel");
+                    cancel.addProperty("task_id", task);
+                    f.expect(f.execute(cancel), "CANCELED");
+                    f.expect(f.execute(request), "CANCELED");
+                    f.h.runAfterDelay(5, () -> {
+                        var submit = f.request("ae2.craft");
+                        submit.addProperty("task_id", task);
+                        f.expect(f.execute(submit), "CANCELED");
+                        f.h.runAfterDelay(5, replan);
+                    });
+                    return;
+                }
                 var submit = f.request("ae2.craft"); submit.addProperty("task_id", task); var submitted = f.execute(submit); f.expect(submitted, "ACCEPTED");
+                f.h.assertTrue(submitted.has("crafting_id"), "selected CPU exposes the exact submitted order");
                 f.h.assertTrue(f.execute(submit).equals(submitted), "lost submission response returns same crafting link"); pollProducts(f, task, 0);
             });
         });
@@ -247,6 +280,7 @@ public final class PigmeeAe2CommandTests {
             }
             var menu = (CraftingTermMenu) f.actor.containerMenu; var storage = menu.getHost().getInventory().getAvailableStacks();
             f.h.assertTrue(storage.get(AEItemKey.of(Items.OAK_PLANKS)) == 8 && storage.get(AEItemKey.of(Items.OAK_LOG)) == 0, "native CPU and assembler consume two logs and return eight planks to ME");
+            f.h.assertTrue(response.get("output_verified_in_network").getAsBoolean(), "task checks actual return to the ME network");
             f.actor.closeContainer();
             var query = f.request("ae2.task_status"); query.addProperty("task_id", task); f.expect(f.execute(query), "COMPLETED");
             var forget = f.request("ae2.forget_task"); forget.addProperty("task_id", task); f.expect(f.execute(forget), "COMPLETED");

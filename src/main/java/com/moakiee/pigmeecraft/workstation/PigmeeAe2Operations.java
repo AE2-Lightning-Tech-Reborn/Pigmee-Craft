@@ -2,13 +2,16 @@ package com.moakiee.pigmeecraft.workstation;
 
 import appeng.api.config.Actionable;
 import appeng.api.inventories.InternalInventory;
+import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.CalculationStrategy;
 import appeng.api.networking.crafting.ICraftingLink;
 import appeng.api.networking.crafting.ICraftingPlan;
+import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.storage.StorageHelper;
 import appeng.helpers.patternprovider.PatternContainer;
+import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.menu.AEBaseMenu;
 import appeng.menu.SlotSemantics;
 import appeng.menu.me.common.MEStorageMenu;
@@ -16,12 +19,16 @@ import appeng.menu.me.items.CraftingTermMenu;
 import appeng.menu.me.items.PatternEncodingTermMenu;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.moakiee.thunderbolt.api.crafting.cpu.ExtendedCraftingCpuCluster;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Future;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.ClickType;
+import net.neoforged.fml.ModList;
 
 /** Loaded only with AE2. Uses the actor's open native menu and its action source. */
 final class PigmeeAe2Operations {
@@ -42,13 +49,20 @@ final class PigmeeAe2Operations {
         final Future<ICraftingPlan> future;
         final appeng.api.networking.IGrid grid;
         ICraftingLink link;
-        appeng.api.networking.crafting.ICraftingCPU cpu;
+        ICraftingCPU cpu;
         long outputBefore;
+        boolean outputVerified;
+        boolean canceled;
         boolean submitted;
         String submissionFailure;
         Plan(PigmeeServerPlayer actor, String session, MEStorageMenu menu, Future<ICraftingPlan> future) {
             this.actor = actor.getUUID(); this.session = session; this.menu = menu; this.future = future;
             this.grid = menu.getGridNode().getGrid();
+        }
+
+        void cancelCalculation() {
+            canceled = true;
+            future.cancel(true);
         }
     }
     private static JsonObject result(String status) { return PigmeeCommandDispatcher.result(status); }
@@ -64,7 +78,14 @@ final class PigmeeAe2Operations {
         if (operation.equals("ae2.cancel")) {
             var plan = plans.get(UUID.fromString(text(request, "task_id")));
             if (plan == null || !plan.actor.equals(actor.getUUID())) return result("STALE_STATE");
-            if (!plan.submitted) plan.future.cancel(true); if (plan.link != null) plan.link.cancel(); return result("CANCELED");
+            if (!plan.submitted) {
+                plan.cancelCalculation();
+                return result("CANCELED");
+            }
+            var status = taskStatus(plan);
+            if (plan.link == null || !status.get("status").getAsString().equals("RUNNING")) return status;
+            plan.link.cancel();
+            return taskStatus(plan);
         }
         if (!(actor.containerMenu instanceof AEBaseMenu menu)) return result("NATIVE_MENU_REQUIRED");
         if (!menu.stillValid(actor) || !menu.isValidMenu()) { actor.closeContainer(); return result("TARGET_CHANGED"); }
@@ -154,21 +175,34 @@ final class PigmeeAe2Operations {
         if (operation.equals("ae2.craft")) {
             if (grid == null) return result("NETWORK_UNAVAILABLE");
             var plan = plans.get(UUID.fromString(text(request, "task_id")));
-            if (plan == null || !plan.actor.equals(actor.getUUID()) || !plan.session.equals(text(request, "session_id")) || plan.menu != menu) return result("STALE_STATE");
-            if (plan.future.isCancelled()) return result("CANCELED");
+            if (plan == null || !plan.actor.equals(actor.getUUID()) || !plan.session.equals(text(request, "session_id"))
+                    || plan.menu != menu || plan.grid != grid) return result("STALE_STATE");
+            if (plan.canceled || plan.future.isCancelled()) return result("CANCELED");
             if (!plan.future.isDone()) return result("RUNNING");
             ICraftingPlan calculation;
             try { calculation = plan.future.get(); }
             catch (Exception failed) { return result("CALCULATION_FAILED"); }
             if (plan.submitted) return result("ALREADY_SUBMITTED");
             if (calculation.simulation()) return result("INSUFFICIENT_ITEMS");
-            var cpu = grid.getCraftingService().getCpus().stream().filter(candidate -> !candidate.isBusy() && candidate.getAvailableStorage() >= calculation.bytes())
-                    .filter(candidate -> !(candidate instanceof appeng.me.cluster.implementations.CraftingCPUCluster nativeCpu) || nativeCpu.canBeAutoSelectedFor(menu.getActionSource())).findFirst();
-            if (cpu.isEmpty()) return result("NO_SUITABLE_CPU");
+            var source = menu.getActionSource();
+            var service = grid.getCraftingService();
+            var selected = service.getCpus().stream()
+                    .filter(cpu -> !cpu.isBusy() && cpu.getAvailableStorage() >= calculation.bytes())
+                    .filter(cpu -> canSelect(cpu, calculation, source)).findFirst();
+            if (selected.isEmpty()) return result("NO_SUITABLE_CPU");
+            var cpu = selected.get();
+            var previousLinks = activeLinks(cpu);
             plan.submitted = true;
-            plan.cpu = cpu.get(); plan.outputBefore = grid.getStorageService().getInventory().getAvailableStacks().get(calculation.finalOutput().what());
-            var submitted = grid.getCraftingService().submitJob(calculation, null, cpu.get(), false, menu.getActionSource()); plan.link = submitted.link();
-            if (submitted.successful() && plan.link == null && cpu.get() instanceof appeng.me.cluster.implementations.CraftingCPUCluster nativeCpu) plan.link = nativeCpu.craftingLogic.getLastLink();
+            plan.cpu = cpu;
+            plan.outputBefore = grid.getStorageService().getInventory().getAvailableStacks().get(calculation.finalOutput().what());
+            var submitted = service.submitJob(calculation, null, cpu, false, source);
+            plan.link = submitted.link();
+            if (submitted.successful() && plan.link == null) {
+                // Standalone AE2 jobs can omit the link from the result. Snapshot only the selected CPU.
+                var newLinks = activeLinks(cpu).stream()
+                        .filter(link -> !hasLink(previousLinks, link)).toList();
+                if (newLinks.size() == 1) plan.link = newLinks.getFirst();
+            }
             var response = result(submitted.successful() ? "ACCEPTED" : "SUBMISSION_FAILED");
             if (!submitted.successful()) { plan.submissionFailure = String.valueOf(submitted.errorCode()); response.addProperty("reason", plan.submissionFailure); }
             if (plan.link != null) response.addProperty("crafting_id", plan.link.getCraftingID().toString()); return response;
@@ -181,26 +215,68 @@ final class PigmeeAe2Operations {
         var response = taskStatus(plan);
         if (forget) {
             String status = response.get("status").getAsString();
-            if (status.equals("RUNNING") || status.equals("PLANNED") || status.equals("TRACKING_UNAVAILABLE")) return result("BUSY");
+            if (status.equals("RUNNING") || status.equals("PLANNED")) return result("BUSY");
             plans.remove(id); return result("COMPLETED");
         }
         return response;
     }
     private JsonObject taskStatus(Plan plan) {
-        if (plan.future.isCancelled()) return result("CANCELED");
+        if (plan.canceled || plan.future.isCancelled()) return result("CANCELED");
         if (!plan.future.isDone()) return result("RUNNING");
         ICraftingPlan calculation;
         try { calculation = plan.future.get(); } catch (Exception failed) { return result("CALCULATION_FAILED"); }
         if (plan.submissionFailure != null) { var response = result("SUBMISSION_FAILED"); response.addProperty("reason", plan.submissionFailure); return response; }
-        var grid = plan.cpu instanceof appeng.me.cluster.implementations.CraftingCPUCluster cpu ? cpu.getGrid() : plan.grid;
-        boolean produced = plan.submitted && plan.cpu != null && !plan.cpu.isBusy() && grid != null
-                && grid.getStorageService().getInventory().getAvailableStacks().get(calculation.finalOutput().what()) - plan.outputBefore >= calculation.finalOutput().amount();
-        var response = result(plan.link != null && plan.link.isCanceled() ? "CANCELED" : produced ? "COMPLETED"
-                : plan.link == null ? plan.submitted ? "TRACKING_UNAVAILABLE" : "PLANNED" : plan.link.isDone() ? "COMPLETED" : "RUNNING");
-        response.addProperty("output_verified_in_network", produced); response.addProperty("simulation", calculation.simulation()); response.addProperty("bytes", calculation.bytes());
+        String status = plan.submitted ? "TRACKING_UNAVAILABLE" : "PLANNED";
+        if (plan.link != null) {
+            if (plan.link.isCanceled()) {
+                status = "CANCELED";
+            } else {
+                boolean finished = plan.link.isDone() || !hasLink(activeLinks(plan.cpu), plan.link);
+                var grid = plan.cpu instanceof CraftingCPUCluster cpu ? cpu.getGrid() : plan.grid;
+                if (finished && !plan.outputVerified && grid != null) {
+                    long available = grid.getStorageService().getInventory().getAvailableStacks().get(calculation.finalOutput().what());
+                    plan.outputVerified = available - plan.outputBefore >= calculation.finalOutput().amount();
+                }
+                status = plan.link.isDone() || plan.outputVerified ? "COMPLETED" : "RUNNING";
+            }
+        }
+        var response = result(status);
+        response.addProperty("output_verified_in_network", plan.outputVerified);
+        response.addProperty("simulation", calculation.simulation());
+        response.addProperty("bytes", calculation.bytes());
         response.addProperty("missing_key_count", calculation.missingItems().size());
         var missing = new JsonArray(); for (var entry : calculation.missingItems()) { if (missing.size() == 16) break; var value = new JsonObject(); value.addProperty("key", entry.getKey().toString()); value.addProperty("amount", entry.getLongValue()); missing.add(value); }
         response.add("missing_items", missing); return response;
+    }
+
+    private static boolean canSelect(ICraftingCPU cpu, ICraftingPlan plan, IActionSource source) {
+        if (cpu instanceof CraftingCPUCluster nativeCpu) return nativeCpu.canBeAutoSelectedFor(source);
+        return !ModList.get().isLoaded("thunderbolt") || ThunderboltCpu.canSelect(cpu, plan, source);
+    }
+
+    private static List<ICraftingLink> activeLinks(ICraftingCPU cpu) {
+        if (cpu instanceof CraftingCPUCluster nativeCpu) {
+            var link = nativeCpu.craftingLogic.getLastLink();
+            return link == null ? List.of() : List.of(link);
+        }
+        return ModList.get().isLoaded("thunderbolt") ? ThunderboltCpu.activeLinks(cpu) : List.of();
+    }
+
+    private static boolean hasLink(List<ICraftingLink> links, ICraftingLink target) {
+        return links.stream().anyMatch(link -> link.getCraftingID().equals(target.getCraftingID()));
+    }
+
+    private static final class ThunderboltCpu {
+        static boolean canSelect(ICraftingCPU cpu, ICraftingPlan plan, IActionSource source) {
+            return !(cpu instanceof ExtendedCraftingCpuCluster extended)
+                    || (extended.isActive() && extended.canHandle(plan) && extended.canBeAutoSelectedFor(source));
+        }
+
+        static List<ICraftingLink> activeLinks(ICraftingCPU cpu) {
+            var links = new ArrayList<ICraftingLink>();
+            if (cpu instanceof ExtendedCraftingCpuCluster extended) extended.restoreCraftingLinks(links::add);
+            return links;
+        }
     }
     private static int count(PigmeeServerPlayer actor, ItemStack stack) { int count = 0; for (int i = 0; i < 36; i++) { var current = actor.getInventory().getItem(i); if (ItemStack.isSameItemSameComponents(current, stack)) count += current.getCount(); } return count; }
     private static void returnToActor(PigmeeServerPlayer actor, ItemStack stack) { if (stack.isEmpty()) return; actor.getInventory().add(stack); if (!stack.isEmpty()) actor.drop(stack, false, false); }
@@ -322,6 +398,6 @@ final class PigmeeAe2Operations {
     }
     void revoke(UUID actor) {
         keys.values().removeIf(key -> key.actor.equals(actor)); providers.values().removeIf(provider -> provider.actor.equals(actor));
-        for (var plan : plans.values()) if (plan.actor.equals(actor) && !plan.submitted) plan.future.cancel(true);
+        for (var plan : plans.values()) if (plan.actor.equals(actor) && !plan.submitted) plan.cancelCalculation();
     }
 }

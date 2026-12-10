@@ -247,6 +247,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         closeContainer();
         getAdvancements().stopListening();
         getTextFilter().leave();
+        if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) PigmeeMekanismOperations.detach(this);
         serverLevel().removePlayerImmediately(this, RemovalReason.UNLOADED_WITH_PLAYER);
     }
 

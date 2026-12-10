@@ -1,0 +1,146 @@
+package com.moakiee.pigmeecraft.workstation;
+
+import com.google.gson.JsonObject;
+import java.util.UUID;
+import mekanism.api.RelativeSide;
+import mekanism.api.radiation.IRadiationManager;
+import mekanism.common.capabilities.Capabilities;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.registries.MekanismBlocks;
+import mekanism.common.registries.MekanismItems;
+import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.interfaces.ISideConfiguration;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("pigmeecraft_pigmee_mekanism")
+@PrefixGameTestTemplate(false)
+public final class PigmeeMekanismTests {
+    private static int coordinate = 33504;
+    private static final class Fixture {
+        final GameTestHelper h;
+        final UUID owner = UUID.randomUUID();
+        final PigmeeActorManager manager;
+        final PigmeeCommandDispatcher dispatcher;
+        final PigmeeServerPlayer actor;
+        final BlockPos pos;
+        final JsonObject lease;
+        Fixture(GameTestHelper h, PigmeeVariant variant) {
+            this.h = h; pos = new BlockPos(coordinate, 100, coordinate); coordinate += 128;
+            manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); dispatcher = manager.commands();
+            for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+                h.getLevel().setBlockAndUpdate(pos.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+                for (int y = 0; y <= 3; y++) h.getLevel().setBlockAndUpdate(pos.offset(x, y, z), Blocks.AIR.defaultBlockState());
+            }
+            actor = manager.activate(manager.prepare(owner, h.getLevel(), Vec3.atBottomCenterOf(pos), 0, variant).id);
+            PigmeeNativeServicesTests.profileCache(actor);
+            actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+            lease = dispatcher.execute(owner, PigmeeCommandGameTests.request(dispatcher, "pigmee.acquire", actor.getUUID())); expect(lease, "COMPLETED");
+        }
+        JsonObject request(String op) { return PigmeeCommandGameTests.controlled(dispatcher, op, actor.getUUID(), lease); }
+        JsonObject execute(String op) { return execute(request(op)); }
+        JsonObject execute(JsonObject command) { return dispatcher.execute(owner, command); }
+        void expect(JsonObject response, String state) { h.assertTrue(PigmeeCommandGameTests.status(response).equals(state), "expected " + state + ": " + response); }
+        JsonObject machine(String op) { var command = request(op); command.addProperty("dimension", "minecraft:overworld"); command.addProperty("x", pos.getX() + 2); command.addProperty("y", pos.getY()); command.addProperty("z", pos.getZ()); return command; }
+        void finish() { IRadiationManager.INSTANCE.removeRadiationSource(h.getLevel(), pos); manager.deactivate(actor.getUUID()); h.succeed(); }
+    }
+    @GameTest(template = "empty", timeoutTicks = 240)
+    public static void nativeExposureTickAndDoseRemainIndependent(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL); var radiation = IRadiationManager.INSTANCE;
+        var safe = f.manager.activate(f.manager.prepare(f.owner, h.getLevel(), Vec3.atBottomCenterOf(f.pos.offset(256, 0, 256)), 0, PigmeeVariant.NORMAL).id);
+        radiation.radiate(h.getLevel(), f.pos, 1); var observed = f.execute("pigmee.hazards"); f.expect(observed, "COMPLETED");
+        h.assertTrue(observed.get("enabled").getAsBoolean() && observed.get("environment_sv_per_hour").getAsDouble() > radiation.baselineRadiation(), "actual native source is observed");
+        pollExposure(f, safe, 0);
+    }
+    private static void pollExposure(Fixture f, PigmeeServerPlayer safe, int tries) {
+        f.h.runAfterDelay(10, () -> {
+            f.expect(f.execute("pigmee.heartbeat"), "COMPLETED"); var dose = f.actor.getCapability(Capabilities.RADIATION_ENTITY);
+            if (dose != null && dose.getRadiation() <= IRadiationManager.INSTANCE.baselineRadiation() && tries < 18) { pollExposure(f, safe, tries + 1); return; }
+            f.h.assertTrue(dose != null && dose.getRadiation() > IRadiationManager.INSTANCE.baselineRadiation(), "native PlayerTick applies environmental radiation to the proxy");
+            f.h.assertTrue(safe.getCapability(Capabilities.RADIATION_ENTITY).getRadiation() <= IRadiationManager.INSTANCE.baselineRadiation(), "safe body does not inherit the remote actor dose");
+            double before = dose.getRadiation(); f.manager.deactivate(f.actor.getUUID()); var restored = f.manager.activate(f.actor.getUUID());
+            f.h.assertTrue(restored.getCapability(Capabilities.RADIATION_ENTITY).getRadiation() == before && restored.getInventory().getItem(0).getCount() == 7, "native radiation attachment and actor inventory survive parking with same identity");
+            f.manager.deactivate(safe.getUUID()); f.finish();
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void nativeHazmatShieldingAndIntrinsicDamageProtection(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.HYPERDIMENSIONAL); var radiation = IRadiationManager.INSTANCE;
+        f.actor.setItemSlot(EquipmentSlot.HEAD, MekanismItems.HAZMAT_MASK.asStack()); f.actor.setItemSlot(EquipmentSlot.CHEST, MekanismItems.HAZMAT_GOWN.asStack());
+        f.actor.setItemSlot(EquipmentSlot.LEGS, MekanismItems.HAZMAT_PANTS.asStack()); f.actor.setItemSlot(EquipmentSlot.FEET, MekanismItems.HAZMAT_BOOTS.asStack());
+        var cap = f.actor.getCapability(Capabilities.RADIATION_ENTITY); double initial = cap.getRadiation(); radiation.radiate(f.actor, .01);
+        h.assertTrue(cap.getRadiation() == initial && f.execute("pigmee.hazards").get("equipment_shielding").getAsDouble() == 1, "four native hazmat pieces prevent dose absorption");
+        f.actor.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY); radiation.radiate(f.actor, .01);
+        h.assertTrue(cap.getRadiation() > initial, "partial suit allows native dose and intrinsic overload does not erase it");
+        float health = f.actor.getHealth(); f.actor.hurt(radiation.getRadiationDamageSource(f.actor.registryAccess()), 2);
+        h.assertTrue(f.actor.getHealth() == health && cap.getRadiation() > initial, "intrinsic reserve intercepts supported damage while preserving actual dose"); f.finish();
+    }
+    @GameTest(template = "empty", timeoutTicks = 90)
+    public static void relativeSidesReadBackAfterRotationAndRejectStaleState(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL); var pos = f.pos.east(2);
+        h.getLevel().setBlockAndUpdate(pos, MekanismBlocks.ENERGIZED_SMELTER.defaultState());
+        var tile = (mekanism.common.tile.base.TileEntityMekanism) h.getLevel().getBlockEntity(pos); tile.setFacing(Direction.EAST);
+        var machine = (ISideConfiguration) tile; var info = machine.getConfig().getConfig(TransmissionType.ITEM);
+        h.runAtTickTime(5, () -> {
+            var describe = f.execute(f.machine("machine.describe")); f.expect(describe, "COMPLETED"); h.assertTrue(describe.get("facing").getAsString().equals("east"), "native facing described");
+            h.runAfterDelay(2, () -> {
+                var command = f.machine("machine.configure"); command.addProperty("expected_facing", "east"); command.addProperty("resource", "ITEM"); command.addProperty("side", "TOP");
+                command.addProperty("expected_value", info.getDataType(RelativeSide.TOP).name()); command.addProperty("value", "INPUT"); var response = f.execute(command); f.expect(response, "COMPLETED");
+                h.assertTrue(info.getDataType(RelativeSide.TOP) == DataType.INPUT && f.execute(command).equals(response), "native configuration and retry have one result");
+                h.runAfterDelay(2, () -> {
+                    var stale = f.machine("machine.configure"); stale.addProperty("expected_facing", "north"); stale.addProperty("resource", "ITEM"); stale.addProperty("side", "TOP"); stale.addProperty("expected_value", "INPUT"); stale.addProperty("value", "OUTPUT"); f.expect(f.execute(stale), "STALE_STATE");
+                    h.runAfterDelay(2, () -> {
+                        tile.setFacing(Direction.WEST); var reflected = f.execute(f.machine("machine.describe")); f.expect(reflected, "COMPLETED");
+                        h.assertTrue(reflected.getAsJsonArray("settings").asList().stream().map(value -> value.getAsJsonObject()).anyMatch(setting -> setting.get("side").getAsString().equals("FRONT") && setting.get("world_side").getAsString().equals("west")), "relative front maps to actual rotated world side");
+                        h.runAfterDelay(2, () -> { tile.getSecurity().setMode(mekanism.api.security.SecurityMode.PRIVATE); tile.getSecurity().setOwnerUUID(UUID.randomUUID()); f.expect(f.execute(f.machine("machine.describe")), "NO_CONTROL"); f.finish(); });
+                    });
+                });
+            });
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void radioactiveBarrelLeakAndNativeReplacementKeepPollutionObservable(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL); var target = f.pos.south(2);
+        f.actor.setItemSlot(EquipmentSlot.HEAD, MekanismItems.HAZMAT_MASK.asStack()); f.actor.setItemSlot(EquipmentSlot.CHEST, MekanismItems.HAZMAT_GOWN.asStack());
+        f.actor.setItemSlot(EquipmentSlot.LEGS, MekanismItems.HAZMAT_PANTS.asStack()); f.actor.setItemSlot(EquipmentSlot.FEET, MekanismItems.HAZMAT_BOOTS.asStack());
+        f.actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE)); f.actor.getInventory().setItem(1, new ItemStack(MekanismBlocks.RADIOACTIVE_WASTE_BARREL));
+        h.getLevel().setBlockAndUpdate(target, MekanismBlocks.RADIOACTIVE_WASTE_BARREL.defaultState());
+        var barrel = (mekanism.common.tile.TileEntityRadioactiveWasteBarrel) h.getLevel().getBlockEntity(target);
+        barrel.getChemicalTank().setStack(new mekanism.api.chemical.ChemicalStack(mekanism.common.registries.MekanismChemicals.NUCLEAR_WASTE.get(), 1000));
+        h.runAtTickTime(5, () -> {
+            var command = f.request("pigmee.interact"); command.addProperty("action", 5); command.addProperty("yaw", 0); command.addProperty("pitch", Math.toDegrees(Math.atan2(f.actor.getEyeY() - (target.getY() + .5), 2)));
+            f.expect(f.execute(command), "RUNNING"); pollLeak(f, target, 0);
+        });
+    }
+    private static void pollLeak(Fixture f, BlockPos target, int tries) {
+        f.h.runAfterDelay(5, () -> {
+            f.expect(f.execute("pigmee.heartbeat"), "COMPLETED");
+            if (!f.h.getLevel().getBlockState(target).isAir() && tries < 25) { pollLeak(f, target, tries + 1); return; }
+            f.h.assertTrue(f.h.getLevel().getBlockState(target).isAir() && IRadiationManager.INSTANCE.getRadiationLevel(f.actor) > IRadiationManager.INSTANCE.baselineRadiation(), "breaking radioactive native barrel releases a real environmental source");
+            var select = f.request("pigmee.select_slot"); select.addProperty("slot", 1); f.expect(f.execute(select), "COMPLETED");
+            f.h.runAfterDelay(2, () -> {
+                var place = f.request("pigmee.interact"); place.addProperty("action", 1); place.addProperty("yaw", 0); place.addProperty("pitch", Math.toDegrees(Math.atan2(f.actor.getEyeY() - (target.getY() - .001), 2))); f.expect(f.execute(place), "COMPLETED");
+                f.h.assertTrue(f.h.getLevel().getBlockState(target).is(MekanismBlocks.RADIOACTIVE_WASTE_BARREL.get()) && f.actor.getInventory().getItem(1).isEmpty(), "native replacement consumes one real actor barrel");
+                var observed = f.execute("pigmee.hazards"); f.expect(observed, "COMPLETED");
+                f.h.assertTrue(observed.get("environment_sv_per_hour").getAsDouble() > IRadiationManager.INSTANCE.baselineRadiation() && observed.get("dose_sv").getAsDouble() <= IRadiationManager.INSTANCE.baselineRadiation(), "hazmat stops dose while replacement leaves released environmental pollution visible");
+                IRadiationManager.INSTANCE.removeRadiationSource(f.h.getLevel(), target); f.finish();
+            });
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 50)
+    public static void runtimeRecipeQueryIncludesSpecialMachineMetadata(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.NORMAL); var query = f.request("recipes.query"); query.addProperty("filter", "mekanism:");
+        var response = f.execute(query); f.expect(response, "COMPLETED"); h.assertTrue(!response.getAsJsonArray("recipes").isEmpty(), "loaded machine recipes are discoverable");
+        var first = response.getAsJsonArray("recipes").get(0).getAsJsonObject(); var inspect = f.request("recipes.inspect"); inspect.add("recipe_id", first.get("recipe_id"));
+        var detail = f.execute(inspect); f.expect(detail, "COMPLETED"); h.assertTrue(detail.has("output_available") && detail.has("ingredients_available") && detail.get("source").getAsString().equals("server_runtime_recipe_manager"), "special recipe availability is reported with runtime identity"); f.finish();
+    }
+}
