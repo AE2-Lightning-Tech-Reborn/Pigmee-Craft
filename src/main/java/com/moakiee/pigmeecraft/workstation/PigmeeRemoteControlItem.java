@@ -66,7 +66,18 @@ public final class PigmeeRemoteControlItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (manager.death(id) != null) {
-            owner.displayClientMessage(manager.death(id).message(), false);
+            if (owner.isShiftKeyDown()) {
+                try {
+                    var recovery = manager.recoverDeathInventory(owner, id);
+                    owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_recovered",
+                            recovery.received(), recovery.remaining()), true);
+                } catch (IllegalStateException failure) {
+                    owner.displayClientMessage(Component.literal(failure.getMessage()), true);
+                }
+            } else {
+                owner.displayClientMessage(manager.death(id).message(), false);
+                owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_recovery_hint"), true);
+            }
             return InteractionResultHolder.consume(stack);
         }
         try {

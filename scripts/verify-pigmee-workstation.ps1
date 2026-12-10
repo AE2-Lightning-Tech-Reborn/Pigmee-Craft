@@ -8,6 +8,7 @@ param(
     [switch]$CapacityRestart,
     [switch]$AdmissionRestart,
     [switch]$CarrierRestart,
+    [switch]$RecoveryRestart,
     [switch]$Curios,
     [switch]$CuriosRestart,
     [switch]$Mekanism,
@@ -73,7 +74,7 @@ try {
         if ($Mekanism) { $runtime += '-PpigmeeWithMekanism=true' }
         if ($GraveMod) { $runtime += "-PpigmeeGraveMod=$GraveMod" }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|grave|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|grave|recovery|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }
@@ -91,6 +92,21 @@ try {
                 Invoke-Validation "$mode-$phase" ($init + $runtime + @("-PpigmeeRestartDirectory=$directory",
                     "-PpigmeeRestartPhase=$phase", 'runServer')) $marker $exit
             }
+        }
+    }
+    if ($RecoveryRestart) {
+        $directory = "recovery-$stamp"
+        $serverDirectory = Join-Path $repo "build/p0-validation/$directory"
+        New-Item -ItemType Directory -Path $serverDirectory -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Value 'eula=true'
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'server.properties') -Value @(
+            'online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2',
+            'simulation-distance=2', 'level-type=minecraft:flat', 'level-seed=0')
+        foreach ($phase in @('recovery_prepare', 'recovery_crash', 'recovery_verify')) {
+            $marker = "PIGMEE_RESTART_$($phase.ToUpperInvariant())_PASS"
+            $exit = if ($phase -eq 'recovery_crash') { 86 } else { 0 }
+            Invoke-Validation "restart-$phase" ($init + @("-PpigmeeRestartDirectory=$directory",
+                "-PpigmeeRestartPhase=$phase", 'runServer')) $marker $exit
         }
     }
     if ($Restart -or $CapacityRestart) {

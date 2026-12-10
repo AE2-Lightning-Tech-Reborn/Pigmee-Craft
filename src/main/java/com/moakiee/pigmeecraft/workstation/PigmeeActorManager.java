@@ -49,6 +49,7 @@ public final class PigmeeActorManager {
     private boolean stopping;
     private final java.util.Set<UUID> activating = new java.util.HashSet<>();
     private final java.util.Set<UUID> detaching = new java.util.HashSet<>();
+    private final java.util.Set<UUID> recoveringOwners = new java.util.HashSet<>();
     private final Map<UUID, Integer> preparingOwners = new java.util.HashMap<>();
     boolean drainingShutdown;
     boolean reportedShutdownYield;
@@ -452,6 +453,46 @@ public final class PigmeeActorManager {
 
     public PigmeeServerPlayer active(UUID id) { return store.live.get(id); }
     public PigmeeDeathRecord death(UUID id) { return require(id).death; }
+    PigmeeDeathRecovery.Result recoverDeathInventory(ServerPlayer owner, UUID id) {
+        checkAdmission();
+        var record = require(id);
+        if (record.state != PigmeeActorStore.State.DEAD || record.death == null || detaching.contains(id)) {
+            throw new IllegalStateException("Pigmee death has not settled");
+        }
+        verifyRecoveryOwner(owner, id);
+        if (!recoveringOwners.add(owner.getUUID())) throw new IllegalStateException("Pigmee recovery is already running");
+        try {
+            saveDeathSource(record);
+            verifyRecoveryOwner(owner, id);
+            return PigmeeDeathRecovery.claim(owner, record, () -> verifyRecoveryOwner(owner, id));
+        } finally {
+            recoveringOwners.remove(owner.getUUID());
+        }
+    }
+
+    private void saveDeathSource(PigmeeActorStore.Record record) {
+        if (record.deathSaved) return;
+        var root = new CompoundTag();
+        root.put("data", store.save(new CompoundTag(), server.registryAccess()));
+        net.minecraft.nbt.NbtUtils.addCurrentDataVersion(root);
+        IOUtilities.waitUntilIOWorkerComplete();
+        try {
+            Files.createDirectories(savePath.getParent());
+            IOUtilities.writeNbtCompressed(root, savePath);
+            record.deathSaved = true;
+        } catch (IOException failure) {
+            com.mojang.logging.LogUtils.getLogger().warn("Could not commit Pigmee death source {}", record.id, failure);
+            throw new IllegalStateException("The Pigmee death record could not be saved. Retry after the save is available.", failure);
+        }
+    }
+
+    private void verifyRecoveryOwner(ServerPlayer owner, UUID id) {
+        checkAdmission();
+        if (owner.server != server || !controls.canControl(owner, id)) {
+            throw new IllegalStateException("Pigmee recovery requires its owner and the bound remote");
+        }
+    }
+
     public boolean ownedBy(UUID id, UUID owner) {
         var record = store.records.get(id);
         return record != null && record.owner.equals(owner);

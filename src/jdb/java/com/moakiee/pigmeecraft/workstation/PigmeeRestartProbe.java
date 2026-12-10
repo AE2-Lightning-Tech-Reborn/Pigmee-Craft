@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
+import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -26,6 +27,7 @@ public final class PigmeeRestartProbe {
     private static final UUID OWNER = UUID.fromString("537303b7-7bfa-452d-a8c4-9ca470398122");
     private static int ticks;
     private static boolean failed;
+    private static ControllerPrincipal recoveryOwner;
 
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
@@ -49,6 +51,9 @@ public final class PigmeeRestartProbe {
             }
             if (phase.startsWith("carrier_")) {
                 carrierRestart(phase, manager, level); return;
+            }
+            if (phase.startsWith("recovery_")) {
+                recoveryRestart(phase, manager, level); return;
             }
             if (phase.equals("prepare")) {
                 if (ticks == 1) {
@@ -161,6 +166,65 @@ public final class PigmeeRestartProbe {
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
+    }
+
+    private static void recoveryRestart(String phase, PigmeeActorManager manager,
+            net.minecraft.server.level.ServerLevel level) throws java.io.IOException {
+        var server = level.getServer();
+        if (phase.equals("recovery_prepare") && ticks == 20) {
+            var floor = new BlockPos(13312, 99, 13312);
+            PigmeeCarrierGameTests.buildSpace(level, floor);
+            var owner = new ControllerPrincipal(level);
+            PigmeeCarrierGameTests.standNear(owner, level, floor);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, PigmeeItems.PIGMEE_REMOTE_CONTROL.toStack());
+            var actor = manager.create(owner.getUUID(), level, Vec3.atBottomCenterOf(floor.above()), 0);
+            PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor);
+            actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+            var rule = level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+            rule.set(true, server);
+            try { actor.hurt(level.damageSources().genericKill(), 1000); }
+            finally { rule.set(false, server); }
+            // Keep the principal until the native death and snapshot settle.
+            recoveryOwner = owner;
+            return;
+        }
+        if (ticks != 30) return;
+        var actorId = manager.ids().getFirst();
+        var owner = recoveryOwner == null ? new ControllerPrincipal(level) : recoveryOwner;
+        if (recoveryOwner == null) {
+            var path = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(owner.getStringUUID() + ".dat");
+            owner.load(NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap()));
+        }
+        check(manager.activeCount() == 0 && manager.death(actorId) != null, "one settled death stays in the workstation store");
+        if (phase.equals("recovery_prepare")) {
+            for (int slot = 1; slot < 36; slot++) owner.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+            owner.getInventory().setItem(1, new ItemStack(Items.DIAMOND, 60));
+            var claim = manager.recoverDeathInventory(owner, actorId);
+            check(claim.received() == 4 && claim.remaining() == 3, "first claim commits four out of seven");
+            var source = server.getWorldPath(LevelResource.ROOT).resolve("data/" + PigmeeActorStore.KEY + ".dat");
+            var file = NbtIo.readCompressed(source, NbtAccounter.unlimitedHeap());
+            var rows = file.getCompound("data").getList("Actors", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            check(rows.size() == 1 && rows.getCompound(0).getString("State").equals("DEAD"),
+                    "death source already persisted before the next world save");
+        } else if (phase.equals("recovery_crash")) {
+            check(owner.getInventory().countItem(Items.DIAMOND) == 64, "first claim persisted before restart");
+            owner.getInventory().setItem(2, ItemStack.EMPTY);
+            var claim = manager.recoverDeathInventory(owner, actorId);
+            check(claim.received() == 3 && claim.remaining() == 0 && owner.getInventory().countItem(Items.DIAMOND) == 67,
+                    "second claim pays only the remainder");
+            System.out.println("PIGMEE_RESTART_RECOVERY_CRASH_PASS");
+            System.out.flush();
+            Runtime.getRuntime().halt(86);
+        } else {
+            check(phase.equals("recovery_verify") && owner.getInventory().countItem(Items.DIAMOND) == 67,
+                    "owner's complete award survived termination after the atomic write");
+            var claim = manager.recoverDeathInventory(owner, actorId);
+            check(claim.received() == 0 && claim.remaining() == 0, "replay after hard stop pays nothing");
+        }
+        owner.getAdvancements().stopListening();
+        owner.getTextFilter().leave();
+        System.out.println("PIGMEE_RESTART_" + phase.toUpperCase(java.util.Locale.ROOT) + "_PASS");
+        server.halt(false);
     }
 
     private static void carrierRestart(String phase, PigmeeActorManager manager,

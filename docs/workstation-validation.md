@@ -608,6 +608,14 @@ Corpse 的仅所有者模式原先使用死亡身体的 UUID，猪咪所有者�
 
 汇总、客户端记录与构建校验保存在 `build/workstation-verification/followup-20261210/`。29 个本轮临时测试及依赖目录已移入回收站，处理清单为同目录下的 `cleanup.json`。
 
+## 第四十五阶段　领取死亡存档遗留物
+
+所有者蹲下使用原遥控器，可以分批领取死亡存档保留的背包、装备、末影箱和 Curios 功能及外观饰品。每件来源物品以死亡事件和原槽位记账。领取前先持久化死亡来源，再将领取回执与所有者背包作为同一份玩家存档替换。主存档和原版备份各自包含成对的背包及回执。单人游戏在玩家文件含有更新回执时优先读取该文件。
+
+本体环境的恢复和死亡组通过 9 项 GameTest。LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 分别加载 Corpse 与 Corail Tombstone，各通过 4 项 GameTest。用例覆盖访客拒绝、背包容量、分次领取、原生掉落、主存档损坏后的备份回退以及回执重放。
+
+三个专用服进程依次领取 7 颗钻石中的 4 颗、领取余下 3 颗后立即强制退出，重启后查验两次领取均已入账，重试领取 0 件。完整构建通过 43 项 JUnit。报告为 `build/workstation-verification/20261210-180146/`、`20261210-175825/` 与 `20261210-175957/`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -636,6 +644,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Modes ae2,lt -Suites mekanism,electric_production -Mekanism` 验证辐射、防化服、机器侧面配置及镜像电炉产线。`-MekanismRestart` 在三个专用服进程中复核移除和重装 Mekanism 后的原身份、剂量与背包。`-Modes lt -Suites tianshu` 通过组装并连接原生天枢验证真实订单。
 
 `-Suites carrier -CarrierRestart` 运行携带袋逻辑和四进程存档探针。`-Probe carrier -Mekanism` 在真实客户端验证回收、跨维度、部署与原遥控器重新接管，并核对空格输入的原生喷气推力及氢气消耗。
+
+`-Suites recovery,death -RecoveryRestart` 检查遗留物领取、原生掉落、损坏存档回退和三个专用服进程之间的领取回执。
 
 `-Suites grave -Curios -GraveMod corpse` 检查 Corpse 原生遗体访问和物品归属。`-GraveMod tombstone` 使用独立进程检查 Corail Tombstone 的掉落及保留库存规则。
 

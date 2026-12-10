@@ -338,6 +338,8 @@
   "screen.pigmeecraft.pigmee_control_keys": "WASD / Space / Shift / Ctrl · arrows or middle drag to look · Esc exits",
   "screen.pigmeecraft.pigmee_control_health": "Proxy HP %s · Food %s · Body HP %s",
   "message.pigmeecraft.pigmee_death": "[Pigmee Workstation] %s’s %s died at %s (%s, %s, %s). %s",
+  "message.pigmeecraft.pigmee_recovery_hint": "Sneak and use the remote to collect retained items.",
+  "message.pigmeecraft.pigmee_recovered": "Recovered %s items. %s remain in the Pigmee's record.",
   "screen.pigmeecraft.pigmee_control_actions": "1–9 hotbar · E / R hands · Left click mine · I inventory · O curios · C creative · G flight · F swap · Q drop",
   "screen.pigmeecraft.pigmee_action.breaking": "Mining",
   "screen.pigmeecraft.pigmee_action.broken": "Block mined",

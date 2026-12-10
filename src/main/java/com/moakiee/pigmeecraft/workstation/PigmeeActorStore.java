@@ -33,6 +33,7 @@ final class PigmeeActorStore extends SavedData {
         CompoundTag playerData;
         String diagnostic = "";
         long idleSince;
+        boolean deathSaved;
 
         Record(UUID id, UUID owner, PigmeeVariant variant, State state, CompoundTag playerData) {
             this.id = id;
@@ -87,6 +88,7 @@ final class PigmeeActorStore extends SavedData {
                             || !record.death.ownerId().equals(owner) || record.death.variant() != record.variant) {
                         throw new IllegalArgumentException("Death record identity/state mismatch");
                     }
+                    record.deathSaved = true;
                 }
                 if (row.contains("Origin")) {
                     if (!row.contains("Origin", Tag.TAG_COMPOUND)) throw new IllegalArgumentException("malformed activation origin");
