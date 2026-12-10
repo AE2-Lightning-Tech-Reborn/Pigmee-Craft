@@ -423,6 +423,14 @@ Minecraft 1.21.1、NeoForge 21.1.220、Java 21 的阶段验收通过 22 项 Game
 
 阶段服务端日志与 TCP 结果保存在 `build/workstation-verification/parking-20261210-110306`。
 
+## 第三十阶段　创造飞行
+
+遥控中的创造猪咪使用 G 切换飞行，空格上升，左 Shift 下降。服务端同时检查猪咪种类、实际创造模式、飞行能力和当前租约，按原生玩家速度和碰撞推进身体。打开容器和释放会话会清空升降输入。停驻恢复保留合法飞行状态，新会话重新接收输入。
+
+本阶段通过 22 项 GameTest，包含核心与 LT＋Thunderbolt＋AnvilCraft 的创造组各 10 项，以及核心的控制和停驻组。两项新增用例覆盖升降、退出、有效能力与权限重查、输入重放和停驻后的飞行状态。组合环境的原生客户端与核心环境的 Sodium 0.8.13 客户端都完成目录、库存操作和飞行链路，验证生存操作者保持原有能力。最终构建通过 40 项 JUnit。
+
+日志和客户端报告保存在 `build/workstation-verification/creative-flight`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

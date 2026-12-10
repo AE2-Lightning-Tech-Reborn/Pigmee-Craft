@@ -23,6 +23,14 @@ final class PigmeeNativeActions {
         }
         if (action == STOP_BREAK) { actor.breaking.cancel(); return "released"; }
         if (action == RELEASE_USE) { actor.releaseUsingItem(); return "released"; }
+        if (action == PigmeeControlActionPacket.TOGGLE_FLIGHT) {
+            if (!actor.hasCreativeAuthority() || !actor.mayFly() || actor.isPassenger()) return "flight_unavailable";
+            var abilities = actor.getAbilities();
+            abilities.flying = !abilities.flying;
+            if (abilities.flying && actor.isFallFlying()) actor.stopFallFlying();
+            actor.onUpdateAbilities();
+            return abilities.flying ? "flight_started" : "flight_stopped";
+        }
         if (action == SWAP_HANDS) {
             actor.breaking.cancel();
             var event = net.neoforged.neoforge.common.CommonHooks.onLivingSwapHandItems(actor);

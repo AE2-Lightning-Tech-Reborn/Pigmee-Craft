@@ -41,8 +41,7 @@ final class PigmeeCreativeMenu extends AbstractContainerMenu {
     }
 
     static boolean permitted(PigmeeServerPlayer actor) {
-        return actor.variant() == PigmeeVariant.CREATIVE && actor.gameMode.isCreative()
-                && actor.isCreative() && actor.isAlive() && !actor.isRemoved() && actor.nativeActionCurrent();
+        return actor.hasCreativeAuthority() && actor.isAlive() && !actor.isRemoved() && actor.nativeActionCurrent();
     }
     Component title() { return Component.translatable("screen.pigmeecraft.pigmee_creative_catalog", page + 1, pages()); }
     int pages() { return Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE); }

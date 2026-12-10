@@ -30,6 +30,7 @@ public final class PigmeeMenuClientTests {
     private static ListTag ownerInventory;
     private static ItemStack firstCreativeStack, secondCreativeStack;
     private static UUID catalogGeneration;
+    private static double flightStart, flightApex;
     private static CompletableFuture<Void> pending;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (!Boolean.getBoolean("pigmeecraft.pigmeeMenuClientProbe") || done) return;
@@ -174,15 +175,45 @@ public final class PigmeeMenuClientTests {
                         require(!owner().isCreative() && owner().getInventory().save(new ListTag()).equals(ownerInventory), "creative source and dropped items do not alter survival owner's inventory");
                     });
                 }
-                case 31 -> { mc.screen.onClose(); }
-                case 32 -> server(() -> {
+                case 31 -> server(() -> flightStart = actor().getY());
+                case 32 -> {
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_SPACE, 0, 0);
+                }
+                case 33 -> {
+                    var state = PigmeeControlScreen.renderState();
+                    require(state != null && (state.render().abilities() & 2) != 0, "client sees creative flight after repeated key press");
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_SPACE, 0, 0);
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
+                    server(() -> {
+                        flightApex = actor().getY();
+                        require(flightApex > flightStart + 0.8 && actor().getAbilities().flying, "Space lifts only the proxy");
+                        require(!owner().mayFly() && !owner().getAbilities().flying, "operator stays in survival without flight");
+                    });
+                }
+                case 34 -> {
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
+                    server(() -> require(actor().getY() < flightApex - 0.5, "Shift lowers the proxy"));
+                }
+                case 35 -> {
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_G, 0, 0);
+                }
+                case 36 -> {
+                    var state = PigmeeControlScreen.renderState();
+                    require(state != null && (state.render().abilities() & 2) == 0, "client sees flight exit");
+                    mc.screen.onClose();
+                }
+                case 37 -> server(() -> {
                     var manager = PigmeeWorkstationRuntime.manager(owner().server); var inventory = actor().getInventory().save(new ListTag());
                     manager.deactivate(id); var restored = manager.activate(id);
                     require(restored.variant() == PigmeeVariant.CREATIVE && restored.isCreative() && restored.getInventory().save(new ListTag()).equals(inventory)
                             && manager.controls().count() == 0, "stop and restore retain exact creative inventory with no control lease");
                     manager.deactivate(id);
                 });
-                case 33 -> { finish(null); return; }
+                case 38 -> { finish(null); return; }
             }
             phase++;
         } catch (Throwable failure) { finish(failure); }
@@ -213,7 +244,7 @@ public final class PigmeeMenuClientTests {
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static void finish(Throwable failure) {
         done = true; var mc = Minecraft.getInstance();
-        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: consecutive native clicks, FIFO and overflow, small-window pagination, cursor settlement, F swap, Q/Shift-Q native drops, creative catalog sources and page generation, exact actor inventory restore, survival owner isolation" : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
+        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: consecutive native clicks, paging, cursor settlement, native swap and drops, creative catalog and flight, exact actor inventory restore, survival owner isolation" : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
         System.out.println(result); if (failure != null) failure.printStackTrace();
         try { Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-menu-client-result.txt"), result); } catch (Exception ignored) { }
         mc.stop();

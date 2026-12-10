@@ -110,7 +110,7 @@ public final class PigmeeControlLeases {
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
         if (lease.actor.processingAction()) return false;
-        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.CATALOG_NEXT
+        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeControlActionPacket.TOGGLE_FLIGHT
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         if ((action == PigmeeNativeActions.CATALOG_PREVIOUS || action == PigmeeNativeActions.CATALOG_NEXT) && !lease.menus.creativeVisible()) return false;
         if (lease.menus.visible() && action != PigmeeNativeActions.OPEN_INVENTORY && action != PigmeeNativeActions.CLOSE_MENU

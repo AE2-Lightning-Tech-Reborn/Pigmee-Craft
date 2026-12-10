@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.client.workstation;
 
+import com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket;
@@ -112,7 +113,7 @@ public final class PigmeeControlScreen extends Screen {
     private int bit(int key, int value) { return held.contains(key) ? value : 0; }
     private void action(int action, int slot) {
         if (closed || !ready) return;
-        PacketDistributor.sendToServer(new com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket(
+        PacketDistributor.sendToServer(new PigmeeControlActionPacket(
                 state.token(), actionSequence++, action, slot, yaw, pitch));
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
@@ -135,6 +136,7 @@ public final class PigmeeControlScreen extends Screen {
         if (key == GLFW.GLFW_KEY_R) action(2, 0);
         if (key == GLFW.GLFW_KEY_I) action(7, 0);
         if (key == GLFW.GLFW_KEY_F) action(9, 0);
+        if (key == GLFW.GLFW_KEY_G) action(PigmeeControlActionPacket.TOGGLE_FLIGHT, 0);
         if (key == GLFW.GLFW_KEY_Q) action((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 || hasShiftDown() ? 11 : 10, 0);
         if (key == GLFW.GLFW_KEY_C) action(12, 0);
         return true;

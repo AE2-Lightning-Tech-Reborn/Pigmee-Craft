@@ -333,7 +333,7 @@
   "screen.pigmeecraft.pigmee_control_keys": "WASD / 空格 / Shift / Ctrl · 方向键或中键拖动转向 · Esc 退出",
   "screen.pigmeecraft.pigmee_control_health": "代理生命 %s · 饱食 %s · 本体生命 %s",
   "message.pigmeecraft.pigmee_death": "[猪咪工作站] %s 的 %s 已死亡。维度：%s 坐标：%s, %s, %s。%s",
-  "screen.pigmeecraft.pigmee_control_actions": "1–9 快捷栏 · E / R 主副手 · 左键挖掘 · I 背包 · C 创造 · F 换手 · Q 丢弃",
+  "screen.pigmeecraft.pigmee_control_actions": "1–9 快捷栏 · E / R 主副手 · 左键挖掘 · I 背包 · C 创造 · G 飞行 · F 换手 · Q 丢弃",
   "screen.pigmeecraft.pigmee_action.breaking": "正在挖掘",
   "screen.pigmeecraft.pigmee_action.broken": "方块已挖掘",
   "screen.pigmeecraft.pigmee_action.menu_opened": "猪咪容器",
@@ -391,5 +391,8 @@
   "screen.pigmeecraft.pigmee_creative_keys": "目录：左键一组 / 右键一件 · Shift 存入背包 · PgUp / PgDn 换目录",
   "screen.pigmeecraft.pigmee_creative_source": "创造目录物品 %s",
   "screen.pigmeecraft.pigmee_action.creative_required": "需要创造猪咪及创造模式",
-  "screen.pigmeecraft.pigmee_action.catalog_unavailable": "创造目录暂时不可用"
+  "screen.pigmeecraft.pigmee_action.catalog_unavailable": "创造目录暂时不可用",
+  "screen.pigmeecraft.pigmee_action.flight_unavailable": "当前无法飞行",
+  "screen.pigmeecraft.pigmee_action.flight_started": "已启用飞行 · 空格上升 · Shift 下降",
+  "screen.pigmeecraft.pigmee_action.flight_stopped": "已关闭飞行"
 }

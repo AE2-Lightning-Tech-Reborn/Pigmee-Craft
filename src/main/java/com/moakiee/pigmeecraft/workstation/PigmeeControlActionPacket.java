@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record PigmeeControlActionPacket(UUID token, int sequence, int action, int slot, float yaw, float pitch) implements CustomPacketPayload {
+    public static final int TOGGLE_FLIGHT = 15;
     public static final Type<PigmeeControlActionPacket> TYPE = new Type<>(ResourceLocation.parse("pigmeecraft:pigmee_control_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PigmeeControlActionPacket> STREAM_CODEC = StreamCodec.ofMember(
             (v, b) -> { b.writeUUID(v.token); b.writeVarInt(v.sequence); b.writeVarInt(v.action); b.writeVarInt(v.slot); b.writeFloat(v.yaw); b.writeFloat(v.pitch); },

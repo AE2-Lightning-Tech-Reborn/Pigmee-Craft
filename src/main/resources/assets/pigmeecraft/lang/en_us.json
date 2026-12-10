@@ -333,7 +333,7 @@
   "screen.pigmeecraft.pigmee_control_keys": "WASD / Space / Shift / Ctrl · arrows or middle drag to look · Esc exits",
   "screen.pigmeecraft.pigmee_control_health": "Proxy HP %s · Food %s · Body HP %s",
   "message.pigmeecraft.pigmee_death": "[Pigmee Workstation] %s’s %s died at %s (%s, %s, %s). %s",
-  "screen.pigmeecraft.pigmee_control_actions": "1–9 hotbar · E / R hands · Left click mine · I inventory · C creative · F swap · Q drop",
+  "screen.pigmeecraft.pigmee_control_actions": "1–9 hotbar · E / R hands · Left click mine · I inventory · C creative · G flight · F swap · Q drop",
   "screen.pigmeecraft.pigmee_action.breaking": "Mining",
   "screen.pigmeecraft.pigmee_action.broken": "Block mined",
   "screen.pigmeecraft.pigmee_action.menu_opened": "Pigmee container",
@@ -391,5 +391,8 @@
   "screen.pigmeecraft.pigmee_creative_keys": "Catalog: left stack / right one · Shift to inventory · PgUp / PgDn catalog pages",
   "screen.pigmeecraft.pigmee_creative_source": "Creative catalog item %s",
   "screen.pigmeecraft.pigmee_action.creative_required": "A creative Pigmee in creative mode is required",
-  "screen.pigmeecraft.pigmee_action.catalog_unavailable": "Creative catalog is temporarily unavailable"
+  "screen.pigmeecraft.pigmee_action.catalog_unavailable": "Creative catalog is temporarily unavailable",
+  "screen.pigmeecraft.pigmee_action.flight_unavailable": "Flight is unavailable",
+  "screen.pigmeecraft.pigmee_action.flight_started": "Flight enabled · Space to rise · Shift to descend",
+  "screen.pigmeecraft.pigmee_action.flight_stopped": "Flight disabled"
 }

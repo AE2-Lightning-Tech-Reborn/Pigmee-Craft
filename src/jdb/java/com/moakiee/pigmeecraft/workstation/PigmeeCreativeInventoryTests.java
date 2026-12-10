@@ -220,9 +220,63 @@ public final class PigmeeCreativeInventoryTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 170)
+    public static void creativeFlightUsesNativeMovementAndSurvivesParking(GameTestHelper h) {
+        var f = new Fixture(h, PigmeeVariant.CREATIVE);
+        double[] apex = {0};
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(f.actor.bodyTicks() > 0, "native body is ticking"))
+                .thenExecute(() -> {
+                    h.assertTrue(f.action(1, PigmeeControlActionPacket.TOGGLE_FLIGHT) && f.actor.getAbilities().flying,
+                            "survival owner can enable trusted creative flight");
+                    h.assertTrue(!f.action(1, PigmeeControlActionPacket.TOGGLE_FLIGHT), "repeated toggle packet is rejected");
+                    f.movement = 16;
+                }).thenIdle(10).thenExecute(() -> {
+                    apex[0] = f.actor.getY();
+                    h.assertTrue(apex[0] > f.base.getY() + 0.8, "held jump raises the flying body");
+                    f.movement = 32;
+                }).thenIdle(10).thenExecute(() -> {
+                    h.assertTrue(f.actor.getY() < apex[0] - 0.5, "held sneak lowers the flying body");
+                    f.movement = 0;
+                    f.manager.controls().release(f.owner, f.lease.token);
+                    h.assertTrue(f.actor.getAbilities().flying && !f.actor.hasControlInput(), "release preserves legitimate hover and clears input");
+                    f.manager.deactivate(f.actor.getUUID());
+                    var restored = f.manager.activate(f.actor.getUUID());
+                    h.assertTrue(restored.getAbilities().flying && !restored.hasControlInput(), "parking preserves native creative flight without restoring input");
+                    h.assertTrue(!f.owner.getAbilities().flying && !f.owner.mayFly(), "owner's survival flight flags are unchanged");
+                    f.finish();
+                });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void creativeFlightRequiresTrustedTypeAndActualMode(GameTestHelper h) {
+        var normal = new Fixture(h, PigmeeVariant.NORMAL);
+        var hyper = new Fixture(h, PigmeeVariant.HYPERDIMENSIONAL);
+        var creative = new Fixture(h, PigmeeVariant.CREATIVE);
+        normal.actor.setGameMode(GameType.CREATIVE);
+        hyper.actor.setGameMode(GameType.CREATIVE);
+        for (var fixture : List.of(normal, hyper)) {
+            h.assertTrue(fixture.action(1, PigmeeControlActionPacket.TOGGLE_FLIGHT) && !fixture.actor.getAbilities().flying,
+                    "changing mode alone does not grant the creative workstation action");
+        }
+        h.assertTrue(creative.action(1, PigmeeControlActionPacket.TOGGLE_FLIGHT) && creative.actor.getAbilities().flying,
+                "trusted creative body can take off");
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(creative.action(2, PigmeeControlActionPacket.TOGGLE_FLIGHT) && !creative.actor.getAbilities().flying,
+                    "second flight action switches back to native gravity");
+            creative.actor.setGameMode(GameType.SURVIVAL);
+        });
+        h.runAfterDelay(4, () -> {
+            h.assertTrue(creative.action(3, PigmeeControlActionPacket.TOGGLE_FLIGHT) && !creative.actor.getAbilities().flying,
+                    "loss of creative mode prevents takeoff");
+            normal.finish(false);
+            hyper.finish(false);
+            creative.finish();
+        });
+    }
+
     private static final class Fixture {
         final GameTestHelper h; final ServerLevel level; final PigmeeActorManager manager; final ServerPlayer owner; final PigmeeServerPlayer actor; final PigmeeControlLeases.Lease lease;
-        final BlockPos base; final net.minecraft.nbt.ListTag ownerInventory; int heartbeat; boolean done;
+        final BlockPos base; final net.minecraft.nbt.ListTag ownerInventory; int heartbeat, movement; boolean done;
         Fixture(GameTestHelper h, PigmeeVariant kind) {
             this.h = h; level = h.getLevel(); manager = PigmeeWorkstationRuntime.manager(level.getServer());
             base = new BlockPos(52000 + 32 * fixture++, 100, 52000);
@@ -234,7 +288,7 @@ public final class PigmeeCreativeInventoryTests {
             actor = manager.activate(manager.prepare(owner.getUUID(), level, Vec3.atBottomCenterOf(base), 0, kind).id);
             actor.getInventory().setItem(0, new ItemStack(Items.STONE, 3)); owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get())); owner.getInventory().setItem(1, new ItemStack(Items.STICK, 19));
             PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor); ownerInventory = owner.getInventory().save(new net.minecraft.nbt.ListTag()); lease = manager.controls().acquire(owner, actor.getUUID());
-            h.onEachTick(() -> { if (!done) manager.controls().input(owner, lease.token, heartbeat++, 0, 0, 0); });
+            h.onEachTick(() -> { if (!done) manager.controls().input(owner, lease.token, heartbeat++, movement, 0, 0); });
         }
         boolean action(int sequence, int action) { return manager.controls().action(owner, lease.token, sequence, action, 0, 0, 0); }
         void synthetic(List<ItemStack> sources) { actor.containerMenu = new PigmeeCreativeMenu(42, actor, sources); lease.menus.adopt(); }

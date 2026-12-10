@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.workstation;
 
+import com.moakiee.pigmeecraft.item.PigmeeFlightSpeed;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -62,6 +63,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     }
 
     public PigmeeVariant variant() { return variant; }
+    boolean hasCreativeAuthority() { return variant == PigmeeVariant.CREATIVE && gameMode.isCreative() && isCreative(); }
     public UUID owner() { return owner; }
     public long bodyTicks() { return bodyTicks; }
     public boolean deathSettled() { return deathSettled; }
@@ -153,9 +155,19 @@ public final class PigmeeServerPlayer extends ServerPlayer {
                 zza = ((controlFlags & 1) != 0 ? 1 : 0) - ((controlFlags & 2) != 0 ? 1 : 0);
                 xxa = ((controlFlags & 4) != 0 ? 1 : 0) - ((controlFlags & 8) != 0 ? 1 : 0);
             } else xxa = 0;
-            setJumping((controlFlags & 16) != 0 && isAlive());
+            boolean flying = getAbilities().flying && mayFly() && isAlive() && !isPassenger();
+            boolean jump = (controlFlags & 16) != 0;
+            setJumping(jump && !flying && isAlive());
             setShiftKeyDown((controlFlags & 32) != 0);
             setSprinting((controlFlags & 64) != 0 && zza > 0);
+            if (flying) {
+                int vertical = (jump ? 1 : 0) - (isShiftKeyDown() ? 1 : 0);
+                if (vertical != 0) {
+                    // LocalPlayer.aiStep supplies this impulse for a connected player.
+                    float speed = PigmeeFlightSpeed.scale(this, getAbilities().getFlyingSpeed());
+                    setDeltaMovement(getDeltaMovement().add(0, vertical * speed * 3.0F, 0));
+                }
+            }
             doTick();
             bodyTicks++;
             if (!isRemoved()) serverLevel().getChunkSource().move(this);
