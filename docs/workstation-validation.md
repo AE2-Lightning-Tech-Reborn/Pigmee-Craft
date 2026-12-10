@@ -413,6 +413,16 @@ F 换手使用原生 `LivingSwapItemsEvent.Hands`，保留取消和替换结果�
 
 本地汇总、产物和回收记录分别为 `build/workstation-verification/stage28-summary.json`、`stage28-release.json` 和 `stage28-cleanup.json`。服务端报告为 `20261210-100408`、`20261210-101351`、`20261210-103410`、`20261210-103630`，最终构建为 `20261210-103716`。客户端证据保存在 `design-client-evidence/`，设计原文和三份负控索引保存在 `design-source-evidence/`。本轮完成生存激活与创造库存动作阶段的交付；加载宽限、超维内置能力、AE2 作业、HTTP 与 MCP 的后续验收项见 [设计落实状态](workstation-design-status.md)。
 
+## 第二十九阶段　失联宽限与自动停驻
+
+活动身体从激活、恢复或会话释放开始计算空闲时间。工作站按 `workstation.idleGraceTicks` 计时，默认 1200 tick，0 为持续加载。宽限内继续玩家 tick，失联立即清理的输入和容器仍由会话负责。宽限结束复用原生卸载与保存入口。当多个身体的原生区块加载重叠时，每个只撤销自己的加载来源。
+
+普通使用遥控器可以接管已停驻身体。服务端在恢复前核对所有权、持有的遥控器、玩家状态、存档维度和距离，在身体加入世界后重新校验权限。恢复使用原 UUID、位置和库存，并建立新令牌。正常重启时只有原先活动的身体自动恢复，重新起算宽限。
+
+Minecraft 1.21.1、NeoForge 21.1.220、Java 21 的阶段验收通过 22 项 GameTest，覆盖核心环境的玩家生命周期、控制、死亡、持续交互和停驻组，以及 AE2 19.2.17、AnvilCraft 1.6.1+build.3162、LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft。专用服在组合环境中通过三次真实客户端 TCP 连接，验证实际跨维度转移、光标随断线结算、离线宽限、原区块卸载、重登旧包失效，并通过普通使用原遥控器恢复七颗钻石和新会话。完整构建通过 40 项 JUnit。
+
+阶段服务端日志与 TCP 结果保存在 `build/workstation-verification/parking-20261210-110306`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

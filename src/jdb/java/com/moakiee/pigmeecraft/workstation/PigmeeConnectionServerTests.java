@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.workstation;
 
+import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Loopback dedicated server fixture for two actual client connections and a reconnect. */
@@ -47,6 +49,7 @@ public final class PigmeeConnectionServerTests {
                 case 0 -> {
                     if (owner == null) return;
                     require(manager.ids().isEmpty(), "connection suite needs fresh server world");
+                    setIdleGrace(0);
                     var level = server.overworld(); platform(level, 0); platform(level, 720);
                     level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_NATURAL_REGENERATION).set(false, server);
                     ownerId = owner.getUUID(); setupPrincipal(owner, new Vec3(.5, 100, .5));
@@ -186,16 +189,34 @@ public final class PigmeeConnectionServerTests {
                     var packet = Files.readAllLines(root.resolve("owner-disconnect-menu")); beforeDisconnectToken = UUID.fromString(packet.get(0));
                     require(owner != null && !beforeDisconnectToken.equals(menuToken) && manager.controls().isCurrent(owner, beforeDisconnectToken)
                             && manager.active(actorId).containerMenu.getCarried().getCount() == 7, "returned client has a new lease and active cursor before disconnect");
+                    setIdleGrace(80);
                     signal(root, "owner-disconnect-approved", "close the real network socket"); next(8);
                 }
                 case 8 -> {
-                    if (owner != null || ticks - since < 40) return;
+                    if (owner != null) return;
                     var actor = manager.active(actorId);
                     require(server.getPlayerList().getPlayerCount() == 0 && manager.controls().count() == 0 && !actor.hasControlInput()
                             && actor.containerMenu == actor.inventoryMenu && diamonds(actor) == 7 && actor.inventoryMenu.getCarried().isEmpty(),
-                            "actual socket logout clears remote lease and cursor once");
-                    manager.deactivate(actorId); actor = manager.activate(actorId);
-                    require(diamonds(actor) == 7 && actor.getUUID().equals(actorId), "offline stop/start restores same identity and exact inventory");
+                            "actual socket logout clears remote lease and cursor once while body remains active");
+                    next(12);
+                }
+                case 12 -> {
+                    if (ticks - since < 75) {
+                        require(manager.active(actorId) != null, "body remains active within logout grace");
+                        return;
+                    }
+                    if (manager.active(actorId) != null) {
+                        require(ticks - since < 100, "offline body parks once grace expires");
+                        return;
+                    }
+                    var chunk = new net.minecraft.world.level.ChunkPos(45, 0);
+                    var source = server.overworld().getChunkSource();
+                    if (source.getChunkNow(chunk.x, chunk.z) != null) {
+                        require(ticks - since < 800, "parked body releases remote chunk");
+                        return;
+                    }
+                    require(manager.status(actorId).contains("DORMANT") && !source.chunkMap.getDistanceManager().hasPlayersNearby(chunk.toLong()),
+                            "parked actor has no native player ticket and its chunk unloaded");
                     signal(root, "reconnect-ready", actorId + "\n" + beforeDisconnectToken); next(9);
                 }
                 case 9 -> {
@@ -206,8 +227,8 @@ public final class PigmeeConnectionServerTests {
                 }
                 case 10 -> {
                     if (!received(root, "reconnect-stale-sent", 20)) return;
-                    require(owner != null && manager.controls().count() == 0 && diamonds(manager.active(actorId)) == 7,
-                            "old lease and menu packets from real reconnected client cannot move or spend");
+                    require(owner != null && manager.controls().count() == 0 && manager.active(actorId) == null,
+                            "old lease and menu packets from real reconnected client cannot wake a parked Pigmee");
                     signal(root, "reconnect-stale-denied", "stale epochs rejected"); next(11);
                 }
                 case 11 -> {
@@ -216,7 +237,7 @@ public final class PigmeeConnectionServerTests {
                     require(owner != null && !token.equals(initialToken) && !token.equals(menuToken) && !token.equals(beforeDisconnectToken)
                             && manager.controls().isCurrent(owner, token) && manager.controls().count() == 1, "real reconnect opens exactly one new lease");
                     require(diamonds(manager.active(actorId)) == 7 && owner.getInventory().save(new ListTag()).equals(ownerInventory), "all transitions preserve exact actor and owner inventories");
-                    signal(root, "server-pass", "PIGMEE_CONNECTION_SERVER_PASS: two real TCP clients, copied remote/OP/forged packets, independent owned-body sessions, native dimension transfer, cursor settlement, socket logout, offline stop/start and same-identity reconnect with stale epoch rejection");
+                    signal(root, "server-pass", "PIGMEE_CONNECTION_SERVER_PASS: two real TCP clients, ownership gates, native dimension travel, logout cursor settlement, grace, automatic parking and chunk unload, stale packet rejection and bound-remote restoration");
                     System.out.println(Files.readString(root.resolve("server-pass"))); done = true; server.halt(false);
                 }
             }
@@ -227,6 +248,10 @@ public final class PigmeeConnectionServerTests {
         }
     }
     private static void next(int target) { phase = target; since = ticks; receivedAt = 0; System.out.println("PIGMEE_CONNECTION_SERVER_PROGRESS phase=" + phase); }
+    private static void setIdleGrace(int ticks) {
+        ModConfigSpec.IntValue grace = PigmeeCommonConfig.SPEC.getValues().get("workstation.idleGraceTicks");
+        grace.set(ticks);
+    }
     private static boolean received(Path root, String name, int delay) {
         if (!exists(root, name)) return false;
         if (receivedAt == 0) receivedAt = ticks;

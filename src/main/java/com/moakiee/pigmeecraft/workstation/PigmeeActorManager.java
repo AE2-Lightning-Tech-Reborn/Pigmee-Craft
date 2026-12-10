@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.workstation;
 
+import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -74,7 +75,7 @@ public final class PigmeeActorManager {
         if (!store.writable()) throw new IllegalStateException("Pigmee save quarantined: unsupported or corrupt data");
     }
 
-    private void checkAdmission() {
+    void checkAdmission() {
         checkThread();
         if (stopping || !server.isRunning()) throw new IllegalStateException("Workstation admission unavailable while server stops");
     }
@@ -177,6 +178,7 @@ public final class PigmeeActorManager {
             }
             store.live.put(id, actor);
             record.state = PigmeeActorStore.State.ACTIVE;
+            record.idleSince = server.overworld().getGameTime();
             store.cleanShutdown = false;
             store.setDirty();
             return actor;
@@ -205,6 +207,24 @@ public final class PigmeeActorManager {
 
     private void checkActiveCapacity() {
         if (store.live.size() + activating.size() >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxActiveWorkstationActors()) throw new IllegalStateException("Active workstation body limit reached");
+    }
+
+    PigmeeServerPlayer resumeForControl(ServerPlayer owner, UUID id) {
+        var record = require(id);
+        if (record.state != PigmeeActorStore.State.DORMANT) throw new IllegalStateException("Pigmee is " + record.state);
+        var position = record.playerData.getList("Pos", net.minecraft.nbt.Tag.TAG_DOUBLE);
+        if (owner.server != server || !owner.level().dimension().location().toString().equals(record.playerData.getString("Dimension"))
+                || owner.distanceToSqr(position.getDouble(0), position.getDouble(1), position.getDouble(2))
+                        > PigmeeControlLeases.controlRangeSquared()) {
+            throw new IllegalStateException("Parked Pigmee is outside the current control range or dimension");
+        }
+        return activate(id);
+    }
+
+    void controlReleased(PigmeeServerPlayer actor) {
+        if (store.live.get(actor.getUUID()) == actor) {
+            require(actor.getUUID()).idleSince = server.overworld().getGameTime();
+        }
     }
 
     public void deactivate(UUID id) {
@@ -268,13 +288,20 @@ public final class PigmeeActorManager {
 
     void afterTick() {
         controls.tick();
+        int idleGrace = PigmeeCommonConfig.workstationIdleGraceTicks();
+        long now = server.overworld().getGameTime();
         for (var actor : new ArrayList<>(store.live.values())) {
+            UUID id = actor.getUUID();
+            if (active(id) != actor) continue; // Another body's native removal callback can change the live set.
             if (actor.deathSettled()) settleDeath(actor);
             else if (actor.isRemoved()) {
-                var record = require(actor.getUUID());
+                var record = require(id);
                 record.diagnostic = "Unexpected removal; manual inspection required";
                 detach(record, PigmeeActorStore.State.QUARANTINED);
-            } else if (actor.deactivationRequested()) deactivate(actor.getUUID());
+            } else if (actor.deactivationRequested() || idleGrace > 0 && !controls.controlsActor(id)
+                    && now - require(id).idleSince >= idleGrace) {
+                deactivate(id);
+            }
         }
     }
 

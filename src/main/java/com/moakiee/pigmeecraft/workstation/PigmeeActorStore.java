@@ -27,6 +27,7 @@ final class PigmeeActorStore extends SavedData {
         State state;
         CompoundTag playerData;
         String diagnostic = "";
+        long idleSince;
 
         Record(UUID id, UUID owner, PigmeeVariant variant, State state, CompoundTag playerData) {
             this.id = id;
