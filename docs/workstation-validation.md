@@ -585,6 +585,14 @@ NeoForge 21.1.220 下，本体、AE2 19.2.17 及 LT 2.1.4-alpha.2＋Thunderbolt 
 
 真实客户端在 LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 组合中通过副手原生点击回收、客户端切换到下界、部署、原遥控器接管和空格驱动喷气背包。验证保留了猪咪的 7 颗钻石和玩家的 19 根木棍，并核对携带袋返空、背包氢气减少及所有维度正常保存。结果为 `client-20261210-171823-044-lt-anvil-vanilla-carrier`。
 
+## 第四十三阶段　墓碑模组与死亡归属
+
+Corpse 的仅所有者模式原先使用死亡身体的 UUID，猪咪所有者因此无法打开遗体。兼容层在原生交互时核对已结算的猪咪死亡记录与所有者，沿用 Corpse 的遗体容器和管理员、骷髅访问规则。Corail Tombstone 在已验证版本中让玩家代理走原生掉落。开启 `keepInventory` 时，两种环境均保留死亡身体的背包快照，现场和遗体都没有同份资源的副本。
+
+回归用例核对一次死亡、七颗钻石和一件 Curios 饰品的实际归属。Corpse 用例操作原生背包与附加物品页，验证所有者能领取、访客无法打开受限遗体。Corail 用例在原生世界中清点地面掉落。
+
+[Corpse 1.21.1-1.1.22](https://modrinth.com/mod/corpse/version/SElnDbg1) 与 [Corail Tombstone 9.5.6](https://modrinth.com/mod/corail-tombstone/version/e68NhQJm) 各在本体＋Curios＋Mekanism 和 LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 中独立加载，每次运行通过两项 GameTest，共 **8/8**。报告为 `build/workstation-verification/20261210-172453/` 和 `build/workstation-verification/20261210-172617/`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -613,6 +621,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Modes ae2,lt -Suites mekanism,electric_production -Mekanism` 验证辐射、防化服、机器侧面配置及镜像电炉产线。`-MekanismRestart` 在三个专用服进程中复核移除和重装 Mekanism 后的原身份、剂量与背包。`-Modes lt -Suites tianshu` 通过组装并连接原生天枢验证真实订单。
 
 `-Suites carrier -CarrierRestart` 运行携带袋逻辑和四进程存档探针。`-Probe carrier -Mekanism` 在真实客户端验证回收、跨维度、部署与原遥控器重新接管，并核对空格输入的原生喷气推力及氢气消耗。
+
+`-Suites grave -Curios -GraveMod corpse` 检查 Corpse 原生遗体访问和物品归属。`-GraveMod tombstone` 使用独立进程检查 Corail Tombstone 的掉落及保留库存规则。
 
 独立客户端验证：
 

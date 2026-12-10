@@ -40,6 +40,7 @@
     "LegacyFumoBlockEntityMixin",
     "PigmeeDimensionServerAccessor",
     "PigmeeDeathMessageMixin",
+    "PigmeeCorpseAccessMixin",
     "PigmeeNativeActionGuardMixin",
     "PigmeeEntityActionGuardMixin",
     "PigmeeMenuActionGuardMixin",

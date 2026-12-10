@@ -12,6 +12,7 @@ param(
     [switch]$CuriosRestart,
     [switch]$Mekanism,
     [switch]$MekanismRestart,
+    [ValidateSet('corpse', 'tombstone')][string]$GraveMod,
     [switch]$Build
 )
 
@@ -46,6 +47,10 @@ function Invoke-Validation([string]$Name, [string[]]$Arguments, [string]$PassMar
     if ($Arguments -contains '-PpigmeeWithLightningTech=true') { $passed = $passed -and $text.Contains('(ae2lt)') }
     if ($Arguments -contains '-PpigmeeWithCurios=true') { $passed = $passed -and $text.Contains('(curios)') }
     if ($Arguments -contains '-PpigmeeWithMekanism=true') { $passed = $passed -and $text.Contains('(mekanism)') }
+    if ($Arguments -contains '-PpigmeeWithAe2=true') { $passed = $passed -and $text.Contains('(ae2)') }
+    if ($GraveMod -and $Arguments -contains "-PpigmeeGraveMod=$GraveMod") {
+        $passed = $passed -and $text.Contains("($GraveMod)")
+    }
     $results.Add([pscustomobject]@{ name = $Name; passed = $passed; exitCode = $exitCode; seconds = [math]::Round($timer.Elapsed.TotalSeconds, 1) })
     $results | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $reportDirectory 'results.json') -Encoding utf8
     if (!$passed) { Get-Content -LiteralPath $log -Tail 35; throw "Validation failed: $Name ($log)" }
@@ -66,8 +71,9 @@ try {
         })
         if ($Curios) { $runtime += '-PpigmeeWithCurios=true' }
         if ($Mekanism) { $runtime += '-PpigmeeWithMekanism=true' }
+        if ($GraveMod) { $runtime += "-PpigmeeGraveMod=$GraveMod" }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|grave|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }

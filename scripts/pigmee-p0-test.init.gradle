@@ -8,6 +8,9 @@ allprojects {
         def withLightningTech = providers.gradleProperty('pigmeeWithLightningTech').getOrElse('false').toBoolean()
         def withAe2 = providers.gradleProperty('pigmeeWithAe2').getOrElse('false').toBoolean() || withLightningTech
         def withMekanism = providers.gradleProperty('pigmeeWithMekanism').getOrElse('false').toBoolean()
+        def graveMod = providers.gradleProperty('pigmeeGraveMod').getOrElse('')
+        if (graveMod == 'corpse') dependencies.add('runtimeOnly', 'maven.modrinth:corpse:SElnDbg1')
+        if (graveMod == 'tombstone') dependencies.add('runtimeOnly', 'maven.modrinth:corail-tombstone:e68NhQJm')
         if (!withAe2) {
             sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeAe2CommandTests.java')
             sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeProductionTests.java')

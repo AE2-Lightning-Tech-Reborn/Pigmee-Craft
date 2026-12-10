@@ -30,6 +30,12 @@ public final class PigmeeWorkstationRuntime {
 
     public static boolean enabled() { return Boolean.getBoolean("pigmeecraft.pigmeeP0"); }
 
+    public static boolean ownsDeadActor(ServerPlayer owner, UUID actorId) {
+        if (!enabled() || owner.isFakePlayer() || !owner.server.isSameThread()) return false;
+        var manager = existingManager(owner.server);
+        return manager != null && manager.ownedBy(actorId, owner.getUUID()) && manager.death(actorId) != null;
+    }
+
     static PigmeeActorManager packetManager(ServerPlayer player) {
         // Native enqueueWork can execute inline on Netty after the server stops accepting tasks.
         if (!enabled() || player.isFakePlayer() || !player.server.isSameThread() || !player.server.isRunning()) return null;
