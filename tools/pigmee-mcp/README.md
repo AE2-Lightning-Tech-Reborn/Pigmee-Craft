@@ -58,10 +58,16 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.select_slot` | `slot: 0..8` |
 | `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；有限原生输入 |
 | `pigmee.move_to` | 同维度的 `dimension`、整数 `x/y/z`；64 格内的地面任务，返回 `task_id` |
-| `pigmee.task_status` | `task_id`；查询寻路、移动、完成、取消或路径变更；每只身体保留最近任务 |
-| `pigmee.cancel` | 当前移动任务的 `task_id`；清空输入并取消 |
+| `pigmee.task_status` | `task_id`；查询移动、挖掘、持续使用、等待或转移任务；返回状态、耗时、预算与实际结果，每只身体保留最近原生任务与移动任务 |
+| `pigmee.cancel` | 当前任务的 `task_id`；停止原生动作，转移任务按原生关闭流程结算光标，保留实际完成数量 |
 | `pigmee.toggle_flight` | 切换身体已有许可的原生飞行或内置相位飞行 |
-| `pigmee.interact` | `action`、`yaw`、`pitch`，可选 `sneaking: true` 用于潜行放置；动作码见下表，结果包含 `native_result` |
+| `pigmee.interact` | `action`、`yaw`、`pitch`，或使用 `kind: block/ae2_part/entity` 与下述明确目标字段。AE2 部件用 `part_face` 标识部件所在面或 `center`，`face` 表示实际点击面；两者分别验证。原生工具右键支持 `sneaking`；结果包含 `native_result` |
+| `pigmee.place` | `dimension`、整数 `x/y/z`、`face`，可选 `hand: main/off`、`sneaking`、`expected_state` 和 `hit_x/hit_y/hit_z: 0..1`。坐标指点击的方块，使用猪咪持有的方块或 AE2 部件，放到所选面旁或原生可替换位置 |
+| `pigmee.break` | 同上，使用原生主手工具；持续挖掘返回 `task_id`，可设 `budget_ticks: 1..1200`。`mode: release` 停止当前挖掘并清除延迟完成 |
+| `pigmee.interact_entity` | `dimension`、`entity_id`，可选 `mode: use/attack`（默认 use）、`hand`、`sneaking` 与归一化命中点。实际射线必须首先命中该 UUID，攻击使用主手 |
+| `pigmee.use_item` | 可选 `hand: main/off`、`mode: start/release`、`budget_ticks: 1..1200`；持续使用返回任务，release 使用原生松手语义，cancel 停止使用 |
+| `pigmee.wait` | `ticks: 1..1200`；清空动作输入并等待游戏 tick，返回任务；身体、环境与机器继续原生更新 |
+| `pigmee.transfer` | `menu_id`、`window`、`revision`、`source_slot`、`destination_slot`、`amount: 1..64`；光标为空时启动实际槽位转移任务，每 tick 至多一次原生点击。完成后光标为空，余量返回来源；取消与失败报告 `details.transferred_amount` |
 | `pigmee.menu` | 可选 `offset`；最多 256 个槽位，每页 32 个；返回 `inventory_index`、AE2 `semantic`、独立 `menu_id` 和修订号 |
 | `pigmee.menu_click` | `menu_id`、`window`、`revision`、`slot`、`button: 0..1`；原生取放 |
 | `pigmee.menu_close` | 原生关闭菜单并归还光标 |

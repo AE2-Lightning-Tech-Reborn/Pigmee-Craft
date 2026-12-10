@@ -8,11 +8,14 @@ final class PigmeeOperationDescriptions {
     private PigmeeOperationDescriptions() {}
     static JsonArray worldOperations() {
         var result = new JsonArray();
-        for (String name : new String[]{"pigmee.inspect", "pigmee.interact", "pigmee.stop"}) result.add(describe(name));
+        for (String name : new String[]{"pigmee.inspect", "pigmee.interact", "pigmee.place", "pigmee.break", "pigmee.use_item", "pigmee.stop"}) result.add(describe(name));
         return result;
     }
     static JsonArray entityOperations() {
-        var result = new JsonArray(); for (String name : new String[]{"pigmee.inspect", "pigmee.interact"}) result.add(describe(name)); return result;
+        var result = new JsonArray(); for (String name : new String[]{"pigmee.inspect", "pigmee.interact_entity", "pigmee.use_item"}) result.add(describe(name)); return result;
+    }
+    static JsonArray partOperations() {
+        var result = new JsonArray(); for (String name : new String[]{"pigmee.inspect", "pigmee.interact", "pigmee.place"}) result.add(describe(name)); return result;
     }
     static JsonArray describeAll(JsonArray names, int offset) {
         var result = new JsonArray(); for (int i = offset; i < Math.min(offset + 16, names.size()); i++) result.add(describe(names.get(i).getAsString())); return result;
@@ -36,10 +39,24 @@ final class PigmeeOperationDescriptions {
             field(parameters, "yaw", "number", "-360..360"); field(parameters, "pitch", "number", "-90..90");
             field(parameters, operation.equals("pigmee.input") ? "flags" : "action", "integer", operation.equals("pigmee.input") ? "0..127" : "1..11");
             field(parameters, "sneaking", "boolean", "true|false");
+            if (operation.equals("pigmee.interact")) {
+                field(parameters, "kind", "string", "block|ae2_part|entity; optional explicit target instead of action/yaw/pitch"); field(parameters, "dimension", "string", "resource_location"); coordinates(parameters);
+                field(parameters, "face", "string", "down|up|north|south|west|east"); field(parameters, "entity_id", "string", "uuid"); field(parameters, "hand", "string", "main|off");
+                field(parameters, "part_face", "string", "down|up|north|south|west|east|center; kind ae2_part");
+                field(parameters, "hit_x", "number", "0..1"); field(parameters, "hit_y", "number", "0..1"); field(parameters, "hit_z", "number", "0..1");
+            }
         } else if (operation.equals("pigmee.place") || operation.equals("pigmee.break") || operation.equals("pigmee.interact_entity") || operation.equals("pigmee.use_item")) {
             field(parameters, "dimension", "string", "resource_location"); field(parameters, "hand", "string", "main|off");
             field(parameters, "entity_id", "string", "uuid; entity targets"); field(parameters, "x", "integer", "world_x"); field(parameters, "y", "integer", "world_y"); field(parameters, "z", "integer", "world_z");
             field(parameters, "face", "string", "down|up|north|south|west|east"); field(parameters, "sneaking", "boolean", "true|false"); field(parameters, "mode", "string", "start|release");
+            field(parameters, "hit_x", "number", "0..1; normalized target bounds"); field(parameters, "hit_y", "number", "0..1; normalized target bounds"); field(parameters, "hit_z", "number", "0..1; normalized target bounds");
+            field(parameters, "budget_ticks", "integer", "1..1200"); field(parameters, "expected_state", "string", "observed_block_state; optional");
+            field(parameters, "kind", "string", "block|ae2_part; place only"); field(parameters, "part_face", "string", "down|up|north|south|west|east|center; kind ae2_part");
+            if (operation.equals("pigmee.interact_entity")) field(parameters, "mode", "string", "use|attack");
+        } else if (operation.equals("pigmee.wait")) field(parameters, "ticks", "integer", "1..1200");
+        else if (operation.equals("pigmee.transfer")) {
+            field(parameters, "menu_id", "string", "current_menu_uuid"); field(parameters, "window", "integer", "0..100"); field(parameters, "revision", "integer", "0..2147483647");
+            field(parameters, "source_slot", "integer", "native_menu_slot"); field(parameters, "destination_slot", "integer", "native_menu_slot"); field(parameters, "amount", "integer", "1..64");
         } else if (operation.equals("pigmee.receipt")) field(parameters, "original_request_id", "string", "original_request_id");
         else if (operation.equals("pigmee.move_to")) {
             field(parameters, "dimension", "string", "resource_location"); coordinates(parameters);
@@ -69,19 +86,21 @@ final class PigmeeOperationDescriptions {
         } else if (operation.endsWith("task_status") || operation.endsWith("cancel") || operation.equals("ae2.craft") || operation.equals("ae2.forget_task")) field(parameters, "task_id", "string", "observed_task_uuid");
         result.add("parameters", parameters);
         var resources = new JsonArray();
-        if (operation.equals("pigmee.interact") || operation.equals("ae2.transfer") || operation.equals("ae2.craft") || operation.equals("ae2.craft_manual") || operation.equals("ae2.encode_pattern") || operation.equals("ae2.install_pattern")) resources.add("native_inventory_tools_and_ability_costs");
+        if (operation.equals("pigmee.interact") || operation.equals("pigmee.place") || operation.equals("pigmee.break") || operation.equals("pigmee.use_item") || operation.equals("pigmee.transfer") || operation.equals("pigmee.interact_entity")
+                || operation.equals("ae2.transfer") || operation.equals("ae2.craft") || operation.equals("ae2.craft_manual") || operation.equals("ae2.encode_pattern") || operation.equals("ae2.install_pattern")) resources.add("native_inventory_tools_and_ability_costs");
         result.add("resource_requirements", resources);
         var verification = new JsonArray(); verification.add("status");
         if (operation.equals("pigmee.interact") || operation.equals("pigmee.toggle_flight")) verification.add("native_result");
         if (operation.equals("pigmee.inspect")) { verification.add("target"); verification.add("nbt_truncated"); }
         if (operation.equals("pigmee.observe")) for (String field : new String[]{"inventory", "blocks", "entities", "environment"}) verification.add(field);
-        if (operation.endsWith("task_status") || operation.equals("pigmee.move_to") || operation.equals("ae2.plan_craft")) verification.add("task_id");
+        if (operation.endsWith("task_status") || operation.equals("pigmee.move_to") || operation.equals("pigmee.break") || operation.equals("pigmee.use_item") || operation.equals("pigmee.transfer") || operation.equals("pigmee.wait") || operation.equals("ae2.plan_craft")) verification.add("task_id");
         result.add("verification_fields", verification);
         var queries = new JsonArray();
         if (operation.startsWith("ae2.")) queries.add("ae2.inventory");
         else if (operation.equals("configuration.apply")) queries.add("configuration.describe");
         else if (operation.equals("machine.configure")) queries.add("machine.describe");
         else if (operation.equals("pigmee.interact")) { queries.add("pigmee.observe"); queries.add("pigmee.inspect"); }
+        else if (operation.equals("pigmee.break") || operation.equals("pigmee.use_item") || operation.equals("pigmee.transfer") || operation.equals("pigmee.wait")) queries.add("pigmee.task_status");
         result.add("postcondition_queries", queries);
         result.addProperty("requires_control", !(operation.equals("pigmee.inspect") || operation.equals("pigmee.observe") || operation.equals("pigmee.status") || operation.equals("pigmee.list")
                 || operation.equals("pigmee.acquire") || operation.equals("pigmee.receipt") || operation.equals("pigmee.new_window") || operation.equals("ae2.task_status") || operation.equals("ae2.forget_task")

@@ -35,6 +35,16 @@ async def run():
             assert "entities" in observed and "environment" in observed and "supported_operations" in observed, observed
             described = await call("pigmee.inspect", dict(control, dimension=observed["dimension"], kind="entity", entity_id=actor))
             assert described["status"] == "COMPLETED" and described["target"]["entity_id"] == actor and "nbt" in described, described
+            renewed = await call("pigmee.heartbeat", dict(control, request_id=str(uuid.uuid4())))
+            assert renewed["status"] == "COMPLETED", renewed
+            waiting = await call("pigmee.wait", dict(control, request_id=str(uuid.uuid4()), ticks=1))
+            assert waiting["status"] == "ACCEPTED", waiting
+            for _ in range(20):
+                finished = await call("pigmee.task_status", dict(control, task_id=waiting["task_id"]))
+                if finished["status"] != "RUNNING":
+                    break
+                await asyncio.sleep(.01)
+            assert finished["status"] == "COMPLETED" and finished["kind"] == "WAIT", finished
             drop = dict(control, request_id=str(uuid.uuid4()), action=11, yaw=0, pitch=0)
             first = await call("pigmee.interact", drop)
             second = await call("pigmee.interact", drop)
@@ -43,7 +53,7 @@ async def run():
             assert receipt == first, receipt
             released = await call("pigmee.release", dict(control, request_id=str(uuid.uuid4())))
             assert released["status"] == "COMPLETED", released
-            print("PIGMEE_LIVE_MCP_PASS: real observe/inspect/action/duplicate/receipt/release", flush=True)
+            print("PIGMEE_LIVE_MCP_PASS: real observe/inspect/wait/task/action/duplicate/receipt/release", flush=True)
 
 
 if __name__ == "__main__":

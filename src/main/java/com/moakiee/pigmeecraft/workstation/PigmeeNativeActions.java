@@ -79,14 +79,7 @@ final class PigmeeNativeActions {
         if (target != null) {
             if (!actor.canInteractWithEntity(target.getEntity().getBoundingBox(), 0)
                     || !level.getWorldBorder().isWithinBounds(target.getEntity().blockPosition())) return "blocked";
-            var relative = target.getLocation().subtract(target.getEntity().position());
-            var cancelled = net.neoforged.neoforge.common.CommonHooks.onInteractEntityAt(actor, target.getEntity(), relative, hand);
-            if (!current.getAsBoolean()) return "blocked";
-            if (cancelled != null) return finish(actor, hand, cancelled);
-            result = target.getEntity().interactAt(actor, relative, hand);
-            if (result == InteractionResult.PASS && current.getAsBoolean()) result = actor.interactOn(target.getEntity(), hand);
-            if (result == InteractionResult.PASS && !actor.entityUseDenied() && current.getAsBoolean()) result = useItem(actor, hand);
-            return finish(actor, hand, result);
+            return useEntity(actor, target.getEntity(), target.getLocation(), hand, current);
         }
         if (hit.getType() == HitResult.Type.BLOCK) {
             var pos = hit.getBlockPos();
@@ -102,16 +95,31 @@ final class PigmeeNativeActions {
         return finish(actor, hand, result);
     }
 
-    private static InteractionResult useItem(PigmeeServerPlayer actor, InteractionHand hand) {
+    static String useEntity(PigmeeServerPlayer actor, net.minecraft.world.entity.Entity target,
+            net.minecraft.world.phys.Vec3 hit, InteractionHand hand, java.util.function.BooleanSupplier current) {
+        var relative = hit.subtract(target.position());
+        var cancelled = net.neoforged.neoforge.common.CommonHooks.onInteractEntityAt(actor, target, relative, hand);
+        if (!current.getAsBoolean() || target.isRemoved() || !target.isAlive()) return "blocked";
+        if (cancelled != null) return finish(actor, hand, cancelled);
+        var result = target.interactAt(actor, relative, hand);
+        if (result == InteractionResult.PASS && current.getAsBoolean() && !target.isRemoved() && target.isAlive()) result = actor.interactOn(target, hand);
+        if (result == InteractionResult.PASS && !actor.entityUseDenied() && current.getAsBoolean() && !target.isRemoved() && target.isAlive()) result = useItem(actor, hand);
+        return finish(actor, hand, result);
+    }
+
+    static InteractionResult useItem(PigmeeServerPlayer actor, InteractionHand hand) {
         var stack = actor.getItemInHand(hand); var level = actor.serverLevel();
         return !stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures())
                 ? actor.gameMode.useItem(actor, level, stack, hand) : InteractionResult.PASS;
     }
 
     static net.minecraft.world.phys.BlockHitResult blockHit(PigmeeServerPlayer actor, double reach) {
+        return blockHit(actor, actor.getLookAngle(), reach);
+    }
+    static net.minecraft.world.phys.BlockHitResult blockHit(PigmeeServerPlayer actor, net.minecraft.world.phys.Vec3 direction, double reach) {
         if (!Double.isFinite(reach) || reach <= 0) return null;
         var level = actor.serverLevel();
-        var from = actor.getEyePosition(); var to = from.add(actor.getLookAngle().scale(reach));
+        var from = actor.getEyePosition(); var to = from.add(direction.scale(reach));
         // Clip/vanilla item code may ask for block states. Check the entire small footprint first.
         int minX = BlockPos.containing(Math.min(from.x, to.x) - 1, from.y, Math.min(from.z, to.z) - 1).getX() >> 4;
         int maxX = BlockPos.containing(Math.max(from.x, to.x) + 1, from.y, Math.max(from.z, to.z) + 1).getX() >> 4;
@@ -121,7 +129,7 @@ final class PigmeeNativeActions {
             if (level.getChunkSource().getChunkNow(x, z) == null) return null;
         return level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, actor));
     }
-    private static String finish(PigmeeServerPlayer actor, InteractionHand hand, InteractionResult result) {
+    static String finish(PigmeeServerPlayer actor, InteractionHand hand, InteractionResult result) {
         if (result.shouldSwing()) actor.swing(hand, true);
         if (actor.containerMenu != actor.inventoryMenu) return "menu_opened";
         return result.consumesAction() ? "used" : "blocked";

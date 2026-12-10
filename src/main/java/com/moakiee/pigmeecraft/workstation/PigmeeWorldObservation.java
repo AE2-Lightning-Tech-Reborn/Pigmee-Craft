@@ -127,7 +127,7 @@ final class PigmeeWorldObservation {
         result.addProperty("alive", entity.isAlive()); result.addProperty("distance", actor.distanceTo(entity));
         if (entity instanceof LivingEntity living) result.addProperty("health", living.getHealth());
         if (entity instanceof ItemEntity item) result.add("item", PigmeeCommandDispatcher.item(item.getItem()));
-        var operations = new JsonArray(); operations.add("pigmee.inspect"); operations.add("pigmee.interact");
+        var operations = new JsonArray(); operations.add("pigmee.inspect"); operations.add("pigmee.interact_entity"); operations.add("pigmee.use_item");
         result.add("supported_operations", operations); return result;
     }
 

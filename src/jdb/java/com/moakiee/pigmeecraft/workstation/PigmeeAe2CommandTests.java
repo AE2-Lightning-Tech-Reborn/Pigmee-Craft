@@ -53,6 +53,34 @@ public final class PigmeeAe2CommandTests {
         f.finish();
     }
     private static int coordinate = 28008;
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void nativePartPlacementAndLogicalTargetSelection(GameTestHelper h) {
+        var f = new Fixture(h); h.getLevel().setBlockAndUpdate(f.pos, Blocks.STONE.defaultBlockState());
+        f.actor.getInventory().setItem(0, new ItemStack(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), 2));
+        var cable = f.request("pigmee.place"); cable.addProperty("dimension", h.getLevel().dimension().location().toString());
+        cable.addProperty("x", f.pos.getX()); cable.addProperty("y", f.pos.getY()); cable.addProperty("z", f.pos.getZ()); cable.addProperty("face", "north");
+        var placed = f.execute(cable); f.expect(placed, "COMPLETED"); var pos = f.pos.north();
+        var bus = (appeng.blockentity.networking.CableBusBlockEntity) h.getLevel().getBlockEntity(pos);
+        h.assertTrue(bus != null && bus.getPart(null) != null && f.actor.getMainHandItem().getCount() == 1 && f.execute(cable).equals(placed), "native cable placement consumes one real part once");
+        var center = bus.getPart(null); h.getLevel().setBlockAndUpdate(pos.east(), AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState());
+        h.runAtTickTime(5, () -> {
+            f.actor.getInventory().setItem(0, new ItemStack(AEParts.CRAFTING_TERMINAL.asItem(), 2));
+            var terminal = f.request("pigmee.place"); terminal.addProperty("dimension", h.getLevel().dimension().location().toString()); terminal.addProperty("kind", "ae2_part"); terminal.addProperty("part_face", "center");
+            terminal.addProperty("x", pos.getX()); terminal.addProperty("y", pos.getY()); terminal.addProperty("z", pos.getZ()); terminal.addProperty("face", "north"); terminal.addProperty("hit_z", .3125);
+            f.expect(f.execute(terminal), "COMPLETED"); h.assertTrue(bus.getPart(Direction.NORTH) != null && bus.getPart(null) == center && f.actor.getMainHandItem().getCount() == 1, "native terminal placement preserves center and consumes one part");
+            bus.addPart(AEParts.PATTERN_ENCODING_TERMINAL.asItem(), Direction.SOUTH, f.actor); f.actor.getInventory().setItem(0, ItemStack.EMPTY);
+        });
+        h.runAtTickTime(10, () -> {
+            var wrong = f.request("pigmee.interact"); wrong.addProperty("dimension", h.getLevel().dimension().location().toString()); wrong.addProperty("kind", "ae2_part"); wrong.addProperty("part_face", "south");
+            wrong.addProperty("x", pos.getX()); wrong.addProperty("y", pos.getY()); wrong.addProperty("z", pos.getZ()); wrong.addProperty("face", "north"); wrong.addProperty("hit_z", .01);
+            f.expect(f.execute(wrong), "TARGET_OCCLUDED"); h.assertTrue(f.actor.containerMenu == f.actor.inventoryMenu, "a north hit cannot open the south component");
+        });
+        h.runAtTickTime(25, () -> {
+            var right = f.request("pigmee.interact"); right.addProperty("dimension", h.getLevel().dimension().location().toString()); right.addProperty("kind", "ae2_part"); right.addProperty("part_face", "north");
+            right.addProperty("x", pos.getX()); right.addProperty("y", pos.getY()); right.addProperty("z", pos.getZ()); right.addProperty("face", "north"); right.addProperty("hit_z", .01);
+            f.expect(f.execute(right), "COMPLETED"); h.assertTrue(f.actor.containerMenu instanceof CraftingTermMenu && bus.getPart(null) == center && bus.getPart(Direction.SOUTH) != null, "the real north terminal opens without changing the south part or center"); f.finish();
+        });
+    }
     private static final class Fixture {
         final GameTestHelper h;
         final PigmeeActorManager manager;

@@ -32,6 +32,15 @@ import net.neoforged.fml.ModList;
 
 /** Loaded only with AE2. Uses the actor's open native menu and its action source. */
 final class PigmeeAe2Operations {
+    static boolean isPartItem(ItemStack stack) { return stack.getItem() instanceof appeng.api.parts.IPartItem<?>; }
+    static String validatePartHit(PigmeeServerPlayer actor, net.minecraft.core.BlockPos pos, String face, net.minecraft.world.phys.Vec3 hit) {
+        if (!(actor.level().getBlockEntity(pos) instanceof appeng.api.parts.IPartHost host)) return "UNSUPPORTED_TARGET";
+        var side = face.equals("center") ? null : net.minecraft.core.Direction.byName(face);
+        if (side == null && !face.equals("center")) return "INVALID_REQUEST";
+        var part = host.getPart(side); if (part == null) return "TARGET_CHANGED";
+        var selected = host.selectPartWorld(hit);
+        return selected.part == part && selected.facade == null ? "COMPLETED" : "TARGET_OCCLUDED";
+    }
     static JsonObject inspectPart(PigmeeServerPlayer actor, net.minecraft.core.BlockPos pos, JsonObject request) {
         if (!(actor.level().getBlockEntity(pos) instanceof appeng.api.parts.IPartHost host)) return result("UNSUPPORTED_TARGET");
         String face = text(request, "face");
@@ -49,7 +58,7 @@ final class PigmeeAe2Operations {
             var connections = new JsonArray(); for (var direction : node.getConnectedSides()) connections.add(direction.getSerializedName()); target.add("connections", connections);
         }
         var data = new net.minecraft.nbt.CompoundTag(); part.writeToNBT(data, actor.registryAccess()); PigmeeWorldObservation.addNbt(response, data);
-        target.add("supported_operations", PigmeeOperationDescriptions.worldOperations()); response.add("target", target); return response;
+        target.add("supported_operations", PigmeeOperationDescriptions.partOperations()); response.add("target", target); return response;
     }
     static String slotSemantic(PigmeeServerPlayer actor, net.minecraft.world.inventory.Slot slot) {
         if (!(actor.containerMenu instanceof AEBaseMenu menu)) return "";

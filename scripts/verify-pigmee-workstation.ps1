@@ -74,7 +74,7 @@ try {
         if ($Mekanism) { $runtime += '-PpigmeeWithMekanism=true' }
         if ($GraveMod) { $runtime += "-PpigmeeGraveMod=$GraveMod" }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|grave|recovery|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|observation|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|grave|recovery|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|observation|target_actions|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }

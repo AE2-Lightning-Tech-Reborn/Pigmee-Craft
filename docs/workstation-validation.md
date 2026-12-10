@@ -657,6 +657,29 @@ LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 的原生渲
 
 本阶段 15 个一次性测试存档目录已移入回收站，清单保存在 `stage47-observation/cleanup.json`；验证日志与结果保留在报告目录。
 
+## 第四十八阶段　明确目标的原生作业与任务
+
+`pigmee.place`、`pigmee.break` 和带 `kind` 的 `pigmee.interact` 接受明确维度、整数坐标、实际点击面与归一化命中点，沿用原生射线、触及距离、保护事件、工具耐久和材料扣除。放置使用真实主副手方块或 AE2 部件；可用观察得到的 `expected_state` 拒绝已变化的目标。`pigmee.interact_entity` 按 UUID 交互或攻击，射线必须首先命中指定实体。AE2 的 `part_face` 标识部件所在面或中心线缆，`face` 标识实际点击面；命中另一部件或外观板时拒绝操作。单部件挖掘返回 `UNSUPPORTED_OPERATION`，部件拆卸使用原生工具交互。
+
+持续挖掘、物品使用和等待返回任务 ID，可查询耗时、预算与终态，每项最多 1200 tick。等待保持身体、世界和机器的原生更新。`pigmee.use_item` 的 release 执行原生松手，弓因此消耗箭与耐久；cancel 停止使用。任务结束后保留最近诊断，无效松手不会改写已有终态。停止、人工接管和租约撤销会结束当前任务。
+
+`pigmee.transfer` 验证菜单 ID、窗口、修订号、实际来源与目标槽位、数量和容量，在光标为空时启动。每 tick 至多执行一次原生点击，完成后将余量放回来源。来源、目标或光标被外部改变时中止；失败、取消及回调撤销均结算光标并保留实际 `transferred_amount`。回调撤销用例核对目标已收到一颗钻石，剩余六颗归还，原生钻石总量仍为七。
+
+2026-12-10，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+| 环境 | 验收组 | 必需 GameTest | 报告目录 |
+| --- | --- | ---: | --- |
+| 本体 | 明确目标作业 12 项、观察 4 项 | 16/16 | `20261210-195735` |
+| 本体、AE2 19.2.17、LT alpha.2＋Thunderbolt 2.0.3 | 明确目标作业、账本、工具和保护兼容，每组 12＋4＋8＋8 项 | 96/96 | `20261210-200058` |
+| 本体 | 释放 8 项、寻路 3 项、真实 HTTP 2 项、真实 MCP 1 项 | 14/14 | `20261210-201237` |
+| AE2、LT alpha.2＋Thunderbolt 2.0.3 | 原生终端与部件各 10 项、明确目标作业各 12 项 | 44/44 | `20261210-202241` |
+
+修正夹具后的验证共 **170/170 必需 GameTest**，按各轮和环境的实际执行次数计。目标作业用例覆盖一次放置与重放、参数预算、主副手材料、状态与遮挡拒绝、远距查询不加载、原生挖掘掉落与耐久、超时与松手、UUID 挤奶、牛奶返桶、弓的释放与取消、拉杆交互、保护回调以及精确和中断转移。AE2 用例实际放置玻璃线缆、安装北侧合成终端并保留南侧编码终端，拒绝错误部件后打开正确的原生菜单。首轮 `20261210-195156` 的挖掘夹具关闭重力，身体按原生滞空速度挖掘，35 tick 内仍在运行；改为真实重力落地后通过。
+
+完整构建通过 **43/43 JUnit**，独立 MCP stdio 协议测试通过。MCP 工具发现、README 和操作 skill 已包含六个新增操作；真实 MCP 子进程完成等待、任务查询、原生丢弃、重复请求、回执查询和释放，并核对钻石总量为七。汇总与协议日志保存在 `build/workstation-verification/stage48-target-actions/`。构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 大小为 1,450,927 字节，SHA-256 为 `1ecd51cd40318150f2ef25e6a0e71e51166e42b1b69e17ab704172c50d9ff215`。
+
+本阶段 23 个一次性测试存档目录已移入回收站，清单为 `stage48-target-actions/cleanup.json`。验证报告、可复用依赖和构建物保留。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -679,6 +702,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 ```
 
 可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,activation,creative,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
+
+`-Suites target_actions,commands,tools,compat` 验证明确目标作业、原生任务、槽位转移和保护事件；`-Modes ae2,lt -Suites ae2_commands,target_actions` 追加原生终端及同坐标部件选择。`-Suites observation,gateway,mcp` 验证现场观察与真实 HTTP／MCP 调用。
 
 `-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
 
