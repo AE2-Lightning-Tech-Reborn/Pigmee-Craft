@@ -64,6 +64,8 @@
 
 ## 兼容验证
 
+结构化作业入口已支持 AE2 原生终端的库存、合成、样板及有限配置操作。运行时配方来自当前服务端配方管理器；网络和样板操作使用猪咪自己的原生菜单与真实材料。该入口的传输配置及参数随 HTTP/MCP 阶段交付。
+
 已验证 AE2 `19.2.17`、LT `2.1.4-alpha.2`＋Thunderbolt `2.0.3` 和 AnvilCraft `1.6.1+build.3162` 的单独加载。AnvilCraft 组合同时覆盖上述 LT 基线及 LT `2.1.4-beta4`＋Thunderbolt `2.0.4`。Curios `9.5.1+1.21.1` 覆盖单独加载、LT 与 AnvilCraft 组合，以及暂时移除后重装的存档恢复。渲染验证覆盖原生、Sodium NeoForge `0.8.13` 和 Embeddium `1.0.15`。
 
 完整阶段记录、测试矩阵及复现脚本见 [workstation-validation.md](workstation-validation.md)，包含真实客户端、独立专用服、多玩家 TCP 连接、重连、跨维度、关服恢复、损坏存档和大库存分片传输。设计各阶段的落实状态及后续验收项见 [workstation-design-status.md](workstation-design-status.md)。

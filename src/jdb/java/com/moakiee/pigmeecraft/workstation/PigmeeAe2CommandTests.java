@@ -1,0 +1,238 @@
+package com.moakiee.pigmeecraft.workstation;
+
+import appeng.api.config.Actionable;
+import appeng.api.networking.security.IActionSource;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.GenericStack;
+import appeng.core.definitions.AEBlocks;
+import appeng.core.definitions.AEItems;
+import appeng.core.definitions.AEParts;
+import appeng.menu.SlotSemantics;
+import appeng.menu.me.items.CraftingTermMenu;
+import appeng.menu.me.items.PatternEncodingTermMenu;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.moakiee.pigmeecraft.blockentity.PigmeeSynthesisStationBlockEntity;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
+import com.moakiee.pigmeecraft.menu.PigmeeSynthesisStationMenu;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("pigmeecraft_pigmee_ae2_commands")
+@PrefixGameTestTemplate(false)
+public final class PigmeeAe2CommandTests {
+    private static int coordinate = 28008;
+    private static final class Fixture {
+        final GameTestHelper h;
+        final PigmeeActorManager manager;
+        final PigmeeCommandDispatcher dispatcher;
+        final UUID owner = UUID.randomUUID();
+        final PigmeeServerPlayer actor;
+        final JsonObject lease;
+        final BlockPos pos;
+        Fixture(GameTestHelper h) {
+            this.h = h; manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); dispatcher = manager.commands();
+            pos = new BlockPos(coordinate, 100, coordinate); coordinate += 32;
+            actor = PigmeeCommandGameTests.actor(h, owner, pos.getX()); actor.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() - 2.5, 0, 0);
+            lease = dispatcher.execute(owner, PigmeeCommandGameTests.request(dispatcher, "pigmee.acquire", actor.getUUID()));
+            h.assertTrue(PigmeeCommandGameTests.status(lease).equals("COMPLETED"), "AI lease acquired");
+        }
+        JsonObject request(String operation) { return PigmeeCommandGameTests.controlled(dispatcher, operation, actor.getUUID(), lease); }
+        JsonObject execute(JsonObject request) { return dispatcher.execute(owner, request); }
+        JsonObject execute(String operation) { return execute(request(operation)); }
+        void expect(JsonObject response, String expected) { h.assertTrue(PigmeeCommandGameTests.status(response).equals(expected), "expected " + expected + " got " + response); }
+        void finish() { manager.deactivate(actor.getUUID()); h.succeed(); }
+        PigmeeSynthesisStationBlockEntity station() {
+            h.getLevel().setBlockAndUpdate(pos, Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get().defaultBlockState());
+            var station = (PigmeeSynthesisStationBlockEntity) h.getLevel().getBlockEntity(pos);
+            actor.containerMenu = new PigmeeSynthesisStationMenu(1, actor.getInventory(), station); return station;
+        }
+    }
+    @GameTest(template = "empty", timeoutTicks = 90)
+    public static void standaloneStorageTransfersReplayAndRemovedSource(GameTestHelper h) {
+        var f = new Fixture(h); f.station(); h.getLevel().setBlockAndUpdate(f.pos.below(), Blocks.CHEST.defaultBlockState());
+        var chest = (ChestBlockEntity) h.getLevel().getBlockEntity(f.pos.below()); chest.setItem(0, new ItemStack(Items.DIAMOND, 7));
+        f.actor.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+        var inventory = f.execute("ae2.inventory"); f.expect(inventory, "COMPLETED");
+        String key = inventory.getAsJsonArray("items").get(0).getAsJsonObject().get("key_id").getAsString();
+        h.runAtTickTime(5, () -> {
+            var request = f.request("ae2.transfer"); request.addProperty("slot", 1); request.addProperty("amount", 3); request.addProperty("direction", "withdraw"); request.addProperty("key_id", key);
+            var response = f.execute(request); f.expect(response, "COMPLETED");
+            h.assertTrue(chest.getItem(0).getCount() == 4 && f.actor.getInventory().getItem(1).getCount() == 3, "withdraw debits native storage and credits only actor");
+            h.assertTrue(f.execute(request).equals(response) && chest.getItem(0).getCount() == 4, "retry cannot double extract");
+        });
+        h.runAtTickTime(10, () -> {
+            var request = f.request("ae2.transfer"); request.addProperty("slot", 0); request.addProperty("amount", 2); request.addProperty("direction", "deposit"); f.expect(f.execute(request), "COMPLETED");
+            h.assertTrue(f.actor.getInventory().getItem(0).getCount() == 3 && chest.getItem(1).is(Items.IRON_INGOT) && chest.getItem(1).getCount() == 2, "deposit consumes real actor items");
+            h.getLevel().setBlockAndUpdate(f.pos.below(), Blocks.AIR.defaultBlockState());
+        });
+        h.runAtTickTime(15, () -> { f.expect(f.execute("ae2.inventory"), "NETWORK_UNAVAILABLE"); f.finish(); });
+    }
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void manualCraftAndRuntimeRecipeIdentity(GameTestHelper h) {
+        var f = new Fixture(h); var station = f.station();
+        station.getSubInventory(appeng.parts.reporting.CraftingTerminalPart.INV_CRAFTING).setItemDirect(0, new ItemStack(Items.OAK_LOG, 2));
+        ((CraftingTermMenu) f.actor.containerMenu).slotsChanged(null);
+        var query = f.request("recipes.inspect"); query.addProperty("recipe_id", "minecraft:oak_planks"); f.expect(f.execute(query), "COMPLETED");
+        h.runAtTickTime(5, () -> {
+            var craft = f.request("ae2.craft_manual"); craft.addProperty("recipe_id", "minecraft:oak_planks");
+            var response = f.execute(craft); f.expect(response, "COMPLETED");
+            int output = 0; for (int i = 0; i < 36; i++) if (f.actor.getInventory().getItem(i).is(Items.OAK_PLANKS)) output += f.actor.getInventory().getItem(i).getCount();
+            h.assertTrue(output == 8 && station.getSubInventory(appeng.parts.reporting.CraftingTerminalPart.INV_CRAFTING).getStackInSlot(0).isEmpty(), "native shift craft consumes two logs and produces eight planks");
+            h.assertTrue(f.execute(craft).equals(response), "craft retry returns original result"); f.finish();
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 110)
+    public static void nativeEncodingConsumesBlankAndProviderRoundTrip(GameTestHelper h) {
+        var f = new Fixture(h);
+        h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        var bus = (appeng.blockentity.networking.CableBusBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        bus.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, f.actor);
+        h.getLevel().setBlockAndUpdate(f.pos.east(), AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState());
+        var terminal = bus.addPart(AEParts.PATTERN_ENCODING_TERMINAL.asItem(), Direction.NORTH, f.actor);
+        h.assertTrue(terminal != null, "real encoding terminal part created");
+        var menu = new PatternEncodingTermMenu(2, f.actor.getInventory(), terminal); f.actor.containerMenu = menu;
+        f.actor.getInventory().setItem(0, new ItemStack(Items.SAND)); f.actor.getInventory().setItem(1, new ItemStack(Items.GLASS));
+        menu.getSlots(SlotSemantics.BLANK_PATTERN).getFirst().set(AEItems.BLANK_PATTERN.stack(2));
+        var encode = f.request("ae2.encode_pattern"); encode.addProperty("mode", "PROCESSING");
+        var inputs = new JsonArray(); var input = new JsonObject(); input.addProperty("slot", 0); input.addProperty("amount", 1); inputs.add(input);
+        var outputs = new JsonArray(); var output = new JsonObject(); output.addProperty("slot", 1); output.addProperty("amount", 1); outputs.add(output);
+        encode.add("inputs", inputs); encode.add("outputs", outputs);
+        h.runAtTickTime(60, () -> {
+            var activeMenu = new PatternEncodingTermMenu(2, f.actor.getInventory(), terminal);
+            f.actor.containerMenu = activeMenu;
+            var response = f.execute(encode); f.expect(response, "COMPLETED");
+            h.assertTrue(activeMenu.getSlots(SlotSemantics.BLANK_PATTERN).getFirst().getItem().getCount() == 1 && appeng.api.crafting.PatternDetailsHelper.decodePattern(activeMenu.getSlots(SlotSemantics.ENCODED_PATTERN).getFirst().getItem(), h.getLevel()) != null, "native encoder consumes one blank and makes valid processing pattern");
+            h.assertTrue(f.execute(encode).equals(response) && activeMenu.getSlots(SlotSemantics.BLANK_PATTERN).getFirst().getItem().getCount() == 1, "encoding retry preserves blank count");
+            var pattern = activeMenu.getSlots(SlotSemantics.ENCODED_PATTERN).getFirst().remove(1);
+            f.actor.closeContainer();
+            h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+            var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) h.getLevel().getBlockEntity(f.pos);
+            var providerMenu = new appeng.menu.implementations.PatternProviderMenu(appeng.menu.implementations.PatternProviderMenu.TYPE, 3, f.actor.getInventory(), provider);
+            f.actor.containerMenu = providerMenu; providerMenu.setCarried(pattern);
+        });
+        h.runAtTickTime(65, () -> { var install = f.request("ae2.install_pattern"); install.addProperty("provider_slot", 0); f.expect(f.execute(install), "COMPLETED"); });
+        h.runAtTickTime(70, () -> { var remove = f.request("ae2.remove_pattern"); remove.addProperty("provider_slot", 0); f.expect(f.execute(remove), "COMPLETED"); h.assertTrue(f.actor.containerMenu.getCarried().getCount() == 1, "retrieval returns unique real pattern"); f.finish(); });
+    }
+    @GameTest(template = "empty", timeoutTicks = 70)
+    public static void configurationRejectsStaleAndInvalidValues(GameTestHelper h) {
+        var f = new Fixture(h); h.getLevel().setBlockAndUpdate(f.pos, AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) h.getLevel().getBlockEntity(f.pos);
+        f.actor.containerMenu = new appeng.menu.implementations.PatternProviderMenu(appeng.menu.implementations.PatternProviderMenu.TYPE, 4, f.actor.getInventory(), provider);
+        var describe = f.execute("configuration.describe"); f.expect(describe, "COMPLETED");
+        var setting = provider.getConfigManager().getSettings().stream().filter(candidate -> candidate == appeng.api.config.Settings.BLOCKING_MODE).findFirst().orElseThrow();
+        String initial = provider.getConfigManager().exportSettings().get(setting.getName());
+        h.runAtTickTime(5, () -> {
+            var request = f.request("configuration.apply"); request.addProperty("setting", setting.getName()); request.addProperty("expected_value", "INVALID"); request.addProperty("value", "YES"); f.expect(f.execute(request), "STALE_STATE");
+        });
+        h.runAtTickTime(10, () -> {
+            var request = f.request("configuration.apply"); request.addProperty("setting", setting.getName()); request.addProperty("expected_value", initial); request.addProperty("value", "YES"); f.expect(f.execute(request), "COMPLETED");
+            h.assertTrue(provider.getConfigManager().getSetting(appeng.api.config.Settings.BLOCKING_MODE) == appeng.api.config.YesNo.YES, "native setting applied and read back"); f.finish();
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void poweredNetworkPlansSubmitsAndReturnsRealProducts(GameTestHelper h) {
+        var f = new Fixture(h); var level = h.getLevel();
+        level.setBlockAndUpdate(f.pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        var bus = (appeng.blockentity.networking.CableBusBlockEntity) level.getBlockEntity(f.pos);
+        bus.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, f.actor);
+        var terminal = bus.addPart(AEParts.CRAFTING_TERMINAL.asItem(), Direction.NORTH, f.actor);
+        level.setBlockAndUpdate(f.pos.south(), AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState());
+        level.setBlockAndUpdate(f.pos.above(), AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState());
+        level.setBlockAndUpdate(f.pos.west(), AEBlocks.DRIVE.block().defaultBlockState());
+        var drive = (appeng.blockentity.storage.DriveBlockEntity) level.getBlockEntity(f.pos.west());
+        h.assertTrue(drive.getInternalInventory().insertItem(0, AEItems.ITEM_CELL_1K.stack(), false).isEmpty(), "native drive inventory accepts the cell");
+        f.actor.getInventory().setItem(0, new ItemStack(Items.OAK_LOG, 2));
+        level.setBlockAndUpdate(f.pos.east(), AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) level.getBlockEntity(f.pos.east());
+        level.setBlockAndUpdate(f.pos.east(2), AEBlocks.MOLECULAR_ASSEMBLER.block().defaultBlockState());
+        var recipe = (net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>) (Object) level.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse("minecraft:oak_planks")).orElseThrow();
+        var matrix = new ItemStack[9]; java.util.Arrays.fill(matrix, ItemStack.EMPTY); matrix[0] = new ItemStack(Items.OAK_LOG);
+        var pattern = appeng.api.crafting.PatternDetailsHelper.encodeCraftingPattern(recipe, matrix, new ItemStack(Items.OAK_PLANKS, 4), false, false);
+        f.actor.containerMenu = new appeng.menu.implementations.PatternProviderMenu(appeng.menu.implementations.PatternProviderMenu.TYPE, 5, f.actor.getInventory(), provider);
+        f.actor.containerMenu.setCarried(pattern);
+        h.runAtTickTime(5, () -> { var install = f.request("ae2.install_pattern"); install.addProperty("provider_slot", 0); f.expect(f.execute(install), "COMPLETED"); f.actor.closeContainer(); });
+        h.runAtTickTime(60, () -> {
+            f.actor.containerMenu = new CraftingTermMenu(6, f.actor.getInventory(), terminal);
+            var deposit = f.request("ae2.transfer"); deposit.addProperty("direction", "deposit"); deposit.addProperty("slot", 0); deposit.addProperty("amount", 2);
+            var response = f.execute(deposit);
+            h.assertTrue(PigmeeCommandGameTests.status(response).equals("COMPLETED"), "deposit result " + response + " drive powered=" + drive.isPowered() + " cell=" + drive.getCellInventory(0)
+                    + " storage capacity=" + terminal.getInventory().insert(AEItemKey.of(Items.OAK_LOG), 2, Actionable.SIMULATE, IActionSource.ofPlayer(f.actor)));
+        });
+        h.runAtTickTime(65, () -> {
+            var inventory = f.execute("ae2.inventory"); f.expect(inventory, "COMPLETED");
+            h.assertTrue(((CraftingTermMenu) f.actor.containerMenu).getHost().getInventory().getAvailableStacks().get(AEItemKey.of(Items.OAK_LOG)) == 2, "powered terminal sees two seeded logs: " + inventory);
+            var key = inventory.getAsJsonArray("items").asList().stream().map(element -> element.getAsJsonObject()).filter(entry -> entry.get("item").getAsString().equals("minecraft:oak_planks")).findFirst().orElseThrow();
+            h.runAfterDelay(5, () -> {
+                var plan = f.request("ae2.plan_craft"); plan.addProperty("key_id", key.get("key_id").getAsString()); plan.addProperty("amount", 8);
+                var response = f.execute(plan); f.expect(response, "ACCEPTED"); pollPlan(f, response.get("task_id").getAsString(), 0);
+            });
+        });
+    }
+    private static void pollPlan(Fixture f, String task, int attempts) {
+        f.h.runAfterDelay(5, () -> {
+            var request = f.request("ae2.task_status"); request.addProperty("task_id", task); var response = f.execute(request);
+            if (PigmeeCommandGameTests.status(response).equals("RUNNING") && attempts < 20) { pollPlan(f, task, attempts + 1); return; }
+            f.expect(response, "PLANNED"); f.h.assertTrue(!response.get("simulation").getAsBoolean(), "real ME resources make executable plan: " + response);
+            f.h.runAfterDelay(5, () -> {
+                var submit = f.request("ae2.craft"); submit.addProperty("task_id", task); var submitted = f.execute(submit); f.expect(submitted, "ACCEPTED");
+                f.h.assertTrue(f.execute(submit).equals(submitted), "lost submission response returns same crafting link"); pollProducts(f, task, 0);
+            });
+        });
+    }
+    @GameTest(template = "empty", timeoutTicks = 140)
+    public static void accessTerminalDiscoversAndTransfersNativePatterns(GameTestHelper h) {
+        var f = new Fixture(h); var level = h.getLevel();
+        level.setBlockAndUpdate(f.pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
+        var bus = (appeng.blockentity.networking.CableBusBlockEntity) level.getBlockEntity(f.pos);
+        bus.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, f.actor);
+        var terminal = bus.addPart(AEParts.PATTERN_ACCESS_TERMINAL.asItem(), Direction.NORTH, f.actor);
+        level.setBlockAndUpdate(f.pos.south(), AEBlocks.CREATIVE_ENERGY_CELL.block().defaultBlockState());
+        level.setBlockAndUpdate(f.pos.east(), AEBlocks.PATTERN_PROVIDER.block().defaultBlockState());
+        var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) level.getBlockEntity(f.pos.east());
+        var pattern = appeng.api.crafting.PatternDetailsHelper.encodeProcessingPattern(List.of(new GenericStack(AEItemKey.of(Items.SAND), 1)), List.of(new GenericStack(AEItemKey.of(Items.GLASS), 1)));
+        var providerId = new String[1];
+        h.runAtTickTime(60, () -> {
+            f.actor.containerMenu = new appeng.menu.implementations.PatternAccessTermMenu(7, f.actor.getInventory(), terminal);
+            var response = f.execute("ae2.pattern_providers"); f.expect(response, "COMPLETED");
+            h.assertTrue(response.getAsJsonArray("providers").size() == 1, "terminal discovers the real provider in its grid");
+            providerId[0] = response.getAsJsonArray("providers").get(0).getAsJsonObject().get("provider_id").getAsString();
+            f.actor.containerMenu.setCarried(pattern);
+        });
+        h.runAtTickTime(65, () -> {
+            var install = f.request("ae2.install_pattern"); install.addProperty("provider_id", providerId[0]); install.addProperty("provider_slot", 0); f.expect(f.execute(install), "COMPLETED");
+            h.assertTrue(f.actor.containerMenu.getCarried().isEmpty() && provider.getLogic().getPatternInv().getStackInSlot(0).getCount() == 1, "access terminal transfers one real carried pattern");
+        });
+        h.runAtTickTime(70, () -> {
+            var remove = f.request("ae2.remove_pattern"); remove.addProperty("provider_id", providerId[0]); remove.addProperty("provider_slot", 0); f.expect(f.execute(remove), "COMPLETED");
+            h.assertTrue(f.actor.containerMenu.getCarried().getCount() == 1 && provider.getLogic().getPatternInv().getStackInSlot(0).isEmpty(), "terminal returns the same unique pattern"); f.finish();
+        });
+    }
+    private static void pollProducts(Fixture f, String task, int attempts) {
+        f.h.runAfterDelay(5, () -> {
+            f.expect(f.execute("pigmee.heartbeat"), "COMPLETED");
+            var request = f.request("ae2.task_status"); request.addProperty("task_id", task); var response = f.execute(request);
+            if (PigmeeCommandGameTests.status(response).equals("RUNNING") && attempts < 80) { pollProducts(f, task, attempts + 1); return; }
+            if (!PigmeeCommandGameTests.status(response).equals("COMPLETED")) {
+                var provider = (appeng.blockentity.crafting.PatternProviderBlockEntity) f.h.getLevel().getBlockEntity(f.pos.east());
+                var assembler = (appeng.blockentity.crafting.MolecularAssemblerBlockEntity) f.h.getLevel().getBlockEntity(f.pos.east(2));
+                var menu = (CraftingTermMenu) f.actor.containerMenu;
+                f.h.assertTrue(false, "job=" + response + " targets=" + provider.getTargets() + " busy=" + provider.getLogic().isBusy()
+                        + " assembler active=" + assembler.getMainNode().isActive() + " CPUs=" + menu.getGridNode().getGrid().getCraftingService().getCpus().stream().map(cpu -> String.valueOf(cpu.getJobStatus())).toList());
+            }
+            var menu = (CraftingTermMenu) f.actor.containerMenu; var storage = menu.getHost().getInventory().getAvailableStacks();
+            f.h.assertTrue(storage.get(AEItemKey.of(Items.OAK_PLANKS)) == 8 && storage.get(AEItemKey.of(Items.OAK_LOG)) == 0, "native CPU and assembler consume two logs and return eight planks to ME"); f.finish();
+        });
+    }
+}

@@ -1,0 +1,284 @@
+package com.moakiee.pigmeecraft.workstation;
+
+import appeng.api.config.Actionable;
+import appeng.api.inventories.InternalInventory;
+import appeng.api.networking.crafting.CalculationStrategy;
+import appeng.api.networking.crafting.ICraftingLink;
+import appeng.api.networking.crafting.ICraftingPlan;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
+import appeng.api.storage.StorageHelper;
+import appeng.helpers.patternprovider.PatternContainer;
+import appeng.menu.AEBaseMenu;
+import appeng.menu.SlotSemantics;
+import appeng.menu.me.common.MEStorageMenu;
+import appeng.menu.me.items.CraftingTermMenu;
+import appeng.menu.me.items.PatternEncodingTermMenu;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Future;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.ClickType;
+
+/** Loaded only with AE2. Uses the actor's open native menu and its action source. */
+final class PigmeeAe2Operations {
+    private record Key(UUID actor, AEKey key) {}
+    private final Map<UUID, Key> keys = new HashMap<>();
+    private final Map<UUID, Plan> plans = new HashMap<>();
+    private record Provider(UUID actor, PatternContainer host) {}
+    private final Map<UUID, Provider> providers = new HashMap<>();
+    private static final class Plan {
+        final UUID actor;
+        final String session;
+        final MEStorageMenu menu;
+        final Future<ICraftingPlan> future;
+        ICraftingLink link;
+        appeng.api.networking.crafting.ICraftingCPU cpu;
+        long outputBefore;
+        boolean submitted;
+        Plan(PigmeeServerPlayer actor, String session, MEStorageMenu menu, Future<ICraftingPlan> future) {
+            this.actor = actor.getUUID(); this.session = session; this.menu = menu; this.future = future;
+        }
+    }
+    private static JsonObject result(String status) { return PigmeeCommandDispatcher.result(status); }
+    private static String text(JsonObject request, String key) { return PigmeeCommandDispatcher.text(request, key); }
+    private static int integer(JsonObject request, String key, int min, int max) { return PigmeeCommandDispatcher.integer(request, key, min, max); }
+    JsonObject execute(PigmeeServerPlayer actor, String operation, JsonObject request) {
+        if (!(actor.containerMenu instanceof AEBaseMenu menu)) return result("NATIVE_MENU_REQUIRED");
+        if (!menu.stillValid(actor) || !menu.isValidMenu()) { actor.closeContainer(); return result("TARGET_CHANGED"); }
+        menu.broadcastChanges();
+        if (!actor.nativeActionCurrent()) return result("STALE_SESSION");
+        if (!menu.isValidMenu()) return result("TARGET_CHANGED");
+        var entity = menu.getBlockEntity();
+        if (entity != null) {
+            var pos = entity.getBlockPos(); var level = actor.serverLevel();
+            if (entity.getLevel() != level || level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) return result("UNLOADED_TARGET");
+            if (!actor.canInteractWithBlock(pos, 0) || !level.mayInteract(actor, pos) || !level.getWorldBorder().isWithinBounds(pos)) return result("OUT_OF_REACH");
+            var side = menu.getTarget() instanceof appeng.parts.AEBasePart part ? part.getSide() : net.minecraft.core.Direction.UP;
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), side, pos, false);
+            var event = net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(actor, net.minecraft.world.InteractionHand.MAIN_HAND, pos, hit);
+            if (event.isCanceled() || event.getUseBlock() == net.neoforged.neoforge.common.util.TriState.FALSE) return result("BLOCKED");
+            if (!actor.nativeActionCurrent() || !menu.isValidMenu() || level.getBlockEntity(pos) != entity) return result("TARGET_CHANGED");
+        }
+        if (operation.equals("configuration.describe") || operation.equals("configuration.apply")) return configure(actor, menu, operation, request);
+        if (operation.equals("ae2.encode_pattern")) return encode(actor, menu, request);
+        if (operation.equals("ae2.craft_manual")) {
+            if (!(menu instanceof CraftingTermMenu crafting)) return result("NATIVE_MENU_REQUIRED");
+            var recipe = crafting.getCurrentRecipe();
+            if (recipe == null || !recipe.id().toString().equals(text(request, "recipe_id"))) return result("TARGET_CHANGED");
+            var slots = menu.getSlots(SlotSemantics.CRAFTING_RESULT);
+            if (slots.size() != 1 || slots.getFirst().getItem().isEmpty()) return result("INSUFFICIENT_ITEMS");
+            var output = slots.getFirst().getItem().copy(); int before = count(actor, output);
+            if (!(slots.getFirst() instanceof appeng.menu.slot.CraftingTermSlot resultSlot)) return result("UNSUPPORTED_OPERATION");
+            resultSlot.doClick(appeng.helpers.InventoryAction.CRAFT_SHIFT, actor); menu.broadcastChanges();
+            int delta = count(actor, output) - before; var response = result(delta > 0 ? "COMPLETED" : "BLOCKED"); response.addProperty("output_added", delta); response.add("output", PigmeeCommandDispatcher.item(output)); return response;
+        }
+        if (operation.equals("ae2.pattern_providers") || operation.equals("ae2.install_pattern") || operation.equals("ae2.remove_pattern")) return patterns(actor, menu, operation, request);
+        if (!(menu instanceof MEStorageMenu storageMenu) || !storageMenu.getLinkStatus().connected()
+                || storageMenu.getGridNode() != null && !storageMenu.getGridNode().isActive()) return result("NETWORK_UNAVAILABLE");
+        var grid = storageMenu.getGridNode() == null ? null : storageMenu.getGridNode().getGrid();
+        if (operation.equals("ae2.inventory")) {
+            var response = result("COMPLETED"); var entries = new JsonArray();
+            int offset = request.has("offset") ? integer(request, "offset", 0, 1_000_000) : 0, index = 0;
+            String filter = request.has("filter") ? text(request, "filter") : "";
+            var available = storageMenu.getHost().getInventory().getAvailableStacks();
+            if (grid != null) for (var craftable : grid.getCraftingService().getCraftables(AEItemKey.filter())) if (available.get(craftable) == 0) available.set(craftable, 0);
+            for (var entry : available) {
+                if (!(entry.getKey() instanceof AEItemKey item) || !storageMenu.isKeyVisible(item) || !item.getId().toString().contains(filter)) continue;
+                if (index++ < offset) continue;
+                if (entries.size() == 32) { response.addProperty("next_offset", index - 1); break; }
+                var keyId = keys.entrySet().stream().filter(existing -> existing.getValue().actor.equals(actor.getUUID()) && existing.getValue().key.equals(item)).map(Map.Entry::getKey).findFirst().orElseGet(UUID::randomUUID);
+                if (keys.size() >= 1024 && !keys.containsKey(keyId)) return result("QUEUE_FULL");
+                keys.put(keyId, new Key(actor.getUUID(), item));
+                var serialized = PigmeeCommandDispatcher.item(item.toStack()); serialized.addProperty("amount", entry.getLongValue()); serialized.addProperty("key_id", keyId.toString()); entries.add(serialized);
+            }
+            response.add("items", entries); return response;
+        }
+        if (operation.equals("ae2.transfer")) {
+            int slot = integer(request, "slot", 0, 35), amount = integer(request, "amount", 1, 64);
+            String direction = text(request, "direction"); var target = actor.getInventory().getItem(slot);
+            var energy = storageMenu instanceof CraftingTermMenu crafting ? crafting.getEnergySource() : grid == null ? null : grid.getEnergyService();
+            if (energy == null) return result("NETWORK_UNAVAILABLE");
+            var storage = storageMenu.getHost().getInventory(); var source = menu.getActionSource();
+            long transferred;
+            if (direction.equals("deposit")) {
+                if (target.isEmpty()) return result("INSUFFICIENT_ITEMS"); var key = AEItemKey.of(target);
+                var escrow = actor.getInventory().removeItem(slot, Math.min(amount, target.getCount()));
+                transferred = StorageHelper.poweredInsert(energy, storage, key, escrow.getCount(), source, Actionable.MODULATE);
+                escrow.shrink(Math.toIntExact(transferred)); returnToActor(actor, escrow);
+            } else if (direction.equals("withdraw")) {
+                var selection = keys.get(UUID.fromString(text(request, "key_id")));
+                if (selection == null || !selection.actor.equals(actor.getUUID()) || !(selection.key instanceof AEItemKey key) || !storageMenu.isKeyVisible(key)) return result("STALE_STATE");
+                if (!target.isEmpty() && !key.matches(target)) return result("TARGET_CHANGED");
+                int space = Math.min(key.getMaxStackSize(), actor.getInventory().getMaxStackSize()) - target.getCount();
+                if (space <= 0) return result("INVENTORY_FULL");
+                transferred = StorageHelper.poweredExtraction(energy, storage, key, Math.min(amount, space), source, Actionable.MODULATE);
+                var actual = actor.getInventory().getItem(slot); var extracted = key.toStack(Math.toIntExact(transferred));
+                if (actual.isEmpty()) actor.getInventory().setItem(slot, extracted);
+                else if (key.matches(actual) && actual.getCount() + transferred <= actual.getMaxStackSize()) actual.grow(Math.toIntExact(transferred));
+                else returnToActor(actor, extracted);
+            } else return result("INVALID_REQUEST");
+            actor.getInventory().setChanged(); menu.broadcastChanges(); var response = result(transferred > 0 ? "COMPLETED" : "INSUFFICIENT_ITEMS"); response.addProperty("transferred", transferred); return response;
+        }
+        if (operation.equals("ae2.plan_craft")) {
+            if (grid == null) return result("NETWORK_UNAVAILABLE");
+            if (plans.size() >= 32) return result("QUEUE_FULL");
+            var selection = keys.get(UUID.fromString(text(request, "key_id")));
+            if (selection == null || !selection.actor.equals(actor.getUUID()) || !storageMenu.isKeyVisible(selection.key)) return result("STALE_STATE");
+            var future = grid.getCraftingService().beginCraftingCalculation(actor.level(), () -> menu.getActionSource(), selection.key, integer(request, "amount", 1, 4096), CalculationStrategy.REPORT_MISSING_ITEMS);
+            UUID task = UUID.randomUUID(); plans.put(task, new Plan(actor, text(request, "session_id"), storageMenu, future));
+            var response = result("ACCEPTED"); response.addProperty("task_id", task.toString()); return response;
+        }
+        if (operation.equals("ae2.task_status") || operation.equals("ae2.craft") || operation.equals("ae2.cancel")) {
+            if (grid == null) return result("NETWORK_UNAVAILABLE");
+            var plan = plans.get(UUID.fromString(text(request, "task_id")));
+            if (plan == null || !plan.actor.equals(actor.getUUID()) || !plan.session.equals(text(request, "session_id")) || plan.menu != menu) return result("STALE_STATE");
+            if (operation.equals("ae2.cancel")) {
+                plan.future.cancel(true); if (plan.link != null) plan.link.cancel(); return result("CANCELED");
+            }
+            if (plan.future.isCancelled()) return result("CANCELED");
+            if (!plan.future.isDone()) return result("RUNNING");
+            ICraftingPlan calculation;
+            try { calculation = plan.future.get(); }
+            catch (Exception failed) { return result("CALCULATION_FAILED"); }
+            if (operation.equals("ae2.craft")) {
+                if (plan.submitted) return result("ALREADY_SUBMITTED");
+                if (calculation.simulation()) return result("INSUFFICIENT_ITEMS");
+                var cpu = grid.getCraftingService().getCpus().stream().filter(candidate -> !candidate.isBusy() && candidate.getAvailableStorage() >= calculation.bytes())
+                        .filter(candidate -> !(candidate instanceof appeng.me.cluster.implementations.CraftingCPUCluster nativeCpu) || nativeCpu.canBeAutoSelectedFor(menu.getActionSource())).findFirst();
+                if (cpu.isEmpty()) return result("NO_SUITABLE_CPU");
+                plan.submitted = true;
+                plan.cpu = cpu.get(); plan.outputBefore = grid.getStorageService().getInventory().getAvailableStacks().get(calculation.finalOutput().what());
+                var submitted = grid.getCraftingService().submitJob(calculation, null, cpu.get(), false, menu.getActionSource()); plan.link = submitted.link();
+                if (submitted.successful() && plan.link == null && cpu.get() instanceof appeng.me.cluster.implementations.CraftingCPUCluster nativeCpu) plan.link = nativeCpu.craftingLogic.getLastLink();
+                var response = result(submitted.successful() ? "ACCEPTED" : "SUBMISSION_FAILED");
+                if (!submitted.successful()) response.addProperty("reason", String.valueOf(submitted.errorCode()));
+                if (plan.link != null) response.addProperty("crafting_id", plan.link.getCraftingID().toString()); return response;
+            }
+            boolean produced = plan.submitted && plan.cpu != null && !plan.cpu.isBusy()
+                    && grid.getStorageService().getInventory().getAvailableStacks().get(calculation.finalOutput().what()) - plan.outputBefore >= calculation.finalOutput().amount();
+            var response = result(plan.link != null && plan.link.isCanceled() ? "CANCELED" : produced ? "COMPLETED"
+                    : plan.link == null ? plan.submitted ? "TRACKING_UNAVAILABLE" : "PLANNED" : plan.link.isDone() ? "COMPLETED" : "RUNNING");
+            response.addProperty("output_verified_in_network", produced);
+            response.addProperty("simulation", calculation.simulation()); response.addProperty("bytes", calculation.bytes());
+            response.addProperty("missing_key_count", calculation.missingItems().size());
+            var missing = new JsonArray(); for (var entry : calculation.missingItems()) { if (missing.size() == 16) break; var value = new JsonObject(); value.addProperty("key", entry.getKey().toString()); value.addProperty("amount", entry.getLongValue()); missing.add(value); }
+            response.add("missing_items", missing); return response;
+        }
+        return result("UNSUPPORTED_OPERATION");
+    }
+    private static int count(PigmeeServerPlayer actor, ItemStack stack) { int count = 0; for (int i = 0; i < 36; i++) { var current = actor.getInventory().getItem(i); if (ItemStack.isSameItemSameComponents(current, stack)) count += current.getCount(); } return count; }
+    private static void returnToActor(PigmeeServerPlayer actor, ItemStack stack) { if (stack.isEmpty()) return; actor.getInventory().add(stack); if (!stack.isEmpty()) actor.drop(stack, false, false); }
+    private JsonObject encode(PigmeeServerPlayer actor, AEBaseMenu base, JsonObject request) {
+        if (!(base instanceof PatternEncodingTermMenu menu)) return result("NATIVE_MENU_REQUIRED");
+        var mode = appeng.parts.encoding.EncodingMode.valueOf(text(request, "mode"));
+        if (mode != appeng.parts.encoding.EncodingMode.CRAFTING && mode != appeng.parts.encoding.EncodingMode.PROCESSING) return result("UNSUPPORTED_OPERATION");
+        var inputs = request.getAsJsonArray("inputs"); var outputs = request.getAsJsonArray("outputs");
+        if (inputs == null || outputs == null || inputs.size() > 9 || outputs.size() > 3) return result("INVALID_REQUEST");
+        var inputStacks = inputs.asList().stream().map(element -> reference(actor, element.getAsJsonObject())).toList();
+        var outputStacks = outputs.asList().stream().map(element -> reference(actor, element.getAsJsonObject())).toList();
+        var blank = menu.getSlots(SlotSemantics.BLANK_PATTERN); var encoded = menu.getSlots(SlotSemantics.ENCODED_PATTERN);
+        if (blank.size() != 1 || encoded.size() != 1 || blank.getFirst().getItem().isEmpty()) return result("INSUFFICIENT_ITEMS");
+        if (!encoded.getFirst().getItem().isEmpty()) return result("TARGET_CHANGED");
+        if (!(menu.getHost() instanceof appeng.helpers.IPatternTerminalMenuHost host)) return result("UNSUPPORTED_OPERATION");
+        host.getLogic().setMode(mode); menu.broadcastChanges(); menu.clear();
+        var inputSlots = mode == appeng.parts.encoding.EncodingMode.CRAFTING ? menu.getCraftingGridSlots() : menu.getProcessingInputSlots();
+        for (int i = 0; i < inputStacks.size(); i++) menu.setFilter(inputSlots[i].index, inputStacks.get(i));
+        if (mode == appeng.parts.encoding.EncodingMode.PROCESSING) for (int i = 0; i < outputStacks.size(); i++) menu.setFilter(menu.getProcessingOutputSlots()[i].index, outputStacks.get(i));
+        if (!actor.nativeActionCurrent()) return result("STALE_SESSION");
+        menu.encode(); menu.broadcastChanges();
+        var stack = encoded.getFirst().getItem();
+        var response = result(appeng.api.crafting.PatternDetailsHelper.decodePattern(stack, actor.level()) != null ? "COMPLETED" : "INVALID_PATTERN");
+        response.add("pattern", PigmeeCommandDispatcher.item(stack)); return response;
+    }
+    private static ItemStack reference(PigmeeServerPlayer actor, JsonObject reference) {
+        var stack = actor.getInventory().getItem(integer(reference, "slot", 0, 35));
+        if (stack.isEmpty()) throw new IllegalArgumentException("Empty pattern reference");
+        return stack.copyWithCount(integer(reference, "amount", 1, 64));
+    }
+    private JsonObject patterns(PigmeeServerPlayer actor, AEBaseMenu menu, String operation, JsonObject request) {
+        if (menu.getTarget() instanceof appeng.api.storage.IPatternAccessTermMenuHost terminal) return accessPatterns(actor, terminal, operation, request);
+        if (!(menu.getTarget() instanceof PatternContainer provider)) return result("NATIVE_PROVIDER_MENU_REQUIRED");
+        InternalInventory inventory = provider.getTerminalPatternInventory();
+        if (operation.equals("ae2.pattern_providers")) {
+            var response = result("COMPLETED"); var slots = new JsonArray();
+            int offset = request.has("offset") ? integer(request, "offset", 0, inventory.size()) : 0;
+            for (int i = offset; i < Math.min(offset + 32, inventory.size()); i++) { var slot = PigmeeCommandDispatcher.item(inventory.getStackInSlot(i)); slot.addProperty("slot", i); slots.add(slot); }
+            if (offset + 32 < inventory.size()) response.addProperty("next_offset", offset + 32); response.add("patterns", slots); return response;
+        }
+        int slot = integer(request, "provider_slot", 0, inventory.size() - 1);
+        // Use the actual menu slot so machine filters, callbacks and native item restrictions apply.
+        var nativeSlot = menu.slots.stream().filter(candidate -> candidate instanceof appeng.menu.slot.AppEngSlot aeSlot
+                && aeSlot.getInventory() == inventory && candidate.getContainerSlot() == slot).findFirst();
+        if (nativeSlot.isEmpty()) return result("UNSUPPORTED_OPERATION");
+        var before = inventory.getStackInSlot(slot).copy(); var carried = menu.getCarried().copy();
+        if (operation.equals("ae2.install_pattern")) {
+            if (!before.isEmpty() || carried.isEmpty() || appeng.api.crafting.PatternDetailsHelper.decodePattern(carried, actor.level()) == null) return result("INVALID_PATTERN");
+            menu.clicked(nativeSlot.get().index, 1, ClickType.PICKUP, actor);
+            var after = inventory.getStackInSlot(slot); return result(!after.isEmpty() && ItemStack.isSameItemSameComponents(after, carried) ? "COMPLETED" : "BLOCKED");
+        }
+        if (before.isEmpty() || !carried.isEmpty()) return result("TARGET_CHANGED");
+        menu.clicked(nativeSlot.get().index, 0, ClickType.PICKUP, actor);
+        return result(inventory.getStackInSlot(slot).isEmpty() && ItemStack.matches(menu.getCarried(), before) ? "COMPLETED" : "BLOCKED");
+    }
+    private JsonObject accessPatterns(PigmeeServerPlayer actor, appeng.api.storage.IPatternAccessTermMenuHost terminal, String operation, JsonObject request) {
+        var node = terminal.getGridNode();
+        if (node == null || !node.isActive() || !terminal.getLinkStatus().connected()) return result("NETWORK_UNAVAILABLE");
+        var grid = node.getGrid();
+        if (operation.equals("ae2.pattern_providers")) {
+            var response = result("COMPLETED"); var entries = new JsonArray();
+            int offset = request.has("offset") ? integer(request, "offset", 0, 4096) : 0, index = 0;
+            var seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<PatternContainer, Boolean>());
+            for (var candidate : grid.getNodes()) if (candidate.getOwner() instanceof PatternContainer host && host.isVisibleInTerminal() && seen.add(host)) {
+                if (index++ < offset) continue;
+                if (entries.size() == 16) { response.addProperty("next_offset", index - 1); break; }
+                var id = providers.entrySet().stream().filter(entry -> entry.getValue().actor.equals(actor.getUUID()) && entry.getValue().host == host).map(Map.Entry::getKey).findFirst().orElseGet(UUID::randomUUID);
+                if (providers.size() >= 256 && !providers.containsKey(id)) return result("QUEUE_FULL");
+                providers.put(id, new Provider(actor.getUUID(), host));
+                var entry = new JsonObject(); entry.addProperty("provider_id", id.toString()); entry.addProperty("slots", host.getTerminalPatternInventory().size());
+                var patterns = new JsonArray(); for (var stack : host.getTerminalPatternInventory()) { if (patterns.size() == 9) break; patterns.add(PigmeeCommandDispatcher.item(stack)); }
+                entry.add("patterns", patterns); entries.add(entry);
+            }
+            response.add("providers", entries); return response;
+        }
+        var selected = providers.get(UUID.fromString(text(request, "provider_id")));
+        if (selected == null || !selected.actor.equals(actor.getUUID()) || selected.host.getGrid() != grid || !selected.host.isVisibleInTerminal()) return result("STALE_STATE");
+        boolean present = false; for (var candidate : grid.getNodes()) if (candidate.getOwner() == selected.host) { present = true; break; }
+        if (!present) return result("TARGET_CHANGED");
+        var inventory = selected.host.getTerminalPatternInventory(); int slot = integer(request, "provider_slot", 0, inventory.size() - 1);
+        var menu = actor.containerMenu;
+        if (operation.equals("ae2.install_pattern")) {
+            var carried = menu.getCarried();
+            if (carried.isEmpty() || !inventory.getStackInSlot(slot).isEmpty() || appeng.api.crafting.PatternDetailsHelper.decodePattern(carried, actor.level()) == null) return result("INVALID_PATTERN");
+            var escrow = carried.copyWithCount(1); carried.shrink(1);
+            var remainder = inventory.insertItem(slot, escrow, false);
+            if (!remainder.isEmpty()) { if (menu.getCarried().isEmpty()) menu.setCarried(remainder); else if (ItemStack.isSameItemSameComponents(menu.getCarried(), remainder)) menu.getCarried().grow(remainder.getCount()); else returnToActor(actor, remainder); }
+            return result(remainder.isEmpty() ? "COMPLETED" : "BLOCKED");
+        }
+        if (!menu.getCarried().isEmpty()) return result("TARGET_CHANGED");
+        var removed = inventory.extractItem(slot, 1, false);
+        if (removed.isEmpty()) return result("BLOCKED");
+        if (menu.getCarried().isEmpty()) menu.setCarried(removed); else returnToActor(actor, removed);
+        return result("COMPLETED");
+    }
+    private JsonObject configure(PigmeeServerPlayer actor, AEBaseMenu menu, String operation, JsonObject request) {
+        if (!(menu.getTarget() instanceof appeng.api.util.IConfigurableObject configurable)) return result("UNSUPPORTED_OPERATION");
+        var config = configurable.getConfigManager();
+        if (operation.equals("configuration.describe")) {
+            var response = result("COMPLETED"); var settings = new JsonArray();
+            for (var setting : config.getSettings()) { var entry = new JsonObject(); entry.addProperty("name", setting.getName()); entry.addProperty("value", config.exportSettings().get(setting.getName())); var allowed = new JsonArray(); for (var value : setting.getValues()) allowed.add(value.name()); entry.add("allowed", allowed); settings.add(entry); }
+            response.add("settings", settings); return response;
+        }
+        var setting = config.getSettings().stream().filter(candidate -> candidate.getName().equals(text(request, "setting"))).findFirst();
+        if (setting.isEmpty()) return result("UNSUPPORTED_OPERATION");
+        String value = text(request, "value"), expected = text(request, "expected_value");
+        if (!expected.equals(config.exportSettings().get(setting.get().getName()))) return result("STALE_STATE");
+        if (setting.get().getValues().stream().noneMatch(candidate -> candidate.name().equals(value))) return result("INVALID_REQUEST");
+        setting.get().setFromString(config, value); menu.broadcastChanges();
+        return result(value.equals(config.exportSettings().get(setting.get().getName())) && actor.nativeActionCurrent() ? "COMPLETED" : "TARGET_CHANGED");
+    }
+    void revoke(UUID actor) { for (var plan : plans.values()) if (plan.actor.equals(actor) && !plan.submitted) plan.future.cancel(true); }
+}

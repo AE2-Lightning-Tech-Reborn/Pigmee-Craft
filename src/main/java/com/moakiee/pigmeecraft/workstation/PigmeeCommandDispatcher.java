@@ -19,6 +19,7 @@ public final class PigmeeCommandDispatcher {
     private final Map<String, Receipt> receipts = new LinkedHashMap<>();
     private final java.util.Set<UUID> transitioning = new java.util.HashSet<>();
     private boolean closed;
+    private Object ae2Operations;
     private static final int MAX_RECEIPTS = 1024;
     private record Receipt(JsonObject request, JsonObject result) {}
     private static final class Control {
@@ -69,6 +70,7 @@ public final class PigmeeCommandDispatcher {
                 receipts.put(receiptKey, new Receipt(request.deepCopy(), result("ACCEPTED")));
             }
             var response = dispatch(owner, operation, request);
+            if (response.toString().length() > 30_000) response = result("RESPONSE_TOO_LARGE");
             if (receiptKey != null) {
                 response.addProperty("request_id", text(request, "request_id"));
                 receipts.put(receiptKey, new Receipt(request.deepCopy(), response.deepCopy()));
@@ -93,6 +95,8 @@ public final class PigmeeCommandDispatcher {
             var operations = new JsonArray();
             for (String name : new String[] {"pigmee.list", "pigmee.status", "pigmee.acquire", "pigmee.release", "pigmee.heartbeat", "pigmee.observe",
                     "pigmee.select_slot", "pigmee.input", "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click", "pigmee.menu_close"}) operations.add(name);
+            operations.add("recipes.query"); operations.add("recipes.inspect");
+            if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.cancel", "configuration.describe", "configuration.apply"}) operations.add(name);
             response.add("supported_operations", operations); return response;
         }
         if (operation.equals("pigmee.list")) {
@@ -126,6 +130,7 @@ public final class PigmeeCommandDispatcher {
             var response = result("COMPLETED"); response.addProperty("session_id", control.token.toString()); response.addProperty("generation", control.token.toString()); return response;
         }
         if (actor == null || actor.isRemoved() || actor.deactivationRequested()) return result("ACTOR_UNAVAILABLE");
+        if (operation.equals("recipes.query") || operation.equals("recipes.inspect")) return PigmeeRecipeQueries.query(actor, operation, request);
         if (operation.equals("pigmee.observe")) return observe(actor, request);
         var control = controls.get(id);
         if (control == null || !control.owner.equals(owner) || !control.token.toString().equals(text(request, "session_id"))
@@ -136,6 +141,11 @@ public final class PigmeeCommandDispatcher {
         control.actionTick = server.getTickCount();
         actor.beginAction(() -> current(control));
         try {
+            if (operation.startsWith("ae2.") || operation.startsWith("configuration.")) {
+                if (!com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) return result("AE2_UNAVAILABLE");
+                if (ae2Operations == null) ae2Operations = new PigmeeAe2Operations();
+                return ((PigmeeAe2Operations) ae2Operations).execute(actor, operation, request);
+            }
             if (operation.equals("pigmee.select_slot")) return result(PigmeeNativeActions.perform(actor, PigmeeNativeActions.SELECT_SLOT, integer(request, "slot", 0, 8), actor::nativeActionCurrent).equals("selected") ? "COMPLETED" : "BLOCKED");
             if (operation.equals("pigmee.stop")) { actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); return result("COMPLETED"); }
             if (operation.equals("pigmee.input")) {
@@ -169,7 +179,9 @@ public final class PigmeeCommandDispatcher {
                 response.addProperty("menu_id", control.menuId.toString());
                 var slots = new JsonArray();
                 if (actor.containerMenu.slots.size() > 128) return result("UNSUPPORTED_OPERATION");
-                for (var slot : actor.containerMenu.slots) slots.add(item(slot.getItem()));
+                int offset = request.has("offset") ? integer(request, "offset", 0, actor.containerMenu.slots.size()) : 0;
+                for (int i = offset; i < Math.min(offset + 32, actor.containerMenu.slots.size()); i++) { var slot = item(actor.containerMenu.slots.get(i).getItem()); slot.addProperty("slot", i); slots.add(slot); }
+                if (offset + 32 < actor.containerMenu.slots.size()) response.addProperty("next_offset", offset + 32);
                 response.add("slots", slots); response.add("carried", item(actor.containerMenu.getCarried())); return response;
             }
             if (operation.equals("pigmee.menu_click")) {
@@ -189,7 +201,9 @@ public final class PigmeeCommandDispatcher {
     }
     static JsonObject item(net.minecraft.world.item.ItemStack stack) {
         var result = new JsonObject(); result.addProperty("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()); result.addProperty("count", stack.getCount());
-        result.addProperty("components", stack.getComponents().toString()); return result;
+        String components = stack.getComponents().toString();
+        result.addProperty("components", components.substring(0, Math.min(components.length(), 128)));
+        result.addProperty("components_truncated", components.length() > 128); return result;
     }
     private JsonObject observe(PigmeeServerPlayer actor, JsonObject request) {
         var response = result("COMPLETED"); var inventory = new JsonArray();
@@ -215,6 +229,7 @@ public final class PigmeeCommandDispatcher {
     }
     boolean controlsActor(UUID id) { var control = controls.get(id); return control != null && current(control); }
     void revoke(UUID id) {
+        if (ae2Operations != null) ((PigmeeAe2Operations) ae2Operations).revoke(id);
         var control = controls.remove(id); if (control == null) return;
         transitioning.add(id);
         var actor = control.actor;

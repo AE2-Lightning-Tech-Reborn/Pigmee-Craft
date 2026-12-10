@@ -33,6 +33,8 @@ public final class PigmeeActorManager {
     private final PigmeeControlLeases controls = new PigmeeControlLeases(this);
     private final PigmeeCreativeCatalog creativeCatalog = new PigmeeCreativeCatalog();
     private final PigmeeCommandDispatcher commands;
+    private final PigmeeCommandQueue commandQueue = new PigmeeCommandQueue();
+    PigmeeCommandQueue commandQueue() { return commandQueue; }
     public PigmeeCommandDispatcher commands() { return commands; }
     PigmeeCreativeCatalog creativeCatalog() { return creativeCatalog; }
     public PigmeeControlLeases controls() { return controls; }
@@ -292,6 +294,7 @@ public final class PigmeeActorManager {
     }
 
     void afterTick() {
+        commandQueue.drain(commands);
         controls.tick();
         commands.tick();
         int idleGrace = PigmeeCommonConfig.workstationIdleGraceTicks();
@@ -317,6 +320,7 @@ public final class PigmeeActorManager {
 
     void shutdown() {
         stopping = true;
+        commandQueue.close();
         commands.shutdown();
         // Dormant/dead bodies may still have generation and save callbacks to unload.
         drainingShutdown |= markedRunning;
