@@ -723,6 +723,29 @@ LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 的原生渲
 
 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,468,651 字节，SHA-256 为 `988495073fe32ba3703a53f5141fb7ac14696de02f3c5ec5f03b80d28f62b283`。汇总、协议日志和清理清单保存在 `build/workstation-verification/stage50-authority/`；11 个本阶段测试目录已移入回收站。
 
+## 第五十一阶段　任务诊断持久化与重启查询
+
+原生、寻路和 AE2 作业诊断独立保存在世界 SavedData 中，每身体保留最近八项，全服最多 1024 项，每项 JSON 最多 8192 字符。记录包括任务状态、进度、原服务器和控制来源；AE2 还保留真实提交状态与原生合成链接 ID。超大诊断保留关键状态及完成数量，并标记截断。
+
+重启加载时，未结束状态转为 `INTERRUPTED` 并保留 `saved_status`，终态保持原值。`pigmee.task_status` 和 `ae2.task_status` 查询返回 `restored_diagnostic`；读取恢复记录不会把它重新标为实时任务。执行对象和旧输入不从诊断恢复，旧服务器的修改请求返回 `STALE_SERVER`。`ae2.forget_task` 同时删除对应诊断。任务记录使用独立 schema，原身体库存存档 schema 保持原值。
+
+2026-12-11，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+| 环境 | 验收组 | 必需 GameTest | 报告目录 |
+| --- | --- | ---: | --- |
+| 本体 | 诊断 3 项、原生目标 12 项、寻路 3 项、授权 5 项 | 23/23 | `20261211-005633` |
+| AE2 19.2.17、LT alpha.2＋Thunderbolt 2.0.3 | 诊断各 3 项、终端与配置各 15 项 | 36/36 | `20261211-010233` |
+| 本体 | 诊断 3 项、原生目标 12 项、释放 8 项 | 23/23 | `20261211-010933` |
+| AE2、LT | 原生合成提交、链接 ID、终态保存及配置回归，各 15 项 | 30/30 | `20261211-012041` |
+
+共通过 **112 次必需 GameTest 执行**、**43/43 JUnit** 和独立 MCP stdio 协议测试。诊断用例覆盖每身体与全服容量、来源隔离、未知 schema 原数据保留、截断、恢复未完成状态、原生终态与遗忘。停止任务后清空控制对象的旧任务指针，避免旧导航重新占用历史。
+
+`20261211-005633` 还通过 **2/2 独立专用服 JVM**：第一进程完成等待并开始木镐挖掘，关服保存；第二进程查到完成／取消诊断，拒绝旧修改请求，并核对石头仍在、木镐耐久为零、钻石七颗及没有残留输入。
+
+构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,476,406 字节，SHA-256 为 `88ea09863e26dc033240d4860258035158112ae7680b1eb61b09c32acecd4849`。汇总、协议日志和清理清单保存在 `build/workstation-verification/stage51-task-diagnostics/`。本阶段 14 个一次性测试存档已移入回收站。
+
+用户指定设计文件的最新提交为 `f5bc00675db79ec9fdd1dcab5720c196c187e578`；规范换行后正文与此前缓存一致，核对记录保存在 `design-source-evidence/design-latest-check.json`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -749,6 +772,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Suites target_actions,commands,tools,compat` 验证明确目标作业、原生任务、槽位转移和保护事件；`-Modes ae2,lt -Suites ae2_commands,target_actions` 追加原生终端及同坐标部件选择。`-Suites observation,gateway,mcp` 验证现场观察与真实 HTTP／MCP 调用。
 
 `-Suites authority,commands,gateway` 验证具体控制来源、范围授权、租约转移、离线策略及真实 HTTP。`-Probe gateway -Mekanism` 在实际客户端检查两条入口的原回执与人工接管。
+
+`-Suites task_diagnostics,target_actions,navigation -TaskRestart` 检查有界任务历史、未结束状态恢复及两个专用服进程间的诊断查询。`-Modes ae2,lt -Suites ae2_commands` 检查原生合成提交与链接的保存。
 
 `-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
 

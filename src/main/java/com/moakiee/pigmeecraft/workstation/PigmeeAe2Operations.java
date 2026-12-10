@@ -319,6 +319,8 @@ final class PigmeeAe2Operations {
         var id = UUID.fromString(text(request, "task_id")); var plan = plans.get(id);
         if (plan == null || !plan.actor.equals(actor)) return result("STALE_STATE");
         var response = taskStatus(plan);
+        response.addProperty("task_id", id.toString()); response.addProperty("kind", "AE2_CRAFT"); response.addProperty("submitted", plan.submitted);
+        if (plan.link != null) response.addProperty("crafting_id", plan.link.getCraftingID().toString());
         if (forget) {
             String status = response.get("status").getAsString();
             if (status.equals("RUNNING") || status.equals("PLANNED")) return result("BUSY");
@@ -509,5 +511,15 @@ final class PigmeeAe2Operations {
     void revoke(UUID actor) {
         keys.values().removeIf(key -> key.actor.equals(actor)); providers.values().removeIf(provider -> provider.actor.equals(actor));
         for (var plan : plans.values()) if (plan.actor.equals(actor) && !plan.submitted) plan.cancelCalculation();
+    }
+    void diagnostics(UUID actor, java.util.function.BiConsumer<UUID, JsonObject> record) {
+        for (var entry : plans.entrySet()) {
+            if (!entry.getValue().actor.equals(actor)) continue;
+            JsonObject snapshot;
+            try { snapshot = taskStatus(entry.getValue()); }
+            catch (RuntimeException unavailable) { snapshot = result("INTERRUPTED"); snapshot.addProperty("reason", "NATIVE_STATE_UNAVAILABLE"); }
+            snapshot.addProperty("task_id", entry.getKey().toString()); snapshot.addProperty("kind", "AE2_CRAFT"); snapshot.addProperty("submitted", entry.getValue().submitted);
+            if (entry.getValue().link != null) snapshot.addProperty("crafting_id", entry.getValue().link.getCraftingID().toString()); record.accept(entry.getValue().actor, snapshot);
+        }
     }
 }

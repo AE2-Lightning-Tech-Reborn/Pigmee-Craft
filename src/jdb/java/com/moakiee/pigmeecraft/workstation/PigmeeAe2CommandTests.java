@@ -427,6 +427,10 @@ public final class PigmeeAe2CommandTests {
             var menu = (CraftingTermMenu) f.actor.containerMenu; var storage = menu.getHost().getInventory().getAvailableStacks();
             f.h.assertTrue(storage.get(AEItemKey.of(Items.OAK_PLANKS)) == 8 && storage.get(AEItemKey.of(Items.OAK_LOG)) == 0, "native CPU and assembler consume two logs and return eight planks to ME");
             f.h.assertTrue(response.get("output_verified_in_network").getAsBoolean(), "task checks actual return to the ME network");
+            var store = f.h.getLevel().getServer().overworld().getDataStorage().computeIfAbsent(PigmeeTaskStore.FACTORY, PigmeeTaskStore.KEY);
+            var restored = PigmeeTaskStore.load(store.save(new net.minecraft.nbt.CompoundTag(), f.h.getLevel().registryAccess()), f.h.getLevel().registryAccess());
+            var diagnostic = restored.query(f.actor.getUUID(), UUID.fromString(task)); f.expect(diagnostic, "COMPLETED");
+            f.h.assertTrue(diagnostic.get("submitted").getAsBoolean() && diagnostic.get("crafting_id").equals(response.get("crafting_id")) && diagnostic.get("restored_diagnostic").getAsBoolean(), "saved AE2 order retains submission and native link identity");
             f.actor.closeContainer();
             var query = f.request("ae2.task_status"); query.addProperty("task_id", task); f.expect(f.execute(query), "COMPLETED");
             var forget = f.request("ae2.forget_task"); forget.addProperty("task_id", task); f.expect(f.execute(forget), "COMPLETED");

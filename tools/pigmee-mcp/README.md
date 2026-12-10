@@ -62,7 +62,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.select_slot` | `slot: 0..8` |
 | `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；有限原生输入 |
 | `pigmee.move_to` | 同维度的 `dimension`、整数 `x/y/z`；64 格内的地面任务，返回 `task_id` |
-| `pigmee.task_status` | `task_id`；查询移动、挖掘、持续使用、等待或转移任务；返回状态、耗时、预算与实际结果，每只身体保留最近原生任务与移动任务 |
+| `pigmee.task_status` | `task_id`；查询移动、挖掘、持续使用、等待或转移任务；返回状态、耗时、预算与实际结果。每只身体保存最近 8 条任务诊断，全服最多 1024 条 |
 | `pigmee.cancel` | 当前任务的 `task_id`；停止原生动作，转移任务按原生关闭流程结算光标，保留实际完成数量 |
 | `pigmee.transfer_control` | 从新入口提交旧租约的 `session_id/generation` 与 `previous_controller_id`；验证授权后签发新代次，结束旧动作并保留任务结果 |
 | `pigmee.toggle_flight` | 切换身体已有许可的原生飞行或内置相位飞行 |
@@ -114,5 +114,7 @@ Mekanism 侧面配置遵循原生安全权限和 NeoForge 交互保护。机器�
 原生记忆卡使用 `adapter_id: ae2.memory_card`，先查询目标，再连同查询返回的 `package_version/mod_version/machine_family/expected_state` 提交 `mode: capture/apply`、实际点击面和手。AE2 部件另外提供 `kind: ae2_part` 和 `part_face`。捕获与应用使用实际手持卡片和原生交互，返回目标及卡片的读回数据；缺少升级资源时保留已应用结果并报告 `INSUFFICIENT_ITEMS`。
 
 地面寻路逐 tick 最多展开 16 个节点，最多访问 1024 个位置、运行 1200 tick，使用已加载碰撞形状和原生玩家移动，可绕障碍并上下一级台阶。目标或路线变化后停止并保留诊断状态。飞行开启时先切回地面模式再提交寻路；飞行移动继续使用有限输入。移动期间发送心跳，人工接管、释放、停止或有效现场交互会取消旧移动任务。
+
+任务诊断保存状态、实际进度与原控制来源。重启时，保存的未完成任务返回 `INTERRUPTED` 和 `saved_status`；已经结束的任务保留终态，`restored_diagnostic` 标识从磁盘恢复的记录。AE2 任务也可读取保存的诊断；这些记录提供查询信息，重新作业仍需观察现场、取得新租约并创建新请求。原服务端 ID 和旧修改请求保持失效。
 
 HTTP 请求使用 `POST /v1/command`、`Authorization: Bearer ...` 和 `Content-Type: application/json`。入口绑定回环地址，拒绝浏览器 Origin、重复 JSON 字段和过深输入。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。

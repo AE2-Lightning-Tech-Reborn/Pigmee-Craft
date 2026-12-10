@@ -9,6 +9,7 @@ param(
     [switch]$AdmissionRestart,
     [switch]$CarrierRestart,
     [switch]$RecoveryRestart,
+    [switch]$TaskRestart,
     [switch]$Curios,
     [switch]$CuriosRestart,
     [switch]$Mekanism,
@@ -74,7 +75,7 @@ try {
         if ($Mekanism) { $runtime += '-PpigmeeWithMekanism=true' }
         if ($GraveMod) { $runtime += "-PpigmeeGraveMod=$GraveMod" }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|grave|recovery|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|observation|target_actions|authority|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|carrier|death|grave|recovery|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks|commands|observation|target_actions|authority|task_diagnostics|ae2_commands|gateway|mcp|navigation|production|mekanism|electric_production|tianshu)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }
@@ -107,6 +108,17 @@ try {
             $exit = if ($phase -eq 'recovery_crash') { 86 } else { 0 }
             Invoke-Validation "restart-$phase" ($init + @("-PpigmeeRestartDirectory=$directory",
                 "-PpigmeeRestartPhase=$phase", 'runServer')) $marker $exit
+        }
+    }
+    if ($TaskRestart) {
+        $directory = "tasks-$stamp"
+        $serverDirectory = Join-Path $repo "build/p0-validation/$directory"
+        New-Item -ItemType Directory -Path $serverDirectory -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Value 'eula=true'
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'server.properties') -Value @('online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2', 'simulation-distance=2')
+        foreach ($phase in @('tasks_prepare', 'tasks_verify')) {
+            $marker = if ($phase -eq 'tasks_prepare') { 'PIGMEE_TASKS_PREPARE_PASS' } else { 'PIGMEE_TASKS_VERIFY_PASS' }
+            Invoke-Validation $phase ($init + @("-PpigmeeRestartDirectory=$directory", "-PpigmeeRestartPhase=$phase", 'runServer')) $marker
         }
     }
     if ($Restart -or $CapacityRestart) {

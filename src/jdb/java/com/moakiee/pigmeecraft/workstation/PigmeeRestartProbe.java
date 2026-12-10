@@ -32,7 +32,7 @@ public final class PigmeeRestartProbe {
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
         String phase = System.getProperty("pigmeecraft.pigmeeRestartPhase", "");
-        if (phase.isEmpty() || phase.equals("prepare_admission") || phase.equals("verify_admission")) return;
+        if (phase.isEmpty() || phase.startsWith("tasks_") || phase.equals("prepare_admission") || phase.equals("verify_admission")) return;
         var server = event.getServer();
         if (failed) return;
         try {
