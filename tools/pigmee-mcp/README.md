@@ -1,0 +1,90 @@
+# 猪咪工作站 MCP
+
+适用 Minecraft 1.21.1 / NeoForge 21.1.220。MCP 适配器使用官方 Python SDK 的 stdio 传输，把工具调用转交给已配置的猪咪 HTTP 网关。服务端和客户端入口共用世界中的作业账本。工作站开关和游戏操作见 [使用说明](../../docs/remote-workstation.md)。
+
+## 启动
+
+服务端已启用工作站时，加上 `-Dpigmeecraft.pigmeeServerHttp=true`，默认监听 `127.0.0.1:8765`。用环境变量 `PIGMEE_HTTP_CREDENTIALS` 指向服务器本地的凭据 JSON 文件：
+
+```json
+{"owners":[{"owner_id":"玩家的 UUID","token":"至少 32 字符的随机凭据"}]}
+```
+
+每个凭据只能访问对应玩家拥有的猪咪。服务端入口可在没有客户端连接时工作；管理员配置该文件即授予对应所有者的自动化访问。端口可由 `pigmeecraft.pigmeeServerHttpPort` 调整。端口冲突或凭据无效时停用 HTTP 入口，正常游戏继续运行。
+
+客户端入口通过 `-Dpigmeecraft.pigmeeClientHttp=true` 启用，环境变量 `PIGMEE_CLIENT_HTTP_TOKEN` 提供至少 32 字符的随机凭据。默认监听 `127.0.0.1:8766`，可由 `pigmeecraft.pigmeeClientHttpPort` 调整。调用以当前游戏连接的真人身份发往服务端；离开世界或换服后，旧传输请求失效。
+
+为 MCP 建立 Python 环境并安装 `requirements.txt`，配置 MCP 客户端以该 Python 执行本目录 `server.py`。进程环境包括：
+
+```text
+PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
+PIGMEE_GATEWAY_TOKEN=对应入口的凭据
+```
+
+切换到客户端入口时将端口设为 8766。适配器按配置使用一个入口。实际验证使用 MCP Python SDK 1.30.0。配套 [操作 skill](skills/pigmee-workstation/SKILL.md) 可复制到个人 skills 目录。
+
+## 请求与控制
+
+先调用无参数的 `pigmee.capabilities` 读取 `server_id` 与当前可用操作，再调用 `pigmee.list` 和 `pigmee.status`。其余 MCP 工具接收一个 `request` 对象，参数与 HTTP 作业对象相同，工具自动填写 `operation` 和默认 `protocol_version: 1`。
+
+修改请求需要当前 `server_id` 和唯一 `request_id`。`server_id` 标识服务端启动及所有者的账本窗口。`pigmee.acquire` 还需要 `actor_id`，成功返回 `session_id` 与 `generation`；代次是服务端生成的 UUID。其后的修改使用同一代理 ID、会话 ID 和代次。例如：
+
+```json
+{
+  "request": {
+    "server_id": "当前服务端启动 UUID",
+    "request_id": "本次操作的唯一 ID",
+    "actor_id": "猪咪 UUID",
+    "session_id": "AI 会话 UUID",
+    "generation": "同一 AI 会话 UUID",
+    "slot": 2
+  }
+}
+```
+
+上例用于 `pigmee.select_slot`。同一所有者使用同一请求 ID 和相同内容重试会得到原回执；改变内容返回 `REQUEST_CONFLICT`。旧服务端或账本窗口 ID 返回 `STALE_SERVER`。账本最多保留 1024 个修改回执，额度耗尽返回 `QUEUE_FULL`，状态查询仍可用。可用 `pigmee.new_window` 结束自己的 AI 控制、清理自己的旧回执并取得新窗口 ID，继续后续作业。
+
+每只猪咪每 tick 最多执行一个普通作业。AI 租约有效期 200 tick，使用 `pigmee.heartbeat` 续期；手动接管立即撤销 AI。`pigmee.release` 关闭原生菜单、结算光标并释放租约。输入超过 5 tick 未更新清空移动，输入租约超过 40 tick 失效。
+
+## 操作参数
+
+| 工具 | 附加参数与结果 |
+| --- | --- |
+| `pigmee.receipt` | `server_id` 与 `original_request_id`；查询原回执 |
+| `pigmee.new_window` | 当前 `server_id`；结束自己的 AI 会话并续开账本 |
+| `pigmee.observe` | 可选 `offset`；返回独立库存和 32 个附近方块，按 `next_offset` 继续 |
+| `pigmee.select_slot` | `slot: 0..8` |
+| `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；有限原生输入 |
+| `pigmee.interact` | `action`、`yaw`、`pitch`；动作码见下表，结果包含 `native_result` |
+| `pigmee.menu` | 可选 `offset`；返回窗口、独立 `menu_id`、修订号和最多 32 个槽位 |
+| `pigmee.menu_click` | `menu_id`、`window`、`revision`、`slot`、`button: 0..1`；原生取放 |
+| `pigmee.menu_close` | 原生关闭菜单并归还光标 |
+| `recipes.query` | 可选 `filter` 与 `offset`；每页 16 条运行时配方 |
+| `recipes.inspect` | `recipe_id`；返回输入候选、结果、类型和已知加工时间 |
+| `ae2.inventory` | 已打开原生存储或合成终端；可选 `filter`、`offset`；每页 32 项及 `key_id` |
+| `ae2.transfer` | `direction: deposit/withdraw`、猪咪背包 `slot: 0..35`、`amount: 1..64`；取出另需查询颁发的 `key_id` |
+| `ae2.craft_manual` | 已打开合成终端并填入真实材料；`recipe_id`；执行原生 Shift 合成并报告实际新增产物 |
+| `ae2.plan_craft` | `key_id`、`amount: 1..4096`；返回异步 `task_id` |
+| `ae2.task_status` | `actor_id` 与 `task_id`；区分计算中、计划、缺料、运行中、取消和完成，关闭菜单后仍可查询 |
+| `ae2.forget_task` | 清理已完成或取消的 `task_id`，释放任务记录额度；同时最多保留 32 个任务 |
+| `ae2.craft` | `task_id`；对已完成的可执行计划提交一次原生 CPU 任务 |
+| `ae2.cancel` | `task_id`；取消计算或原生合成链接 |
+| `ae2.encode_pattern` | 已打开编码终端，空白样板槽有真实材料；`mode: CRAFTING/PROCESSING`，`inputs` 与 `outputs` 为 `{slot, amount}` 的猪咪库存引用数组 |
+| `ae2.pattern_providers` | 已打开供应器或样板管理终端；可选 `offset`；管理终端返回 `provider_id` |
+| `ae2.install_pattern` | 光标持有真实样板；`provider_slot`；管理终端还需发现颁发的 `provider_id` |
+| `ae2.remove_pattern` | 光标为空；同上；真实样板返回光标 |
+| `configuration.describe` | 已打开受支持的 AE2 菜单；返回实际设置和合法值 |
+| `configuration.apply` | `setting`、`expected_value`、`value`；先核对旧值，再按原生配置写入并读回 |
+
+| 动作码 | 原生动作 |
+| --- | --- |
+| 1 / 2 | 使用主手 / 副手，包括视线中的方块、实体与手中物品 |
+| 3 | 结束持续使用 |
+| 4 | 攻击视线中的实体 |
+| 5 / 6 | 开始 / 停止持续挖掘 |
+| 9 | 主副手交换 |
+| 10 / 11 | 丢弃主手的一件 / 一组 |
+
+AE2 能力由当前原生菜单、连接、机器状态和猪咪自身库存决定。合成完成通过原生链接与实际网络产物核对；专用 CPU 未提供可跟踪链接时返回 `TRACKING_UNAVAILABLE`。配方来自当前服务端 RecipeManager，特殊机器的能量、流体和结构条件还需实际生产验证。
+
+HTTP 请求使用 `POST /v1/command`、`Authorization: Bearer ...` 和 `Content-Type: application/json`。入口绑定回环地址，拒绝浏览器 Origin、重复 JSON 字段和过深输入。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。

@@ -34,6 +34,9 @@ public final class PigmeeActorManager {
     private final PigmeeCreativeCatalog creativeCatalog = new PigmeeCreativeCatalog();
     private final PigmeeCommandDispatcher commands;
     private final PigmeeCommandQueue commandQueue = new PigmeeCommandQueue();
+    private PigmeeServerHttpGateway httpGateway;
+    void startGateway() { if (httpGateway == null) httpGateway = PigmeeServerHttpGateway.start(commandQueue); }
+    int httpPort() { return httpGateway == null ? -1 : httpGateway.port(); }
     PigmeeCommandQueue commandQueue() { return commandQueue; }
     public PigmeeCommandDispatcher commands() { return commands; }
     PigmeeCreativeCatalog creativeCatalog() { return creativeCatalog; }
@@ -321,6 +324,7 @@ public final class PigmeeActorManager {
     void shutdown() {
         stopping = true;
         commandQueue.close();
+        if (httpGateway != null) { httpGateway.close(); httpGateway = null; }
         commands.shutdown();
         // Dormant/dead bodies may still have generation and save callbacks to unload.
         drainingShutdown |= markedRunning;

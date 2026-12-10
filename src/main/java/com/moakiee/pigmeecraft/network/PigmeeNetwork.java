@@ -9,6 +9,13 @@ public final class PigmeeNetwork {
     public static void register(
             net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
+        var commands = event.registrar("pigmee-commands-1");
+        commands.playToServer(com.moakiee.pigmeecraft.workstation.PigmeeCommandPacket.TYPE,
+                com.moakiee.pigmeecraft.workstation.PigmeeCommandPacket.STREAM_CODEC,
+                com.moakiee.pigmeecraft.workstation.PigmeeCommandPacket::handle);
+        commands.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeCommandReplyPacket.TYPE,
+                com.moakiee.pigmeecraft.workstation.PigmeeCommandReplyPacket.STREAM_CODEC,
+                com.moakiee.pigmeecraft.workstation.PigmeeCommandReplyPacket::handle);
         event.registrar("pigmee-snapshot-1").playToClient(com.moakiee.pigmeecraft.workstation.PigmeeSnapshotPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeSnapshotPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeSnapshotPacket::handle);

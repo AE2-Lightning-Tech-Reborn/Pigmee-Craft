@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'capacity', 'hands', 'visuals', 'state')][string]$Probe = 'remote',
+    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'capacity', 'hands', 'visuals', 'state', 'gateway')][string]$Probe = 'remote',
     [ValidateSet('vanilla', 'sodium', 'embeddium')][string]$Renderer = 'vanilla',
     [string]$RendererJar,
     [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string]$Mode = 'core',
@@ -47,6 +47,7 @@ if ($Probe -eq 'capacity') { $arguments += '-PpigmeeCapacityClientProbe=true' }
 if ($Probe -eq 'hands') { $arguments += '-PpigmeeHandClientProbe=true' }
 if ($Probe -eq 'visuals') { $arguments += '-PpigmeeVisualStateProbe=true' }
 if ($Probe -eq 'state') { $arguments += '-PpigmeePlayerStateProbe=true' }
+if ($Probe -eq 'gateway') { $arguments += '-PpigmeeGatewayClientProbe=true' }
 if ($Probe -eq 'overlap') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeOverlapClientProbe=true') }
 if ($Probe -eq 'lifecycle') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeViewLifecycleProbe=true') }
 if ($Negative) {
@@ -59,6 +60,12 @@ if ($Probe -in @('remote', 'shutdown')) {
 $env:JAVA_HOME = $JavaHome
 $log = Join-Path $directory 'validation.log'
 $verificationLease = & (Join-Path $PSScriptRoot 'pigmee-verification-lock.ps1') -Repo $repo
+$previousClientHttpToken = $env:PIGMEE_CLIENT_HTTP_TOKEN
+$previousHttpCredentials = $env:PIGMEE_HTTP_CREDENTIALS
+if ($Probe -eq 'gateway') {
+    $env:PIGMEE_CLIENT_HTTP_TOKEN = "client-test-$([guid]::NewGuid())"
+    $env:PIGMEE_HTTP_CREDENTIALS = Join-Path $directory 'gateway-fixture-credentials.json'
+}
 Push-Location $repo
 try {
     & (Join-Path $repo 'gradlew.bat') @arguments runPigmeeClient *> $log
@@ -88,4 +95,8 @@ try {
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $directory 'results.json') -Encoding utf8
     if (!$passed) { Get-Content -LiteralPath $log -Tail 30; throw "Client validation failed: $log" }
     Write-Host "Passed $name. Report: $directory/results.json"
-} finally { Pop-Location; $verificationLease.Dispose() }
+} finally {
+    Pop-Location; $verificationLease.Dispose()
+    $env:PIGMEE_CLIENT_HTTP_TOKEN = $previousClientHttpToken
+    $env:PIGMEE_HTTP_CREDENTIALS = $previousHttpCredentials
+}

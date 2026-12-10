@@ -1,0 +1,47 @@
+"""Exercise the standard MCP transport against a disposable running GameTest world."""
+import asyncio
+import json
+import os
+from pathlib import Path
+import sys
+import uuid
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def run():
+    parameters = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).with_name("server.py"))], env=dict(os.environ))
+    async with stdio_client(parameters) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+
+            async def call(name, request=None):
+                response = await session.call_tool(name, {} if request is None else {"request": request})
+                assert not response.isError, response
+                result = response.structuredContent
+                if result is None:
+                    result = json.loads(response.content[0].text)
+                return result
+
+            capabilities = await call("pigmee.capabilities")
+            assert capabilities["status"] == "COMPLETED", capabilities
+            actor = os.environ["PIGMEE_LIVE_ACTOR"]
+            root = {"server_id": capabilities["server_id"], "actor_id": actor}
+            lease = await call("pigmee.acquire", dict(root, request_id=str(uuid.uuid4())))
+            assert lease["status"] == "COMPLETED", lease
+            control = dict(root, session_id=lease["session_id"], generation=lease["generation"])
+            observed = await call("pigmee.observe", control)
+            assert observed["status"] == "COMPLETED" and observed["inventory"][0]["count"] == 7, observed
+            drop = dict(control, request_id=str(uuid.uuid4()), action=11, yaw=0, pitch=0)
+            first = await call("pigmee.interact", drop)
+            second = await call("pigmee.interact", drop)
+            assert first["status"] == "COMPLETED" and first == second, (first, second)
+            receipt = await call("pigmee.receipt", {"server_id": root["server_id"], "original_request_id": drop["request_id"]})
+            assert receipt == first, receipt
+            released = await call("pigmee.release", dict(control, request_id=str(uuid.uuid4())))
+            assert released["status"] == "COMPLETED", released
+            print("PIGMEE_LIVE_MCP_PASS: real observe/action/duplicate/receipt/release", flush=True)
+
+
+if __name__ == "__main__":
+    asyncio.run(run())

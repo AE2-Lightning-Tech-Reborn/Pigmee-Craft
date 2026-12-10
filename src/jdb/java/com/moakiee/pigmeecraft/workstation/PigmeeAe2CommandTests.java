@@ -232,7 +232,11 @@ public final class PigmeeAe2CommandTests {
                         + " assembler active=" + assembler.getMainNode().isActive() + " CPUs=" + menu.getGridNode().getGrid().getCraftingService().getCpus().stream().map(cpu -> String.valueOf(cpu.getJobStatus())).toList());
             }
             var menu = (CraftingTermMenu) f.actor.containerMenu; var storage = menu.getHost().getInventory().getAvailableStacks();
-            f.h.assertTrue(storage.get(AEItemKey.of(Items.OAK_PLANKS)) == 8 && storage.get(AEItemKey.of(Items.OAK_LOG)) == 0, "native CPU and assembler consume two logs and return eight planks to ME"); f.finish();
+            f.h.assertTrue(storage.get(AEItemKey.of(Items.OAK_PLANKS)) == 8 && storage.get(AEItemKey.of(Items.OAK_LOG)) == 0, "native CPU and assembler consume two logs and return eight planks to ME");
+            f.actor.closeContainer();
+            var query = f.request("ae2.task_status"); query.addProperty("task_id", task); f.expect(f.execute(query), "COMPLETED");
+            var forget = f.request("ae2.forget_task"); forget.addProperty("task_id", task); f.expect(f.execute(forget), "COMPLETED");
+            f.expect(f.execute(query), "STALE_STATE"); f.finish();
         });
     }
 }

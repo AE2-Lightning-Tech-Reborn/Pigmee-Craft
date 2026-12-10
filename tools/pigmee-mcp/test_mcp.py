@@ -1,0 +1,75 @@
+"""Run real MCP initialize/list/call messages against a disposable HTTP fixture."""
+import asyncio
+import json
+import os
+from pathlib import Path
+import sys
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+class McpProtocolTest(unittest.TestCase):
+    def test_stdio_tools_preserve_request_identity(self):
+        receipts = {}
+        executions = []
+        token = "mcp-test-only-credential-0000000000000000"
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                if self.headers.get("Authorization") != "Bearer " + token:
+                    self.send_error(401)
+                    return
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if request["operation"] == "capabilities":
+                    response = {"status": "COMPLETED", "server_id": "fixture-server"}
+                else:
+                    key = request["request_id"]
+                    if key not in receipts:
+                        executions.append(request)
+                        receipts[key] = {"status": "COMPLETED", "request_id": key}
+                    response = receipts[key]
+                body = json.dumps(response).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as http:
+            thread = threading.Thread(target=http.serve_forever, daemon=True)
+            thread.start()
+
+            async def run():
+                env = dict(os.environ, PIGMEE_GATEWAY_URL=f"http://127.0.0.1:{http.server_port}/v1/command", PIGMEE_GATEWAY_TOKEN=token)
+                parameters = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).with_name("server.py"))], env=env)
+                async with stdio_client(parameters) as (read, write):
+                    async with ClientSession(read, write) as session:
+                        initialized = await session.initialize()
+                        self.assertEqual(initialized.serverInfo.name, "Pigmee Workstation")
+                        tools = await session.list_tools()
+                        self.assertIn("pigmee.capabilities", {tool.name for tool in tools.tools})
+                        self.assertIn("ae2.encode_pattern", {tool.name for tool in tools.tools})
+                        capabilities = await session.call_tool("pigmee.capabilities", {})
+                        self.assertFalse(capabilities.isError)
+                        request = {"server_id": "fixture-server", "request_id": "lost-response-1", "actor_id": "fixture-actor", "session_id": "fixture-session", "generation": "fixture-session", "slot": 2}
+                        first = await session.call_tool("pigmee.select_slot", {"request": request})
+                        second = await session.call_tool("pigmee.select_slot", {"request": request})
+                        self.assertFalse(first.isError)
+                        self.assertEqual(first.structuredContent, second.structuredContent)
+                        self.assertEqual(len(executions), 1)
+                        self.assertEqual(executions[0]["request_id"], "lost-response-1")
+                        self.assertEqual(executions[0]["operation"], "pigmee.select_slot")
+            try:
+                asyncio.run(run())
+            finally:
+                http.shutdown()
+                thread.join(timeout=3)
+
+
+if __name__ == "__main__":
+    unittest.main()

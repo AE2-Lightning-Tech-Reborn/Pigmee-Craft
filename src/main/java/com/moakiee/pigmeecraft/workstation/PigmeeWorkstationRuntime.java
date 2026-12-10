@@ -43,7 +43,7 @@ public final class PigmeeWorkstationRuntime {
 
     @SubscribeEvent
     public static void started(ServerStartedEvent event) {
-        if (enabled()) manager(event.getServer()).restore();
+        if (enabled()) { var manager = manager(event.getServer()); manager.restore(); manager.startGateway(); }
     }
 
     @SubscribeEvent

@@ -89,10 +89,42 @@ public final class PigmeeCommandGameTests {
         for (int i = 0; i < 1022; i++) dispatcher.execute(owner, controlled(dispatcher, "pigmee.heartbeat", actor.getUUID(), lease));
         h.assertTrue(status(dispatcher.execute(owner, controlled(dispatcher, "pigmee.stop", actor.getUUID(), lease))).equals("QUEUE_FULL"), "ledger full refuses new writes without evicting receipts");
         h.assertTrue(dispatcher.execute(owner, request(dispatcher, "pigmee.status", actor.getUUID())).get("state") != null, "status remains queryable at capacity");
+        var rotate = request(dispatcher, "pigmee.new_window", null); var rotated = dispatcher.execute(owner, rotate);
+        h.assertTrue(status(rotated).equals("COMPLETED") && !rotated.get("server_id").getAsString().equals(dispatcher.epoch().toString()), "owner can open a new bounded ledger window");
+        h.assertTrue(status(dispatcher.execute(owner, invalid)).equals("STALE_SERVER"), "expired window requests never execute again");
+        var fresh = request(dispatcher, "pigmee.acquire", actor.getUUID()); fresh.add("server_id", rotated.get("server_id"));
+        h.assertTrue(status(dispatcher.execute(owner, fresh)).equals("COMPLETED"), "new window supports continued operation without server restart");
         dispatcher.shutdown(); manager.deactivate(actor.getUUID()); h.succeed();
     }
     private static final class Principal extends ServerPlayer {
         Principal(ServerLevel level) { super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "CommandsQA"), ClientInformation.createDefault()); }
         @Override public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos pos) { return pos; }
+    }
+    @GameTest(template = "empty", timeoutTicks = 70)
+    public static void menuSnapshotRejectsExternalChangesAndSettlesCursor(GameTestHelper h) {
+        var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); var dispatcher = manager.commands(); var owner = UUID.randomUUID();
+        var actor = actor(h, owner, 26600); var lease = dispatcher.execute(owner, request(dispatcher, "pigmee.acquire", actor.getUUID()));
+        var chest = new net.minecraft.world.SimpleContainer(27); chest.setItem(0, new ItemStack(Items.DIAMOND, 7));
+        actor.containerMenu = net.minecraft.world.inventory.ChestMenu.threeRows(1, actor.getInventory(), chest);
+        var old = dispatcher.execute(owner, controlled(dispatcher, "pigmee.menu", actor.getUUID(), lease));
+        h.assertTrue(status(old).equals("COMPLETED"), "menu snapshot available");
+        var fresh = new JsonObject[1];
+        h.runAtTickTime(5, () -> {
+            chest.setItem(0, new ItemStack(Items.DIAMOND, 11));
+            var click = controlled(dispatcher, "pigmee.menu_click", actor.getUUID(), lease); click.add("menu_id", old.get("menu_id")); click.add("window", old.get("window")); click.add("revision", old.get("revision")); click.addProperty("slot", 0); click.addProperty("button", 0);
+            h.assertTrue(status(dispatcher.execute(owner, click)).equals("STALE_STATE") && actor.containerMenu.getCarried().isEmpty(), "external container changes invalidate independent revision");
+        });
+        h.runAtTickTime(10, () -> fresh[0] = dispatcher.execute(owner, controlled(dispatcher, "pigmee.menu", actor.getUUID(), lease)));
+        h.runAtTickTime(15, () -> {
+            var click = controlled(dispatcher, "pigmee.menu_click", actor.getUUID(), lease); click.add("menu_id", fresh[0].get("menu_id")); click.add("window", fresh[0].get("window")); click.add("revision", fresh[0].get("revision")); click.addProperty("slot", 0); click.addProperty("button", 0);
+            var response = dispatcher.execute(owner, click);
+            h.assertTrue(status(response).equals("COMPLETED") && actor.containerMenu.getCarried().getCount() == 11 && dispatcher.execute(owner, click).equals(response), "fresh click and duplicate receipt preserve one real cursor stack");
+        });
+        h.runAtTickTime(20, () -> {
+            var rotated = dispatcher.execute(owner, request(dispatcher, "pigmee.new_window", null));
+            h.assertTrue(status(rotated).equals("COMPLETED") && !dispatcher.controlsActor(actor.getUUID()) && actor.containerMenu.getCarried().isEmpty(), "new ledger window releases old control and settles cursor");
+            int diamonds = 0; for (int i = 0; i < 36; i++) if (actor.getInventory().getItem(i).is(Items.DIAMOND)) diamonds += actor.getInventory().getItem(i).getCount();
+            h.assertTrue(diamonds == 11 && chest.getItem(0).isEmpty(), "cursor returns once to actor inventory"); manager.deactivate(actor.getUUID()); h.succeed();
+        });
     }
 }

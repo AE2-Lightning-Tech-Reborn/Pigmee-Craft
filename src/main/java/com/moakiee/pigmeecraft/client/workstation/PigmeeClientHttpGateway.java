@@ -1,0 +1,74 @@
+package com.moakiee.pigmeecraft.client.workstation;
+
+import com.google.gson.JsonObject;
+import com.moakiee.pigmeecraft.workstation.PigmeeCommandPacket;
+import com.moakiee.pigmeecraft.workstation.PigmeeCommandReplyPacket;
+import com.moakiee.pigmeecraft.workstation.PigmeeHttpEndpoint;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+@EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
+public final class PigmeeClientHttpGateway {
+    private record Pending(ClientPacketListener connection, CompletableFuture<JsonObject> future, long deadline) {}
+    private static final Map<UUID, Pending> pending = new HashMap<>();
+    private static PigmeeHttpEndpoint endpoint;
+    private static ClientPacketListener connection;
+    private static net.minecraft.client.multiplayer.ClientLevel level;
+    private static UUID transportId = UUID.randomUUID();
+    private static boolean attempted;
+    public static int port() { return endpoint == null ? -1 : endpoint.port(); }
+    private static JsonObject result(String status) { var result = new JsonObject(); result.addProperty("status", status); return result; }
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        if (connection != mc.getConnection() || level != mc.level) { clear(); connection = mc.getConnection(); level = mc.level; }
+        if (connection != null && mc.player != null && mc.level != null && !attempted && Boolean.getBoolean("pigmeecraft.pigmeeClientHttp")) {
+            attempted = true;
+            try {
+                String token = System.getenv("PIGMEE_CLIENT_HTTP_TOKEN");
+                if (token == null || mc.player == null) throw new IllegalArgumentException("Client HTTP credential required");
+                UUID currentTransport = transportId;
+                endpoint = new PigmeeHttpEndpoint(Integer.getInteger("pigmeecraft.pigmeeClientHttpPort", 8766), Map.of(token, mc.player.getUUID()), (owner, request) -> submit(request, currentTransport));
+                com.mojang.logging.LogUtils.getLogger().info("Pigmee client HTTP listening on loopback port {}", endpoint.port());
+            } catch (Exception failure) { com.mojang.logging.LogUtils.getLogger().error("Pigmee client HTTP could not start ({})", failure.getClass().getSimpleName()); }
+        }
+        long now = System.nanoTime();
+        for (var entry : java.util.List.copyOf(pending.entrySet())) if (entry.getValue().deadline < now || entry.getValue().future.isDone()) {
+            pending.remove(entry.getKey()); entry.getValue().future.complete(result("RESPONSE_UNKNOWN"));
+        }
+    }
+    private static CompletableFuture<JsonObject> submit(JsonObject request, UUID expectedTransport) {
+        var future = new CompletableFuture<JsonObject>(); var copy = request.deepCopy();
+        Minecraft.getInstance().execute(() -> {
+            var mc = Minecraft.getInstance();
+            if (!expectedTransport.equals(transportId) || endpoint == null || connection == null || connection != mc.getConnection() || mc.player == null) { future.complete(result("SOURCE_DISCONNECTED")); return; }
+            if (copy.toString().length() > 8192) { future.complete(result("REQUEST_TOO_LARGE")); return; }
+            if (pending.size() >= 32) { future.complete(result("QUEUE_FULL")); return; }
+            UUID id = UUID.randomUUID(); pending.put(id, new Pending(connection, future, System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5)));
+            PacketDistributor.sendToServer(new PigmeeCommandPacket(id, copy.toString()));
+        });
+        return future;
+    }
+    public static void receive(PigmeeCommandReplyPacket packet) {
+        var request = pending.remove(packet.correlation());
+        if (request != null && request.connection == Minecraft.getInstance().getConnection()) {
+            try { request.future.complete(PigmeeHttpEndpoint.parse(packet.json())); }
+            catch (RuntimeException invalid) { request.future.complete(result("INVALID_RESPONSE")); }
+        }
+    }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); connection = null; }
+    private static void clear() {
+        transportId = UUID.randomUUID();
+        if (endpoint != null) endpoint.close(); endpoint = null; attempted = false;
+        for (var request : pending.values()) request.future.complete(result("SOURCE_DISCONNECTED")); pending.clear();
+    }
+}
