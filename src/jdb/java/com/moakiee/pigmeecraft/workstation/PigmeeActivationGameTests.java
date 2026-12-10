@@ -129,11 +129,15 @@ public final class PigmeeActivationGameTests {
         // Actual ServerPlayerGameMode item-use chain, after every RightClickBlock protection listener.
         owner.moveTo(target.getX() + .5, target.getY(), target.getZ() - 1.5, 0, 0);
         level.setBlockAndUpdate(target, normal);
-        owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_CORE.get()));
+        owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_CORE.get(), 2));
         var hit = new BlockHitResult(Vec3.atCenterOf(target), Direction.NORTH, target, false);
         int countBeforeUse = manager.ids().size();
         owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        helper.assertTrue(manager.ids().size() == countBeforeUse && level.getBlockState(target).is(normal.getBlock()), "survival cost remains undecided and no conversion occurs");
+        helper.assertTrue(manager.ids().size() == countBeforeUse + 1 && PigmeeVariant.fromBlock(level.getBlockState(target)) == null
+                && owner.getMainHandItem().getCount() == 1, "native survival controller use converts once and consumes one controller");
+        manager.deactivate(manager.ids().getLast());
+        countBeforeUse = manager.ids().size();
+        level.setBlockAndUpdate(target, normal);
         owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         deniedUse = target;
         try { owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit); }

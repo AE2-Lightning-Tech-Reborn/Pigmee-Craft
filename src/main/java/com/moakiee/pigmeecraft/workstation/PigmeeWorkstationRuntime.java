@@ -118,7 +118,7 @@ public final class PigmeeWorkstationRuntime {
                         var actor = PigmeeFumoActivation.activate(context.getSource().getPlayerOrException(),
                                 BlockPosArgument.getLoadedBlockPos(context, "pos"));
                         context.getSource().sendSuccess(() -> Component.literal(
-                                "Experimental Fumo conversion (controller cost not implemented): " + actor.getUUID()), false);
+                                "Pigmee activated: " + actor.getUUID()), false);
                         return 1;
                     } catch (IllegalArgumentException | IllegalStateException failed) {
                         context.getSource().sendFailure(Component.literal(failed.getMessage()));

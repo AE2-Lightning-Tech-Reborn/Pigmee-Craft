@@ -13,10 +13,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($Negative -and $Probe -ne 'overlap') { throw 'Negative coordinates apply to the overlap probe.' }
-if ($Restore -and $Probe -ne 'shutdown') { throw 'Restore requires the active-view shutdown probe.' }
+if ($Restore -and $Probe -notin @('basic', 'shutdown')) { throw 'Restore requires the basic activation or active-view shutdown probe.' }
 $repo = Split-Path -Parent $PSScriptRoot
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
-if (!(Test-Path -LiteralPath (Join-Path $world 'level.dat'))) { throw 'SourceWorld must be a clean, saved PigmeeQA three-body fixture.' }
+if (!(Test-Path -LiteralPath (Join-Path $world 'level.dat'))) { throw 'SourceWorld must be a clean, saved PigmeeQA world.' }
 if (Test-Path -LiteralPath (Join-Path $world 'data/pigmeecraft_pigmee_p0.running')) { throw 'SourceWorld has an unfinished workstation save.' }
 foreach ($path in @((Join-Path $JavaHome 'bin/java.exe'), $LightningTechJar, $ThunderboltJar)) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing dependency: $path" }
@@ -68,12 +68,12 @@ try {
     if ($Mode -in @('anvil','lt-anvil')) { $passed = $passed -and $text.Contains('(anvilcraft)') }
     $restoreCode = $null
     if ($passed -and $Restore) {
-        $restoreArguments = @($arguments | Where-Object { $_ -ne '-PpigmeeRemoteShutdownProbe=true' }) + '-PpigmeeRemoteRestoreProbe=true'
+        $restoreArguments = @($arguments | Where-Object { $_ -ne '-PpigmeeRemoteShutdownProbe=true' }) + $(if ($Probe -eq 'basic') { '-PpigmeeClientRestore=true' } else { '-PpigmeeRemoteRestoreProbe=true' })
         $restoreLog = Join-Path $directory 'restore-validation.log'
         & (Join-Path $repo 'gradlew.bat') @restoreArguments runPigmeeClient *> $restoreLog
         $restoreCode = $LASTEXITCODE
         $restoreText = Get-Content -LiteralPath $restoreLog -Raw
-        $passed = $restoreCode -eq 0 -and $restoreText.Contains('PIGMEE_REMOTE_RESTORE_PASS')
+        $passed = $restoreCode -eq 0 -and $restoreText.Contains($(if ($Probe -eq 'basic') { 'PIGMEE_CLIENT_RESTORE_PASS' } else { 'PIGMEE_REMOTE_RESTORE_PASS' }))
         if ($Renderer -ne 'vanilla') { $passed = $passed -and $restoreText.Contains("($Renderer)") }
         if ($Mode -in @('ae2','lt','lt-anvil')) { $passed = $passed -and $restoreText.Contains('(ae2)') }
         if ($Mode -in @('lt','lt-anvil')) { $passed = $passed -and $restoreText.Contains('(ae2lt)') }

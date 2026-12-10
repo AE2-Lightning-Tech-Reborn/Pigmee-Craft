@@ -358,6 +358,31 @@ LT＋AnvilCraft 的真实专用服、所有者、另一名玩家和同身份重�
 
 本地证据保存在 `build/workstation-verification/`：最终服务端与客户端汇总分别为 `final-postfix-server-summary.json`、`final-postfix-client-summary.json`，产物记录为 `final-release.json`，回收记录为 `final-cleanup.json` 和 `final-temporary-cleanup.json`。客户端日志、截图与 TCP 信号保存在 `final-client-evidence/`。
 
+## 第二十七阶段：设计核对与生存激活成本
+
+以 `AE2-Lightning-Tech-Reborn` 的设计提交 `704e0921c9c9ad022903896744e1867f57f423f6` 为基线，新增 [设计落实状态](workstation-design-status.md)，逐项记录 P0–P7 的实际行为和后续验收项。
+
+生存玩家现在可用主手或副手的猪咪核心、LT 普通过载控制器激活三种 Fumo。成功转换扣一份，创造免耗；管理员探针保留免耗行为。源转换锁拒绝回调重入，每次原生回调后重新核对手持物品、游戏模式及源方块实体和 UUID，并使用同一源的最新名字、旋转快照。控制器回执在成功扣料后提交；未提交回执不能恢复身体。已确认源恢复且新身体移除的失败转换不占所有者额度。
+
+真实负控复现多次完整回退耗尽额度，以及准备回调中丢失最新源数据、把同种替换源误转为身体。两项源回调的初始夹具使用生存到生存切换，未触发原生模式事件；修正为创造 Fumo 并断言回调确实发生后，撤去修复再次复现两项缺陷。负控索引为 `activation-negative.json` 与 `source-negative.json`。
+
+2026-12-10 在 Minecraft `1.21.1`、NeoForge `21.1.220`、Java 21 下完成：
+
+| 环境 | 验证内容 | 必需 GameTest |
+| --- | --- | ---: |
+| 本体 | 激活、P1、身份、释放、身体 tick、P0 | 26/26 |
+| AE2 19.2.17 | 激活、P1 | 10/10 |
+| LT alpha.2＋Thunderbolt 2.0.3 | 激活、P1 | 10/10 |
+| AnvilCraft 1.6.1+build.3162 | 激活、P1 | 10/10 |
+| LT 基线＋AnvilCraft | 激活、P1 | 10/10 |
+| LT beta4＋Thunderbolt 2.0.4＋AnvilCraft | 激活、P1 | 10/10 |
+
+合计 **76/76 GameTest**、完整构建 **40/40 JUnit** 通过。核心独立服务端正常保存/恢复、崩溃隔离恢复、十身份保存/恢复及关服新请求拒绝/恢复，共 **8/8 进程阶段**通过；正常跨进程恢复检查生存激活成本回执保持已提交。
+
+核心和当前 LT＋AnvilCraft 各执行真实客户端生存激活及第二 JVM 恢复，共 **4/4 客户端 JVM** 通过。三种模型、绑定、停驻恢复、重新跟踪、原生本体物理和遥控回归通过；重启后保留三份已提交回执、原 UUID 与剩余一份控制器，未再次扣料。第一次客户端运行的远距离落点缺少地板，生存玩家坠落死亡，探针停在 phase 9；补齐该夹具落点后两套环境均通过。
+
+汇总证据为 `build/workstation-verification/stage27-summary.json`；服务端报告为 `20261210-091555`、`20261210-091625`、`20261210-091912`、`20261210-092356`、`20261210-092523`。客户端目录为 `client-20261210-093459-839-core-vanilla-basic` 和 `client-20261210-093646-058-lt-anvil-vanilla-basic`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -379,7 +404,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Build -Restart
 ```
 
-可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
+可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,activation,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
 独立客户端验证：
 
@@ -390,7 +415,7 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
   -Renderer sodium -RendererJar <对应1.21.1-NeoForge渲染器.jar>
 ```
 
-`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
+`-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe basic -Restore` 使用空身份模板，执行三种生存激活、绑定、停驻及新进程恢复，核对三份成本回执与操作者剩余控制器；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页和菜单关闭，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 真实连接生命周期验证：
 

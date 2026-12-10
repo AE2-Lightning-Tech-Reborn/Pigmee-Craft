@@ -328,7 +328,6 @@
   "item.pigmeecraft.pigmee_remote_control": "猪咪遥控器（实验）",
   "message.pigmeecraft.pigmee_bound": "已绑定猪咪：%s",
   "message.pigmeecraft.pigmee_unbound": "蹲下右键自己的猪咪以绑定遥控器。",
-  "message.pigmeecraft.pigmee_activation_creative_only": "当前仅限创造模式激活。",
   "screen.pigmeecraft.pigmee_loading": "正在加载远端视图…",
   "screen.pigmeecraft.pigmee_control": "猪咪接管",
   "screen.pigmeecraft.pigmee_control_keys": "WASD / 空格 / Shift / Ctrl · 方向键或中键拖动转向 · Esc 退出",

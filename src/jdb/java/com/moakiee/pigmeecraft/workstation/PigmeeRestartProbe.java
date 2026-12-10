@@ -42,8 +42,18 @@ public final class PigmeeRestartProbe {
                     level.getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, server);
                     for (int x = 12000; x < 12032; x++) for (int z = 12000; z < 12008; z++) {
                         level.setBlockAndUpdate(new BlockPos(x, 95, z), Blocks.STONE.defaultBlockState());
+                        for (int y = 96; y <= 100; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                     }
-                    var a = manager.create(OWNER, level, new Vec3(12004.5, 96, 12002.5), -90);
+                    var pos = new BlockPos(12004, 96, 12002);
+                    level.setBlockAndUpdate(pos, com.moakiee.pigmeecraft.registry.PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState());
+                    var principal = new ControllerPrincipal(level);
+                    principal.moveTo(12004.5, 96, 12000.5, 0, 0);
+                    principal.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    principal.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_CORE.get(), 2));
+                    var a = PigmeeFumoActivation.activateWithController(principal, pos, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    check(principal.getMainHandItem().getCount() == 1, "one controller committed before dedicated server save");
+                    a.setYRot(-90); a.setYHeadRot(-90);
+                    principal.getAdvancements().stopListening(); principal.getTextFilter().leave();
                     var b = manager.activate(manager.prepare(OWNER, level, new Vec3(12004.5, 96, 12005.5), -90, PigmeeVariant.HYPERDIMENSIONAL).id);
                     var c = manager.activate(manager.prepare(OWNER, level, new Vec3(12008.5, 96, 12005.5), -90, PigmeeVariant.CREATIVE).id);
                     c.getInventory().setItem(0, new ItemStack(Items.LAPIS_LAZULI, 31));
@@ -79,6 +89,9 @@ public final class PigmeeRestartProbe {
                             check(stack.getCount() == 13 && actor.getHealth() == 11 && actor.getFoodData().getFoodLevel() == 9, "inventory, health, hunger survive real restart");
                             check(actor.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE), "equipment survives real restart");
                             check(actor.variant() == PigmeeVariant.NORMAL && !actor.isCreative(), "normal variant survives restart");
+                            var origin = manager.store.records.get(id).origin;
+                            check(origin != null && origin.getBoolean("ControllerCommitted") && origin.getInt("ControllerCost") == 1,
+                                    "controller conversion receipt survives dedicated server disk restart without replay");
                         } else if (stack.is(Items.REDSTONE)) {
                             check(stack.getCount() == 23 && actor.getHealth() == 20, "second actor state remains separate");
                             check(actor.variant() == PigmeeVariant.HYPERDIMENSIONAL && !actor.isCreative(), "hyper variant stays survival");
@@ -192,6 +205,20 @@ public final class PigmeeRestartProbe {
             }
         }
         if (ticks > 400) throw new AssertionError("capacity restart exceeded tick budget");
+    }
+
+    private static final class ControllerPrincipal extends net.minecraft.server.level.ServerPlayer {
+        ControllerPrincipal(net.minecraft.server.level.ServerLevel level) {
+            super(level.getServer(), level, new com.mojang.authlib.GameProfile(OWNER, "ControllerRestartQA"), net.minecraft.server.level.ClientInformation.createDefault());
+            connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
+                    new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), this,
+                    net.minecraft.server.network.CommonListenerCookie.createInitial(getGameProfile(), false)) {
+                @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { }
+                @Override public void send(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.PacketSendListener listener) { }
+            };
+        }
+        @Override protected int getPermissionLevel() { return 0; }
+        @Override public BlockPos adjustSpawnLocation(net.minecraft.server.level.ServerLevel level, BlockPos pos) { return pos; }
     }
 
     private static final class CapacityPrincipal extends net.minecraft.server.level.ServerPlayer {

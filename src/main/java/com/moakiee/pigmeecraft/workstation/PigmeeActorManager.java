@@ -87,7 +87,8 @@ public final class PigmeeActorManager {
                 || !Double.isFinite(pos.x) || !Double.isFinite(pos.y) || !Double.isFinite(pos.z) || !Float.isFinite(yaw)
                 || Math.abs(pos.x) > 30_000_000 || Math.abs(pos.z) > 30_000_000 || Math.abs(pos.y) > 20_000_000) throw new IllegalArgumentException("Invalid workstation owner, level or pose");
         if (store.records.size() + preparingOwners.values().stream().mapToInt(Integer::intValue).sum() >= PigmeeActorStore.MAX_RECORDS) throw new IllegalStateException("Workstation save identity limit reached");
-        if (store.records.values().stream().filter(record -> record.owner.equals(owner) && record.state != PigmeeActorStore.State.DEAD).count()
+        if (store.records.values().stream().filter(record -> record.owner.equals(owner) && record.state != PigmeeActorStore.State.DEAD
+                && !confirmedControllerRollback(record)).count()
                 + preparingOwners.getOrDefault(owner, 0)
                 >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxOwnedWorkstationActors()) throw new IllegalStateException("Owner workstation identity limit reached");
         checkActiveCapacity();
@@ -113,13 +114,22 @@ public final class PigmeeActorManager {
     }
 
     public PigmeeServerPlayer activate(UUID id) {
+        return activate(id, false);
+    }
+
+    PigmeeServerPlayer activateControllerConversion(UUID id) {
+        return activate(id, true);
+    }
+
+    private PigmeeServerPlayer activate(UUID id, boolean controllerConversion) {
         checkAdmission();
         if (detaching.contains(id)) throw new IllegalStateException("Workstation is completing body removal");
+        var record = require(id);
+        if (!controllerConversion && controllerPending(record)) throw new IllegalStateException("Controller activation has not committed; inspect the conversion record");
         markRunning();
         PigmeeServerPlayer existing = store.live.get(id);
         if (existing != null) return existing;
         if (activating.contains(id)) throw new IllegalStateException("Workstation activation already in progress");
-        var record = require(id);
         if (record.state == PigmeeActorStore.State.DEAD || record.state == PigmeeActorStore.State.QUARANTINED) {
             throw new IllegalStateException("Cannot activate " + record.state + ": " + record.diagnostic);
         }
@@ -154,6 +164,7 @@ public final class PigmeeActorManager {
                 sendProfile(actor);
                 level.addNewPlayer(actor); // Tracking installs native DistanceManager player tickets.
                 if (level.getEntity(id) != actor) throw new IllegalStateException("EntityJoinLevelEvent denied actor");
+                checkAdmission();
             } catch (RuntimeException | Error failed) {
                 actor.detach();
                 record.state = PigmeeActorStore.State.QUARANTINED;
@@ -179,6 +190,15 @@ public final class PigmeeActorManager {
         if (!saved.hasUUID(key) || !(level.getBlockEntity(pos) instanceof com.moakiee.pigmeecraft.blockentity.FumoBlockEntity current)) return true;
         try { return saved.getUUID(key).equals(current.workstationSourceId()); }
         catch (IllegalStateException malformed) { return true; }
+    }
+
+    private static boolean controllerPending(PigmeeActorStore.Record record) {
+        return record.origin != null && record.origin.contains("Controller") && !record.origin.getBoolean("ControllerCommitted");
+    }
+
+    private static boolean confirmedControllerRollback(PigmeeActorStore.Record record) {
+        return record.state == PigmeeActorStore.State.QUARANTINED && controllerPending(record)
+                && record.origin.getBoolean("ControllerRolledBack");
     }
 
     private void checkActiveCapacity() {
@@ -218,7 +238,7 @@ public final class PigmeeActorManager {
                 store.snapshot(record, actor);
                 store.live.remove(record.id, actor);
             }
-            record.state = state;
+            record.state = state != PigmeeActorStore.State.DEAD && controllerPending(record) ? PigmeeActorStore.State.QUARANTINED : state;
             store.setDirty();
             if (actor != null) {
                 server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(record.id)));

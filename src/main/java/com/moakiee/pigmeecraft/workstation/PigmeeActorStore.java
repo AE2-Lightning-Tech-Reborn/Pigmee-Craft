@@ -82,6 +82,16 @@ final class PigmeeActorStore extends SavedData {
                             || !origin.contains("BlockEntity", Tag.TAG_COMPOUND)) throw new IllegalArgumentException("incomplete activation origin");
                     String sourceKey = com.moakiee.pigmeecraft.blockentity.FumoBlockEntity.TAG_WORKSTATION_SOURCE_ID;
                     if (origin.getCompound("BlockEntity").contains(sourceKey) && !origin.getCompound("BlockEntity").hasUUID(sourceKey)) throw new IllegalArgumentException("malformed activation source identity");
+                    if ((origin.contains("Controller") || origin.contains("ControllerCommitted") || origin.contains("ControllerCost")
+                            || origin.contains("ControllerRolledBack")) && (!origin.contains("Controller", Tag.TAG_COMPOUND)
+                            || !origin.contains("ControllerCommitted", Tag.TAG_BYTE)
+                            || !origin.contains("ControllerCost", Tag.TAG_INT)
+                            || origin.getInt("ControllerCost") < 0 || origin.getInt("ControllerCost") > 1
+                            || origin.contains("ControllerRolledBack") && (!origin.contains("ControllerRolledBack", Tag.TAG_BYTE)
+                                || origin.getBoolean("ControllerRolledBack") && (origin.getBoolean("ControllerCommitted")
+                                    || record.state != State.QUARANTINED)))) {
+                        throw new IllegalArgumentException("malformed controller conversion receipt");
+                    }
                     record.origin = origin.copy();
                 }
                 if (record.state == State.ACTIVE && !tag.getBoolean("CleanShutdown")) {

@@ -46,6 +46,7 @@ public final class PigmeeClientProbe {
                 case 0 -> {
                     mc.getWindow().setTitle("Pigmee P1 QA - disposable world");
                     mc.getWindow().setWindowed(1100, 800); mc.resizeDisplay();
+                    mc.setWindowActive(true);
                     mc.options.gamma().set(1.0); mc.options.fov().set(65); mc.options.renderDistance().set(4);
                     server(() -> {
                         var srv = mc.getSingleplayerServer(); var p = srv.getPlayerList().getPlayer(mc.player.getUUID()); var level = p.serverLevel();
@@ -54,16 +55,21 @@ public final class PigmeeClientProbe {
                             level.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.STONE.defaultBlockState());
                             for (int y = 100; y < 105; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                         }
+                        for (int x = 597; x <= 603; x++) for (int z = -3; z <= 3; z++) {
+                            level.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.STONE.defaultBlockState());
+                            for (int y = 100; y < 105; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+                        }
                         level.setDayTime(6000);
                         for (var v : PigmeeVariant.values()) level.setBlockAndUpdate(BASE.offset(v.ordinal() * 2, 0, 0), BuiltInRegistries.BLOCK.get(v.blockId()).defaultBlockState());
-                        p.setGameMode(GameType.CREATIVE); p.getInventory().clearContent();
-                        p.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_CORE.get()));
+                        p.setGameMode(GameType.SURVIVAL); p.getInventory().clearContent();
+                        p.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_CORE.get(), 4));
                         p.getInventory().setItem(1, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
                         p.teleportTo(level, 3.5, 100, .5, java.util.Set.of(), 0, 5);
                     });
                 }
                 case 1, 2, 3 -> {
                     var pos = BASE.offset((phase - 1) * 2, 0, 0);
+                    if (mc.player.isCreative() || mc.player.getInventory().getItem(0).getCount() != 5 - phase) return;
                     if (PigmeeVariant.fromBlock(mc.level.getBlockState(pos)) == null) return;
                     mc.player.getInventory().selected = 0; mc.gameMode.tick();
                     mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
@@ -74,6 +80,13 @@ public final class PigmeeClientProbe {
                     if (actors.size() != 3 || actors.stream().anyMatch(p -> !PigmeeClientIdentity.rendered(p.getUUID()))) return;
                     require(actors.stream().map(p -> PigmeeClientIdentity.variant(p.getUUID())).distinct().count() == 3, "three distinct client identities");
                     require(mc.getConnection().getListedOnlinePlayers().size() == 1, "proxies must not enter online player list");
+                    require(!mc.player.isCreative() && mc.player.getInventory().getItem(0).getCount() == 1, "three native survival activations charge exactly three controllers on the client");
+                    server(() -> {
+                        var srv = mc.getSingleplayerServer(); var p = srv.getPlayerList().getPlayer(mc.player.getUUID()); var manager = PigmeeWorkstationRuntime.manager(srv);
+                        require(!p.isCreative() && p.getInventory().getItem(0).getCount() == 1, "server survival mode and controller debit match the client");
+                        for (var id : manager.ids()) require(manager.store.records.get(id).origin.getBoolean("ControllerCommitted")
+                                && manager.store.records.get(id).origin.getInt("ControllerCost") == 1, "all three native packet activations have committed cost receipts");
+                    });
                     capture("pigmee-p1-three-variants.png");
                     var actor = actors.stream().filter(p -> PigmeeClientIdentity.variant(p.getUUID()) == PigmeeVariant.HYPERDIMENSIONAL).findFirst().orElseThrow();
                     bound = actor.getUUID();
@@ -98,7 +111,7 @@ public final class PigmeeClientProbe {
                 }
                 case 9 -> {
                     if (mc.level.getPlayerByUUID(bound) == null) return;
-                    require(mc.player.isCreative(), "owner mode preserved");
+                    require(!mc.player.isCreative(), "survival owner mode preserved");
                     capture("pigmee-p1-retracked.png");
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
@@ -110,7 +123,7 @@ public final class PigmeeClientProbe {
                     });
                 }
                 case 10 -> {
-                    if (!mc.isWindowActive()) return;
+                    mc.setWindowActive(true);
                     require(!mc.player.isCreative() && mc.player.getInventory().getItem(2).getCount() == 17, "survival body fixture synced");
                     // Reproduce stale acceleration at the moment control opens, without changing velocity.
                     mc.player.xxa = .6F; mc.player.zza = 1; mc.player.setJumping(true);
@@ -174,6 +187,13 @@ public final class PigmeeClientProbe {
                 var manager = PigmeeWorkstationRuntime.manager(p.server);
                 require(manager.ids().size() == 3 && manager.activeCount() == 3, "three saved proxies restored before real client joined");
                 require(manager.controls().count() == 0, "no persisted control leases");
+                if (manager.ids().stream().allMatch(id -> manager.store.records.get(id).origin != null
+                        && manager.store.records.get(id).origin.contains("Controller"))) {
+                    require(!p.isCreative() && p.getInventory().getItem(0).is(PigmeeItems.PIGMEE_CORE.get())
+                            && p.getInventory().getItem(0).getCount() == 1, "survival controller debit persists through real client/server restart");
+                    for (var id : manager.ids()) require(manager.store.records.get(id).origin.getBoolean("ControllerCommitted")
+                            && manager.store.records.get(id).origin.getInt("ControllerCost") == 1, "restored controller receipts remain committed without another debit");
+                }
                 for (var id : manager.ids()) require(manager.activate(id) == manager.active(id), "restart identity is unique");
                 p.serverLevel().setBlockAndUpdate(new BlockPos(3, 99, 0), Blocks.STONE.defaultBlockState());
                 p.teleportTo(p.serverLevel(), 3.5, 100, .5, java.util.Set.of(), 0, 5);
