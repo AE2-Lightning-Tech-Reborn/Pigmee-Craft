@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
@@ -41,7 +42,7 @@ public final class PigmeeGatewayClientTests {
             if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ticks % 10 != 0) return;
             if (pending != null && !pending.isDone()) return;
             mc.options.pauseOnLostFocus = false;
-            if (phase > 0 && phase < 8) mc.setWindowActive(true);
+            if (phase > 0 && phase < 9) mc.setWindowActive(true);
             switch (phase) {
                 case 0 -> {
                     if (PigmeeClientHttpGateway.port() < 0) return;
@@ -58,6 +59,7 @@ public final class PigmeeGatewayClientTests {
                         owner.getInventory().clearContent(); owner.getInventory().selected = 0;
                         owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get())); owner.getInventory().setItem(1, new ItemStack(Items.STICK, 13));
                         var actor = manager.create(ownerId, level, new Vec3(6.5, 100, .5), 0); actorId = actor.getUUID(); actor.getInventory().setItem(2, new ItemStack(Items.DIAMOND, 7));
+                        if (ModList.get().isLoaded("mekanism")) mekanism.api.radiation.IRadiationManager.INSTANCE.radiate(actor, 0.01);
                         owner.teleportTo(level, 6.5, 100, -1.5, java.util.Set.of(), 0, 0); PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor);
                         owner.teleportTo(level, .5, 100, .5, java.util.Set.of(), 0, 0); inventory = owner.getInventory().save(new ListTag()); return PigmeeCommandDispatcher.result("COMPLETED");
                     });
@@ -83,11 +85,19 @@ public final class PigmeeGatewayClientTests {
                 case 6 -> { expect(pending.join(), "COMPLETED"); pending = send(serverPort, drop); }
                 case 7 -> {
                     require(pending.join().equals(dropReply), "server HTTP retry returns the game-path receipt");
+                    if (ModList.get().isLoaded("mekanism")) {
+                        var hazards = request("pigmee.hazards");
+                        pending = send(PigmeeClientHttpGateway.port(), hazards).thenCombine(send(serverPort, hazards),
+                                PigmeeGatewayClientTests::verifyRadiation);
+                    }
+                }
+                case 8 -> {
+                    expect(pending.join(), "COMPLETED");
                     mc.setWindowActive(true);
                     server(() -> { var manual = manager().controls().acquire(owner(), actorId); manager().controls().open(manual); return PigmeeCommandDispatcher.result("COMPLETED"); });
                 }
-                case 8 -> { expect(pending.join(), "COMPLETED"); var late = controlled("pigmee.select_slot"); late.addProperty("slot", 3); pending = send(PigmeeClientHttpGateway.port(), late); }
-                case 9 -> {
+                case 9 -> { expect(pending.join(), "COMPLETED"); var late = controlled("pigmee.select_slot"); late.addProperty("slot", 3); pending = send(PigmeeClientHttpGateway.port(), late); }
+                case 10 -> {
                     expect(pending.join(), "STALE_SESSION");
                     server(() -> {
                         var actor = manager().active(actorId); require(actor.getInventory().selected == 2 && !manager().commands().controlsActor(actorId), "manual takeover invalidates old AI generation");
@@ -95,10 +105,20 @@ public final class PigmeeGatewayClientTests {
                         require(owner().getInventory().save(new ListTag()).equals(inventory), "real operator inventory remains independent"); return PigmeeCommandDispatcher.result("COMPLETED");
                     });
                 }
-                case 10 -> { expect(pending.join(), "COMPLETED"); finish(null); return; }
+                case 11 -> { expect(pending.join(), "COMPLETED"); finish(null); return; }
             }
             phase++;
         } catch (Throwable failure) { finish(failure); }
+    }
+    private static JsonObject verifyRadiation(JsonObject client, JsonObject server) {
+        for (var response : java.util.List.of(client, server)) {
+            expect(response, "COMPLETED");
+            require(response.get("source").getAsString().equals("mekanism_native_radiation")
+                    && response.get("dose_available").getAsBoolean()
+                    && response.get("dose_sv").getAsDouble() > 0.001, "both paths observe the proxy's native dose");
+        }
+        System.out.println("PIGMEE_GATEWAY_MEKANISM_PASS: both HTTP paths read the actor dose");
+        return client;
     }
     private static JsonObject basic(String operation) { var request = new JsonObject(); request.addProperty("protocol_version", 1); request.addProperty("operation", operation); return request; }
     private static JsonObject request(String operation) { var request = basic(operation); request.addProperty("server_id", epoch); request.addProperty("request_id", UUID.randomUUID().toString()); request.addProperty("actor_id", actorId.toString()); return request; }

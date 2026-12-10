@@ -16,6 +16,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -129,10 +130,24 @@ public final class PigmeeCuriosGameTests {
         if (!ModList.get().isLoaded("curios")) { helper.succeed(); return; }
         var f = new Fixture(helper, 3);
         var flying = PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get();
-        helper.startSequence().thenIdle(5).thenExecute(() -> {
+        var cosmetic = PigmeeFumos.PIGMEE_FUMO_ITEM.get();
+        var center = f.actor.chunkPosition();
+        var dropArea = new java.util.ArrayList<ChunkPos>();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                var chunk = new ChunkPos(center.x + x, center.z + z);
+                if (f.level.setChunkForced(chunk.x, chunk.z, true)) dropArea.add(chunk);
+            }
+        }
+        helper.startSequence().thenWaitUntil(() -> {
+            for (var chunk : dropArea) {
+                var pos = new BlockPos(chunk.getMiddleBlockX(), f.actor.getBlockY(), chunk.getMiddleBlockZ());
+                helper.assertTrue(f.level.isPositionEntityTicking(pos), "drop area is entity ticking");
+            }
+        }).thenExecute(() -> {
             var head = CuriosApi.getCuriosInventory(f.actor).orElseThrow().getStacksHandler("head").orElseThrow();
             head.getStacks().setStackInSlot(0, flying.getDefaultInstance());
-            head.getCosmeticStacks().setStackInSlot(0, PigmeeFumos.PIGMEE_FUMO_ITEM.get().getDefaultInstance());
+            head.getCosmeticStacks().setStackInSlot(0, cosmetic.getDefaultInstance());
             var keep = f.level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
             boolean before = keep.get();
             keep.set(false, f.level.getServer());
@@ -142,11 +157,18 @@ public final class PigmeeCuriosGameTests {
             } finally {
                 keep.set(before, f.level.getServer());
             }
+            helper.assertTrue(f.actor.deathSettled(), "native death settled");
+            helper.assertTrue(head.getStacks().getStackInSlot(0).isEmpty() && head.getCosmeticStacks().getStackInSlot(0).isEmpty(),
+                    "Curios cleared both slots");
+        }).thenWaitUntil(() -> {
+            // Native drops may become queryable on a later chunk tick.
             var drops = f.level.getEntitiesOfClass(ItemEntity.class, f.actor.getBoundingBox().inflate(4));
-            helper.assertTrue(f.actor.deathSettled() && drops.stream().filter(item -> item.getItem().is(flying)).count() == 1
-                    && drops.stream().filter(item -> item.getItem().is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())).count() == 1
-                    && head.getStacks().getStackInSlot(0).isEmpty() && head.getCosmeticStacks().getStackInSlot(0).isEmpty(),
-                    "functional and cosmetic items drop once at the body");
+            int functionalCount = drops.stream().filter(item -> item.getItem().is(flying)).mapToInt(item -> item.getItem().getCount()).sum();
+            int cosmeticCount = drops.stream().filter(item -> item.getItem().is(cosmetic)).mapToInt(item -> item.getItem().getCount()).sum();
+            helper.assertTrue(functionalCount == 1 && cosmeticCount == 1 && f.manager.death(f.actor.getUUID()) != null,
+                    "one of each Curios item at the body: functional=" + functionalCount + " cosmetic=" + cosmeticCount);
+        }).thenExecute(() -> {
+            for (var chunk : dropArea) f.level.setChunkForced(chunk.x, chunk.z, false);
             f.close();
         }).thenSucceed();
     }

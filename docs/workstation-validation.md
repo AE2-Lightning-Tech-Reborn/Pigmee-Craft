@@ -532,11 +532,40 @@ MCP 使用官方 Python SDK 1.30.0 的 stdio 传输，提供标准初始化、�
 
 在 NeoForge 21.1.220、Mekanism 10.7.19.85 下，AE2 19.2.17 与 LT 2.1.4-alpha.2＋Thunderbolt 2.0.3 各通过 5 项原生联动和 2 项电炉产线测试，共 **14/14 GameTest**。运行记录为 `build/workstation-verification/20261210-161027/`。
 
+Mekanism 独立加载的 5 项 GameTest 与三进程存档验证通过。三个专用服进程依次保存辐射剂量、移除 Mekanism 后修改背包、重新安装并读取存档。恢复结果为同一 UUID、原有剂量和修改后的 9 颗钻石。记录为 `build/workstation-verification/20261210-162942/`。
+
 ## 第三十九阶段　原生与扩展 CPU 的订单跟踪
 
 合成前检查终端仍连接到计划计算时的同一网络。提交给 AE2 或 Thunderbolt 的原生合成服务时，选取有足够存储且原生规则允许自动选择的 CPU。提交结果省略链接时，只从选中的 CPU 获取本次调用创建的唯一订单链接。任务查询可在关闭菜单后继续，返回订单状态与已核对的 ME 产物。取消已计算的计划会永久关闭该计划的提交入口。
 
 GameTest 使用真实的供应器、分子装配室和 ME 存储，从两个原木生产八个木板。覆盖普通 AE2 CPU、独立 AE2 环境的猪咪口算单元、LT 的 Thunderbolt 时间轮口算单元及通过 ME 端口接网的完整天枢多方块。单 CPU 测试要求原生订单 ID、重复提交得到同一回执、实际产物回网及关闭菜单后的任务查询。LT alpha.2 下 8 项 AE2 终端和 1 项天枢用例通过，记录为 `build/workstation-verification/20261210-162324/`。
+
+组合回归中，Curios 的功能与外观饰品在原生死亡事件各生成一件。猪咪死亡后，其区块加载来源正常释放。探针临时维持死亡现场处于实体 tick 状态，等掉落可查询后按实际物品数量核对并释放测试票据。本体、LT alpha.2、LT alpha.2＋AnvilCraft 三环境均加载 Mekanism 与 Curios，各通过 4 项 Curios 测试。
+
+## 第四十阶段　1.21.1 首版收尾矩阵
+
+运行环境为 Minecraft 1.21.1、NeoForge 21.1.220、Java 21。AE2 为 19.2.17，Mekanism 为 10.7.19.85，Curios 为 9.5.1+1.21.1，AnvilCraft 为 1.6.1+build.3162。LT alpha.2 搭配 Thunderbolt 2.0.3，LT beta4 搭配 Thunderbolt 2.0.4。
+
+| 环境 | 验收项 | 必需 GameTest | 报告目录 |
+| --- | --- | ---: | --- |
+| 本体 | 账本、HTTP、标准 MCP、寻路、释放、死亡 | 25/25 | `20261210-162538` |
+| 本体＋Mekanism | 现场观察、防护、维修、配置、配方 | 5/5 | `20261210-162942` |
+| 本体＋Mekanism＋Curios | 饰品菜单、效果、外观槽和死亡掉落 | 4/4 | `20261210-164647` |
+| AE2＋Mekanism | 终端与 CPU、燃煤和电炉镜像产线 | 12/12 | `20261210-163158` |
+| LT alpha.2 | 原生终端、口算单元、天枢 | 9/9 | `20261210-162324` |
+| LT alpha.2＋Mekanism＋Curios | 饰品菜单、效果、外观槽和死亡掉落 | 4/4 | `20261210-164522` |
+| LT alpha.2＋AnvilCraft＋Mekanism＋Curios | 危害、终端、两类产线、天枢、装备、饰品和 HTTP | 28/28 | `20261210-163356`、`20261210-164602`、`20261210-164730` |
+| LT beta4＋AnvilCraft＋Mekanism＋Curios | 终端、口算单元、天枢和镜像电炉产线 | 11/11 | `20261210-164855` |
+
+收尾矩阵共 **98/98 GameTest**。完整构建通过 **43/43 JUnit**，标准 MCP stdio 独立协议测试通过。本地构建物为 `build/libs/pigmee-craft-1.0.0-alpha.11.jar`，大小 1,367,800 字节，SHA-256 为 `ad4e4981b618a08402b54daca27a637314882e2a95d355d655088fecb5d3db19`。包内 358 个类与生产编译目录逐个字节一致，随包附带许可证和第三方署名。
+
+五个专用服进程全部通过。三个进程验证 Mekanism 卸载重装恢复，另外两个在 LT beta4＋AnvilCraft 下验证关服拒绝新激活、完整保存及下次启动恢复。
+
+LT beta4＋AnvilCraft＋Curios＋Mekanism 的真实客户端从两路 HTTP 读取同一猪咪的原生剂量，核对重复请求只结算一次，以及人工接管后旧会话失效。进程正常关服并保存全部维度。
+
+同组合的容量客户端通过第 65 个身体的拒绝、64 个身体各自执行 200 个原生 tick、打开第 64 个身体的独立背包、复用活动名额，以及完整停驻和恢复。稳定窗口结束时，集成服记录 65 个原生加载来源（64 只猪咪和操作者）、1,296 个可见区块，服务器平均 tick 样本为 5.64 ms。停驻 64 只猪咪后仅留下操作者的加载来源。客户端验证共 **2/2 JVM**，日志和阶段结果保存在 `build/workstation-verification/closeout-20261210/clients/`。
+
+服务端明细为 `build/workstation-verification/closeout-20261210/server-summary.json`。122 个临时目录及 5 个临时文件已移至回收站，回收清单为同目录下的 `cleanup.json`。保留复用存档模板和发布构建物。
 
 ## 运行方法
 
@@ -577,6 +606,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe basic -Restore` 使用空身份模板，执行三种生存激活、绑定、停驻及新进程恢复，核对三份成本回执与操作者剩余控制器；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页、菜单关闭、F 换手、Q / Shift+Q 原生丢弃、创造目录两页取物及精确停驻恢复，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 `-Probe menus -Curios` 追加真实客户端开闭饰品菜单、功能槽鼠标操作、穿戴同步、生存身体飞行及停驻恢复的检查。
+
+`-Probe gateway -Mekanism` 在真实游戏连接中从客户端 HTTP 和服务端 HTTP 分别查询同一身体的原生辐射剂量，随后验证人工接管撤销旧 AI 会话。
 
 真实连接生命周期验证：
 

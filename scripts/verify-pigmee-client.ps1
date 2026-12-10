@@ -8,6 +8,7 @@ param(
     [string]$RendererJar,
     [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string]$Mode = 'core',
     [switch]$Curios,
+    [switch]$Mekanism,
     [switch]$Negative,
     [switch]$Restore
 )
@@ -41,6 +42,7 @@ if ($Mode -eq 'ae2') { $arguments += '-PpigmeeWithAe2=true' }
 if ($Mode -in @('lt', 'lt-anvil')) { $arguments += '-PpigmeeWithLightningTech=true' }
 if ($Mode -in @('anvil', 'lt-anvil')) { $arguments += '-PpigmeeWithAnvilCraft=true' }
 if ($Curios) { $arguments += '-PpigmeeWithCurios=true' }
+if ($Mekanism) { $arguments += '-PpigmeeWithMekanism=true' }
 if ($Probe -eq 'actions') { $arguments += '-PpigmeeActionClientProbe=true' }
 if ($Probe -eq 'menus') { $arguments += '-PpigmeeMenuClientProbe=true' }
 if ($Probe -eq 'capacity') { $arguments += '-PpigmeeCapacityClientProbe=true' }
@@ -76,6 +78,7 @@ try {
     if ($Mode -in @('lt','lt-anvil')) { $passed = $passed -and $text.Contains('(ae2lt)') }
     if ($Mode -in @('anvil','lt-anvil')) { $passed = $passed -and $text.Contains('(anvilcraft)') }
     if ($Curios) { $passed = $passed -and $text.Contains('(curios)') }
+    if ($Mekanism) { $passed = $passed -and $text.Contains('(mekanism)') }
     $restoreCode = $null
     if ($passed -and $Restore) {
         $restoreArguments = @($arguments | Where-Object { $_ -ne '-PpigmeeRemoteShutdownProbe=true' }) + $(if ($Probe -eq 'basic') { '-PpigmeeClientRestore=true' } else { '-PpigmeeRemoteRestoreProbe=true' })
@@ -89,9 +92,10 @@ try {
         if ($Mode -in @('lt','lt-anvil')) { $passed = $passed -and $restoreText.Contains('(ae2lt)') }
         if ($Mode -in @('anvil','lt-anvil')) { $passed = $passed -and $restoreText.Contains('(anvilcraft)') }
         if ($Curios) { $passed = $passed -and $restoreText.Contains('(curios)') }
+        if ($Mekanism) { $passed = $passed -and $restoreText.Contains('(mekanism)') }
         if (!$passed) { $log = $restoreLog }
     }
-    [pscustomobject]@{ passed = $passed; exitCode = $code; renderer = $Renderer; probe = $Probe; mode = $Mode; curios = $Curios.IsPresent; negative = $Negative.IsPresent; restore = $Restore.IsPresent; restoreExitCode = $restoreCode } |
+    [pscustomobject]@{ passed = $passed; exitCode = $code; renderer = $Renderer; probe = $Probe; mode = $Mode; curios = $Curios.IsPresent; mekanism = $Mekanism.IsPresent; negative = $Negative.IsPresent; restore = $Restore.IsPresent; restoreExitCode = $restoreCode } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $directory 'results.json') -Encoding utf8
     if (!$passed) { Get-Content -LiteralPath $log -Tail 30; throw "Client validation failed: $log" }
     Write-Host "Passed $name. Report: $directory/results.json"
