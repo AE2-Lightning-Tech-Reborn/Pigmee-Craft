@@ -24,6 +24,7 @@ final class PigmeeNativeActions {
         if (action == STOP_BREAK) { actor.breaking.cancel(); return "released"; }
         if (action == RELEASE_USE) { actor.releaseUsingItem(); return "released"; }
         if (action == PigmeeControlActionPacket.TOGGLE_FLIGHT) {
+            if (PigmeePhaseFlight.available(actor)) return PigmeePhaseFlight.toggle(actor);
             if (!actor.hasCreativeAuthority() || !actor.mayFly() || actor.isPassenger()) return "flight_unavailable";
             var abilities = actor.getAbilities();
             abilities.flying = !abilities.flying;

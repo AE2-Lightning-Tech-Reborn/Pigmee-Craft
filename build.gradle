@@ -74,6 +74,7 @@ def withAnvilCraft = withPigsPlus || providers.gradleProperty('pigmeeWithAnvilCr
 def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map { it.toBoolean() }.getOrElse(false)
 def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty("pigmeeUiMods").map { it.toBoolean() }.getOrElse(false)
+def withCurios = withUiMods || providers.gradleProperty('pigmeeWithCurios').map { it.toBoolean() }.getOrElse(false)
 
 dependencies {
     def anvilCraft = providers.gradleProperty('pigmeeAnvilCraftJar').isPresent()
@@ -121,7 +122,7 @@ dependencies {
         if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
     }
     compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
-    if (withUiMods) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
+    if (withCurios) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
     compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     if (withUiMods) runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1:api'

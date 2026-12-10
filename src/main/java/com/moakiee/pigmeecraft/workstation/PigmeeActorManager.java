@@ -162,6 +162,7 @@ public final class PigmeeActorManager {
                 if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
                 actor.setGameMode(record.variant.gameType());
                 if (actor.gameMode.getGameModeForPlayer() != record.variant.gameType()) throw new IllegalStateException("Game mode change denied by native hook");
+                PigmeePhaseFlight.tick(actor);
                 actor.setDeltaMovement(Vec3.ZERO);
                 actor.initInventoryMenu();
                 sendProfile(actor);

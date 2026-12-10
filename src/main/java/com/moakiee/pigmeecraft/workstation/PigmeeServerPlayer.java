@@ -17,6 +17,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,6 +64,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     }
 
     public PigmeeVariant variant() { return variant; }
+    public boolean hasIntrinsicPhaseFlight() { return PigmeePhaseFlight.active(this); }
     boolean hasCreativeAuthority() { return variant == PigmeeVariant.CREATIVE && gameMode.isCreative() && isCreative(); }
     public UUID owner() { return owner; }
     public long bodyTicks() { return bodyTicks; }
@@ -147,6 +149,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         try {
             super.tick();
             if (isRemoved()) return;
+            PigmeePhaseFlight.tick(this);
             // Real players receive Player.tick() from their connection. This connection is never
             // registered with ServerConnectionListener: the world is the only tick owner here.
             zza = walkingTicks-- > 0 && isAlive() ? 1.0F : 0.0F;
@@ -172,6 +175,30 @@ public final class PigmeeServerPlayer extends ServerPlayer {
             bodyTicks++;
             if (!isRemoved()) serverLevel().getChunkSource().move(this);
         } finally { processingBodyTick = false; }
+    }
+
+    @Override public void travel(Vec3 input) {
+        if (!PigmeePhaseFlight.active(this) || isPassenger()) {
+            super.travel(input);
+            return;
+        }
+        // Scope collision bypass to native travel so ordinary interaction and tick hooks see the normal body.
+        boolean previous = noPhysics;
+        noPhysics = true;
+        try { super.travel(input); }
+        finally { noPhysics = previous; }
+    }
+
+    @Override public void move(MoverType type, Vec3 movement) {
+        if (noPhysics && PigmeePhaseFlight.active(this) && !PigmeePhaseFlight.allowsMove(this, movement)) {
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        super.move(type, movement);
+    }
+
+    @Override public boolean isInWall() {
+        return (!PigmeePhaseFlight.active(this) || isPassenger()) && super.isInWall();
     }
 
     @Override

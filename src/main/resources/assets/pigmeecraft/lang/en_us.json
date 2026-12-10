@@ -394,5 +394,6 @@
   "screen.pigmeecraft.pigmee_action.catalog_unavailable": "Creative catalog is temporarily unavailable",
   "screen.pigmeecraft.pigmee_action.flight_unavailable": "Flight is unavailable",
   "screen.pigmeecraft.pigmee_action.flight_started": "Flight enabled · Space to rise · Shift to descend",
-  "screen.pigmeecraft.pigmee_action.flight_stopped": "Flight disabled"
+  "screen.pigmeecraft.pigmee_action.flight_stopped": "Flight disabled",
+  "screen.pigmeecraft.pigmee_action.phase_inside_block": "Move clear of blocks before leaving phase flight"
 }

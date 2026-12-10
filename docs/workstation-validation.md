@@ -431,6 +431,18 @@ Minecraft 1.21.1、NeoForge 21.1.220、Java 21 的阶段验收通过 22 项 Game
 
 日志和客户端报告保存在 `build/workstation-verification/creative-flight`。
 
+## 第三十一阶段　超维相位飞行
+
+超维身体在生存模式以 G 切换相位飞行。它通过原生飞行属性和玩家移动计算升降与水平速度，穿行只在该身体的原生移动调用中生效。起飞时清除原有垂直速度，避免身体带着触地后的残留速度穿入地板。服务端检查扫过的身体范围、世界边界、建造高度和已加载区块。身体在方块中保留相位状态，完全移出后才可关闭。存档保留飞行状态，恢复时重新授予身体飞行属性并清除移动意图。
+
+内置能力优先于飞行猪咪饰品的四分之一速度修正。LT 已接管飞行字段时，超维身体通过其原生输入接口同步同一悬停状态。超维身体采用自持飞行，飞行启停与穿行无资源扣除。
+
+阶段 GameTest 共 19 项，覆盖核心、LT alpha.2＋Thunderbolt 2.0.3、LT beta4＋Thunderbolt 2.0.4，以及 LT beta4＋Thunderbolt 2.0.4＋AnvilCraft 1.6.1+build.3162＋Curios 9.5.1。新增用例验证墙内停驻与恢复、退出碰撞边界、区块可用性、过大位移、世界边界与高度、装备速度来源去重及 LT 飞行状态。核心环境另外回归创造和控制组。LT beta4＋AnvilCraft 的真实客户端从地面启动、穿过完整石墙并在另一侧关闭相位飞行，操作者仍在原位置。
+
+AnvilCraft 1.6.1+build.3162 要求 JEI 19.70.0.469 或以上。该最低版本要求 NeoForge 21.1.238 或以上，并依赖 Mezz Config。NeoForge 21.1.220 的 AnvilCraft＋Curios 验证使用 `-PpigmeeWithCurios=true` 独立加载 Curios。
+
+完整构建通过 40 项 JUnit。阶段日志、客户端结果和 JEI 版本元数据保存在 `build/workstation-verification/phase-flight`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

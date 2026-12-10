@@ -213,7 +213,52 @@ public final class PigmeeMenuClientTests {
                             && manager.controls().count() == 0, "stop and restore retain exact creative inventory with no control lease");
                     manager.deactivate(id);
                 });
-                case 38 -> { finish(null); return; }
+                case 38 -> server(() -> {
+                    var player = owner();
+                    var manager = PigmeeWorkstationRuntime.manager(player.server);
+                    var level = player.serverLevel();
+                    for (int x = -2; x <= 2; x++) for (int y = 100; y <= 103; y++) {
+                        level.setBlockAndUpdate(new BlockPos(x, y, 2), Blocks.STONE.defaultBlockState());
+                    }
+                    var hyper = manager.activate(manager.prepare(player.getUUID(), level, new Vec3(.5, 100, .5), 0, PigmeeVariant.HYPERDIMENSIONAL).id);
+                    id = hyper.getUUID();
+                    PigmeeRemoteControlItem.bind(player, player.getMainHandItem(), hyper);
+                });
+                case 39 -> {
+                    mc.setWindowActive(true);
+                    if (!id.equals(PigmeeRemoteControlItem.bound(mc.player.getMainHandItem())) || mc.level.getPlayerByUUID(id) == null) return;
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                }
+                case 40 -> {
+                    if (!(mc.screen instanceof PigmeeControlScreen)) return;
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_W, 0, 0);
+                }
+                case 41 -> {
+                    var state = PigmeeControlScreen.renderState();
+                    require(state != null && state.noPhysics() && (state.render().abilities() & 2) != 0,
+                            "client receives intrinsic phase flight");
+                    var view = mc.level.getPlayerByUUID(id);
+                    if (view == null || view.getZ() < 3.4) return;
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_W, 0, 0);
+                    server(() -> {
+                        require(actor().getZ() > 3.4 && actor().serverLevel().getBlockState(new BlockPos(0, 100, 2)).is(Blocks.STONE),
+                                "native movement passes through the intact wall");
+                        require(!owner().mayFly() && owner().getZ() < 0, "the owner stays on the original side");
+                    });
+                }
+                case 42 -> {
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_G, 0, 0);
+                }
+                case 43 -> {
+                    var state = PigmeeControlScreen.renderState();
+                    require(state != null && !state.noPhysics() && (state.render().abilities() & 2) == 0, "client sees phase exit");
+                    mc.screen.onClose();
+                    server(() -> PigmeeWorkstationRuntime.manager(owner().server).deactivate(id));
+                }
+                case 44 -> { finish(null); return; }
             }
             phase++;
         } catch (Throwable failure) { finish(failure); }
@@ -244,7 +289,7 @@ public final class PigmeeMenuClientTests {
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static void finish(Throwable failure) {
         done = true; var mc = Minecraft.getInstance();
-        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: consecutive native clicks, paging, cursor settlement, native swap and drops, creative catalog and flight, exact actor inventory restore, survival owner isolation" : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
+        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: paging, cursor settlement, native swap and drops, creative catalog and flight, hyperdimensional traversal, exact actor inventory restore, survival owner isolation" : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
         System.out.println(result); if (failure != null) failure.printStackTrace();
         try { Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-menu-client-result.txt"), result); } catch (Exception ignored) { }
         mc.stop();

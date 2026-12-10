@@ -38,10 +38,10 @@ public record PigmeeControlStatePacket(UUID actor, UUID token, boolean active, b
         return of(lease, active, true);
     }
     static PigmeeControlStatePacket of(PigmeeControlLeases.Lease lease, boolean active, boolean includeInventory) {
-        return new PigmeeControlStatePacket(lease.actor.getUUID(), lease.token, active, false, lease.actor.getHealth(), lease.actor.getFoodData().getFoodLevel(), lease.actor.getYRot(), lease.actor.getXRot(), lease.actor.noPhysics, lease.actor.getInventory().selected, includeInventory ? inventory(lease.actor) : java.util.List.of(), PigmeeRenderState.of(lease.actor), lease.actionResult);
+        return new PigmeeControlStatePacket(lease.actor.getUUID(), lease.token, active, false, lease.actor.getHealth(), lease.actor.getFoodData().getFoodLevel(), lease.actor.getYRot(), lease.actor.getXRot(), lease.actor.noPhysics || PigmeePhaseFlight.active(lease.actor), lease.actor.getInventory().selected, includeInventory ? inventory(lease.actor) : java.util.List.of(), PigmeeRenderState.of(lease.actor), lease.actionResult);
     }
     static PigmeeControlStatePacket opening(PigmeeControlLeases.Lease lease) {
-        return new PigmeeControlStatePacket(lease.actor.getUUID(), lease.token, true, true, lease.actor.getHealth(), lease.actor.getFoodData().getFoodLevel(), lease.actor.getYRot(), lease.actor.getXRot(), lease.actor.noPhysics, lease.actor.getInventory().selected, inventory(lease.actor), PigmeeRenderState.of(lease.actor), lease.actionResult);
+        return new PigmeeControlStatePacket(lease.actor.getUUID(), lease.token, true, true, lease.actor.getHealth(), lease.actor.getFoodData().getFoodLevel(), lease.actor.getYRot(), lease.actor.getXRot(), lease.actor.noPhysics || PigmeePhaseFlight.active(lease.actor), lease.actor.getInventory().selected, inventory(lease.actor), PigmeeRenderState.of(lease.actor), lease.actionResult);
     }
     private static java.util.List<net.minecraft.world.item.ItemStack> inventory(PigmeeServerPlayer actor) {
         return java.util.stream.IntStream.range(0, 41).mapToObj(i -> actor.getInventory().getItem(i).copy()).toList();

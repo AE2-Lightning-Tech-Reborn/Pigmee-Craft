@@ -207,6 +207,7 @@
 | `-PpigmeeWithCreate=true` | 加载 Create（可用 `-PpigmeeCreateJar=/path/to/create.jar` 指定版本） |
 | `-PpigmeeWithProductiveBees=true` | 加载 Productive Bees（可用 `-PproductiveBeesJar` / `-PpigBeeGeckoJar` 指定版本） |
 | `-PpigmeeUiMods=true` | 加载 JEI 与 Curios |
+| `-PpigmeeWithCurios=true` | 独立加载 Curios |
 
 ### GameTest 与隔离探针
 
