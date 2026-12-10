@@ -15,7 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** Two real dedicated-server processes, no mock NBT-only restart claim. */
+/** Dedicated-server save and restart checks. */
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeRestartProbe {
     private static final UUID OWNER = UUID.fromString("537303b7-7bfa-452d-a8c4-9ca470398122");
@@ -35,6 +35,9 @@ public final class PigmeeRestartProbe {
             check(server.getPlayerList().getPlayerCount() == 0, "real login list stays empty");
             if (phase.equals("prepare_capacity") || phase.equals("verify_capacity")) {
                 capacity(phase, manager, level); return;
+            }
+            if (phase.startsWith("curios_")) {
+                curios(phase, manager, level); return;
             }
             if (phase.equals("prepare")) {
                 if (ticks == 1) {
@@ -147,6 +150,52 @@ public final class PigmeeRestartProbe {
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
+    }
+
+    private static void curios(String phase, PigmeeActorManager manager, net.minecraft.server.level.ServerLevel level) throws java.io.IOException {
+        if (ticks != 30) return;
+        var server = level.getServer();
+        var file = server.getWorldPath(LevelResource.ROOT).resolve("pigmee-curios-probe.txt");
+        boolean loaded = net.neoforged.fml.ModList.get().isLoaded("curios");
+        var flying = com.moakiee.pigmeecraft.registry.PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get();
+        if (phase.equals("curios_equip")) {
+            check(loaded && manager.ids().isEmpty(), "Curios starts in a new world");
+            var base = new BlockPos(12004, 96, 12002);
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                level.setBlockAndUpdate(base.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+                for (int y = 0; y < 4; y++) level.setBlockAndUpdate(base.offset(x, y, z), Blocks.AIR.defaultBlockState());
+            }
+            var actor = manager.create(OWNER, level, Vec3.atBottomCenterOf(base), 0);
+            var head = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(actor).orElseThrow().getStacksHandler("head").orElseThrow();
+            var stack = flying.getDefaultInstance();
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Curios restart marker"));
+            head.getStacks().setStackInSlot(0, stack);
+            actor.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 11));
+            manager.deactivate(actor.getUUID());
+            Files.writeString(file, actor.getUUID().toString());
+        } else {
+            var id = UUID.fromString(Files.readString(file));
+            var actor = manager.activate(id);
+            check(actor.getUUID().equals(id) && actor.owner().equals(OWNER) && manager.ids().size() == 1, "exactly one actor with original identity");
+            var record = manager.store.records.get(id);
+            var key = net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY;
+            if (phase.equals("curios_remove")) {
+                check(!loaded && !actor.mayFly() && actor.getInventory().getItem(0).getCount() == 11, "plain inventory restores without Curios");
+                var before = record.playerData.getCompound(key).get("curios:inventory").copy();
+                actor.getInventory().getItem(0).shrink(2);
+                manager.deactivate(id);
+                check(before.equals(record.playerData.getCompound(key).get("curios:inventory")), "missing attachment data survives native re-save");
+            } else if (phase.equals("curios_restore")) {
+                check(loaded && actor.getInventory().getItem(0).is(Items.DIAMOND) && actor.getInventory().getItem(0).getCount() == 9, "intermediate inventory change survives reload");
+                var head = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(actor).orElseThrow().getStacksHandler("head").orElseThrow();
+                var stack = head.getStacks().getStackInSlot(0);
+                check(stack.is(flying) && stack.getCount() == 1 && stack.getHoverName().getString().equals("Curios restart marker")
+                        && actor.getInventory().countItem(flying) == 0, "exact curio and components restored once to its original slot");
+                manager.deactivate(id);
+            } else throw new AssertionError("Unknown Curios restart phase " + phase);
+        }
+        System.out.println("PIGMEE_RESTART_" + phase.toUpperCase(java.util.Locale.ROOT) + "_PASS");
+        server.halt(false);
     }
 
     private static void capacity(String phase, PigmeeActorManager manager, net.minecraft.server.level.ServerLevel level) throws java.io.IOException {

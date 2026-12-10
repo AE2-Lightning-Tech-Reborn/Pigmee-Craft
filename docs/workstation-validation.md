@@ -453,6 +453,20 @@ AnvilCraft 1.6.1+build.3162 要求 JEI 19.70.0.469 或以上。该最低版本�
 
 核心、LT alpha.2、LT beta4 及 LT beta4＋AnvilCraft＋Curios 四环境通过过载组，核心环境回归死亡和相位飞行。共通过 21 项 GameTest 和 40 项 JUnit。阶段日志保存在 `build/workstation-verification/overload`。
 
+## 第三十三阶段　Curios 菜单与饰品恢复
+
+遥控界面用 O 打开猪咪自己的 Curios 菜单，保留原生槽位操作、合成格、光标及关闭结算。PgUp / PgDn 切换饰品页，O 在当前菜单切换可用的外观槽。原生槽位重建时更换窗口身份，旧页点击随之失效。数据包同步关闭当前饰品菜单，重开后使用新的窗口身份。
+
+功能头槽只在启用时参与装备判定。飞天猪咪饰品授予生存身体原生飞行许可，超维猪咪仍优先使用内置相位能力。普通身体仅改变游戏模式时无法通过创造飞行权限检查。
+
+世界记录继续保存未注册的 NeoForge 附件。暂时移除 Curios 时，猪咪以可用附件恢复，重新保存时保留原饰品附件。重新安装 Curios 后由其原生反序列化恢复饰品和组件。
+
+2026-12-10 在 NeoForge 21.1.220 上通过三组 GameTest。核心组 18 项，Curios 9.5.1 单独加载组 30 项，LT alpha.2＋Thunderbolt 2.0.3＋AnvilCraft 1.6.1+build.3162＋Curios 组合组 11 项。无 Curios 时运行基础背包探针，三项饰品专属用例按加载条件跳过。加载 Curios 后验证无效物品、功能槽停用和卸下、外观槽隔离、换页后旧点击、死亡掉落以及操作者库存。完整构建和 40 项 JUnit 通过。
+
+三个专用服进程共用同一存档。首个进程保存带有自定义名称的饰品，第二个进程移除 Curios 后恢复同一 UUID、修改普通背包并保存，第三个进程重装 Curios 后校验原饰品、数量、自定义名称、背包改动和身份。三次进程均完成保存并通过探针。
+
+LT beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios 的真实客户端通过 O 开菜单、鼠标装入功能头槽、接收身体的穿戴同步、切换生存猪咪飞行及停驻恢复。客户端同时通过连点队列、创造目录、换手、丢弃和超维穿行回归。矩阵日志及客户端截图在 `build/workstation-verification/curios`，三进程报告在 `build/workstation-verification/20261210-120345`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -476,6 +490,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 
 可用 `-Modes core,ae2,lt,anvil,lt-anvil` 选择运行环境，用 `-Suites compat,p0,p1,activation,creative,p2,tools,death,actions,menus,menu_interactions,identity,maps,state,snapshots,equipment,release,ticks` 选择测试组。`-Restart` 包含三身份正常保存/恢复、强制中断/隔离恢复、十身份保存/恢复，并按所选环境执行关服请求拒绝及新进程恢复。脚本为每次执行生成独立目录和结果汇总，逐项检查退出码与通过标记。强制中断只作用于脚本创建的一次性测试 JVM。
 
+`-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
+
 独立客户端验证：
 
 ```powershell
@@ -486,6 +502,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 ```
 
 `-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe basic -Restore` 使用空身份模板，执行三种生存激活、绑定、停驻及新进程恢复，核对三份成本回执与操作者剩余控制器；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页、菜单关闭、F 换手、Q / Shift+Q 原生丢弃、创造目录两页取物及精确停驻恢复，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
+
+`-Probe menus -Curios` 追加真实客户端开闭饰品菜单、功能槽鼠标操作、穿戴同步、生存身体飞行及停驻恢复的检查。
 
 真实连接生命周期验证：
 

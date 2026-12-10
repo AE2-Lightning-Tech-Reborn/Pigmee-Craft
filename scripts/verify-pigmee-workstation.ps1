@@ -7,6 +7,8 @@ param(
     [switch]$Restart,
     [switch]$CapacityRestart,
     [switch]$AdmissionRestart,
+    [switch]$Curios,
+    [switch]$CuriosRestart,
     [switch]$Build
 )
 
@@ -38,6 +40,7 @@ function Invoke-Validation([string]$Name, [string[]]$Arguments, [string]$PassMar
     $passed = $exitCode -eq $ExpectedExit -and (!$PassMarker -or $text.Contains($PassMarker))
     if ($Arguments -contains '-PpigmeeWithAnvilCraft=true') { $passed = $passed -and $text.Contains('(anvilcraft)') }
     if ($Arguments -contains '-PpigmeeWithLightningTech=true') { $passed = $passed -and $text.Contains('(ae2lt)') }
+    if ($Arguments -contains '-PpigmeeWithCurios=true') { $passed = $passed -and $text.Contains('(curios)') }
     # Gradle wraps the intentional exit 86 in its own nonzero exit code.
     if ($ExpectedExit -eq 86) { $passed = $exitCode -ne 0 -and $text.Contains($PassMarker) -and $text.Contains('exit value 86') }
     $results.Add([pscustomobject]@{ name = $Name; passed = $passed; exitCode = $exitCode; seconds = [math]::Round($timer.Elapsed.TotalSeconds, 1) })
@@ -58,8 +61,9 @@ try {
             'lt-anvil' { @('-PpigmeeWithLightningTech=true', '-PpigmeeWithAnvilCraft=true') }
             default { @() }
         }
+        if ($Curios) { $runtime += '-PpigmeeWithCurios=true' }
         foreach ($suite in $Suites) {
-            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|release|ticks)$') { throw "Unknown suite: $suite" }
+            if ($suite -notmatch '^(p0|p1|activation|creative|phase_flight|overload|p2|parking|death|actions|compat|tools|menus|menu_interactions|identity|maps|state|snapshots|equipment|curios|release|ticks)$') { throw "Unknown suite: $suite" }
             $name = "$mode-$suite"
             Invoke-Validation $name ($init + $runtime + @("-PpigmeeTestNamespace=pigmeecraft_pigmee_$suite", "-PpigmeeGameTestDirectory=matrix-$stamp-$name", 'runGameTestServer')) 'required tests passed'
         }
@@ -103,6 +107,21 @@ try {
                 $marker = if ($admissionPhase -eq 'prepare_admission') { 'PIGMEE_ADMISSION_SHUTDOWN_PREPARE_PASS' } else { 'PIGMEE_ADMISSION_SHUTDOWN_VERIFY_PASS' }
                 Invoke-Validation "$admissionMode-$admissionPhase" ($init + $admissionRuntime + @("-PpigmeeRestartDirectory=$admissionDirectory", "-PpigmeeRestartPhase=$admissionPhase", 'runServer')) $marker
             }
+        }
+    }
+    if ($CuriosRestart) {
+        $directory = "curios-restart-$stamp"
+        $serverDirectory = Join-Path $repo "build/p0-validation/$directory"
+        New-Item -ItemType Directory -Path $serverDirectory -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'eula.txt') -Value 'eula=true'
+        Set-Content -LiteralPath (Join-Path $serverDirectory 'server.properties') -Value @(
+            'online-mode=false', 'server-ip=127.0.0.1', 'server-port=0', 'view-distance=2',
+            'simulation-distance=2', 'level-type=minecraft:flat', 'level-seed=0')
+        foreach ($phase in @('curios_equip', 'curios_remove', 'curios_restore')) {
+            $optional = if ($phase -ne 'curios_remove') { @('-PpigmeeWithCurios=true') } else { @() }
+            $marker = "PIGMEE_RESTART_$($phase.ToUpperInvariant())_PASS"
+            Invoke-Validation "restart-$phase" ($init + $optional + @("-PpigmeeRestartDirectory=$directory",
+                "-PpigmeeRestartPhase=$phase", 'runServer')) $marker
         }
     }
     Write-Host "All $($results.Count) validations passed. Report: $reportDirectory/results.json"

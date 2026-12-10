@@ -25,6 +25,7 @@ public final class PigmeeControlScreen extends Screen {
     private boolean closed;
     private boolean ready;
     private boolean miningHeld;
+    private boolean curiosKeyHeld;
     private PigmeeMenuStatePacket menu;
     private final PigmeeMenuQueue menuQueue = new PigmeeMenuQueue();
     private int menuPage;
@@ -117,10 +118,15 @@ public final class PigmeeControlScreen extends Screen {
                 state.token(), actionSequence++, action, slot, yaw, pitch));
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        if (key == GLFW.GLFW_KEY_O) {
+            if (!curiosKeyHeld) action(PigmeeControlActionPacket.OPEN_CURIOS, 0);
+            curiosKeyHeld = true;
+            return true;
+        }
         if (menu != null) {
             if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_I) closeMenu();
             if (key == GLFW.GLFW_KEY_C) action(12, 0);
-            if (menu.slots().stream().anyMatch(view -> view.inventoryIndex() == -2)) {
+            if (curiosMenu() || menu.slots().stream().anyMatch(view -> view.inventoryIndex() == -2)) {
                 if (key == GLFW.GLFW_KEY_PAGE_UP) action(13, 0);
                 if (key == GLFW.GLFW_KEY_PAGE_DOWN) action(14, 0);
             }
@@ -143,6 +149,7 @@ public final class PigmeeControlScreen extends Screen {
     }
     @Override public boolean keyReleased(int key, int scan, int modifiers) {
         held.remove(key);
+        if (key == GLFW.GLFW_KEY_O) curiosKeyHeld = false;
         if (key == GLFW.GLFW_KEY_E || key == GLFW.GLFW_KEY_R) action(3, 0);
         return true;
     }
@@ -217,6 +224,11 @@ public final class PigmeeControlScreen extends Screen {
         if (menu != null) menuPage = Mth.clamp(menuPage + (vertical < 0 ? 1 : -1), 0, Math.max(0, (menu.slots().size() - 1) / pageSize()));
         return true;
     }
+    private boolean curiosMenu() {
+        return menu.title().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
+                && (title.getKey().equals("screen.pigmeecraft.pigmee_curios_title")
+                || title.getKey().equals("screen.pigmeecraft.pigmee_curios_cosmetic_title"));
+    }
     private void renderMenu(GuiGraphics graphics, int mouseX, int mouseY) {
         menuMouseX = mouseX; menuMouseY = mouseY;
         int left = (width - menuColumns() * 22) / 2;
@@ -225,7 +237,9 @@ public final class PigmeeControlScreen extends Screen {
         graphics.fill(left - 8, 65, left + menuColumns() * 22 + 8, 96 + menuRows() * 22 + 28, 0xEE111111);
         graphics.drawCenteredString(font, font.plainSubstrByWidth(menu.title().getString(), Math.max(20, width - 30)), width / 2, 69, 0xFFFFFF);
         boolean creative = menu.slots().stream().anyMatch(view -> view.inventoryIndex() == -2);
-        graphics.drawCenteredString(font, Component.translatable(creative ? "screen.pigmeecraft.pigmee_creative_keys" : "screen.pigmeecraft.pigmee_menu_keys"), width / 2, 82, 0xCCCCCC);
+        String keys = creative ? "screen.pigmeecraft.pigmee_creative_keys"
+                : curiosMenu() ? "screen.pigmeecraft.pigmee_curios_keys" : "screen.pigmeecraft.pigmee_menu_keys";
+        graphics.drawCenteredString(font, Component.translatable(keys), width / 2, 82, 0xCCCCCC);
         int hovered = menuSlot(mouseX, mouseY);
         for (int offset = 0; offset < pageSize() && menuPage * pageSize() + offset < menu.slots().size(); offset++) {
             int slot = menuPage * pageSize() + offset;

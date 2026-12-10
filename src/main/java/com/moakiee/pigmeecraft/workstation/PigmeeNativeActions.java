@@ -7,6 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.common.NeoForgeMod;
 
 /** Small native action surface. Targets and item stacks are resolved exclusively on the server. */
 final class PigmeeNativeActions {
@@ -25,7 +26,8 @@ final class PigmeeNativeActions {
         if (action == RELEASE_USE) { actor.releaseUsingItem(); return "released"; }
         if (action == PigmeeControlActionPacket.TOGGLE_FLIGHT) {
             if (PigmeePhaseFlight.available(actor)) return PigmeePhaseFlight.toggle(actor);
-            if (!actor.hasCreativeAuthority() || !actor.mayFly() || actor.isPassenger()) return "flight_unavailable";
+            boolean granted = actor.hasCreativeAuthority() || actor.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT) > 0;
+            if (!granted || !actor.mayFly() || actor.isPassenger()) return "flight_unavailable";
             var abilities = actor.getAbilities();
             abilities.flying = !abilities.flying;
             if (abilities.flying && actor.isFallFlying()) actor.stopFallFlying();

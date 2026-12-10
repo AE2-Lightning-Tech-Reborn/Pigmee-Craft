@@ -158,7 +158,7 @@ public final class PigmeeActorManager {
             }
             PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, record.owner, record.variant);
             try {
-                actor.load(record.playerData.copy());
+                actor.load(store.activationData(record));
                 if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
                 actor.setGameMode(record.variant.gameType());
                 if (actor.gameMode.getGameModeForPlayer() != record.variant.gameType()) throw new IllegalStateException("Game mode change denied by native hook");

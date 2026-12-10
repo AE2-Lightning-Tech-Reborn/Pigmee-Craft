@@ -1,11 +1,14 @@
 package com.moakiee.pigmeecraft.workstation;
 
+import com.moakiee.pigmeecraft.integration.curios.PigmeeCuriosIntegration;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.ModList;
 
 /** Native menus remain owned by the proxy; clicks contain no client item stacks. */
 final class PigmeeMenuBridge {
@@ -16,13 +19,14 @@ final class PigmeeMenuBridge {
     private int revision;
     private int replySequence = -1, replyStatus;
     private List<PigmeeMenuStatePacket.SlotView> slots = List.of();
+    private List<Slot> nativeSlots = List.of();
     private ItemStack carried = ItemStack.EMPTY;
     PigmeeMenuBridge(PigmeeControlLeases.Lease lease) { this.lease = lease; }
     boolean visible() { return visible; }
     UUID generation() { return generation; }
     boolean adopt() {
         if (lease.actor.containerMenu == lease.actor.inventoryMenu) return false;
-        bind(lease.actor.containerMenu); return true;
+        return bind(lease.actor.containerMenu);
     }
     void inventory() { lease.actor.closeContainer(); bind(lease.actor.inventoryMenu); }
     void creative(List<ItemStack> entries) {
@@ -36,23 +40,41 @@ final class PigmeeMenuBridge {
         adopt();
     }
     boolean creativeVisible() { return visible && menu instanceof PigmeeCreativeMenu; }
-    void creativePage(int delta) {
-        if (!creativeVisible()) return;
-        ((PigmeeCreativeMenu) menu).page(delta);
-        generation = UUID.randomUUID(); revision = 0; replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE;
+    boolean curiosVisible() { return visible && ModList.get().isLoaded("curios") && PigmeeCuriosIntegration.isMenu(menu); }
+    boolean pageable() { return creativeVisible() || curiosVisible(); }
+    boolean curios() {
+        if (!ModList.get().isLoaded("curios")) return false;
+        if (curiosVisible()) {
+            if (!PigmeeCuriosIntegration.toggleCosmetics(menu)) return false;
+            refresh();
+            return curiosVisible();
+        }
+        return PigmeeCuriosIntegration.openMenu(lease.actor) && adopt();
+    }
+    void page(int delta) {
+        if (creativeVisible()) {
+            ((PigmeeCreativeMenu) menu).page(delta);
+            newGeneration();
+        } else if (curiosVisible()) {
+            PigmeeCuriosIntegration.page(menu, delta);
+        }
         refresh();
     }
-    private void bind(AbstractContainerMenu next) {
-        if (!lease.actor.nativeActionCurrent()) return;
-        if (next.slots.size() > PigmeeMenuStatePacket.MAX_SLOTS) { close(); lease.actionResult = "container_unavailable"; return; }
+    private void newGeneration() {
+        generation = UUID.randomUUID(); revision = 0; replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE;
+    }
+    private boolean bind(AbstractContainerMenu next) {
+        if (!lease.actor.nativeActionCurrent()) return false;
+        if (next.slots.size() > PigmeeMenuStatePacket.MAX_SLOTS) { close(); lease.actionResult = "container_unavailable"; return false; }
         lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel();
-        menu = next; generation = UUID.randomUUID(); revision = 0; visible = true; slots = List.of(); carried = ItemStack.EMPTY;
-        replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE;
+        menu = next; visible = true; slots = List.of(); nativeSlots = List.of(); carried = ItemStack.EMPTY;
+        newGeneration();
         refresh();
+        return visible && menu == next && lease.actor.nativeActionCurrent();
     }
     void close() {
-        visible = false; menu = null; generation = UUID.randomUUID(); revision = 0; slots = List.of(); carried = ItemStack.EMPTY;
-        replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE;
+        visible = false; menu = null; slots = List.of(); nativeSlots = List.of(); carried = ItemStack.EMPTY;
+        newGeneration();
         lease.actor.closeContainer();
     }
     boolean refresh() {
@@ -61,6 +83,11 @@ final class PigmeeMenuBridge {
         if (observed.slots.size() > PigmeeMenuStatePacket.MAX_SLOTS) { close(); lease.actionResult = "container_unavailable"; return true; }
         if (lease.actor.containerMenu != observed || !observed.stillValid(lease.actor)) { close(); return true; }
         if (!visible || menu != observed) return true;
+        boolean layoutChanged = !nativeSlots.equals(observed.slots);
+        if (layoutChanged) {
+            if (!nativeSlots.isEmpty()) newGeneration();
+            nativeSlots = List.copyOf(observed.slots);
+        }
         boolean sameSize = observed.slots.size() == slots.size();
         java.util.ArrayList<PigmeeMenuStatePacket.SlotView> next = sameSize ? null : new java.util.ArrayList<>(observed.slots.size());
         // Keep prior captures for unchanged slots; native component equality detects NBT-only edits.
@@ -81,11 +108,11 @@ final class PigmeeMenuBridge {
             }
         }
         boolean cursorChanged = !ItemStack.matches(observed.getCarried(), carried);
-        boolean changed = next != null || cursorChanged;
+        boolean changed = layoutChanged || next != null || cursorChanged;
         if (changed) {
             if (next != null) slots = List.copyOf(next);
             if (cursorChanged) carried = observed.getCarried().copy();
-            if (revision == Integer.MAX_VALUE) { generation = UUID.randomUUID(); revision = 0; replySequence = -1; replyStatus = PigmeeMenuStatePacket.NONE; } else revision++;
+            if (revision == Integer.MAX_VALUE) newGeneration(); else revision++;
         }
         return changed;
     }
@@ -119,6 +146,12 @@ final class PigmeeMenuBridge {
     }
     PigmeeMenuStatePacket snapshot() {
         return new PigmeeMenuStatePacket(lease.token, generation, visible, revision, replySequence, replyStatus,
-                visible ? menu instanceof PigmeeCreativeMenu creative ? creative.title() : lease.actor.menuTitle().copy() : Component.empty(), slots, carried.copy());
+                title(), slots, carried.copy());
+    }
+    private Component title() {
+        if (!visible) return Component.empty();
+        if (menu instanceof PigmeeCreativeMenu creative) return creative.title();
+        if (curiosVisible()) return PigmeeCuriosIntegration.title(menu);
+        return lease.actor.menuTitle().copy();
     }
 }

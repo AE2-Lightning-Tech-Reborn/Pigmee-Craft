@@ -258,7 +258,63 @@ public final class PigmeeMenuClientTests {
                     mc.screen.onClose();
                     server(() -> PigmeeWorkstationRuntime.manager(owner().server).deactivate(id));
                 }
-                case 44 -> { finish(null); return; }
+                case 44 -> {
+                    if (!net.neoforged.fml.ModList.get().isLoaded("curios")) { finish(null); return; }
+                    server(() -> {
+                        var player = owner(); var manager = PigmeeWorkstationRuntime.manager(player.server);
+                        var survival = manager.create(player.getUUID(), player.serverLevel(), new Vec3(.5, 100, .5), 0);
+                        id = survival.getUUID();
+                        survival.getInventory().setItem(0, com.moakiee.pigmeecraft.registry.PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get().getDefaultInstance());
+                        PigmeeRemoteControlItem.bind(player, player.getMainHandItem(), survival);
+                        ownerInventory = player.getInventory().save(new ListTag());
+                    });
+                }
+                case 45 -> {
+                    mc.setWindowActive(true);
+                    if (!id.equals(PigmeeRemoteControlItem.bound(mc.player.getMainHandItem())) || mc.level.getPlayerByUUID(id) == null) return;
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                }
+                case 46 -> {
+                    if (!(mc.screen instanceof PigmeeControlScreen)) return;
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_O, 0, 0);
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_O, 0, 0);
+                }
+                case 47 -> {
+                    if (menu() == null) return;
+                    require(menu().slots().size() >= 47 && menu().slots().get(46).stack().isEmpty(), "client receives native Curios head slot");
+                    clickInventory(0);
+                    clickSlot(46, 0);
+                }
+                case 48 -> {
+                    if (!queueIdle()) return;
+                    var item = com.moakiee.pigmeecraft.registry.PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get();
+                    require(menu().carried().isEmpty() && menu().slots().get(46).stack().is(item), "native slots reflect the completed equip clicks");
+                    var body = mc.level.getPlayerByUUID(id);
+                    require(body != null && com.moakiee.pigmeecraft.item.PigmeeEquipment.isWearingFlyingPigmee(body), "Curios tracks equipped contents for the real client");
+                    try (var image = net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                        image.writeToFile(mc.gameDirectory.toPath().resolve("pigmee-curios-menu.png"));
+                    }
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                }
+                case 49 -> {
+                    if (menu() != null) return;
+                    mc.screen.keyPressed(GLFW.GLFW_KEY_G, 0, 0);
+                    mc.screen.keyReleased(GLFW.GLFW_KEY_G, 0, 0);
+                }
+                case 50 -> {
+                    var state = PigmeeControlScreen.renderState();
+                    require(state != null && (state.render().abilities() & 2) != 0 && !state.noPhysics(), "client sees equipped survival flight");
+                    mc.screen.onClose();
+                    server(() -> {
+                        var manager = PigmeeWorkstationRuntime.manager(owner().server);
+                        manager.deactivate(id);
+                        var restored = manager.activate(id);
+                        require(com.moakiee.pigmeecraft.item.PigmeeEquipment.isWearingFlyingPigmee(restored)
+                                && owner().getInventory().save(new ListTag()).equals(ownerInventory), "restored body retains curio and operator inventory is unchanged");
+                        manager.deactivate(id);
+                    });
+                }
+                case 51 -> { finish(null); return; }
             }
             phase++;
         } catch (Throwable failure) { finish(failure); }
@@ -289,7 +345,8 @@ public final class PigmeeMenuClientTests {
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static void finish(Throwable failure) {
         done = true; var mc = Minecraft.getInstance();
-        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: paging, cursor settlement, native swap and drops, creative catalog and flight, hyperdimensional traversal, exact actor inventory restore, survival owner isolation" : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
+        String result = failure == null ? "PIGMEE_MENU_CLIENT_PASS: paging, cursor settlement, native swap and drops, creative catalog and flight, hyperdimensional traversal, exact actor inventory restore, survival owner isolation"
+                + (phase == 51 ? ", Curios menu, tracked equipment, equipped flight and restore" : "") : "PIGMEE_MENU_CLIENT_FAIL phase=" + phase + ": " + failure;
         System.out.println(result); if (failure != null) failure.printStackTrace();
         try { Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-menu-client-result.txt"), result); } catch (Exception ignored) { }
         mc.stop();

@@ -1,13 +1,17 @@
 package com.moakiee.pigmeecraft.workstation;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.attachment.AttachmentHolder;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /** One authoritative save file; bodies are never restored from vanilla playerdata. */
 final class PigmeeActorStore extends SavedData {
@@ -146,8 +150,29 @@ final class PigmeeActorStore extends SavedData {
         }
     }
 
+    CompoundTag activationData(Record record) {
+        var playerData = record.playerData.copy();
+        var attachments = playerData.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY);
+        for (String key : List.copyOf(attachments.getAllKeys())) {
+            if (!availableAttachment(key)) attachments.remove(key);
+        }
+        return playerData;
+    }
+
+    private static boolean availableAttachment(String key) {
+        var id = ResourceLocation.tryParse(key);
+        return id != null && NeoForgeRegistries.ATTACHMENT_TYPES.containsKey(id);
+    }
+
     void snapshot(Record record, PigmeeServerPlayer player) {
-        record.playerData = player.saveWithoutId(new CompoundTag());
+        var next = player.saveWithoutId(new CompoundTag());
+        var savedAttachments = record.playerData.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY);
+        var liveAttachments = next.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY);
+        for (String key : savedAttachments.getAllKeys()) {
+            if (!availableAttachment(key)) liveAttachments.put(key, savedAttachments.get(key).copy());
+        }
+        if (!liveAttachments.isEmpty()) next.put(AttachmentHolder.ATTACHMENTS_NBT_KEY, liveAttachments);
+        record.playerData = next;
         setDirty();
     }
 

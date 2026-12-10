@@ -121,7 +121,7 @@ dependencies {
         compileOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
         if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
     }
-    compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
+    compileOnly('top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1') { transitive = false }
     if (withCurios) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
     compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     if (withUiMods) runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'

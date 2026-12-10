@@ -110,11 +110,12 @@ public final class PigmeeControlLeases {
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
         if (lease.actor.processingAction()) return false;
-        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeControlActionPacket.TOGGLE_FLIGHT
+        if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeControlActionPacket.OPEN_CURIOS
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
-        if ((action == PigmeeNativeActions.CATALOG_PREVIOUS || action == PigmeeNativeActions.CATALOG_NEXT) && !lease.menus.creativeVisible()) return false;
+        if ((action == PigmeeNativeActions.CATALOG_PREVIOUS || action == PigmeeNativeActions.CATALOG_NEXT) && !lease.menus.pageable()) return false;
         if (lease.menus.visible() && action != PigmeeNativeActions.OPEN_INVENTORY && action != PigmeeNativeActions.CLOSE_MENU
                 && action != PigmeeNativeActions.OPEN_CREATIVE && action != PigmeeNativeActions.CATALOG_PREVIOUS && action != PigmeeNativeActions.CATALOG_NEXT
+                && action != PigmeeControlActionPacket.OPEN_CURIOS
                 && action != PigmeeNativeActions.RELEASE_USE && action != PigmeeNativeActions.STOP_BREAK) return false;
         // An explicit release must not get lost behind another action in the same tick.
         if (action == PigmeeNativeActions.CLOSE_MENU) {
@@ -136,6 +137,9 @@ public final class PigmeeControlLeases {
         try {
             if (action == PigmeeNativeActions.OPEN_INVENTORY) { lease.menus.inventory(); lease.actionResult = "menu_opened"; }
             else if (action == PigmeeNativeActions.CLOSE_MENU) { lease.menus.close(); lease.actionResult = "released"; }
+            else if (action == PigmeeControlActionPacket.OPEN_CURIOS) {
+                lease.actionResult = lease.menus.curios() ? "menu_opened" : "curios_unavailable";
+            }
             else if (action == PigmeeNativeActions.OPEN_CREATIVE) {
                 if (!PigmeeCreativeMenu.permitted(lease.actor)) lease.actionResult = "creative_required";
                 else {
@@ -147,7 +151,8 @@ public final class PigmeeControlLeases {
                 }
             }
             else if (action == PigmeeNativeActions.CATALOG_PREVIOUS || action == PigmeeNativeActions.CATALOG_NEXT) {
-                lease.menus.creativePage(action == PigmeeNativeActions.CATALOG_NEXT ? 1 : -1); lease.actionResult = "menu_opened";
+                lease.menus.page(action == PigmeeNativeActions.CATALOG_NEXT ? 1 : -1);
+                lease.actionResult = lease.menus.visible() ? "menu_opened" : "container_unavailable";
             }
             else lease.actionResult = PigmeeNativeActions.perform(lease.actor, action, slot, lease.actor::nativeActionCurrent);
             if (lease.actor.nativeActionCurrent() && !lease.menus.visible()) lease.menus.adopt();
@@ -174,9 +179,9 @@ public final class PigmeeControlLeases {
         }
         return response == PigmeeMenuStatePacket.ACCEPTED;
     }
-    void closeCreativeMenus() {
+    void closeReloadedMenus() {
         for (var lease : new ArrayList<>(actors.values())) {
-            if (!lease.menus.creativeVisible()) continue;
+            if (!lease.menus.pageable()) continue;
             if (lease.actor.processingAction()) { release(lease); continue; }
             lease.actor.beginAction(() -> isCurrent(lease.controller, lease.token) && authorized(lease.controller, lease.actor));
             try { lease.menus.close(); } finally { lease.actor.endAction(); }
