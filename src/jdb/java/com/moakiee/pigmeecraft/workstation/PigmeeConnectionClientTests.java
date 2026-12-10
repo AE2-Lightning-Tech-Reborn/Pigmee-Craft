@@ -23,6 +23,7 @@ public final class PigmeeConnectionClientTests {
     private static boolean done, challengeDone, reopened, largeState, largeMenu;
     private static boolean largeReopenRequested, largeReopenOpened, largeReopenVerified, largeMaxVerified;
     private static boolean pressureSent, pressureNoopQueued;
+    private static boolean openedFromNether;
     private static int pressureNoopSequence;
     private static UUID largeOldToken;
     private static UUID initialToken, shutdownToken;
@@ -202,17 +203,32 @@ public final class PigmeeConnectionClientTests {
             }
             case 6 -> {
                 if (!mc.level.dimension().equals(Level.NETHER)) return;
-                require(!(mc.screen instanceof PigmeeControlScreen) && remoteCount() == 0 && mc.getCameraEntity() == mc.player,
-                        "native world transfer closes remote UI and replaces remote cache: screen=" + mc.screen + ", cache=" + remoteCount());
-                if (mc.screen != null) return;
-                write(root, "owner-nether-observed", "new client level received"); phase++;
+                if (!openedFromNether) {
+                    require(!(mc.screen instanceof PigmeeControlScreen) && remoteCount() == 0 && mc.getCameraEntity() == mc.player,
+                            "native world transfer closes remote UI and replaces remote cache");
+                    if (mc.screen != null) return;
+                    focus(mc);
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                    openedFromNether = true;
+                    return;
+                }
+                var view = PigmeeControlScreen.dimensionLevel();
+                var marker = PigmeeConnectionServerTests.CROSS_DIMENSION_MARKER;
+                var block = net.minecraft.world.level.block.Blocks.LAPIS_BLOCK;
+                if (view == null || !view.getBlockState(marker).is(block)) return;
+                require(view.dimension() == Level.OVERWORLD && !mc.level.getBlockState(marker).is(block)
+                        && mc.getCameraEntity() == mc.player && remoteCount() == 0,
+                        "TCP terrain goes to the detached Overworld only");
+                write(root, "owner-nether-observed", state().token().toString()); phase++;
             }
             case 7 -> {
-                if (!ready(root, "owner-returned") || !mc.level.dimension().equals(Level.OVERWORLD) || mc.screen != null) return;
+                if (!ready(root, "owner-end-arrived") || mc.level.dimension() != Level.END || mc.screen != null) return;
+                require(PigmeeControlScreen.dimensionLevel() == null, "native world change closes the detached renderer");
+                focus(mc);
                 mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); phase++;
             }
             case 8 -> {
-                if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0) return;
+                if (!hasDetachedTerrain()) return;
                 mc.screen.keyPressed(GLFW.GLFW_KEY_I, 0, 0); mc.screen.keyReleased(GLFW.GLFW_KEY_I, 0, 0); phase++;
             }
             case 9 -> {
@@ -244,16 +260,22 @@ public final class PigmeeConnectionClientTests {
             }
             case 2 -> {
                 if (!ready(root, "reconnect-stale-denied")) return;
-                require(mc.screen == null && remoteCount() == 0, "new login starts with body view and no remote window");
+                require(mc.screen == null && mc.level.dimension() == Level.END && remoteCount() == 0
+                        && PigmeeControlScreen.dimensionLevel() == null, "new login starts with the End body view");
                 focus(mc); mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); phase++;
             }
             case 3 -> {
-                if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0) return;
+                if (!hasDetachedTerrain()) return;
                 require(state().hotbar().get(0).getCount() == 7, "reconnected remote inventory contains exactly seven diamonds");
                 shutdownToken = state().token(); write(root, "reconnect-finish", shutdownToken.toString()); phase++;
             }
             case 4 -> { }
         }
+    }
+    private static boolean hasDetachedTerrain() {
+        var view = PigmeeControlScreen.dimensionLevel();
+        return view != null && view.dimension() == Level.OVERWORLD && view.getBlockState(PigmeeConnectionServerTests.CROSS_DIMENSION_MARKER)
+                .is(net.minecraft.world.level.block.Blocks.LAPIS_BLOCK);
     }
     private static void focus(Minecraft mc) { GLFW.glfwFocusWindow(mc.getWindow().getWindow()); }
     private static PigmeeControlStatePacket state() throws Exception {

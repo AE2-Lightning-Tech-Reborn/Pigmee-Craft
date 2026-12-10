@@ -38,7 +38,8 @@ public abstract class PigmeeHandRendererMixin implements PigmeeHandRenderAccess 
     @Unique private boolean pigmeecraft$prepare() {
         var mc = Minecraft.getInstance(); var state = PigmeeControlScreen.renderState();
         if (state == null || mc.level == null || mc.getConnection() == null
-                || !(mc.level.getPlayerByUUID(state.actor()) instanceof net.minecraft.client.player.AbstractClientPlayer actor)) {
+                || !(PigmeeControlScreen.renderView(mc.player) instanceof net.minecraft.client.player.AbstractClientPlayer actor)
+                || actor == mc.player) {
             pigmeecraft$clearHands(); return false;
         }
         if (pigmeecraft$player == null || pigmeecraft$player.actor() != actor) {

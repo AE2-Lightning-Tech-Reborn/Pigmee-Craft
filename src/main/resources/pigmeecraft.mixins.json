@@ -67,7 +67,11 @@
     "client.PigmeeRenderOriginMixin",
     "client.PigmeeRenderReloadMixin",
     "client.PigmeeClientChunkCacheMixin",
-    "client.PigmeeClientChunkHandoffMixin"
+    "client.PigmeeClientChunkHandoffMixin",
+    "client.PigmeeClientListenerAccess",
+    "client.PigmeeClientRendererAccess",
+    "client.PigmeeLevelRendererAccess",
+    "client.PigmeeDimensionRendererMixin"
   ],
   "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
 }

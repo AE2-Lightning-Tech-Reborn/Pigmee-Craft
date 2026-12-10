@@ -26,6 +26,13 @@ public final class PigmeeNetwork {
         registrar.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket::handle);
+        var dimension = event.registrar("pigmee-dimension-1").optional();
+        dimension.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeDimensionViewPacket.TYPE,
+                com.moakiee.pigmeecraft.workstation.PigmeeDimensionViewPacket.STREAM_CODEC,
+                com.moakiee.pigmeecraft.workstation.PigmeeDimensionViewPacket::handle);
+        dimension.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeDimensionFramePacket.TYPE,
+                com.moakiee.pigmeecraft.workstation.PigmeeDimensionFramePacket.STREAM_CODEC,
+                com.moakiee.pigmeecraft.workstation.PigmeeDimensionFramePacket::handle);
         event.registrar("pigmee-actions-4").playToServer(com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket.STREAM_CODEC,
                 com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket::handle);

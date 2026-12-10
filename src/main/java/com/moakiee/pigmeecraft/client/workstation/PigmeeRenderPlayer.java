@@ -24,7 +24,7 @@ public final class PigmeeRenderPlayer extends LocalPlayer {
     private final AbstractClientPlayer actor;
     private int renderEnchantmentSeed;
     public PigmeeRenderPlayer(Minecraft mc, AbstractClientPlayer actor) {
-        super(mc, mc.level, listener(mc, actor), new StatsCounter(), new ClientRecipeBook(), false, false);
+        super(mc, (net.minecraft.client.multiplayer.ClientLevel) actor.level(), listener(mc, actor), new StatsCounter(), new ClientRecipeBook(), false, false);
         this.actor = actor;
         setId(actor.getId());
     }
@@ -40,7 +40,7 @@ public final class PigmeeRenderPlayer extends LocalPlayer {
             @Override public void close() { }
             @Override public PlayerInfo getPlayerInfo(java.util.UUID id) { return real.getPlayerInfo(id); }
             @Override public PlayerInfo getPlayerInfo(String name) { return real.getPlayerInfo(name); }
-            @Override public net.minecraft.client.multiplayer.ClientLevel getLevel() { return mc.level; }
+            @Override public net.minecraft.client.multiplayer.ClientLevel getLevel() { return (net.minecraft.client.multiplayer.ClientLevel) actor.level(); }
             @Override public net.minecraft.world.item.crafting.RecipeManager getRecipeManager() { return real.getRecipeManager(); }
         };
     }

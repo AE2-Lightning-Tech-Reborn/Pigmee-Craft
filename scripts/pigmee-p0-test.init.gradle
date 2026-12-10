@@ -50,6 +50,8 @@ allprojects {
             systemProperty 'pigmeecraft.pigmeeDisposableFixture', 'true'
             def gatewayProbe = providers.gradleProperty('pigmeeGatewayClientProbe').getOrElse('false').toBoolean()
             def carrierProbe = providers.gradleProperty('pigmeeCarrierClientProbe').getOrElse('false').toBoolean()
+            def dimensionProbe = providers.gradleProperty('pigmeeDimensionClientProbe').getOrElse('false').toBoolean()
+            systemProperty 'pigmeecraft.pigmeeDimensionClientProbe', dimensionProbe.toString()
             systemProperty 'pigmeecraft.pigmeeGatewayClientProbe', gatewayProbe.toString()
             systemProperty 'pigmeecraft.pigmeeCarrierClientProbe', carrierProbe.toString()
             if (gatewayProbe) {
@@ -59,7 +61,7 @@ allprojects {
             }
             systemProperty 'pigmeecraft.pigmeeClientProbe', providers.gradleProperty('pigmeeOverlapClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeViewLifecycleProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeMenuClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeCapacityClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeHandClientProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeeVisualStateProbe').getOrElse('false').toBoolean() || providers.gradleProperty('pigmeePlayerStateProbe').getOrElse('false').toBoolean() ? 'false' : 'true'
             systemProperty 'pigmeecraft.pigmeePlayerStateProbe', providers.gradleProperty('pigmeePlayerStateProbe').getOrElse('false')
-            if (gatewayProbe || carrierProbe) systemProperty 'pigmeecraft.pigmeeClientProbe', 'false'
+            if (gatewayProbe || carrierProbe || dimensionProbe) systemProperty 'pigmeecraft.pigmeeClientProbe', 'false'
             systemProperty 'pigmeecraft.pigmeeVisualStateProbe', providers.gradleProperty('pigmeeVisualStateProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeMenuClientProbe', providers.gradleProperty('pigmeeMenuClientProbe').getOrElse('false')
             systemProperty 'pigmeecraft.pigmeeCapacityClientProbe', providers.gradleProperty('pigmeeCapacityClientProbe').getOrElse('false')
@@ -104,11 +106,13 @@ allprojects {
             def state = providers.gradleProperty('pigmeePlayerStateProbe').getOrElse('false').toBoolean()
             def gateway = providers.gradleProperty('pigmeeGatewayClientProbe').getOrElse('false').toBoolean()
             def carrier = providers.gradleProperty('pigmeeCarrierClientProbe').getOrElse('false').toBoolean()
+            def dimension = providers.gradleProperty('pigmeeDimensionClientProbe').getOrElse('false').toBoolean()
             def filename = state ? 'pigmee-player-state-result.txt' : visuals ? 'pigmee-visual-state-result.txt' : hands ? 'pigmee-hand-client-result.txt' : capacity ? 'pigmee-capacity-client-result.txt' : menus ? 'pigmee-menu-client-result.txt' : lifecycle ? 'pigmee-view-lifecycle-result.txt' : overlap ? 'pigmee-overlap-result.txt' : !connection.isEmpty() ? "pigmee-connection-${connection}-result.txt" : !death.isEmpty() ? "pigmee-death-${death}-result.txt" : remote ? 'pigmee-remote-result.txt' : actions ? 'pigmee-action-result.txt' : 'pigmee-client-result.txt'
             def prefix = state ? 'PIGMEE_PLAYER_STATE_PASS' : visuals ? 'PIGMEE_VISUAL_STATE_PASS' : hands ? 'PIGMEE_HAND_CLIENT_PASS' : capacity ? 'PIGMEE_CAPACITY_CLIENT_PASS' : menus ? 'PIGMEE_MENU_CLIENT_PASS' : lifecycle ? 'PIGMEE_VIEW_LIFECYCLE_PASS' : overlap ? 'PIGMEE_OVERLAP_CLIENT_PASS' : !connection.isEmpty() ? "PIGMEE_CONNECTION_CLIENT_${connection.toUpperCase(Locale.ROOT)}_PASS" : !death.isEmpty() ? "PIGMEE_DEATH_CLIENT_${death.toUpperCase(Locale.ROOT)}_PASS" : remote ? 'PIGMEE_REMOTE_CLIENT_PASS' : actions ? 'PIGMEE_ACTION_CLIENT_PASS' : restore ? 'PIGMEE_CLIENT_RESTORE_PASS' : 'PIGMEE_CLIENT_PASS'
             def report = new File(directory, shutdown ? 'logs/latest.log' : filename)
             if (gateway) { filename = 'pigmee-gateway-client-result.txt'; prefix = 'PIGMEE_GATEWAY_CLIENT_PASS'; report = new File(directory, filename) }
             if (carrier) { prefix = 'PIGMEE_CARRIER_CLIENT_PASS'; report = new File(directory, 'pigmee-carrier-client-result.txt') }
+            if (dimension) { prefix = 'PIGMEE_DIMENSION_CLIENT_PASS'; report = new File(directory, 'pigmee-dimension-client-result.txt') }
             def stamp = { File file -> file.isFile() ? [java.nio.file.Files.getLastModifiedTime(file.toPath()), file.length()] : null }
             def previousStamp
             doFirst { previousStamp = stamp(report) }

@@ -19,7 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PigmeeRemoteChunkTrackingMixin {
     @Inject(method = "isChunkTracked", at = @At("RETURN"), cancellable = true)
     private void pigmeecraft$remoteWatch(ServerPlayer viewer, int x, int z, CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValue() && PigmeeRemoteView.watches(viewer, x, z)) cir.setReturnValue(true);
+        if (!cir.getReturnValue() && (PigmeeRemoteView.watches(viewer, x, z)
+                || com.moakiee.pigmeecraft.workstation.PigmeeCrossDimensionView.watches(viewer, x, z))) cir.setReturnValue(true);
     }
     @Inject(method = "dropChunk", at = @At("HEAD"), cancellable = true)
     private static void pigmeecraft$retainRemoteChunk(ServerPlayer viewer, ChunkPos pos, CallbackInfo ci) {

@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** Loopback dedicated server fixture for two actual client connections and a reconnect. */
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeConnectionServerTests {
+    static final BlockPos CROSS_DIMENSION_MARKER = new BlockPos(721, 99, 0);
     private static int ticks, phase, since, receivedAt;
     private static boolean done;
     private static UUID ownerId, actorId, intruderId, intruderActorId, initialToken, menuToken, beforeDisconnectToken;
@@ -173,6 +174,7 @@ public final class PigmeeConnectionServerTests {
                     require(owner != null && manager.controls().isCurrent(owner, menuToken) && !menuToken.equals(initialToken)
                             && actor.containerMenu.getCarried().getCount() == 7, "real remote UI renewed lease and picked up seven actor diamonds");
                     var nether = server.getLevel(Level.NETHER); platform(nether, 0);
+                    server.overworld().setBlockAndUpdate(CROSS_DIMENSION_MARKER, Blocks.LAPIS_BLOCK.defaultBlockState());
                     owner.changeDimension(new DimensionTransition(nether, new Vec3(.5, 100, .5), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
                     require(manager.controls().count() == 0 && actor.containerMenu == actor.inventoryMenu
                             && diamonds(actor) == 7 && !actor.hasControlInput(), "actual native dimension transfer settles cursor and revokes remote input before world switch");
@@ -181,14 +183,27 @@ public final class PigmeeConnectionServerTests {
                 case 6 -> {
                     if (!exists(root, "owner-nether-observed")) return;
                     require(owner != null && owner.serverLevel().dimension().equals(Level.NETHER), "connected player changed to nether");
-                    owner.changeDimension(new DimensionTransition(server.overworld(), new Vec3(.5, 100, .5), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
-                    signal(root, "owner-returned", "native overworld transfer"); next(7);
+                    var token = UUID.fromString(Files.readString(root.resolve("owner-nether-observed")));
+                    var actor = manager.active(actorId);
+                    require(!token.equals(menuToken) && manager.controls().isCurrent(owner, token)
+                            && manager.controls().dimensionView(actor) != null && actor.serverLevel() == server.overworld()
+                            && owner.position().distanceToSqr(new Vec3(.5, 100, .5)) < .01
+                            && owner.getInventory().save(new ListTag()).equals(ownerInventory),
+                            "TCP cross-dimension view uses a fresh lease and preserves the operator body and inventory");
+                    var end = server.getLevel(Level.END);
+                    platform(end, 0);
+                    owner.changeDimension(new DimensionTransition(end, new Vec3(.5, 100, .5), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+                    require(!manager.controls().isCurrent(owner, token), "native dimension travel revokes the detached lease");
+                    signal(root, "owner-end-arrived", "native End transfer"); next(7);
                 }
                 case 7 -> {
                     if (!exists(root, "owner-disconnecting")) return;
                     var packet = Files.readAllLines(root.resolve("owner-disconnect-menu")); beforeDisconnectToken = UUID.fromString(packet.get(0));
-                    require(owner != null && !beforeDisconnectToken.equals(menuToken) && manager.controls().isCurrent(owner, beforeDisconnectToken)
-                            && manager.active(actorId).containerMenu.getCarried().getCount() == 7, "returned client has a new lease and active cursor before disconnect");
+                    var actor = manager.active(actorId);
+                    require(owner != null && owner.serverLevel().dimension() == Level.END && !beforeDisconnectToken.equals(menuToken)
+                            && manager.controls().isCurrent(owner, beforeDisconnectToken)
+                            && manager.controls().dimensionView(actor) != null && actor.containerMenu.getCarried().getCount() == 7,
+                            "a new detached lease has an active cursor before disconnect");
                     setIdleGrace(80);
                     signal(root, "owner-disconnect-approved", "close the real network socket"); next(8);
                 }
@@ -221,7 +236,8 @@ public final class PigmeeConnectionServerTests {
                 }
                 case 9 -> {
                     if (owner == null) return;
-                    require(owner.getUUID().equals(ownerId) && owner.getInventory().save(new ListTag()).equals(ownerInventory), "real login restores owner UUID and isolated player inventory");
+                    require(owner.getUUID().equals(ownerId) && owner.serverLevel().dimension() == Level.END
+                            && owner.getInventory().save(new ListTag()).equals(ownerInventory), "real login restores the owner in the End with isolated inventory");
                     require(manager.controls().count() == 0, "login does not restore old control lease");
                     signal(root, "reconnect-login", "same player returned"); next(10);
                 }
@@ -235,9 +251,10 @@ public final class PigmeeConnectionServerTests {
                     if (!exists(root, "reconnect-finish")) return;
                     var token = UUID.fromString(Files.readString(root.resolve("reconnect-finish")));
                     require(owner != null && !token.equals(initialToken) && !token.equals(menuToken) && !token.equals(beforeDisconnectToken)
-                            && manager.controls().isCurrent(owner, token) && manager.controls().count() == 1, "real reconnect opens exactly one new lease");
+                            && manager.controls().isCurrent(owner, token) && manager.controls().count() == 1
+                            && manager.controls().dimensionView(manager.active(actorId)) != null, "real reconnect opens one new detached lease");
                     require(diamonds(manager.active(actorId)) == 7 && owner.getInventory().save(new ListTag()).equals(ownerInventory), "all transitions preserve exact actor and owner inventories");
-                    signal(root, "server-pass", "PIGMEE_CONNECTION_SERVER_PASS: two real TCP clients, ownership gates, native dimension travel, logout cursor settlement, grace, automatic parking and chunk unload, stale packet rejection and bound-remote restoration");
+                    signal(root, "server-pass", "PIGMEE_CONNECTION_SERVER_PASS: two real TCP clients, ownership gates, cross-dimension remote view, native dimension travel, logout cursor settlement, grace, parking and unload, stale packet rejection and bound-remote restoration");
                     System.out.println(Files.readString(root.resolve("server-pass"))); done = true; server.halt(false);
                 }
             }

@@ -96,12 +96,14 @@ public final class PigmeeDeathRecovery {
             try {
                 var playerData = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
                 // Delegate any selected playerdata to the normal loader and data fixer.
-                return revision(playerData) > revision(embedded) ? null : embedded;
+                if (revision(playerData) > revision(embedded)) return null;
+                break;
             } catch (IOException | RuntimeException unreadable) {
                 // Follow the native primary-then-backup ordering.
             }
         }
-        return embedded;
+        // Entity.load retains the persistent-data compound. Keep the embedded save independent of the live host.
+        return embedded.copy();
     }
 
     private static long revision(CompoundTag snapshot) {

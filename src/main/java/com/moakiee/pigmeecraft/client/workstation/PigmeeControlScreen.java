@@ -3,6 +3,8 @@ package com.moakiee.pigmeecraft.client.workstation;
 import com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket;
+import com.moakiee.pigmeecraft.workstation.PigmeeDimensionFramePacket;
+import com.moakiee.pigmeecraft.workstation.PigmeeDimensionViewPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeMenuStatePacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeMenuQueue;
 import java.util.HashSet;
@@ -31,6 +33,7 @@ public final class PigmeeControlScreen extends Screen {
     private int menuPage;
     private double menuMouseX, menuMouseY;
     private int waitingTicks;
+    private PigmeeDimensionClientView dimension;
     private net.minecraft.client.CameraType previousCameraType;
     private PigmeeControlScreen(PigmeeControlStatePacket state) { super(Component.translatable("screen.pigmeecraft.pigmee_control")); this.state = state; yaw = state.yaw(); pitch = state.pitch(); }
     public static void receive(PigmeeControlStatePacket packet) {
@@ -47,10 +50,50 @@ public final class PigmeeControlScreen extends Screen {
     public static net.minecraft.world.entity.Entity renderView(net.minecraft.world.entity.Entity original) {
         var mc = Minecraft.getInstance();
         if (original == mc.player && mc.screen instanceof PigmeeControlScreen screen && !screen.closed && mc.level != null) {
-            var actor = mc.level.getPlayerByUUID(screen.state.actor());
+            var actor = screen.actor();
             if (actor != null) return actor;
         }
         return original;
+    }
+    private net.minecraft.world.entity.player.Player actor() {
+        var level = dimension == null ? minecraft.level : dimension.level();
+        return level == null ? null : level.getPlayerByUUID(state.actor());
+    }
+    public static net.minecraft.client.multiplayer.ClientLevel dimensionLevel() {
+        var view = dimensionView();
+        return view == null ? null : view.level();
+    }
+    public static void openDimension(PigmeeDimensionViewPacket packet) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen instanceof PigmeeControlScreen screen && !screen.closed && screen.state.token().equals(packet.token())
+                && screen.dimension == null && mc.level != null && !mc.level.dimension().location().equals(packet.dimension())) {
+            try { screen.dimension = new PigmeeDimensionClientView(mc, packet); }
+            catch (RuntimeException failure) { screen.dimensionFailed(failure); }
+        }
+    }
+    public static void receiveDimension(PigmeeDimensionFramePacket packet) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen instanceof PigmeeControlScreen screen && !screen.closed && screen.state.token().equals(packet.token())
+                && screen.dimension != null && screen.dimension.current()) {
+            try { screen.dimension.receive(packet); }
+            catch (RuntimeException failure) { screen.dimensionFailed(failure); }
+        }
+    }
+    private void dimensionFailed(RuntimeException failure) {
+        com.mojang.logging.LogUtils.getLogger().warn("Pigmee dimension view closed", failure);
+        onClose();
+    }
+    private static PigmeeDimensionClientView dimensionView() {
+        return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed ? screen.dimension : null;
+    }
+    public static net.minecraft.client.renderer.LevelRenderer viewRenderer(net.minecraft.client.renderer.LevelRenderer original) {
+        var view = dimensionView();
+        return view == null || !view.current() ? original : view.renderer();
+    }
+    public static void renderDimension(Runnable render) {
+        var view = dimensionView();
+        if (view == null || !view.current()) render.run();
+        else view.run(render);
     }
     public static PigmeeControlStatePacket renderState() {
         return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed ? screen.state : null;
@@ -80,7 +123,7 @@ public final class PigmeeControlScreen extends Screen {
         }
     }
     @Override protected void init() {
-        var actor = minecraft.level.getPlayerByUUID(state.actor());
+        var actor = actor();
         if (actor != null) { yaw = actor.getYRot(); pitch = actor.getXRot(); ready = true; }
         if (previousCameraType == null) previousCameraType = minecraft.options.getCameraType();
         minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
@@ -96,7 +139,12 @@ public final class PigmeeControlScreen extends Screen {
         if (closed) return;
         if (minecraft.player == null || minecraft.level == null || !minecraft.player.isAlive()
                 || !minecraft.isWindowActive()) { onClose(); return; }
-        var actor = minecraft.level.getPlayerByUUID(state.actor());
+        if (dimension != null) {
+            if (!dimension.current()) { onClose(); return; }
+            try { dimension.tick(state); }
+            catch (RuntimeException failure) { dimensionFailed(failure); return; }
+        }
+        var actor = actor();
         if (actor == null) {
             if (ready || ++waitingTicks > 100) { onClose(); return; }
             PacketDistributor.sendToServer(new PigmeeControlInputPacket(state.token(), sequence++, 0, yaw, pitch, false));
@@ -265,6 +313,11 @@ public final class PigmeeControlScreen extends Screen {
         PigmeeSnapshotReceiver.clear();
         if (closed) return; closed = true; held.clear(); miningHeld = false; menuQueue.clear();
         PigmeeHandRenderScope.clear();
+        if (dimension != null) {
+            try { dimension.close(); }
+            catch (RuntimeException failure) { com.mojang.logging.LogUtils.getLogger().warn("Could not dispose Pigmee dimension view", failure); }
+            finally { dimension = null; }
+        }
         if (minecraft != null) {
             if (previousCameraType != null) minecraft.options.setCameraType(previousCameraType);
             if (minecraft.level != null && minecraft.player != null) minecraft.gameRenderer.pick(1F);

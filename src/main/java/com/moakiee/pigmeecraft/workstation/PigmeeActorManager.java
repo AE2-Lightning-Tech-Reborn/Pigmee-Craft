@@ -308,10 +308,12 @@ public final class PigmeeActorManager {
         var record = require(id);
         if (record.state != PigmeeActorStore.State.DORMANT) throw new IllegalStateException("Pigmee is " + record.state);
         var position = record.playerData.getList("Pos", net.minecraft.nbt.Tag.TAG_DOUBLE);
-        if (owner.server != server || !owner.level().dimension().location().toString().equals(record.playerData.getString("Dimension"))
-                || owner.distanceToSqr(position.getDouble(0), position.getDouble(1), position.getDouble(2))
-                        > PigmeeControlLeases.controlRangeSquared()) {
-            throw new IllegalStateException("Parked Pigmee is outside the current control range or dimension");
+        boolean sameDimension = owner.level().dimension().location().toString().equals(record.playerData.getString("Dimension"));
+        boolean inRange = sameDimension
+                ? owner.distanceToSqr(position.getDouble(0), position.getDouble(1), position.getDouble(2)) <= PigmeeControlLeases.controlRangeSquared()
+                : PigmeeCrossDimensionView.supported(owner);
+        if (owner.server != server || !inRange) {
+            throw new IllegalStateException("Parked Pigmee is outside the current control range or a compatible remote view is unavailable");
         }
         return activate(id);
     }

@@ -19,7 +19,9 @@ public final class PigmeeControlLeases {
         public final UUID token = UUID.randomUUID();
         public final ServerPlayer controller;
         public final PigmeeServerPlayer actor;
+        private final net.minecraft.server.level.ServerLevel controllerLevel, actorLevel;
         private PigmeeRemoteView remote;
+        private PigmeeCrossDimensionView dimension;
         final PigmeeMenuBridge menus = new PigmeeMenuBridge(this);
         private int actionSequence = -1, lastActionTick = -1, lastReleaseTick = -1, lastBreakReleaseTick = -1;
         private int lastCloseTick = -1;
@@ -30,15 +32,25 @@ public final class PigmeeControlLeases {
         private java.util.List<net.minecraft.world.item.ItemStack> sentInventory;
         private PigmeeMenuStatePacket sentMenu;
         private int deadline, sequence = -1, lastInputTick = -1;
-        private Lease(ServerPlayer controller, PigmeeServerPlayer actor) { this.controller = controller; this.actor = actor; deadline = controller.server.getTickCount() + 40; }
+        private Lease(ServerPlayer controller, PigmeeServerPlayer actor) {
+            this.controller = controller;
+            this.actor = actor;
+            controllerLevel = controller.serverLevel();
+            actorLevel = actor.serverLevel();
+            deadline = controller.server.getTickCount() + 40;
+        }
+        boolean levelsUnchanged() {
+            return controller.serverLevel() == controllerLevel && actor.serverLevel() == actorLevel;
+        }
     }
     private void checkThread(ServerPlayer player) {
         if (!PigmeeWorkstationRuntime.enabled() || !player.server.isSameThread()) throw new IllegalStateException("Control requires the enabled server thread");
     }
     private boolean authorized(ServerPlayer owner, PigmeeServerPlayer actor) {
         return canControl(owner, actor.getUUID()) && actor.isAlive() && !actor.isRemoved() && !actor.deactivationRequested()
-                && manager.active(actor.getUUID()) == actor && actor.level() == owner.level()
-                && owner.distanceToSqr(actor) <= controlRangeSquared();
+                && manager.active(actor.getUUID()) == actor
+                && (actor.level() == owner.level() ? owner.distanceToSqr(actor) <= controlRangeSquared()
+                        : PigmeeCrossDimensionView.supported(owner));
     }
     boolean canControl(ServerPlayer owner, UUID id) {
         return !owner.isFakePlayer() && !owner.isSpectator() && owner.isAlive() && !owner.isRemoved()
@@ -49,6 +61,8 @@ public final class PigmeeControlLeases {
         return range * range;
     }
     private static boolean validRange(Lease lease) {
+        if (!lease.levelsUnchanged()) return false;
+        if (lease.dimension != null) return PigmeeCrossDimensionView.supported(lease.controller);
         return lease.remote == null ? lease.controller.distanceToSqr(lease.actor) <= LOCAL_VIEW_LIMIT * LOCAL_VIEW_LIMIT : lease.remote.valid();
     }
     private static boolean bound(net.minecraft.world.item.ItemStack stack, UUID id) {
@@ -66,7 +80,7 @@ public final class PigmeeControlLeases {
                 resumed = manager.resumeForControl(owner, actorId);
                 actor = resumed;
             }
-            if (!authorized(owner, actor)) throw new IllegalStateException("Control needs your Pigmee in the same dimension; 32-block local range or an enabled remote view up to 1024 blocks");
+            if (!authorized(owner, actor)) throw new IllegalStateException("Pigmee is outside the current control range or a compatible remote view is unavailable");
             if (actor.processingAction() || releasingActors.contains(actorId)) throw new IllegalStateException("Pigmee is completing an action or releasing control");
             manager.commands().revoke(actorId);
             var existing = actors.get(actorId);
@@ -77,7 +91,9 @@ public final class PigmeeControlLeases {
             var lease = new Lease(owner, actor);
             actors.put(actorId, lease); owners.put(owner.getUUID(), lease); actor.clearControlInput();
             try {
-                if (PigmeeRemoteView.enabled()) {
+                if (actor.level() != owner.level()) {
+                    lease.dimension = new PigmeeCrossDimensionView(lease);
+                } else if (PigmeeRemoteView.enabled()) {
                     lease.remote = new PigmeeRemoteView(lease); lease.remote.tick();
                 }
                 if (!isCurrent(owner, lease.token) || !authorized(owner, actor)) throw new IllegalStateException("Control was revoked while opening the view");
@@ -209,8 +225,15 @@ public final class PigmeeControlLeases {
         sendState(lease, active, false);
     }
     void open(Lease lease) {
-        var packet = PigmeeControlStatePacket.opening(lease);
-        PigmeeSnapshotPacket.send(lease.controller, packet); lease.sentInventory = packet.inventory();
+        try {
+            var packet = PigmeeControlStatePacket.opening(lease);
+            PigmeeSnapshotPacket.send(lease.controller, packet); lease.sentInventory = packet.inventory();
+            if (lease.dimension != null) lease.dimension.open();
+        } catch (RuntimeException failure) {
+            release(lease);
+            com.mojang.logging.LogUtils.getLogger().warn("Could not open Pigmee control view", failure);
+            throw new IllegalStateException("Could not open the Pigmee control view", failure);
+        }
     }
     private void sendState(Lease lease, boolean active, boolean acknowledge) {
         if (lease.controller.connection != null) {
@@ -283,7 +306,10 @@ public final class PigmeeControlLeases {
         try {
             lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel();
             try { lease.menus.close(); }
-            finally { if (lease.remote != null) lease.remote.close(); }
+            finally {
+                if (lease.remote != null) lease.remote.close();
+                if (lease.dimension != null) lease.dimension.close();
+            }
             sendState(lease, false);
         } finally {
             manager.controlReleased(lease.actor);
@@ -296,6 +322,14 @@ public final class PigmeeControlLeases {
             int now = lease.controller.server.getTickCount();
             if (!authorized(lease.controller, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); continue; }
             if (lease.remote != null) lease.remote.tick();
+            if (lease.dimension != null) {
+                try { lease.dimension.tick(); }
+                catch (RuntimeException failure) {
+                    com.mojang.logging.LogUtils.getLogger().warn("Pigmee dimension view closed", failure);
+                    release(lease);
+                    continue;
+                }
+            }
             if (!isCurrent(lease.controller, lease.token)) continue;
             if (!authorized(lease.controller, lease.actor) || !validRange(lease)) { release(lease); continue; }
             // Missing heartbeat stops intent promptly, while native gravity/hunger/damage continue.
@@ -318,6 +352,13 @@ public final class PigmeeControlLeases {
     PigmeeRemoteView remoteView(ServerPlayer viewer) {
         var lease = owners.get(viewer.getUUID());
         return lease != null && lease.controller == viewer ? lease.remote : null;
+    }
+    PigmeeCrossDimensionView dimensionView(PigmeeServerPlayer actor) {
+        var lease = actors.get(actor.getUUID());
+        if (lease == null || lease.dimension == null || lease.actor != actor || !lease.levelsUnchanged()
+                || !actor.isAlive() || actor.isRemoved() || actor.deactivationRequested()
+                || lease.controller.server.getTickCount() > lease.deadline || !canControl(lease.controller, actor.getUUID())) return null;
+        return lease.dimension;
     }
     public int count() { return actors.size(); }
     public boolean isCurrent(ServerPlayer controller, UUID token) {
