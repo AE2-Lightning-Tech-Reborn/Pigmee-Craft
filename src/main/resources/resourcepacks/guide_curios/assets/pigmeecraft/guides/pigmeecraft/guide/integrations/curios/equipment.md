@@ -30,3 +30,9 @@ All Pigmee plushies can be worn in either the vanilla helmet slot or the Curios 
 - **AnvilCraft Pigmees**: Wearing abilities for the [Royal](../anvilcraft/royal-pigmee.md), [Ember](../anvilcraft/ember-pigmee.md), [Frost](../anvilcraft/frost-pigmee.md), and [Transcendent](../anvilcraft/transcendent-pigmee.md) Pigmees also apply in the **Curios functional head slot** (and not in cosmetic slots). In particular, wearing a Royal Pigmee in the Curios functional head slot protects a real helmet equipped in your vanilla helmet slot; carrying penalties and Frost unarmed enchantment totals also check the functional head slot.
 
 </OptionalSection>
+
+<OptionalSection modId="cataclysm">
+
+- **Cataclysm Pigmees**: All 8 [L_Ender's Cataclysm](../cataclysm/index.md) boss Pigmees work in both the **vanilla helmet slot** and the **Curios functional head slot** (cosmetic slots do not grant effects). Full-set bonuses for the [Ignis Pigmee](../cataclysm/ignis-pigmee.md) and [Cursed Pigmee](../cataclysm/maledictus-pigmee.md) require wearing the full 4-piece armor set while equipping the Pigmee in the **Curios functional head slot**.
+
+</OptionalSection>

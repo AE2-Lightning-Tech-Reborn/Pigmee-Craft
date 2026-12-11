@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.integration.guideme;
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
+import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
@@ -27,8 +28,9 @@ public final class PigmeeGuideResources {
         boolean hasProductiveBees = ModList.get().isLoaded("productivebees");
         boolean hasCurios = ModList.get().isLoaded("curios");
         boolean hasAnvilCraft = AnvilPigmees.loaded();
+        boolean hasCataclysm = CataclysmPigmees.loaded();
 
-        if (hasAe2 || hasAe2lt || hasCreate || hasProductiveBees || hasCurios || hasAnvilCraft) {
+        if (hasAe2 || hasAe2lt || hasCreate || hasProductiveBees || hasCurios || hasAnvilCraft || hasCataclysm) {
             addPack(event, "integrations");
         }
         if (hasAe2) addPack(event, "ae2");
@@ -37,6 +39,7 @@ public final class PigmeeGuideResources {
         if (hasProductiveBees) addPack(event, "productivebees");
         if (hasCurios) addPack(event, "curios");
         if (hasAnvilCraft) addPack(event, "anvilcraft");
+        if (hasCataclysm) addPack(event, "cataclysm");
     }
 
     private static void addPack(AddPackFindersEvent event, String name) {
