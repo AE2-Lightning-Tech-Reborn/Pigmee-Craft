@@ -70,7 +70,7 @@ public final class PigmeeOverlapClientTests {
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 }
                 case 2 -> {
-                    if (!(mc.screen instanceof PigmeeControlScreen)) return;
+                    if (!(mc.screen instanceof PigmeeControlScreen) || PigmeeControlScreen.renderState() == null) return;
                     token = state().token();
                     require(mc.getCameraEntity() == mc.player && cache().pigmeecraft$remoteChunks().exclusiveCount() == 0, "initial near view shares native chunks without duplicate loaded count");
                     mc.screen.keyPressed(GLFW.GLFW_KEY_W, 0, 0);

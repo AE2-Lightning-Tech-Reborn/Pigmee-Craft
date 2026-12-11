@@ -14,9 +14,10 @@ final class PigmeeWireMetrics extends ChannelDuplexHandler {
     static void bind(PigmeeControlLeases.Lease lease) {
         if (lease.controller.connection == null) return;
         var connection = lease.controller.connection.getConnection();
-        if (connection.isMemoryConnection()) return;
-        lease.wireMetricsActive = true;
+        if (connection == null || connection.isMemoryConnection()) return;
         var channel = connection.channel();
+        if (channel == null) return;
+        lease.wireMetricsActive = true;
         channel.eventLoop().execute(() -> {
             if (!lease.wireMetricsActive || !channel.isActive()) return;
             var counter = channel.attr(KEY).get();
@@ -27,7 +28,10 @@ final class PigmeeWireMetrics extends ChannelDuplexHandler {
     static void unbind(PigmeeControlLeases.Lease lease) {
         lease.wireMetricsActive = false;
         if (lease.controller.connection == null) return;
-        var channel = lease.controller.connection.getConnection().channel(); var counter = channel.attr(KEY).get();
+        var connection = lease.controller.connection.getConnection();
+        var channel = connection == null ? null : connection.channel();
+        if (channel == null) return;
+        var counter = channel.attr(KEY).get();
         if (counter != null) counter.current.compareAndSet(lease, null);
     }
     @Override public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) throws Exception {

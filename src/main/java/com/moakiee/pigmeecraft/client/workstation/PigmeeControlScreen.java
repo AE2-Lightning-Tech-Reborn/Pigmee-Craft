@@ -56,7 +56,7 @@ public final class PigmeeControlScreen extends Screen {
     }
     public static net.minecraft.world.entity.Entity renderView(net.minecraft.world.entity.Entity original) {
         var mc = Minecraft.getInstance();
-        if (original == mc.player && mc.screen instanceof PigmeeControlScreen screen && !screen.closed && mc.level != null) {
+        if (original == mc.player && mc.screen instanceof PigmeeControlScreen screen && !screen.closed && screen.ready && mc.level != null) {
             var actor = screen.actor();
             if (actor != null) return actor;
         }
@@ -91,7 +91,7 @@ public final class PigmeeControlScreen extends Screen {
         onClose();
     }
     private static PigmeeDimensionClientView dimensionView() {
-        return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed ? screen.dimension : null;
+        return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed && screen.ready ? screen.dimension : null;
     }
     public static net.minecraft.client.renderer.LevelRenderer viewRenderer(net.minecraft.client.renderer.LevelRenderer original) {
         var view = dimensionView();
@@ -103,7 +103,7 @@ public final class PigmeeControlScreen extends Screen {
         else view.run(render);
     }
     public static PigmeeControlStatePacket renderState() {
-        return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed ? screen.state : null;
+        return Minecraft.getInstance().screen instanceof PigmeeControlScreen screen && !screen.closed && screen.ready ? screen.state : null;
     }
     public static net.minecraft.client.player.LocalPlayer renderPlayer(net.minecraft.client.player.LocalPlayer original) {
         var mc = Minecraft.getInstance();
@@ -138,16 +138,51 @@ public final class PigmeeControlScreen extends Screen {
         previousPage = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("<"), button -> changePage(-1)).bounds(width / 2 - 91, height - 23, 20, 18).build());
         nextPage = addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal(">"), button -> changePage(1)).bounds(width / 2 + 71, height - 23, 20, 18).build());
         widgetsVisible();
-        var actor = actor();
-        if (actor != null) { yaw = actor.getYRot(); pitch = actor.getXRot(); ready = true; }
-        if (previousCameraType == null) previousCameraType = minecraft.options.getCameraType();
-        minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        if (ready) {
+            if (previousCameraType == null) previousCameraType = minecraft.options.getCameraType();
+            minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        } else {
+            tryCompleteReady();
+        }
         // Keep Minecraft.cameraEntity == the real player: LocalPlayer.sendPosition and
         // serverAiStep depend on that identity. Only Camera.setup's render subject changes.
         minecraft.player.xxa = 0; minecraft.player.zza = 0; minecraft.player.setJumping(false);
         minecraft.player.input.forwardImpulse = 0; minecraft.player.input.leftImpulse = 0;
         minecraft.player.input.jumping = false; minecraft.player.input.shiftKeyDown = false;
         net.minecraft.client.KeyMapping.releaseAll();
+    }
+    private boolean viewReady(net.minecraft.world.entity.player.Player actor) {
+        if (closed || state == null || state.inventory().size() != 41 || actor == null || minecraft == null) return false;
+        net.minecraft.client.multiplayer.ClientLevel level;
+        int radius;
+        if (dimension != null) {
+            if (!dimension.current()) return false;
+            level = dimension.level();
+            radius = 1;
+        } else {
+            level = minecraft.level;
+            if (level == null) return false;
+            radius = ((PigmeeRemoteChunkAccess) level.getChunkSource()).pigmeecraft$remoteChunks().activeFor(state.token()) ? 1 : 0;
+        }
+        var pos = actor.chunkPosition();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (level.getChunkSource().getChunk(pos.x + dx, pos.z + dz, false) == null) return false;
+            }
+        }
+        return true;
+    }
+    private boolean tryCompleteReady() {
+        if (ready) return true;
+        var actor = actor();
+        if (!viewReady(actor)) return false;
+        yaw = actor.getYRot();
+        pitch = actor.getXRot();
+        ready = true;
+        if (previousCameraType == null) previousCameraType = minecraft.options.getCameraType();
+        minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        PacketDistributor.sendToServer(new com.moakiee.pigmeecraft.workstation.PigmeeControlReadyPacket(state.token()));
+        return true;
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void tick() {
@@ -161,13 +196,15 @@ public final class PigmeeControlScreen extends Screen {
             try { dimension.tick(state); }
             catch (RuntimeException failure) { dimensionFailed(failure); return; }
         }
-        var actor = actor();
-        if (actor == null) {
-            if (ready || ++waitingTicks > 100) { onClose(); return; }
-            PacketDistributor.sendToServer(new PigmeeControlInputPacket(state.token(), sequence++, 0, yaw, pitch, false));
+        if (!ready) {
+            if (!tryCompleteReady()) {
+                if (++waitingTicks > 100) onClose();
+                return;
+            }
+        } else if (actor() == null) {
+            onClose();
             return;
         }
-        if (!ready) { yaw = actor.getYRot(); pitch = actor.getXRot(); ready = true; }
         int flags = menu != null ? 0 : bit(GLFW.GLFW_KEY_W, 1) | bit(GLFW.GLFW_KEY_S, 2) | bit(GLFW.GLFW_KEY_A, 4) | bit(GLFW.GLFW_KEY_D, 8)
                 | bit(GLFW.GLFW_KEY_SPACE, 16) | bit(GLFW.GLFW_KEY_LEFT_SHIFT, 32) | bit(GLFW.GLFW_KEY_LEFT_CONTROL, 64);
         yaw += bit(GLFW.GLFW_KEY_RIGHT, 4) - bit(GLFW.GLFW_KEY_LEFT, 4);
@@ -183,6 +220,7 @@ public final class PigmeeControlScreen extends Screen {
                 state.token(), actionSequence++, action, slot, yaw, pitch));
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        if (!ready) { if (key == GLFW.GLFW_KEY_ESCAPE) onClose(); return true; }
         if (menu != null && key != GLFW.GLFW_KEY_ESCAPE && search != null && search.isFocused()) return search.keyPressed(key, scan, modifiers);
         if (key == GLFW.GLFW_KEY_O) {
             if (!curiosKeyHeld) action(PigmeeControlActionPacket.OPEN_CURIOS, 0);
@@ -220,6 +258,7 @@ public final class PigmeeControlScreen extends Screen {
         return true;
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (!ready) return true;
         if (menu != null) {
             widgetsVisible();
             if (search.mouseClicked(x, y, button)) { setFocused(search); return true; }
@@ -236,13 +275,13 @@ public final class PigmeeControlScreen extends Screen {
         return true;
     }
     @Override public boolean mouseReleased(double x, double y, int button) {
-        if (menu != null) return true;
+        if (!ready || menu != null) return true;
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) action(3, 0);
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) { miningHeld = false; action(6, 0); }
         return true;
     }
     @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (menu != null) return true;
+        if (!ready || menu != null) return true;
         if (button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) return true;
         yaw += (float) dx * .25F; pitch = Mth.clamp(pitch + (float) dy * .25F, -90, 90); return true;
     }
@@ -332,6 +371,7 @@ public final class PigmeeControlScreen extends Screen {
         if (packet != null) { actionSequence++; PacketDistributor.sendToServer(packet); }
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (!ready) return true;
         if (menu != null) changePage(vertical < 0 ? 1 : -1);
         return true;
     }

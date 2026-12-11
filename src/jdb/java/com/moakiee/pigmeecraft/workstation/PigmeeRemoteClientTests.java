@@ -29,7 +29,7 @@ public final class PigmeeRemoteClientTests {
     private static final Vec3 BODY = new Vec3(3.5, 100, .5);
     private static final BlockPos MARKER = new BlockPos(723, 100, 3);
     private static int ticks, phase, loadingSamples, movementSamples;
-    private static boolean done, waitingForNativeStop;
+    private static boolean done, waitingForNativeStop, sawUnready;
     private static ClientLevel originalLevel;
     private static volatile UUID id, cowId;
     private static volatile ListTag inventory;
@@ -43,6 +43,16 @@ public final class PigmeeRemoteClientTests {
         if (!Boolean.getBoolean("pigmeecraft.pigmeeRemoteClientProbe") || done) return;
         var mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false;
         if (++ticks > 3000) { finish(new AssertionError("timeout phase " + phase)); return; }
+        if (mc.player != null && mc.level != null && mc.screen instanceof PigmeeControlScreen && PigmeeControlScreen.renderState() == null) {
+            try {
+                require(mc.gameRenderer.getMainCamera().getEntity() == mc.player, "unready remote screen keeps render camera on body");
+                if (!sawUnready) {
+                    mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_W, 0, 0);
+                    mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_E, 0, 0);
+                    sawUnready = true;
+                }
+            } catch (Throwable problem) { finish(problem); return; }
+        }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ticks % 40 != 0) return;
         try {
             if (failure != null) throw new AssertionError(failure);
@@ -136,8 +146,16 @@ public final class PigmeeRemoteClientTests {
                     System.out.println("PIGMEE_REMOTE_RENDER marker=" + mc.level.getBlockState(MARKER)
                             + " sections=" + mc.levelRenderer.countRenderedSections() + " stats=" + mc.levelRenderer.getSectionStatistics());
                     require(++loadingSamples < 7, "remote startup did not complete in 12 seconds");
-                    if (!(mc.screen instanceof PigmeeControlScreen) || mc.level.getPlayerByUUID(id) == null
+                    if (!(mc.screen instanceof PigmeeControlScreen) || PigmeeControlScreen.renderState() == null || mc.level.getPlayerByUUID(id) == null
                             || !mc.level.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK) || mc.levelRenderer.countRenderedSections() == 0) return;
+                    require(sawUnready, "remote view observed unready handshake phase before chunks arrived");
+                    var readyToken = PigmeeControlScreen.renderState().token();
+                    server(() -> {
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        var manager = PigmeeWorkstationRuntime.manager(p.server);
+                        require(manager.controls().isReady(p, readyToken), "server accepted client readiness handshake for remote view");
+                        require(manager.active(id).position().distanceToSqr(TARGET) < .01, "premature key presses during unready phase did not move actor");
+                    });
                     require(mc.getCameraEntity() == mc.player && mc.level == originalLevel, "logical body camera and world unchanged");
                     require(mc.gameRenderer.getMainCamera().getEntity() == mc.level.getPlayerByUUID(id), "render camera observes distant actor");
                     require(mc.level.getBlockState(new BlockPos(3, 99, 0)).is(Blocks.STONE), "body collision chunk still present despite modulo-ring distance");

@@ -826,7 +826,17 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 
 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,524,343 字节，SHA-256 为 `60ed2d7ef1fd546b15ac873781b2dbe24140f202259da9637aa3579a1a503e03`。各轮日志、最终截图与清理清单保存在 `build/workstation-verification/stage56-gear/`；12 个一次性测试目录已回收。
 
-客户端就绪确认、远距离音效转发和全文最终逐项验收留待后续阶段。本阶段完成并本地提交后，按用户要求暂停开发。
+## 第五十七阶段　客户端就绪确认与输入门控
+
+新增 `PigmeeControlReadyPacket`（频道 `pigmee-ready-1`）。`PigmeeControlLeases.open` 建立手动控制视图时把租约置于未就绪状态并设置 120 tick 握手期限；服务端在确认前拒绝移动输入、现场动作与菜单点击，且不推进序号、不修改代理状态，保留提前退出释放。确认时核对控制器、租约令牌、授权范围、未重复确认，以及远端视图或跨维度流的中心区块已送达。同时修复 `PigmeeWireMetrics` 在连接底层 `channel` 为空时的判空保护。
+
+客户端 `PigmeeControlScreen` 在收到完整 41 格库存、活动视图中的代理实体及所需区块（同维度远端与跨维度为代理周边 3×3 区块，本地模式为代理所在区块）前不切入第一人称、不放行移动/按键/点击，并保持显示加载提示；满足条件后发送一次 `PigmeeControlReadyPacket` 并进入第一人称。
+
+2026-12-11，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+- 服务端 GameTest：`core-p2`（1/1）、`core-release`（10/10，新增 `clientReadinessHandshakeAndGating` 与 `remoteReadinessRequiresDeliveredCenterChunk`），报告目录 `20261211-155635`；完整构建与 **43/43 JUnit** 通过。
+- 真实客户端 JVM：**2/2 通过**——同维度 720 格 `remote` 探针验证加载等待阶段保持本体视角并屏蔽按键、区块到达后完成握手；跨维度 `dimension` 探针验证下界与末地独立视图的就绪握手。
+- 真实专用服 TCP：**1/1 专用服及 3/3 TCP 客户端通过**（`connections-20261211-160018-202-core`），包含入侵者伪造确认包拒绝与关服期间确认包安全忽略。
 
 ## 运行方法
 

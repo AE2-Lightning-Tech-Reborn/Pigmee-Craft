@@ -117,6 +117,8 @@ public final class PigmeeDimensionClientTests {
                             && mc.getCameraEntity() == mc.player && mc.level.getBlockState(TARGET).is(Blocks.OBSIDIAN)
                             && mc.player.position().distanceToSqr(ownerPosition) < .01, "body remains in the Overworld");
                     token = PigmeeControlScreen.renderState().token();
+                    server(mc, owner -> require(PigmeeWorkstationRuntime.manager(owner.server).controls().isReady(owner, token),
+                            "server accepted client readiness handshake for detached dimension view"));
                     require(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(TARGET),
                             "native pick hits the Nether block at overlapping coordinates");
                     mc.screen.keyPressed(GLFW.GLFW_KEY_E, 0, 0);

@@ -355,6 +355,7 @@
   "screen.pigmeecraft.pigmee_menu_rejected": "操作未执行，请重新选择",
   "screen.pigmeecraft.pigmee_menu_changed": "物品已变化，请重新选择",
   "screen.pigmeecraft.pigmee_menu_timeout": "操作确认超时，请核对物品后重新选择",
+  "screen.pigmeecraft.pigmee_action.loading": "正在等待远端视图就绪",
   "screen.pigmeecraft.pigmee_action.ready": "猪咪快捷栏",
   "screen.pigmeecraft.pigmee_action.selected": "已选择快捷栏",
   "screen.pigmeecraft.pigmee_action.released": "已松开物品",

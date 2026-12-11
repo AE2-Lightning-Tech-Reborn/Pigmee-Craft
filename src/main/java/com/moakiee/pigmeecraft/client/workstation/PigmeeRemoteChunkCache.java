@@ -26,6 +26,9 @@ public final class PigmeeRemoteChunkCache {
     private int x, z;
     private boolean active;
     public PigmeeRemoteChunkCache(ClientLevel level) { this.level = level; }
+    public boolean activeFor(UUID leaseToken) {
+        return active && leaseToken != null && leaseToken.equals(token);
+    }
     public boolean accepts(int x, int z) {
         return active && Math.abs((long)x - this.x) <= PigmeeRemoteView.RADIUS && Math.abs((long)z - this.z) <= PigmeeRemoteView.RADIUS;
     }

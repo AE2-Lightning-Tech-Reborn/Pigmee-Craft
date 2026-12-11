@@ -355,6 +355,7 @@
   "screen.pigmeecraft.pigmee_menu_rejected": "Click not applied; select again",
   "screen.pigmeecraft.pigmee_menu_changed": "Items changed; select again",
   "screen.pigmeecraft.pigmee_menu_timeout": "No confirmation; check items and select again",
+  "screen.pigmeecraft.pigmee_action.loading": "Waiting for remote view…",
   "screen.pigmeecraft.pigmee_action.ready": "Pigmee inventory",
   "screen.pigmeecraft.pigmee_action.selected": "Slot selected",
   "screen.pigmeecraft.pigmee_action.released": "Item released",

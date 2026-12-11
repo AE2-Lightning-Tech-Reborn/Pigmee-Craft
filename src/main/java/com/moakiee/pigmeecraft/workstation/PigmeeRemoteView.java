@@ -65,7 +65,7 @@ public final class PigmeeRemoteView {
         }
         // Refresh stationary entities after initial chunk send, while preserving the body's
         // ordinary native tracking. No camera/position/PlayerList substitution occurs.
-        if (owner.server.getTickCount() % 10 == 0) level.getChunkSource().chunkMap.move(owner);
+        if (owner.server.getTickCount() % 10 == 0 || !lease.ready() && tracks(center.x, center.z)) level.getChunkSource().chunkMap.move(owner);
     }
     private static boolean inside(ChunkPos center, int x, int z) {
         return Math.abs(x - center.x) <= RADIUS && Math.abs(z - center.z) <= RADIUS;

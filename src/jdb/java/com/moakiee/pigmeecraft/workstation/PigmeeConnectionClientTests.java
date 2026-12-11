@@ -40,6 +40,7 @@ public final class PigmeeConnectionClientTests {
                 return;
             }
             if (role.equals("reconnect") && phase == 4 && ready(root, "server-pass")) {
+                PacketDistributor.sendToServer(new PigmeeControlReadyPacket(shutdownToken));
                 PacketDistributor.sendToServer(new PigmeeControlInputPacket(shutdownToken, 300000 + ticks, 0, 0, 0, false));
                 PacketDistributor.sendToServer(new PigmeeControlActionPacket(shutdownToken, 300000 + ticks, PigmeeNativeActions.CLOSE_MENU, 0, 0, 0));
                 PacketDistributor.sendToServer(new PigmeeMenuClickPacket(shutdownToken, UUID.randomUUID(), 0, 300000 + ticks, 0, 0, ClickType.PICKUP.ordinal()));
@@ -64,6 +65,7 @@ public final class PigmeeConnectionClientTests {
                 if (!ready(root, "intruder-ready") || !ready(root, "owner-bootstrap") || !(mc.player.getMainHandItem().getItem() instanceof PigmeeRemoteControlItem)) return;
                 var token = UUID.fromString(Files.readString(root.resolve("owner-bootstrap")));
                 mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                PacketDistributor.sendToServer(new PigmeeControlReadyPacket(token));
                 PacketDistributor.sendToServer(new PigmeeControlInputPacket(token, 100000, 1, 90, 0, false));
                 PacketDistributor.sendToServer(new PigmeeControlActionPacket(token, 100000, PigmeeNativeActions.OPEN_INVENTORY, 0, 0, 0));
                 PacketDistributor.sendToServer(new PigmeeControlInputPacket(token, 100001, 0, 0, 0, true));
@@ -98,7 +100,7 @@ public final class PigmeeConnectionClientTests {
             }
             case 3 -> {
                 if (!challengeDone) {
-                    if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0) return;
+                    if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0 || PigmeeControlScreen.renderState() == null) return;
                     initialToken = state().token(); write(root, "owner-bootstrap", initialToken.toString());
                     if (!ready(root, "intruder-denied")) return;
                     var actor = mc.level.getPlayerByUUID(state().actor());
@@ -116,7 +118,7 @@ public final class PigmeeConnectionClientTests {
                     if (!ready(root, "owner-ui-continue")) return;
                     focus(mc); mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); reopened = true; return;
                 }
-                if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0) return;
+                if (!(mc.screen instanceof PigmeeControlScreen) || remoteCount() == 0 || PigmeeControlScreen.renderState() == null) return;
                 require(!state().token().equals(initialToken) && mc.getCameraEntity() == mc.player, "native remote use renews token and retains logical body camera");
                 if (PigmeeLargeSnapshotTests.enabled() && !largeState) {
                     write(root, "owner-large-request", "load 41 independent large NBT items");
@@ -130,6 +132,7 @@ public final class PigmeeConnectionClientTests {
             case 4 -> {
                 if (largeReopenRequested && !largeReopenOpened) {
                     if (!(mc.screen instanceof PigmeeControlScreen)) { focus(mc); mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); return; }
+                    if (PigmeeControlScreen.renderState() == null) return;
                     require(!state().token().equals(largeOldToken), "large fragmented opening starts a fresh lease");
                     var view = ((com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess) mc.gameRenderer.itemInHandRenderer).pigmeecraft$prepareRenderPlayer();
                     for (int slot = 0; slot < 41; slot++) { PigmeeLargeSnapshotTests.verify(state().inventory().get(slot), slot, slot == 40 ? 1 : 0); PigmeeLargeSnapshotTests.verify(view.getInventory().getItem(slot), slot, slot == 40 ? 1 : 0); }

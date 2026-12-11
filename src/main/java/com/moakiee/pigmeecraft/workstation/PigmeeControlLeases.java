@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** Ephemeral server-thread leases. Never serialized or inferred from item NBT. */
 public final class PigmeeControlLeases {
     public static final double LOCAL_VIEW_LIMIT = 32;
+    public static final int HANDSHAKE_TIMEOUT_TICKS = 120;
     private final PigmeeActorManager manager;
     private final Map<UUID, Lease> actors = new HashMap<>();
     private final Map<UUID, Lease> owners = new HashMap<>();
@@ -33,7 +34,9 @@ public final class PigmeeControlLeases {
         private java.util.List<net.minecraft.world.item.ItemStack> sentInventory;
         private PigmeeMenuStatePacket sentMenu;
         private int deadline, sequence = -1, lastInputTick = -1;
+        private boolean ready = true;
         volatile boolean wireMetricsActive;
+        boolean ready() { return ready; }
         private Lease(ServerPlayer controller, PigmeeServerPlayer actor) {
             this.controller = controller;
             this.actor = actor;
@@ -109,11 +112,35 @@ public final class PigmeeControlLeases {
             throw failure;
         } finally { acquiringOwners.remove(owner.getUUID()); }
     }
+    void awaitReady(Lease lease) {
+        lease.ready = false;
+        lease.actionResult = "loading";
+        lease.deadline = lease.controller.server.getTickCount() + HANDSHAKE_TIMEOUT_TICKS;
+    }
+    public boolean confirmReady(ServerPlayer owner, UUID token) {
+        checkThread(owner);
+        var lease = owners.get(owner.getUUID());
+        if (lease == null || lease.controller != owner || !lease.token.equals(token)) return false;
+        int now = owner.server.getTickCount();
+        if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
+        if (lease.ready) return false;
+        var pos = lease.actor.chunkPosition();
+        if (lease.actor.serverLevel().getChunkSource().getChunkNow(pos.x, pos.z) == null) return false;
+        if (lease.dimension != null && !lease.dimension.tracks(pos.x, pos.z)) return false;
+        if (lease.remote != null && !lease.remote.tracks(pos.x, pos.z)
+                && !(owner.getChunkTrackingView().contains(pos) && !owner.connection.chunkSender.isPending(pos.toLong()))) return false;
+        lease.ready = true;
+        lease.deadline = now + 40;
+        lease.actionResult = "ready";
+        sendState(lease, true);
+        return true;
+    }
     public boolean input(ServerPlayer owner, UUID token, int sequence, int flags, float yaw, float pitch) {
         checkThread(owner);
         var lease = owners.get(owner.getUUID());
         if (lease == null || lease.controller != owner || !lease.token.equals(token)) return false;
         if (!authorized(owner, lease.actor) || !validRange(lease) || owner.server.getTickCount() > lease.deadline) { release(lease); return false; }
+        if (!lease.ready) return false;
         if (sequence < 0 || sequence <= lease.sequence || !Float.isFinite(yaw) || !Float.isFinite(pitch) || (flags & ~127) != 0) return false;
         int now = owner.server.getTickCount();
         if (lease.lastInputTick == now) return false; // At most one movement update per server tick.
@@ -128,6 +155,7 @@ public final class PigmeeControlLeases {
         if (lease == null || lease.controller != owner || !lease.token.equals(token)) return false;
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
+        if (!lease.ready) return false;
         if (lease.actor.processingAction()) return false;
         if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeControlActionPacket.OPEN_CURIOS
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
@@ -212,6 +240,7 @@ public final class PigmeeControlLeases {
     private int processMenuClick(ServerPlayer owner, Lease lease, PigmeeMenuClickPacket packet) {
         int now = owner.server.getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return PigmeeMenuStatePacket.REJECTED; }
+        if (!lease.ready) return PigmeeMenuStatePacket.REJECTED;
         if (lease.menuRequestTick != now) { lease.menuRequestTick = now; lease.menuRequests = 0; }
         if (++lease.menuRequests > 8) return PigmeeMenuStatePacket.BUSY;
         lease.actor.beginAction(() -> isCurrent(owner, lease.token) && authorized(owner, lease.actor) && validRange(lease));
@@ -231,6 +260,7 @@ public final class PigmeeControlLeases {
     }
     void open(Lease lease) {
         try {
+            awaitReady(lease);
             PigmeeWireMetrics.bind(lease);
             var packet = PigmeeControlStatePacket.opening(lease);
             PigmeeSnapshotPacket.send(lease.controller, packet); lease.sentInventory = packet.inventory();
@@ -340,7 +370,7 @@ public final class PigmeeControlLeases {
             if (!isCurrent(lease.controller, lease.token)) continue;
             if (!authorized(lease.controller, lease.actor) || !validRange(lease)) { release(lease); continue; }
             // Missing heartbeat stops intent promptly, while native gravity/hunger/damage continue.
-            if (now - lease.lastInputTick > 5) { lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel(); }
+            if (!lease.ready || now - lease.lastInputTick > 5) { lease.actor.clearControlInput(); lease.actor.stopUsingItem(); lease.actor.breaking.cancel(); }
             else if (!lease.actor.processingAction()) {
                 lease.actor.beginAction(() -> owners.get(lease.controller.getUUID()) == lease
                         && authorized(lease.controller, lease.actor) && validRange(lease));
@@ -372,5 +402,9 @@ public final class PigmeeControlLeases {
     public boolean isCurrent(ServerPlayer controller, UUID token) {
         var lease = owners.get(controller.getUUID());
         return lease != null && lease.controller == controller && lease.token.equals(token);
+    }
+    public boolean isReady(ServerPlayer controller, UUID token) {
+        var lease = owners.get(controller.getUUID());
+        return lease != null && lease.controller == controller && lease.token.equals(token) && lease.ready;
     }
 }

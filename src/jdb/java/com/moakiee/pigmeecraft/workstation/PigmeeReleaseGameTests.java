@@ -176,6 +176,94 @@ public final class PigmeeReleaseGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void clientReadinessHandshakeAndGating(GameTestHelper h) {
+        var f = new Fixture(h, false);
+        var stranger = new Principal(f.level);
+        stranger.moveTo(f.owner.getX(), f.owner.getY(), f.owner.getZ(), 0, 0);
+        f.actor.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 7));
+        f.actor.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 16));
+        var leases = f.manager.controls();
+        UUID id = f.actor.getUUID();
+
+        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), f.level.registryAccess(), net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
+        try {
+            var encoded = new PigmeeControlReadyPacket(id);
+            PigmeeControlReadyPacket.STREAM_CODEC.encode(buffer, encoded);
+            var decoded = PigmeeControlReadyPacket.STREAM_CODEC.decode(buffer);
+            h.assertTrue(decoded.token().equals(id) && !buffer.isReadable(), "ready packet codec round-trip");
+        } finally { buffer.release(); }
+
+        leases.awaitReady(f.lease);
+        h.assertTrue(leases.isCurrent(f.owner, f.lease.token) && !leases.isReady(f.owner, f.lease.token), "opened lease starts unready");
+        h.assertTrue(!leases.input(f.owner, f.lease.token, 0, 1, 90, 15), "movement rejected before client ready");
+        h.assertTrue(!leases.action(f.owner, f.lease.token, 0, 0, 1, 90, 15), "slot action rejected before client ready");
+        h.assertTrue(!leases.action(f.owner, f.lease.token, 0, PigmeeNativeActions.OPEN_INVENTORY, 0, 0, 0), "menu open rejected before client ready");
+        h.assertTrue(!leases.menuClick(f.owner, new PigmeeMenuClickPacket(f.lease.token, f.lease.menus.generation(), 0, 0, 0, 0, net.minecraft.world.inventory.ClickType.PICKUP.ordinal())), "menu click rejected before client ready");
+        h.assertTrue(!f.actor.hasControlInput() && f.actor.getInventory().selected == 0 && !f.lease.menus.visible() && f.actor.getYRot() == 0, "rejected premature packets do not mutate actor");
+        h.assertTrue(!leases.confirmReady(stranger, f.lease.token), "stranger cannot confirm ready");
+        h.assertTrue(!leases.confirmReady(f.owner, UUID.randomUUID()), "wrong token cannot confirm ready");
+        h.assertTrue(leases.confirmReady(f.owner, f.lease.token) && leases.isReady(f.owner, f.lease.token) && "ready".equals(f.lease.actionResult), "owner confirms ready once");
+        h.assertTrue(!leases.confirmReady(f.owner, f.lease.token), "duplicate ready confirmation rejected");
+        h.assertTrue(leases.input(f.owner, f.lease.token, 0, 1, 45, 5), "first input accepted immediately after ready with sequence 0");
+        h.assertTrue(leases.action(f.owner, f.lease.token, 0, 0, 1, 45, 5) && f.actor.getInventory().selected == 1, "first action accepted after ready with sequence 0");
+
+        var cancelled = leases.acquire(f.owner, id);
+        leases.awaitReady(cancelled);
+        h.assertTrue(!leases.isReady(f.owner, cancelled.token), "new lease starts unready");
+        leases.release(f.owner, cancelled.token);
+        h.assertTrue(!leases.isCurrent(f.owner, cancelled.token) && !leases.controlsActor(id) && !leases.confirmReady(f.owner, cancelled.token), "unready lease can be released early");
+
+        var expiring = leases.acquire(f.owner, id);
+        leases.awaitReady(expiring);
+        h.runAtTickTime(PigmeeControlLeases.HANDSHAKE_TIMEOUT_TICKS + 5, () -> {
+            try {
+                h.assertTrue(!leases.isCurrent(f.owner, expiring.token) && !leases.controlsActor(id) && !leases.confirmReady(f.owner, expiring.token),
+                        "unconfirmed lease times out cleanly");
+            } finally { f.close(); }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "remote_ready", timeoutTicks = 80)
+    public static void remoteReadinessRequiresDeliveredCenterChunk(GameTestHelper h) {
+        var f = new Fixture(h, true);
+        var pos = f.actor.chunkPosition();
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    h.assertTrue(f.level.getChunkSource().chunkMap.getChunkToSend(pos.toLong()) != null,
+                            "actor chunk reaches sendable state");
+                })
+                .thenExecute(() -> {
+                    try {
+                        var leases = f.manager.controls();
+                        var lease = leases.acquire(f.owner, f.actor.getUUID());
+                        leases.open(lease);
+                        h.assertTrue(leases.isCurrent(f.owner, lease.token) && !leases.isReady(f.owner, lease.token),
+                                "opened remote lease waits for client readiness");
+                        h.assertTrue(f.owner.connection.chunkSender.isPending(pos.toLong()),
+                                "distant actor chunk starts pending delivery");
+                        h.assertTrue(!leases.confirmReady(f.owner, lease.token) && !leases.isReady(f.owner, lease.token),
+                                "server rejects ready confirmation before center chunk is sent");
+                        h.assertTrue(!leases.input(f.owner, lease.token, 0, 1, 0, 0) && !leases.action(f.owner, lease.token, 0, 0, 0, 0, 0),
+                                "input and action remain blocked while center chunk is pending");
+                        for (int batch = 0; batch < 16 && f.owner.connection.chunkSender.isPending(pos.toLong()); batch++) {
+                            f.owner.connection.chunkSender.sendNextChunks(f.owner);
+                            f.owner.connection.chunkSender.onChunkBatchReceivedByClient(64.0F);
+                        }
+                        h.assertTrue(!f.owner.connection.chunkSender.isPending(pos.toLong()),
+                                "chunk sender delivers pending actor chunk");
+                        h.assertTrue(leases.confirmReady(f.owner, lease.token) && leases.isReady(f.owner, lease.token),
+                                "ready confirmation succeeds once center chunk is delivered");
+                        h.assertTrue(!leases.confirmReady(f.owner, lease.token),
+                                "duplicate ready confirmation is rejected");
+                        h.assertTrue(leases.input(f.owner, lease.token, 0, 1, 0, 0) && leases.action(f.owner, lease.token, 0, 0, 0, 0, 0),
+                                "input and action succeed after readiness confirmation");
+                    } finally { f.close(); }
+                })
+                .thenSucceed();
+    }
+
     private static final class Fixture implements AutoCloseable {
         final ServerLevel level; final PigmeeActorManager manager; final Principal owner;
         final PigmeeServerPlayer actor; final PigmeeControlLeases.Lease lease; final PigmeeRemoteView view;
