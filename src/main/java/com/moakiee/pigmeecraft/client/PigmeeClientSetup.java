@@ -42,6 +42,24 @@ public final class PigmeeClientSetup {
         event.enqueueWork(
                 () -> {
                     PigmeeFireworkShape.register();
+                    if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+                        if (com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_REMOTE_CONTROL != null) {
+                            net.minecraft.client.renderer.item.ItemProperties.register(
+                                    com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_REMOTE_CONTROL.get(),
+                                    com.moakiee.pigmeecraft.PigmeeCraft.id("bound"),
+                                    (stack, level, entity, seed) ->
+                                            com.moakiee.pigmeecraft.workstation.PigmeeRemoteControlItem.bound(stack) != null
+                                                    ? 1.0F : 0.0F);
+                        }
+                        if (com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_CARRIER != null) {
+                            net.minecraft.client.renderer.item.ItemProperties.register(
+                                    com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_CARRIER.get(),
+                                    com.moakiee.pigmeecraft.PigmeeCraft.id("filled"),
+                                    (stack, level, entity, seed) ->
+                                            com.moakiee.pigmeecraft.workstation.PigmeeCarrierItem.hasPackedPigmee(stack)
+                                                    ? 1.0F : 0.0F);
+                        }
+                    }
                     if (net.neoforged.fml.ModList.get().isLoaded("curios"))
                         PigmeeCuriosClientBridge.registerRenderers();
                     if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())

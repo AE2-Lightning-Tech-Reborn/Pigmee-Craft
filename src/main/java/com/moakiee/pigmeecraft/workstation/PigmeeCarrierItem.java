@@ -36,6 +36,10 @@ public final class PigmeeCarrierItem extends Item {
         return !data.contains(ACTOR) && !data.contains(TOKEN);
     }
 
+    public static boolean hasPackedPigmee(ItemStack stack) {
+        return claim(stack) != null;
+    }
+
     static Claim claim(ItemStack stack) {
         if (!(stack.getItem() instanceof PigmeeCarrierItem) || stack.getCount() != 1) return null;
         var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();

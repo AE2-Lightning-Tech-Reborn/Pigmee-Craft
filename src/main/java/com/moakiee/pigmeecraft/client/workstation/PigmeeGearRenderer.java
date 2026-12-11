@@ -88,6 +88,7 @@ public final class PigmeeGearRenderer {
         for (boolean left : new boolean[]{false, true}) root.addOrReplaceChild(left ? "left_leg" : "right_leg", CubeListBuilder.create().texOffs(0, 16)
                 .addBox(left ? 1.5F : -3.5F, -2, 2, 2, 2, 2, inflate).addBox(left ? 1.5F : -3.5F, -2, -5, 2, 2, 2, inflate), PartPose.ZERO);
         var result = new HumanoidModel<AbstractClientPlayer>(LayerDefinition.create(mesh, 64, 32).bakeRoot());
+        result.young = false;
         result.head.zScale = 1.625F; result.body.zScale = 3.25F;
         return result;
     }

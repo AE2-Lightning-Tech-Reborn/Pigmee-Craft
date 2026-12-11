@@ -54,16 +54,40 @@ public final class PigmeeClientIdentity {
         var model = MODELS.computeIfAbsent(variant, kind -> new FumoBlockEntity(BlockPos.ZERO,
                 BuiltInRegistries.BLOCK.get(kind.blockId()).defaultBlockState().setValue(FumoBlock.FACING, Direction.NORTH)));
         var pose = event.getPoseStack();
+        float partial = event.getPartialTick();
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot)));
-        // P1 uses the native player collision/eye contract. Fit the existing Fumo to that body,
-        // including crouching/swimming height, rather than hiding a 1.8m body inside a tiny model.
+        pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot)));
+        // Preserve the Fumo's native plushie aspect ratio via uniform scaling so neither the
+        // Pigmee body nor its armor/tool mounts stretch vertically.
         var bounds = model.getBlockState().getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).bounds();
-        pose.scale((float) (player.getBbWidth() / bounds.getXsize()),
-                (float) (player.getBbHeight() / bounds.getYsize()), (float) (player.getBbWidth() / bounds.getZsize()));
+        float widthScale = (float) (player.getBbWidth() / bounds.getXsize());
+        float heightScale = (float) (player.getBbHeight() / bounds.getYsize());
+        float uniformScale = Math.min(widthScale, heightScale);
+        if (player.isCrouching()) {
+            uniformScale *= 0.92F;
+        }
+        float walkSpeed = Math.min(1.0F, player.walkAnimation.speed(partial));
+        float walkPos = player.walkAnimation.position(partial);
+        float waddle = Mth.sin(walkPos * 0.9F) * 6.0F * walkSpeed;
+        float bounce = Math.abs(Mth.cos(walkPos * 0.9F)) * 0.05F * walkSpeed;
+        float hover = player.getAbilities().flying && !player.onGround()
+                ? Mth.sin((player.tickCount + partial) * 0.12F) * 0.05F + 0.06F
+                : 0.0F;
+        float swing = player.getAttackAnim(partial);
+        float pitchNod = (player.isCrouching() ? -8.0F : 0.0F)
+                - (swing > 0.0F ? Mth.sin(Mth.sqrt(swing) * Mth.PI) * 12.0F : 0.0F);
+        pose.translate(0.0, bounce + hover, 0.0);
+        if (waddle != 0.0F) {
+            pose.mulPose(Axis.ZP.rotationDegrees(waddle));
+        }
+        if (pitchNod != 0.0F) {
+            pose.mulPose(Axis.XP.rotationDegrees(pitchNod));
+        }
+        pose.scale(uniformScale, uniformScale, uniformScale);
         pose.translate(-bounds.getCenter().x, -bounds.minY, -bounds.getCenter().z);
-        RENDERER.render(model, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight(), OverlayTexture.NO_OVERLAY);
-        if (player instanceof net.minecraft.client.player.AbstractClientPlayer client) PigmeeGearRenderer.render(client, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight());
+        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(player.hurtTime > 0 || player.deathTime > 0));
+        RENDERER.render(model, partial, pose, event.getMultiBufferSource(), event.getPackedLight(), overlay);
+        if (player instanceof net.minecraft.client.player.AbstractClientPlayer client) PigmeeGearRenderer.render(client, partial, pose, event.getMultiBufferSource(), event.getPackedLight());
         pose.popPose();
         RENDERED.add(player.getUUID());
     }
