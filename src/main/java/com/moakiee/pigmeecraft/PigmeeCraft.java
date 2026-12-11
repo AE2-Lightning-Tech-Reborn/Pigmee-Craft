@@ -127,8 +127,6 @@ public final class PigmeeCraft {
         container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, com.moakiee.pigmeecraft.config.PigmeeClientConfig.SPEC);
         bus.addListener(this::capabilities);
-        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
-                event.enqueueWork(com.moakiee.pigmeecraft.firework.PigmeeFireworks::registerIngredient));
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();
     }
 

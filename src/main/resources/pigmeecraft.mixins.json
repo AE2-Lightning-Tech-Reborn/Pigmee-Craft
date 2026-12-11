@@ -21,7 +21,7 @@
     "pigfriendship.LivingEntityJumpingAccessor",
     "pigfriendship.PigFriendshipRidingMixin",
     "pigfriendship.PigFriendshipTemptGoalMixin",
-    "recipe.FireworkStarRecipeAccessor",
+    "recipe.FireworkStarRecipeMixin",
     "recipe.RainbowPigmeeRecipeManagerMixin",
     "flight.PigmeeFlightSpeedMixin",
     "flight.PigmeeTrialTeleportMixin",
