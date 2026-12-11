@@ -28,6 +28,7 @@ public final class PigmeeControlScreen extends Screen {
     private boolean ready;
     private boolean miningHeld;
     private boolean curiosKeyHeld;
+    private boolean showHelp;
     private PigmeeMenuStatePacket menu;
     private final PigmeeMenuQueue menuQueue = new PigmeeMenuQueue();
     private int menuPage;
@@ -254,6 +255,7 @@ public final class PigmeeControlScreen extends Screen {
             return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
+        if (key == GLFW.GLFW_KEY_H) { showHelp = !showHelp; return true; }
         if (!held.add(key)) return true;
         if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9) action(0, key - GLFW.GLFW_KEY_1);
         if (key == GLFW.GLFW_KEY_E) action(1, 0);
@@ -299,37 +301,212 @@ public final class PigmeeControlScreen extends Screen {
         if (button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) return true;
         yaw += (float) dx * .25F; pitch = Mth.clamp(pitch + (float) dy * .25F, -90, 90); return true;
     }
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, width, 61, 0xC0000000);
-        graphics.drawCenteredString(font, font.plainSubstrByWidth(identity().getString(), Math.max(20, width - 20)), width / 2, 7, 0xFFFFFF);
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_keys"), width / 2, 20, 0xFFFFFF);
-        boolean bodyDanger = minecraft.player != null
-                && (minecraft.player.hurtTime > 0 || minecraft.player.isOnFire() || minecraft.player.getHealth() <= 6.0F);
-        Component resources = Component.translatable("screen.pigmeecraft.pigmee_control_resources", health(state.health()), health(state.render().absorption()), state.food(), health(minecraft.player == null ? 0 : minecraft.player.getHealth()));
-        if (bodyDanger) resources = resources.copy().append(" · ").append(Component.translatable("screen.pigmeecraft.pigmee_body_danger"));
-        graphics.drawCenteredString(font, resources, width / 2, 33, bodyDanger ? 0xFFFF5555 : 0xFFDD88);
-        var actionLines = font.split(Component.translatable("screen.pigmeecraft.pigmee_control_actions"), Math.max(20, width - 20));
-        for (int i = 0; i < Math.min(2, actionLines.size()); i++) graphics.drawCenteredString(font, actionLines.get(i), width / 2, 46 + i * 11, 0xFFFFFF);
-        if (menu != null) { renderMenu(graphics, mouseX, mouseY); widgetsVisible(); search.render(graphics, mouseX, mouseY, delta); previousPage.render(graphics, mouseX, mouseY, delta); nextPage.render(graphics, mouseX, mouseY, delta); capture(graphics); return; }
-        renderEquipmentAndEffects(graphics, mouseX, mouseY);
-        int left = width / 2 - 90, bottom = height - 25;
-        graphics.fill(left, bottom - 29, left + 180, bottom - 26, 0xFF333333);
-        graphics.fill(left, bottom - 29, left + Math.round(180 * Mth.clamp(state.render().experienceProgress(), 0, 1)), bottom - 26, 0xFF80FF20);
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_xp", state.render().experienceLevel()), width / 2, bottom - 41, 0xAAFF55);
-        graphics.fill(left - 6, bottom - 21, left + 186, height, 0xE0000000);
+    private int variantAccent() {
+        var variant = PigmeeClientIdentity.variant(state.actor());
+        if (variant == null) return 0xFF7DD3FC;
+        return switch (variant) {
+            case NORMAL -> 0xFFF48FB1;
+            case HYPERDIMENSIONAL -> 0xFF5CE1E6;
+            case CREATIVE -> 0xFFFFD54F;
+        };
+    }
+
+    private static void drawGlassPanel(GuiGraphics g, int x1, int y1, int x2, int y2, int bg, int border) {
+        g.fill(x1, y1, x2, y2, bg);
+        g.fill(x1, y1, x2, y1 + 1, border);
+        g.fill(x1, y2 - 1, x2, y2, border);
+        g.fill(x1, y1 + 1, x1 + 1, y2 - 1, border);
+        g.fill(x2 - 1, y1 + 1, x2, y2 - 1, border);
+    }
+
+    private void renderTopPill(GuiGraphics graphics, int accent, boolean bodyDanger) {
+        String idText = identity().getString();
+        boolean flying = (state.render().abilities() & 2) != 0;
+        String modeTag = state.noPhysics() ? Component.translatable("screen.pigmeecraft.pigmee_hud_phase").getString()
+                : flying ? Component.translatable("screen.pigmeecraft.pigmee_hud_flying").getString() : "";
+        String helpTag = menu == null
+                ? Component.translatable(showHelp ? "screen.pigmeecraft.pigmee_hud_help_hide" : "screen.pigmeecraft.pigmee_hud_help_hint").getString()
+                : "";
+        var actor = actor();
+        boolean hasEffects = actor != null && !actor.getActiveEffects().isEmpty();
+        int maxPillW = Math.max(80, width - (hasEffects ? 64 : 16));
+        int extraW = (modeTag.isEmpty() ? 0 : font.width(modeTag) + 12) + (helpTag.isEmpty() ? 0 : font.width(helpTag) + 12);
+        int idMaxW = Math.max(40, maxPillW - 20 - extraW);
+        String shownId = font.plainSubstrByWidth(idText, idMaxW);
+        int contentW = 8 + font.width(shownId) + extraW + 8;
+        int pillW = Math.min(maxPillW, contentW);
+        int x1 = (width - pillW) / 2;
+        int y1 = 6;
+        int y2 = 24;
+        drawGlassPanel(graphics, x1, y1, x1 + pillW, y2, 0x9A10141D, 0x9938465E);
+        graphics.fill(x1 + 2, y1 + 3, x1 + 4, y2 - 3, accent);
+        int cursor = x1 + 8;
+        graphics.drawString(font, shownId, cursor, y1 + 5, 0xFFF1F5F9, true);
+        cursor += font.width(shownId);
+        if (!modeTag.isEmpty()) {
+            cursor += 6;
+            int tagW = font.width(modeTag) + 6;
+            graphics.fill(cursor, y1 + 3, cursor + tagW, y2 - 3, (accent & 0x00FFFFFF) | 0x38000000);
+            graphics.drawString(font, modeTag, cursor + 3, y1 + 5, accent, false);
+            cursor += tagW;
+        }
+        if (!helpTag.isEmpty() && cursor + 6 + font.width(helpTag) <= x1 + pillW - 4) {
+            int hx = x1 + pillW - 6 - font.width(helpTag);
+            graphics.drawString(font, helpTag, hx, y1 + 5, 0xFF94A3B8, false);
+        }
+        if (bodyDanger && minecraft.player != null) {
+            String warn = "⚠ " + Component.translatable("screen.pigmeecraft.pigmee_body_danger").getString()
+                    + " (" + health(minecraft.player.getHealth()) + ")";
+            int warnW = Math.min(width - 16, font.width(warn) + 14);
+            int wx1 = (width - warnW) / 2;
+            drawGlassPanel(graphics, wx1, 27, wx1 + warnW, 42, 0xCC5A1218, 0xFFFF6B6B);
+            graphics.drawCenteredString(font, font.plainSubstrByWidth(warn, warnW - 8), width / 2, 31, 0xFFFFE4E6);
+        }
+    }
+
+    private void renderHelpCard(GuiGraphics graphics, int accent) {
+        if (!showHelp) return;
+        int cardW = Math.min(230, width - 16);
+        var keysLines = font.split(Component.translatable("screen.pigmeecraft.pigmee_control_keys"), cardW - 14);
+        var actLines = font.split(Component.translatable("screen.pigmeecraft.pigmee_control_actions"), cardW - 14);
+        int totalLines = keysLines.size() + actLines.size();
+        int cardH = 22 + totalLines * 10 + 6;
+        int x1 = 8, y1 = 30;
+        drawGlassPanel(graphics, x1, y1, x1 + cardW, y1 + cardH, 0xB810141D, 0xAA38465E);
+        graphics.fill(x1 + 1, y1 + 1, x1 + cardW - 1, y1 + 3, accent);
+        graphics.drawString(font, Component.translatable("screen.pigmeecraft.pigmee_hud_help_title"), x1 + 7, y1 + 7, accent, true);
+        int y = y1 + 20;
+        for (var line : keysLines) { graphics.drawString(font, line, x1 + 7, y, 0xFFE2E8F0, false); y += 10; }
+        y += 2;
+        for (var line : actLines) { graphics.drawString(font, line, x1 + 7, y, 0xFFCBD5E1, false); y += 10; }
+    }
+
+    private void renderCrosshairOrLoading(GuiGraphics graphics, int accent) {
+        int cx = width / 2, cy = height / 2;
+        if (!ready) {
+            String dots = ".".repeat((waitingTicks / 6) % 4);
+            String label = Component.translatable("screen.pigmeecraft.pigmee_loading").getString() + dots;
+            int boxW = Math.min(width - 20, font.width(label) + 22);
+            drawGlassPanel(graphics, cx - boxW / 2, cy - 11, cx + boxW / 2, cy + 11, 0xC810141D, accent);
+            graphics.drawCenteredString(font, label, cx, cy - 4, 0xFFF1F5F9);
+            return;
+        }
+        // Minimalist geometric crosshair with subtle shadow for visibility on both bright and dark blocks.
+        graphics.fill(cx - 5, cy - 1, cx + 6, cy + 2, 0x55000000);
+        graphics.fill(cx - 1, cy - 5, cx + 2, cy + 6, 0x55000000);
+        graphics.fill(cx - 4, cy, cx + 5, cy + 1, 0xE6FFFFFF);
+        graphics.fill(cx, cy - 4, cx + 1, cy + 5, 0xE6FFFFFF);
+    }
+
+    private void renderBottomDock(GuiGraphics graphics, int mouseX, int mouseY, int accent, boolean bodyDanger) {
+        int hotbarLeft = width / 2 - 91;
+        int hotbarTop = height - 24;
+        // Hotbar dock (182x22)
+        drawGlassPanel(graphics, hotbarLeft, hotbarTop, hotbarLeft + 182, hotbarTop + 22, 0xA810141D, 0x9938465E);
+        for (int slot = 0; slot < 9; slot++) {
+            int sx = hotbarLeft + 2 + slot * 20;
+            int sy = hotbarTop + 2;
+            boolean selected = slot == state.selected();
+            graphics.fill(sx, sy, sx + 18, sy + 18, selected ? 0x88283548 : 0x551B2230);
+            if (selected) {
+                graphics.renderOutline(sx - 1, sy - 1, 20, 20, accent);
+                graphics.renderOutline(sx, sy, 18, 18, 0xDDFFFFFF);
+            }
+            if (slot < state.hotbar().size()) {
+                var stack = state.hotbar().get(slot);
+                graphics.renderItem(stack, sx + 1, sy + 1);
+                graphics.renderItemDecorations(font, stack, sx + 1, sy + 1);
+            }
+        }
+        // Docked offhand slot on the left of the hotbar
+        if (state.inventory().size() == 41 && hotbarLeft >= 30) {
+            int ox = hotbarLeft - 26;
+            drawGlassPanel(graphics, ox, hotbarTop, ox + 22, hotbarTop + 22, 0xA810141D, 0x9938465E);
+            graphics.fill(ox + 2, hotbarTop + 2, ox + 20, hotbarTop + 20, 0x551B2230);
+            var offhand = state.inventory().get(40);
+            graphics.renderItem(offhand, ox + 3, hotbarTop + 3);
+            graphics.renderItemDecorations(font, offhand, ox + 3, hotbarTop + 3);
+            if (!offhand.isEmpty() && mouseX >= ox && mouseX < ox + 22 && mouseY >= hotbarTop && mouseY < hotbarTop + 22) {
+                graphics.renderTooltip(font, offhand, mouseX, mouseY);
+            }
+        }
+        // Slim XP bar directly above hotbar
+        int xpY = hotbarTop - 5;
+        graphics.fill(hotbarLeft, xpY, hotbarLeft + 182, xpY + 3, 0x99121720);
+        int xpFill = Math.round(182 * Mth.clamp(state.render().experienceProgress(), 0, 1));
+        if (xpFill > 0) graphics.fill(hotbarLeft, xpY, hotbarLeft + xpFill, xpY + 3, 0xFF5CE63D);
+        // Compact Health (+Absorption) & Food bars split left/right around centered XP level
+        int barY = hotbarTop - 13;
+        int barW = 76;
+        var actor = actor();
+        float maxHp = actor != null && actor.getMaxHealth() > 0 ? actor.getMaxHealth() : 20.0F;
+        float hpRatio = Mth.clamp(state.health() / maxHp, 0, 1);
+        drawGlassPanel(graphics, hotbarLeft, barY, hotbarLeft + barW, barY + 6, 0x99121720, 0x8038465E);
+        int hpFill = Math.round((barW - 2) * hpRatio);
+        if (hpFill > 0) graphics.fill(hotbarLeft + 1, barY + 1, hotbarLeft + 1 + hpFill, barY + 5, 0xFFE54858);
+        float absorption = state.render().absorption();
+        if (absorption > 0) {
+            int absFill = Math.round((barW - 2) * Mth.clamp(absorption / maxHp, 0, 1));
+            if (absFill > 0) graphics.fill(hotbarLeft + 1, barY + 1, hotbarLeft + 1 + absFill, barY + 3, 0xFFFACC15);
+        }
+        int foodX = hotbarLeft + 182 - barW;
+        float foodRatio = Mth.clamp(state.food() / 20.0F, 0, 1);
+        drawGlassPanel(graphics, foodX, barY, foodX + barW, barY + 6, 0x99121720, 0x8038465E);
+        int foodFill = Math.round((barW - 2) * foodRatio);
+        if (foodFill > 0) graphics.fill(foodX + 1, barY + 1, foodX + 1 + foodFill, barY + 5, 0xFFE09F3E);
+
+        int xpLevel = state.render().experienceLevel();
+        if (xpLevel > 0) {
+            graphics.drawCenteredString(font, String.valueOf(xpLevel), width / 2, barY - 2, 0xFF8CFF5E);
+        }
+        // Crisp tiny readout row directly above bars
+        int labelY = barY - 10;
+        String hpText = Component.translatable("screen.pigmeecraft.pigmee_hud_hp",
+                absorption > 0 ? health(state.health()) + "+" + health(absorption) : health(state.health())).getString();
+        graphics.drawString(font, hpText, hotbarLeft, labelY, absorption > 0 ? 0xFFFDE047 : 0xFFFCA5A5, true);
+        String foodText = Component.translatable("screen.pigmeecraft.pigmee_hud_food", state.food()).getString();
+        graphics.drawString(font, foodText, hotbarLeft + 182 - font.width(foodText), labelY, 0xFFFCD34D, true);
+        if (!bodyDanger && minecraft.player != null) {
+            String bodyLabel = Component.translatable("screen.pigmeecraft.pigmee_hud_body_short", health(minecraft.player.getHealth())).getString();
+            int bx = hotbarLeft + 182 + 6;
+            if (bx + font.width(bodyLabel) < width - 4) {
+                graphics.drawString(font, bodyLabel, bx, hotbarTop + 7, 0xFF94A3B8, true);
+            }
+        }
+        // Show transient action status pill only when non-ready (no idle clutter)
         String actionKey = switch (state.actionResult()) {
             case "selected", "released", "attacked", "used", "swapped", "dropped" -> "ready";
             default -> state.actionResult();
         };
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_action." + actionKey), width / 2, bottom - 16, 0xFFDD88);
-        for (int slot = 0; slot < 9; slot++) {
-            int x = left + slot * 20;
-            graphics.renderOutline(x - 2, bottom - 2, 20, 20, slot == state.selected() ? 0xFFFFFF55 : 0xFF666666);
-            var stack = state.hotbar().get(slot);
-            graphics.renderItem(stack, x, bottom);
-            graphics.renderItemDecorations(font, stack, x, bottom);
+        if (!"ready".equals(actionKey)) {
+            String statusText = Component.translatable("screen.pigmeecraft.pigmee_action." + actionKey).getString();
+            int sw = Math.min(width - 20, font.width(statusText) + 14);
+            int sy = labelY - 16;
+            drawGlassPanel(graphics, width / 2 - sw / 2, sy, width / 2 + sw / 2, sy + 13, 0xB010141D, 0x99F59E0B);
+            graphics.drawCenteredString(font, statusText, width / 2, sy + 3, 0xFFFDE68A);
         }
-        graphics.drawCenteredString(font, ready ? Component.literal("+") : Component.translatable("screen.pigmeecraft.pigmee_loading"), width / 2, height / 2 - 4, 0xFFFFFF);
+    }
+
+    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        int accent = variantAccent();
+        boolean bodyDanger = minecraft.player != null
+                && (minecraft.player.hurtTime > 0 || minecraft.player.isOnFire() || minecraft.player.getHealth() <= 6.0F);
+        if (menu != null) {
+            graphics.fill(0, 0, width, height, 0x48080B12);
+            renderTopPill(graphics, accent, bodyDanger);
+            renderMenu(graphics, mouseX, mouseY);
+            widgetsVisible();
+            search.render(graphics, mouseX, mouseY, delta);
+            previousPage.render(graphics, mouseX, mouseY, delta);
+            nextPage.render(graphics, mouseX, mouseY, delta);
+            capture(graphics);
+            return;
+        }
+        renderTopPill(graphics, accent, bodyDanger);
+        renderHelpCard(graphics, accent);
+        renderEquipmentAndEffects(graphics, mouseX, mouseY);
+        renderBottomDock(graphics, mouseX, mouseY, accent, bodyDanger);
+        renderCrosshairOrLoading(graphics, accent);
     }
     private Component identity() {
         var actor = actor(); var variant = PigmeeClientIdentity.variant(state.actor());
@@ -339,19 +516,32 @@ public final class PigmeeControlScreen extends Screen {
     }
     private static String health(float value) { return String.format(java.util.Locale.ROOT, "%.1f", value); }
     private void renderEquipmentAndEffects(GuiGraphics graphics, int mouseX, int mouseY) {
-        if (state.inventory().size() == 41) for (int i = 0; i < 5; i++) {
-            int index = i < 4 ? 39 - i : 40, y = 74 + i * 22; var stack = state.inventory().get(index);
-            graphics.fill(6, y - 2, 26, y + 18, 0xC0000000); graphics.renderOutline(6, y - 2, 20, 20, 0xFF6699BB);
-            graphics.renderItem(stack, 8, y); graphics.renderItemDecorations(font, stack, 8, y);
-            if (!stack.isEmpty() && mouseX >= 6 && mouseX < 26 && mouseY >= y - 2 && mouseY < y + 18) graphics.renderTooltip(font, stack, mouseX, mouseY);
+        // Compact 4-slot armor strip tucked cleanly in the bottom-left corner (offhand is docked beside the hotbar).
+        if (state.inventory().size() == 41) {
+            int baseY = Math.max(30, height - 86);
+            for (int i = 0; i < 4; i++) {
+                int index = 39 - i;
+                int y = baseY + i * 20;
+                var stack = state.inventory().get(index);
+                boolean empty = stack.isEmpty();
+                drawGlassPanel(graphics, 6, y, 24, y + 18, empty ? 0x4410141D : 0x9A10141D, empty ? 0x4438465E : 0xAA5B8FB9);
+                if (!empty) {
+                    graphics.renderItem(stack, 7, y + 1);
+                    graphics.renderItemDecorations(font, stack, 7, y + 1);
+                    if (mouseX >= 6 && mouseX < 24 && mouseY >= y && mouseY < y + 18) graphics.renderTooltip(font, stack, mouseX, mouseY);
+                }
+            }
         }
         var actor = actor(); if (actor == null) return; int offset = 0;
         for (var effect : actor.getActiveEffects().stream().sorted().toList()) {
             var extension = net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions.of(effect);
             if (!effect.showIcon() || !extension.isVisibleInGui(effect)) continue;
-            int columns = Math.max(1, (width / 4) / 24), x = width - 26 - (offset % columns) * 24, y = 74 + (offset / columns) * 24;
-            if (y + 22 > height - 70) break; offset++;
-            graphics.fill(x, y, x + 22, y + 22, effect.getEffect().value().isBeneficial() ? 0xD0335533 : 0xD0663333);
+            int columns = Math.max(1, (width / 4) / 24);
+            int x = width - 26 - (offset % columns) * 24;
+            int y = 6 + (offset / columns) * 24;
+            if (y + 22 > height - 60) break; offset++;
+            boolean beneficial = effect.getEffect().value().isBeneficial();
+            drawGlassPanel(graphics, x, y, x + 22, y + 22, beneficial ? 0x9012241A : 0x902C1418, beneficial ? 0xAA4ADE80 : 0xAAF87171);
             if (!extension.renderGuiIcon(effect, minecraft.gui, graphics, x, y, 0, 1)) graphics.blit(x + 2, y + 2, 0, 18, 18, minecraft.getMobEffectTextures().get(effect.getEffect()));
             if (mouseX >= x && mouseX < x + 22 && mouseY >= y && mouseY < y + 22) graphics.renderTooltip(font, java.util.List.of(effect.getEffect().value().getDisplayName(),
                     net.minecraft.world.effect.MobEffectUtil.formatDuration(effect, 1, actor.level().tickRateManager().tickrate())), java.util.Optional.empty(), mouseX, mouseY);
@@ -398,35 +588,72 @@ public final class PigmeeControlScreen extends Screen {
                 && (title.getKey().equals("screen.pigmeecraft.pigmee_curios_title")
                 || title.getKey().equals("screen.pigmeecraft.pigmee_curios_cosmetic_title"));
     }
+    private void drawFittedCenteredString(GuiGraphics graphics, String text, int centerX, int y, int maxWidth, int color) {
+        int textW = font.width(text);
+        if (textW <= maxWidth || maxWidth <= 20) {
+            graphics.drawCenteredString(font, font.plainSubstrByWidth(text, Math.max(20, maxWidth)), centerX, y, color);
+            return;
+        }
+        float scale = Math.max(0.72F, (float) maxWidth / textW);
+        String fitted = textW * scale <= maxWidth ? text : font.plainSubstrByWidth(text, (int) (maxWidth / scale));
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(centerX, y + 4.0F, 0.0F);
+        pose.scale(scale, scale, 1.0F);
+        graphics.drawCenteredString(font, fitted, 0, -4, color);
+        pose.popPose();
+    }
+
     private void renderMenu(GuiGraphics graphics, int mouseX, int mouseY) {
         menuMouseX = mouseX; menuMouseY = mouseY;
-        int left = (width - menuColumns() * 22) / 2;
+        int cols = menuColumns(), rows = menuRows();
+        int left = (width - cols * 22) / 2;
         var slots = visibleSlots(); int pages = Math.max(1, (slots.size() + pageSize() - 1) / pageSize());
         if (menuPage >= pages) { menuPage = pages - 1; layoutRevision++; }
-        graphics.fill(left - 8, 65, left + menuColumns() * 22 + 8, 96 + menuRows() * 22 + 28, 0xEE111111);
-        graphics.drawCenteredString(font, font.plainSubstrByWidth(menu.title().getString(), Math.max(20, width - 30)), width / 2, 69, 0xFFFFFF);
+        int panelLeft = left - 10, panelTop = 58, panelRight = left + cols * 22 + 10, panelBottom = 96 + rows * 22 + 28;
+        int accent = variantAccent();
+        drawGlassPanel(graphics, panelLeft, panelTop, panelRight, panelBottom, 0xE6131822, 0xCC3C4B66);
+        graphics.fill(panelLeft + 1, panelTop + 1, panelRight - 1, panelTop + 3, accent);
+        graphics.fill(panelLeft + 1, panelTop + 3, panelRight - 1, 92, 0x801A2232);
+        graphics.fill(panelLeft + 1, 92, panelRight - 1, 93, 0x8038465E);
+        int innerWidth = Math.max(20, panelRight - panelLeft - 14);
+        drawFittedCenteredString(graphics, menu.title().getString(), width / 2, 65, innerWidth, 0xFFF8FAFC);
         boolean creative = menu.slots().stream().anyMatch(view -> view.inventoryIndex() == -2);
         String keys = creative ? "screen.pigmeecraft.pigmee_creative_keys"
                 : curiosMenu() ? "screen.pigmeecraft.pigmee_curios_keys" : "screen.pigmeecraft.pigmee_menu_keys";
-        graphics.drawCenteredString(font, Component.translatable(keys), width / 2, 82, 0xCCCCCC);
+        drawFittedCenteredString(graphics, Component.translatable(keys).getString(), width / 2, 78, innerWidth, 0xFF94A3B8);
         int hovered = menuSlot(mouseX, mouseY);
         for (int offset = 0; offset < pageSize() && menuPage * pageSize() + offset < slots.size(); offset++) {
             int slot = slots.get(menuPage * pageSize() + offset);
-            int x = left + offset % menuColumns() * 22, y = 96 + offset / menuColumns() * 22;
+            int x = left + offset % cols * 22, y = 96 + offset / cols * 22;
             var view = menu.slots().get(slot);
-            graphics.renderOutline(x, y, 20, 20, slot == hovered ? 0xFFFFFF55 : view.inventoryIndex() == -2 ? 0xFFFFAA66 : view.inventoryIndex() < 0 ? 0xFFAAAAAA : 0xFF6699BB);
-            graphics.renderItem(view.stack(), x + 2, y + 2); graphics.renderItemDecorations(font, view.stack(), x + 2, y + 2);
+            boolean isHovered = slot == hovered;
+            int border = isHovered ? 0xFFFFE066
+                    : view.inventoryIndex() == -2 ? 0xCCFFB74D
+                    : view.inventoryIndex() < 0 ? 0x887C8BA1 : 0xBB60A5FA;
+            graphics.fill(x + 1, y + 1, x + 19, y + 19, isHovered ? 0xCC2C3A52 : 0xAA1B2230);
+            graphics.renderOutline(x, y, 20, 20, border);
+            graphics.renderItem(view.stack(), x + 2, y + 2);
+            graphics.renderItemDecorations(font, view.stack(), x + 2, y + 2);
         }
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_page", menuPage + 1, pages), width / 2, 100 + menuRows() * 22, 0xCCCCCC);
-        if (menuQueue.notice() != null) graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_" + menuQueue.notice()), width / 2, 111 + menuRows() * 22, 0xFFDD88);
+        int footerY = 96 + rows * 22 + 4;
+        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_menu_page", menuPage + 1, pages), width / 2, footerY, 0xFFCBD5E1);
+        if (menuQueue.notice() != null) {
+            graphics.drawCenteredString(font, font.plainSubstrByWidth(Component.translatable("screen.pigmeecraft.pigmee_menu_" + menuQueue.notice()).getString(), innerWidth), width / 2, footerY + 11, 0xFFFDE047);
+        }
         if (hovered >= 0) {
             var view = menu.slots().get(hovered);
-            if (menuQueue.notice() == null) graphics.drawCenteredString(font, Component.translatable(view.inventoryIndex() == -2 ? "screen.pigmeecraft.pigmee_creative_source" : view.inventoryIndex() < 0 ? "screen.pigmeecraft.pigmee_menu_container_slot" : "screen.pigmeecraft.pigmee_menu_inventory_slot",
-                    view.inventoryIndex() < 0 ? hovered + 1 : view.inventoryIndex() + 1), width / 2, 111 + menuRows() * 22, 0x88CCFF);
+            if (menuQueue.notice() == null) {
+                String slotInfo = Component.translatable(view.inventoryIndex() == -2 ? "screen.pigmeecraft.pigmee_creative_source"
+                        : view.inventoryIndex() < 0 ? "screen.pigmeecraft.pigmee_menu_container_slot" : "screen.pigmeecraft.pigmee_menu_inventory_slot",
+                        view.inventoryIndex() < 0 ? hovered + 1 : view.inventoryIndex() + 1).getString();
+                graphics.drawCenteredString(font, font.plainSubstrByWidth(slotInfo, innerWidth), width / 2, footerY + 11, 0xFF7DD3FC);
+            }
             if (menu.carried().isEmpty() && !view.stack().isEmpty()) graphics.renderTooltip(font, view.stack(), mouseX, mouseY);
         }
         if (!menu.carried().isEmpty()) {
-            graphics.renderItem(menu.carried(), mouseX - 8, mouseY - 8); graphics.renderItemDecorations(font, menu.carried(), mouseX - 8, mouseY - 8);
+            graphics.renderItem(menu.carried(), mouseX - 8, mouseY - 8);
+            graphics.renderItemDecorations(font, menu.carried(), mouseX - 8, mouseY - 8);
         }
     }
     private static com.google.gson.JsonObject uiResult(String status) { var result = new com.google.gson.JsonObject(); result.addProperty("status", status); return result; }

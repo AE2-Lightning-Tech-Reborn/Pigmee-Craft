@@ -910,6 +910,18 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 - 完整构建及 **45/45 JUnit** 通过。
 - 本体 GameTest：`core-release`（**12/12**，新增 `actorDeathNotifiesControllerEvenWhenBroadcastDisabledAndOperatorDeathExitsImmediately` 覆盖关闭全局广播时的 `actor_dead` 退控包、专用死亡通知与操作者死亡即时释放）与 `core-death`（**7/7**）全部通过，报告目录 `20261212-005339`。
 
+## 第六十三阶段　遥控 HUD 与代理菜单界面优化
+
+针对此前遥控界面顶部 61px 通栏黑条遮挡视野、底部与侧栏布局简陋的问题，重做 `PigmeeControlScreen` 绘制层，同时完整保留菜单槽位网格坐标公式与全部客户端反射探针契约：
+
+- 顶部通栏替换为仅 18px 高的居中半透明玻璃状态胶囊，左侧 2px 按猪咪类型着色（普通粉／超维青／创造金），含飞行／相位徽标与 `[H] 帮助` 开关；键位帮助卡片默认折叠，按 `H` 在左上角展开或收起；仅在操作者本体受伤、着火或生命 ≤ 6 时在胶囊下方弹出红色危险警示条。
+- 底部居中改用原生风格的紧凑快捷栏（182×22）＋左侧副手停靠槽＋ 3px 经验条＋左右分离的生命／吸收与饱食进度条＋右侧本体生命简示；动作状态胶囊仅在非空闲时弹出；四格护甲停靠左下角且空槽低透明度淡化，状态效果移至右上角 `y=6`；中央改用带细阴影的几何十字准星与居中加载卡片。
+- 代理菜单改用半透明玻璃窗口与顶边类型色条、自适应缩放副标题行（避免宽提示截断）及区分来源的柔和槽位边框，保持全部点击与分页坐标不变。
+
+2026-12-12，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+- 真实客户端 JVM **3/3 通过**并完成实际截图核对：`core-vanilla-state`（`client-20261212-010205-671-core-vanilla-state`，核对 `pigmee-hud.png`）、`core-vanilla-menus`（`client-20261212-010323-069-core-vanilla-menus`，覆盖 32 连点、640×480 分页、创造目录与飞行，核对 `pigmee-creative-catalog.png`）与 `core-vanilla-ui`（`client-20261212-010721-789-core-vanilla-ui`，覆盖客户端 HTTP `ui_inspect`/`ui_action`、原生拖动与 MCP PNG 截图，核对 `pigmee-ui.png`）。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
