@@ -51,7 +51,8 @@
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",
     "PigmeeRemoteChunkTrackingMixin",
-    "PigmeeRemoteEntityTrackingMixin"
+    "PigmeeRemoteEntityTrackingMixin",
+    "PigmeeRemoteSoundBroadcastMixin"
   ],
   "client": [
     "lt.LightningBoltRendererMixin",
@@ -71,7 +72,9 @@
     "client.PigmeeClientListenerAccess",
     "client.PigmeeClientRendererAccess",
     "client.PigmeeLevelRendererAccess",
-    "client.PigmeeDimensionRendererMixin"
+    "client.PigmeeDimensionRendererMixin",
+    "client.PigmeeClientSoundMixin",
+    "client.PigmeeClientAmbientSoundMixin"
   ],
   "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
 }

@@ -38,6 +38,21 @@ public final class PigmeeDimensionClientTests {
     private static CompletableFuture<Void> work;
     private static Vec3 ownerPosition;
     private static double actorStartZ;
+    private static final java.util.List<String> HEARD = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onPositionSound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition event) {
+        if (Boolean.getBoolean("pigmeecraft.pigmeeDimensionClientProbe") && event.getLevel().isClientSide() && event.getSound() != null) {
+            HEARD.add(event.getLevel().dimension().location() + "|" + event.getSound().value().getLocation());
+        }
+    }
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onEntitySound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity event) {
+        if (Boolean.getBoolean("pigmeecraft.pigmeeDimensionClientProbe") && event.getLevel().isClientSide() && event.getSound() != null) {
+            HEARD.add(event.getLevel().dimension().location() + "|" + event.getSound().value().getLocation());
+        }
+    }
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
@@ -64,7 +79,8 @@ public final class PigmeeDimensionClientTests {
                                 + " block=" + mc.level.getBlockState(TARGET))
                         + " view=" + (view == null ? "closed" : view.dimension().location() + " "
                                 + view.getBlockState(TARGET) + " light=" + view.getBrightness(LightLayer.BLOCK, LIGHT)
-                                + " stand=" + hasStand(view) + " chunks=" + view.getChunkSource().getLoadedChunksCount()));
+                                + " stand=" + hasStand(view) + " chunks=" + view.getChunkSource().getLoadedChunksCount())
+                                + " heard=" + HEARD);
             }
             if (mc.player == null || mc.getSingleplayerServer() == null || mc.level == null || ticks % 10 != 0) return;
             if (work != null) {
@@ -117,8 +133,19 @@ public final class PigmeeDimensionClientTests {
                             && mc.getCameraEntity() == mc.player && mc.level.getBlockState(TARGET).is(Blocks.OBSIDIAN)
                             && mc.player.position().distanceToSqr(ownerPosition) < .01, "body remains in the Overworld");
                     token = PigmeeControlScreen.renderState().token();
-                    server(mc, owner -> require(PigmeeWorkstationRuntime.manager(owner.server).controls().isReady(owner, token),
-                            "server accepted client readiness handshake for detached dimension view"));
+                    HEARD.clear();
+                    server(mc, owner -> {
+                        var manager = PigmeeWorkstationRuntime.manager(owner.server);
+                        require(manager.controls().isReady(owner, token),
+                                "server accepted client readiness handshake for detached dimension view");
+                        var actor = manager.active(netherActor);
+                        var nether = actor.serverLevel();
+                        var stand = nether.getEntity(standId);
+                        nether.playSound(actor, FLOOR, net.minecraft.sounds.SoundEvents.GHAST_AMBIENT, net.minecraft.sounds.SoundSource.HOSTILE, 1, 1);
+                        nether.playSound(null, stand, net.minecraft.sounds.SoundEvents.ARMOR_STAND_HIT, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+                        actor.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        owner.serverLevel().playSound(null, FLOOR, net.minecraft.sounds.SoundEvents.VILLAGER_CELEBRATE, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+                    });
                     require(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(TARGET),
                             "native pick hits the Nether block at overlapping coordinates");
                     mc.screen.keyPressed(GLFW.GLFW_KEY_E, 0, 0);
@@ -127,6 +154,12 @@ public final class PigmeeDimensionClientTests {
                 case 3 -> {
                     var view = PigmeeControlScreen.dimensionLevel();
                     if (view == null || !view.getBlockState(TARGET.north()).is(Blocks.SMOOTH_STONE)) return;
+                    require(HEARD.contains(Level.NETHER.location() + "|" + net.minecraft.sounds.SoundEvents.GHAST_AMBIENT.getLocation())
+                            && HEARD.contains(Level.NETHER.location() + "|" + net.minecraft.sounds.SoundEvents.ARMOR_STAND_HIT.getLocation())
+                            && HEARD.contains(Level.NETHER.location() + "|" + net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME.getLocation()),
+                            "cross-dimension positional, entity, and notify sounds play on detached Nether level: " + HEARD);
+                    require(HEARD.stream().noneMatch(entry -> entry.endsWith("|" + net.minecraft.sounds.SoundEvents.VILLAGER_CELEBRATE.getLocation())),
+                            "overlapping-coordinate Overworld sound is suppressed while observing Nether: " + HEARD);
                     actorStartZ = view.getPlayerByUUID(netherActor).getZ();
                     mc.screen.keyPressed(GLFW.GLFW_KEY_W, 0, 0);
                 }
@@ -187,6 +220,7 @@ public final class PigmeeDimensionClientTests {
                     if (mc.screen instanceof PigmeeControlScreen) return;
                     require(PigmeeControlScreen.dimensionLevel() == null && mc.level.getBlockState(TARGET).is(Blocks.OBSIDIAN),
                             "remote death releases the detached cache and leaves the body world intact");
+                    HEARD.clear();
                     server(mc, owner -> {
                         var manager = PigmeeWorkstationRuntime.manager(owner.server);
                         var embedded = owner.server.getWorldData().getLoadedPlayerTag();
@@ -201,10 +235,12 @@ public final class PigmeeDimensionClientTests {
                                 "native host loading prefers the newer playerdata over its older embedded snapshot");
                         require(manager.recoverDeathInventory(owner, endActor).received() == 0,
                                 "host reload keeps the claim receipt");
+                        owner.serverLevel().playSound(null, FLOOR, net.minecraft.sounds.SoundEvents.VILLAGER_CELEBRATE, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
                         System.out.println("PIGMEE_INTEGRATED_RECOVERY_PASS");
                     });
                 }
                 case 9 -> {
+                    if (!HEARD.contains(Level.OVERWORLD.location() + "|" + net.minecraft.sounds.SoundEvents.VILLAGER_CELEBRATE.getLocation())) return;
                     finish(null);
                     return;
                 }

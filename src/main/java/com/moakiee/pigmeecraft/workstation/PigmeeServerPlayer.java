@@ -275,7 +275,8 @@ public final class PigmeeServerPlayer extends ServerPlayer {
             var dimension = manager.controls().dimensionView((PigmeeServerPlayer) player);
             if (dimension != null) dimension.accept(packet);
             if (packet instanceof net.minecraft.network.protocol.game.ClientboundMapItemDataPacket map) manager.controls().forwardMap((PigmeeServerPlayer) player, map);
-            else if (!player.isRemoved() && manager.active(player.getUUID()) == player
+            else if (dimension == null) manager.controls().forwardActorSound((PigmeeServerPlayer) player, packet);
+            if (!player.isRemoved() && manager.active(player.getUUID()) == player
                     && (packet instanceof net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket update && update.getEntityId() == player.getId()
                         || packet instanceof net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket removal && removal.entityId() == player.getId())) {
                 // Exclude the subject's own sink; foreign effect IDs are ignored by other bodies' sinks.

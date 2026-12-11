@@ -264,6 +264,116 @@ public final class PigmeeReleaseGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "empty", batch = "remote_audio", timeoutTicks = 120)
+    public static void remoteAndCrossDimensionAudioForwarding(GameTestHelper h) {
+        var f = new Fixture(h, true);
+        var pos = f.actor.chunkPosition();
+        var nether = f.level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        var netherPos = new BlockPos(32, 100, 32);
+        nether.setBlockAndUpdate(netherPos.below(), Blocks.NETHERRACK.defaultBlockState());
+        var netherActor = f.manager.create(f.owner.getUUID(), nether, Vec3.atBottomCenterOf(netherPos), 0);
+        var netherChunk = netherActor.chunkPosition();
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(
+                        f.level.getChunkSource().chunkMap.getChunkToSend(pos.toLong()) != null
+                                && nether.getChunkSource().chunkMap.getChunkToSend(netherChunk.toLong()) != null,
+                        "remote and cross-dimension actor chunks reach sendable state"))
+                .thenExecute(() -> {
+                    var leases = f.manager.controls();
+                    try {
+                        var lease = leases.acquire(f.owner, f.actor.getUUID());
+                        leases.open(lease);
+                        f.owner.audioPackets.clear();
+
+                        // No audio forwards before client readiness confirmation.
+                        f.level.playSound(f.actor, f.actor.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        f.level.playSound(null, f.actor, net.minecraft.sounds.SoundEvents.VILLAGER_YES, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+                        f.level.levelEvent(f.actor, 2001, f.actor.blockPosition(), net.minecraft.world.level.block.Block.getId(Blocks.STONE.defaultBlockState()));
+                        f.actor.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+                        h.assertTrue(f.owner.audioPackets.isEmpty(), "audio blocked before readiness confirmation: " + f.owner.audioPackets.size());
+
+                        for (int batch = 0; batch < 16 && f.owner.connection.chunkSender.isPending(pos.toLong()); batch++) {
+                            f.owner.connection.chunkSender.sendNextChunks(f.owner);
+                            f.owner.connection.chunkSender.onChunkBatchReceivedByClient(64.0F);
+                        }
+                        h.assertTrue(leases.confirmReady(f.owner, lease.token), "remote lease ready");
+                        f.owner.audioPackets.clear();
+
+                        // Forward distant positional (including except==actor), entity, levelEvent, notify and stop sound packets.
+                        f.level.playSound(f.actor, f.actor.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        f.level.playSound(null, f.actor, net.minecraft.sounds.SoundEvents.VILLAGER_YES, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+                        f.level.levelEvent(f.actor, 2001, f.actor.blockPosition(), net.minecraft.world.level.block.Block.getId(Blocks.STONE.defaultBlockState()));
+                        f.actor.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+                        f.actor.connection.send(new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(
+                                net.minecraft.sounds.SoundEvents.ANVIL_LAND.getLocation(), net.minecraft.sounds.SoundSource.BLOCKS));
+                        h.assertTrue(f.owner.audioPackets.size() == 5, "all five distant audio packets forwarded once: " + f.owner.audioPackets.size());
+
+                        // Excluded owner, out-of-range sound, global level event, and already-within-owner-radius sound do not duplicate.
+                        f.owner.audioPackets.clear();
+                        f.level.playSound(f.owner, f.actor.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        f.level.playSound(null, f.actor.getX() + 100, f.actor.getY(), f.actor.getZ(), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        f.level.globalLevelEvent(1023, f.actor.blockPosition(), 0);
+                        f.owner.moveTo(f.actor.getX() - 2, f.actor.getY(), f.actor.getZ(), 0, 0);
+                        f.level.playSound(f.actor, f.actor.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        h.assertTrue(f.owner.audioPackets.isEmpty(), "excluded, far, global, and already-local sounds are not duplicated: " + f.owner.audioPackets.size());
+
+                        leases.release(f.owner, lease.token);
+                        f.owner.moveTo(f.actor.getX() - 720, f.actor.getY(), f.actor.getZ(), 0, 0);
+                        f.owner.audioPackets.clear();
+                        f.level.playSound(f.actor, f.actor.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        h.assertTrue(f.owner.audioPackets.isEmpty(), "released lease forwards no further sounds");
+
+                        // Cross-dimension forwarding through PigmeeDimensionFramePacket.
+                        UUID netherId = netherActor.getUUID();
+                        f.owner.setItemInHand(InteractionHand.MAIN_HAND, PigmeeItems.PIGMEE_REMOTE_CONTROL.get().getDefaultInstance());
+                        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                                f.owner.getMainHandItem(), tag -> tag.putUUID("PigmeeActor", netherId));
+                        f.owner.dimensionFrames.clear();
+                        var crossLease = leases.acquire(f.owner, netherId);
+                        leases.open(crossLease);
+                        f.owner.dimensionFrames.clear();
+                        nether.playSound(netherActor, netherPos, net.minecraft.sounds.SoundEvents.GHAST_AMBIENT, net.minecraft.sounds.SoundSource.HOSTILE, 1, 1);
+                        h.assertTrue(f.owner.dimensionFrames.isEmpty(), "cross-dimension audio blocked before ready");
+
+                        h.assertTrue(leases.confirmReady(f.owner, crossLease.token), "cross-dimension lease ready");
+                        f.owner.dimensionFrames.clear();
+                        nether.playSound(netherActor, netherPos, net.minecraft.sounds.SoundEvents.GHAST_AMBIENT, net.minecraft.sounds.SoundSource.HOSTILE, 1, 1);
+                        nether.playSound(null, netherActor, net.minecraft.sounds.SoundEvents.BLAZE_AMBIENT, net.minecraft.sounds.SoundSource.HOSTILE, 1, 1);
+                        nether.levelEvent(netherActor, 2001, netherPos, net.minecraft.world.level.block.Block.getId(Blocks.NETHERRACK.defaultBlockState()));
+                        netherActor.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        netherActor.connection.send(new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(
+                                net.minecraft.sounds.SoundEvents.GHAST_AMBIENT.getLocation(), net.minecraft.sounds.SoundSource.HOSTILE));
+                        // Overworld sound at the exact same coordinates must never enter the Nether stream.
+                        f.level.playSound(null, netherPos, net.minecraft.sounds.SoundEvents.VILLAGER_CELEBRATE, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+
+                        var codec = net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE.bind(buf ->
+                                new net.minecraft.network.RegistryFriendlyByteBuf(buf, f.level.registryAccess(),
+                                        net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE)).codec();
+                        int soundCount = 0, entitySoundCount = 0, levelEventCount = 0, stopCount = 0;
+                        for (var frame : f.owner.dimensionFrames) {
+                            h.assertTrue(frame.token().equals(crossLease.token) && frame.offset() == 0 && frame.data().length == frame.length(),
+                                    "audio frame bound to active cross-dimension lease");
+                            var buf = io.netty.buffer.Unpooled.wrappedBuffer(frame.data());
+                            try {
+                                h.assertTrue(buf.readUnsignedByte() == 0, "native packet frame kind");
+                                var decoded = PigmeeDimensionFramePacket.decode(buf, codec);
+                                if (decoded instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket) soundCount++;
+                                else if (decoded instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket) entitySoundCount++;
+                                else if (decoded instanceof net.minecraft.network.protocol.game.ClientboundLevelEventPacket) levelEventCount++;
+                                else if (decoded instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket) stopCount++;
+                            } finally { buf.release(); }
+                        }
+                        h.assertTrue(soundCount == 2 && entitySoundCount == 1 && levelEventCount == 1 && stopCount == 1,
+                                "exact five cross-dimension audio packets forwarded without Overworld bleed: sound=" + soundCount
+                                        + " entity=" + entitySoundCount + " levelEvent=" + levelEventCount + " stop=" + stopCount);
+                    } finally {
+                        f.manager.deactivate(netherActor.getUUID());
+                        f.close();
+                    }
+                })
+                .thenSucceed();
+    }
+
     private static final class Fixture implements AutoCloseable {
         final ServerLevel level; final PigmeeActorManager manager; final Principal owner;
         final PigmeeServerPlayer actor; final PigmeeControlLeases.Lease lease; final PigmeeRemoteView view;
@@ -315,16 +425,28 @@ public final class PigmeeReleaseGameTests {
     }
     private static final class Principal extends ServerPlayer {
         final ArrayList<PigmeeRemoteViewPacket> windows = new ArrayList<>();
+        final ArrayList<net.minecraft.network.protocol.Packet<?>> audioPackets = new ArrayList<>();
+        final ArrayList<PigmeeDimensionFramePacket> dimensionFrames = new ArrayList<>();
         Principal(ServerLevel level) {
             super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ReleaseQA"), ClientInformation.createDefault());
             connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
                     new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), this,
                     net.minecraft.server.network.CommonListenerCookie.createInitial(getGameProfile(), false)) {
                 @Override public boolean isAcceptingMessages() { return true; }
+                @Override public boolean hasChannel(net.minecraft.resources.ResourceLocation id) {
+                    return id.equals(PigmeeDimensionViewPacket.TYPE.id()) || id.equals(PigmeeDimensionFramePacket.TYPE.id());
+                }
                 @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { send(packet, null); }
                 @Override public void send(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
-                    if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket payload
-                            && payload.payload() instanceof PigmeeRemoteViewPacket window) windows.add(window);
+                    if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket payload) {
+                        if (payload.payload() instanceof PigmeeRemoteViewPacket window) windows.add(window);
+                        else if (payload.payload() instanceof PigmeeDimensionFramePacket frame) dimensionFrames.add(frame);
+                    } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket
+                            || packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
+                            || packet instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket
+                            || packet instanceof net.minecraft.network.protocol.game.ClientboundLevelEventPacket) {
+                        audioPackets.add(packet);
+                    }
                 }
             };
         }

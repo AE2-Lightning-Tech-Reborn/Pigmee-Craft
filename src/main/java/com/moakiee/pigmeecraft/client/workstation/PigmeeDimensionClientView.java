@@ -190,7 +190,12 @@ final class PigmeeDimensionClientView {
             try { NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level)); }
             finally {
                 listener.clearLevel();
-                try { renderer.setLevel(null); }
+                try {
+                    var jukeboxes = ((PigmeeLevelRendererAccess) renderer).pigmeecraft$playingJukeboxSongs();
+                    jukeboxes.values().forEach(mc.getSoundManager()::stop);
+                    jukeboxes.clear();
+                    renderer.setLevel(null);
+                }
                 finally {
                     renderer.close();
                     var buffers = (PigmeeLevelRendererAccess) renderer;

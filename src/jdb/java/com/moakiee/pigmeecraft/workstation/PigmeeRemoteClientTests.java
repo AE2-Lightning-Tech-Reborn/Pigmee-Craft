@@ -35,6 +35,19 @@ public final class PigmeeRemoteClientTests {
     private static volatile ListTag inventory;
     private static volatile Throwable failure;
     private static volatile int stoppedChunkX, cowRuntimeId;
+    private static final java.util.List<net.minecraft.resources.ResourceLocation> HEARD = new java.util.concurrent.CopyOnWriteArrayList<>();
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onPositionSound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition event) {
+        if (Boolean.getBoolean("pigmeecraft.pigmeeRemoteClientProbe") && event.getLevel().isClientSide() && event.getSound() != null) {
+            HEARD.add(event.getSound().value().getLocation());
+        }
+    }
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onEntitySound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity event) {
+        if (Boolean.getBoolean("pigmeecraft.pigmeeRemoteClientProbe") && event.getLevel().isClientSide() && event.getSound() != null) {
+            HEARD.add(event.getSound().value().getLocation());
+        }
+    }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (waitingForNativeStop) {
             if (Minecraft.getInstance().getSingleplayerServer() == null) { waitingForNativeStop = false; Minecraft.getInstance().stop(); }
@@ -169,15 +182,30 @@ public final class PigmeeRemoteClientTests {
                         mc.stop(); return;
                     }
                     mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_W, 0, 0);
+                    HEARD.clear();
                     server(() -> {
                         var level = mc.getSingleplayerServer().overworld();
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        var actor = PigmeeWorkstationRuntime.manager(p.server).active(id);
                         level.setBlockAndUpdate(MARKER, Blocks.DIAMOND_BLOCK.defaultBlockState());
                         var cow = level.getEntity(cowId); cow.moveTo(726.5, 100, .5, 90, 0);
+                        level.playSound(actor, BlockPos.containing(TARGET), net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        level.playSound(null, cow, net.minecraft.sounds.SoundEvents.COW_AMBIENT, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+                        actor.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        level.playSound(null, BlockPos.containing(BODY), net.minecraft.sounds.SoundEvents.BELL_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
                     });
                 }
                 case 3 -> {
                     require(mc.screen instanceof PigmeeControlScreen && mc.level.getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "native remote block updates");
                     require(mc.level.getEntity(cowRuntimeId).getX() > 725, "native remote entity movement updates");
+                    require(HEARD.contains(net.minecraft.sounds.SoundEvents.BELL_BLOCK.getLocation())
+                            && HEARD.contains(net.minecraft.sounds.SoundEvents.COW_AMBIENT.getLocation())
+                            && HEARD.contains(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME.getLocation()),
+                            "distant positional, entity, and notify sounds reach client audio: " + HEARD);
+                    require(!HEARD.contains(net.minecraft.sounds.SoundEvents.BELL_RESONATE.getLocation()),
+                            "out-of-range body sound suppressed while listening through distant actor: " + HEARD);
+                    require(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(BODY) > 400000,
+                            "audio listener camera sits at distant actor");
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                         require(p.position().distanceToSqr(BODY) < .01 && p.getInventory().save(new ListTag()).equals(inventory), "remote input leaves body position/inventory unchanged");
@@ -215,13 +243,18 @@ public final class PigmeeRemoteClientTests {
                     require(rendererFarChunks() <= 0, "exit removes distant ready chunks from optional renderer tracker");
                     require(mc.level.getPlayerByUUID(id) == null && mc.level.getEntity(cowRuntimeId) == null, "exit unpairs distant entities");
                     require(mc.level == originalLevel && mc.getCameraEntity() == mc.player && mc.level.getBlockState(new BlockPos(3, 93, 0)).is(Blocks.STONE), "body world/camera/collision remain intact after release");
+                    HEARD.clear();
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var manager = PigmeeWorkstationRuntime.manager(p.server);
                         var actor = manager.active(id); stoppedChunkX = actor.chunkPosition().x;
                         require(manager.controls().count() == 0 && !PigmeeRemoteView.watches(p, stoppedChunkX, 0), "server subscription/lease released");
                         manager.deactivate(id);
+                        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.BELL_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
                     });
                 }
+                case 7 -> require(HEARD.contains(net.minecraft.sounds.SoundEvents.BELL_RESONATE.getLocation())
+                        && mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(mc.player.position()) < 25,
+                        "exit restores operator body audio reception and listener position: " + HEARD);
                 case 12 -> server(() -> {
                     var level = mc.getSingleplayerServer().overworld();
                     require(level.getChunkSource().getChunkNow(stoppedChunkX, 0) == null, "actor stop actually unloads far chunk without view ticket leak");

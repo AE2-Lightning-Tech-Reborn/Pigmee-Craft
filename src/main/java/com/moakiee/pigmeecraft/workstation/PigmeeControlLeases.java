@@ -325,6 +325,60 @@ public final class PigmeeControlLeases {
         if (!lease.sentMaps.contains(packet.mapId())) syncMaps(lease);
         else lease.controller.connection.send(packet);
     }
+    private static boolean isDirectActorAudio(net.minecraft.network.protocol.Packet<?> packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
+    }
+    private static boolean isBroadcastAudio(net.minecraft.network.protocol.Packet<?> packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundLevelEventPacket event && !event.isGlobalEvent()
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
+    }
+    void forwardActorSound(PigmeeServerPlayer actor, net.minecraft.network.protocol.Packet<?> packet) {
+        if (!isDirectActorAudio(packet)) return;
+        var lease = actors.get(actor.getUUID());
+        if (lease == null || lease.actor != actor || lease.dimension != null || !lease.ready || !mapViewerCurrent(lease)) return;
+        lease.controller.connection.send(packet);
+    }
+    public static void forwardBroadcast(net.minecraft.server.MinecraftServer server,
+            net.minecraft.world.entity.player.Player except, double x, double y, double z, double radius,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+            net.minecraft.network.protocol.Packet<?> packet) {
+        if (!isBroadcastAudio(packet) || !server.isSameThread() || !server.isRunning() || !(radius > 0)) return;
+        var manager = PigmeeWorkstationRuntime.existingManager(server);
+        if (manager == null) return;
+        manager.controls().forwardWorldAudio(except, x, y, z, radius, dimension, packet);
+    }
+    private void forwardWorldAudio(net.minecraft.world.entity.player.Player except, double x, double y, double z,
+            double radius, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+            net.minecraft.network.protocol.Packet<?> packet) {
+        if (actors.isEmpty()) return;
+        double limit = radius * radius;
+        for (var lease : new ArrayList<>(actors.values())) {
+            if (!lease.ready || !mapViewerCurrent(lease)) continue;
+            var actor = lease.actor;
+            var owner = lease.controller;
+            if (owner == except || !actor.level().dimension().equals(dimension)) continue;
+            if (actor.distanceToSqr(x, y, z) >= limit) continue;
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundBlockEventPacket blockEvent) {
+                int cx = blockEvent.getPos().getX() >> 4, cz = blockEvent.getPos().getZ() >> 4;
+                if (lease.dimension != null) {
+                    if (!lease.dimension.tracks(cx, cz)) continue;
+                } else if (lease.remote == null || !lease.remote.tracks(cx, cz)) {
+                    continue;
+                }
+            }
+            if (lease.dimension != null) {
+                lease.dimension.accept(packet);
+            } else {
+                // Vanilla PlayerList.broadcast already sent to the controller when inside the same radius.
+                if (owner.level().dimension().equals(dimension) && owner.distanceToSqr(x, y, z) < limit) continue;
+                owner.connection.send(packet);
+            }
+        }
+    }
 
     public void release(ServerPlayer owner, UUID token) {
         checkThread(owner); var lease = owners.get(owner.getUUID());

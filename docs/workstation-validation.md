@@ -838,6 +838,17 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 - 真实客户端 JVM：**2/2 通过**——同维度 720 格 `remote` 探针验证加载等待阶段保持本体视角并屏蔽按键、区块到达后完成握手；跨维度 `dimension` 探针验证下界与末地独立视图的就绪握手。
 - 真实专用服 TCP：**1/1 专用服及 3/3 TCP 客户端通过**（`connections-20261211-160018-202-core`），包含入侵者伪造确认包拒绝与关服期间确认包安全忽略。
 
+## 第五十八阶段　远距离与跨维度原生音效转发
+
+服务端新增 `PigmeeRemoteSoundBroadcastMixin` 注入 `PlayerList.broadcast` 尾部，并在 `PigmeeServerPlayer.LocalListener` 中转代理直发的 `ClientboundSoundPacket`、`ClientboundSoundEntityPacket` 与 `ClientboundStopSoundPacket`。`PigmeeControlLeases` 仅向已完成就绪确认且租约有效的控制者转发代理半径内的原生音效、非全局 `ClientboundLevelEventPacket` 及已跟踪区块的 `ClientboundBlockEventPacket`：同维度远端在本体未覆盖时直发并避免近距重复；跨维度统一通过 `PigmeeDimensionFramePacket` 发送并在独立客户端维度上下文中执行，退出跨维度视图时停止并清理 `playingJukeboxSongs`。
+
+客户端新增 `PigmeeClientAudio`（订阅 NeoForge `PlayLevelSoundEvent.AtPosition` / `AtEntity`）、`PigmeeClientSoundMixin`（过滤不经过事件的 `ClientLevel.playLocalSound` 与 `levelEvent`）及 `PigmeeClientAmbientSoundMixin`（接管期间暂停本体 `LocalPlayer` 的水下/气泡柱/群系环境音循环）。主摄像机锚定代理使 OpenAL 听音位置与朝向跟随代理；跨维度时屏蔽本体维度同坐标音效，同维度远端时屏蔽超出代理听音范围的本体噪音，退出接管后立即恢复。
+
+2026-12-11，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+- 服务端 GameTest：`core-release` **11/11 通过**（报告目录 `20261211-162203`），新增 `remoteAndCrossDimensionAudioForwarding` 覆盖未就绪拦截、位置（含 `except == actor`）/实体/`levelEvent`/`playNotifySound`/`StopSound` 五类原生音频包、排除本体/超距/全局/近距去重、释放停止转发及跨维度防主世界同坐标串音。
+- 真实客户端 JVM：**2/2 通过**——同维度 720 格 `remote` 探针验证远端位置/实体/直发音效到达客户端、720 格本体噪音屏蔽、听音摄像机锚定及退出恢复；跨维度 `dimension` 探针验证下界独立世界三类音效正常触发、主世界同坐标音效屏蔽及退出后主世界音效恢复。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

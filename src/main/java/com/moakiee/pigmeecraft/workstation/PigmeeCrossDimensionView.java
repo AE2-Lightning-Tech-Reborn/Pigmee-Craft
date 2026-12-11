@@ -126,6 +126,7 @@ public final class PigmeeCrossDimensionView {
     void accept(Packet<?> packet) {
         if (codec == null || streamFailure != null) return;
         if (packet instanceof ClientboundSetChunkCacheCenterPacket || packet instanceof ClientboundForgetLevelChunkPacket) return;
+        if (PigmeeDimensionFramePacket.isAudio(packet) && !lease.ready()) return;
         try { forward(packet); }
         catch (RuntimeException failure) { streamFailure = failure; }
     }

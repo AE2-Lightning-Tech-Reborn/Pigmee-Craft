@@ -71,8 +71,15 @@ public record PigmeeDimensionFramePacket(UUID token, int offset, int length, byt
         }
     }
 
+    static boolean isAudio(Packet<?> packet) {
+        return packet instanceof ClientboundSoundPacket || packet instanceof ClientboundSoundEntityPacket
+                || packet instanceof ClientboundStopSoundPacket
+                || packet instanceof ClientboundLevelEventPacket event && !event.isGlobalEvent();
+    }
+
     static boolean forwards(Packet<?> packet) {
-        return packet instanceof ClientboundAddEntityPacket || packet instanceof ClientboundRemoveEntitiesPacket
+        return isAudio(packet)
+                || packet instanceof ClientboundAddEntityPacket || packet instanceof ClientboundRemoveEntitiesPacket
                 || packet instanceof ClientboundMoveEntityPacket || packet instanceof ClientboundTeleportEntityPacket
                 || packet instanceof ClientboundRotateHeadPacket || packet instanceof ClientboundSetEntityMotionPacket
                 || packet instanceof ClientboundSetEntityDataPacket || packet instanceof ClientboundSetEquipmentPacket
