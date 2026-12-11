@@ -24,6 +24,9 @@ public final class PigmeeCommandDispatcher {
     private final java.util.Set<UUID> transitioning = new java.util.HashSet<>();
     private boolean closed;
     private Object ae2Operations;
+    private int recipeGeneration;
+    int recipeGeneration() { return recipeGeneration; }
+    void recipesReloaded() { recipeGeneration++; if (ae2Operations != null) ((PigmeeAe2Operations) ae2Operations).recipesReloaded((actor, snapshot) -> recordTask(actor, snapshot, null, "AE2_CRAFT")); }
     private static final int MAX_RECEIPTS = 1024;
     private record Receipt(UUID controller, JsonObject request, JsonObject result) {}
     private static final class Control {
@@ -136,6 +139,7 @@ public final class PigmeeCommandDispatcher {
             response.addProperty("receipt_capacity", MAX_RECEIPTS); response.addProperty("lease_ticks", 200);
             response.addProperty("task_history_per_actor", PigmeeTaskStore.PER_ACTOR); response.addProperty("task_history_capacity", PigmeeTaskStore.CAPACITY);
             response.addProperty("native_task_budget", PigmeePerformance.NATIVE_TASKS); response.addProperty("navigation_budget", PigmeePerformance.NAVIGATIONS); response.addProperty("world_action_body_budget", PigmeePerformance.ACTION_BODIES);
+            response.addProperty("recipe_generation", recipeGeneration);
             var operations = new JsonArray();
             for (String name : new String[] {"pigmee.list", "pigmee.status", "pigmee.receipt", "pigmee.new_window", "pigmee.acquire", "pigmee.release", "pigmee.heartbeat", "pigmee.observe",
                     "pigmee.select_slot", "pigmee.input", "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click", "pigmee.menu_close"}) operations.add(name);

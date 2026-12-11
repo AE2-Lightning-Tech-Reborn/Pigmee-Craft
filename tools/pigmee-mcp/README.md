@@ -129,4 +129,8 @@ Mekanism 侧面配置遵循原生安全权限和 NeoForge 交互保护。机器�
 
 任务诊断保存状态、实际进度与原控制来源。重启时，保存的未完成任务返回 `INTERRUPTED` 和 `saved_status`；已经结束的任务保留终态，`restored_diagnostic` 标识从磁盘恢复的记录。AE2 任务也可读取保存的诊断；这些记录提供查询信息，重新作业仍需观察现场、取得新租约并创建新请求。原服务端 ID 和旧修改请求保持失效。
 
+`recipes.inspect` 返回当前运行时配方的 `serializer_id`、原生 `recipe_codec`、数量与组件匹配约束、`recipe_hash` 和 `recipe_generation`。哈希包含原生编码与可读取的物品候选，标签成员变化也会改变哈希；`hash_source` 说明来源。原生编码超过 8192 字符、十层或 2048 节点时返回有界摘要并标记 `codec_truncated`。`machine_conditions.declared` 保存已知配方条件，`requires_native_verification` 列出需要现场核对的供能、结构、工具和实际机器接受情况。
+
+使用读取得到的 `expected_recipe_hash` 调用 `ae2.craft_manual` 或带 `recipe_id` 的 `ae2.encode_pattern`，配方或标签变化时在扣料前返回 `TARGET_CHANGED`。数据包重载更新配方代次，使尚未提交的 AE2 计划失效并保存诊断；重新观察后规划新任务。已经提交的订单继续按原链接查询实际结果，重载不会再次提交订单。
+
 HTTP 请求使用 `POST /v1/command`、`Authorization: Bearer ...` 和 `Content-Type: application/json`。入口绑定回环地址，拒绝浏览器 Origin、重复 JSON 字段和过深输入。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。

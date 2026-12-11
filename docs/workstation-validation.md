@@ -794,6 +794,16 @@ LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 的原生渲
 
 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,502,282 字节，SHA-256 为 `c790e5281a8f8cb7c285ecbb3ebcf56a26fca4a9f70dfa63c4be61c7a5e304b9`。压力样本、汇总、TCP 日志与清理清单保存在 `build/workstation-verification/stage53-performance/`；12 个本阶段临时测试目录已移入回收站。
 
+## 第五十四阶段　运行时配方条件与重载失效
+
+`recipes.inspect` 通过当前注册表和原生配方 codec 返回序列化器、配方 JSON、SHA-256 与配方代次。哈希包含原生组件及解析后的材料候选，标签成员变化也会改变哈希。完整 codec、材料和候选均受字符、深度和节点预算约束；机器条件分别提供配方声明与现场验证要求。
+
+手动合成和带配方 ID 的样板编码支持 `expected_recipe_hash`，在扣料前拒绝已变化的配方及菜单缓存。数据包重载会终止尚未提交的旧 AE2 计划并保存 `TARGET_CHANGED`；已提交的原生订单保留提交链接。真实 AE2 网络验证旧计划拒绝和新计划生产。
+
+本体运行时配方、真实 MCP，AE2／LT 两环境各一项配方、一项重载、十五项终端、九项 Mekanism 及两项电炉产线通过，共覆盖 **58 项 GameTest**；开发补测累计 **113 次通过执行**。完整构建及 **43/43 JUnit** 通过。MCP 夹具以实际时间限制 Python 子进程等待，已知租约失效后重新取得控制，失败清理也会停驻身体。最终 MCP 报告为 `20261211-101028`。
+
+构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,508,126 字节，SHA-256 为 `73058bbbc6ad27bd2b83e5b800d3466e07df4c0cf2c39443e810203d657be9a5`。各轮结果、夹具失败与补测结果保存在 `build/workstation-verification/stage54-runtime-recipes/verification-summary.json`；清理清单保存在同目录。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -826,6 +836,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Suites menus,menu_interactions,authority` 检查原生拖动、确认与队列预算和授权。客户端 `-Probe ui` 验证当前遥控菜单的 HTTP 读取与操作、实际截图及真实 MCP image 内容；`-Probe menus -Curios` 回归原有菜单和饰品操作。
 
 `-Suites performance` 在独立命名空间验证 64 个原生身体、任务与队列上限、预算释放、实际 tick 和寻路耗时。真实连接入口同时检查 TCP 与编码同步字节。
+
+`-Suites recipes,recipe_ae2,ae2_commands` 检查运行时原生 codec、材料标签哈希、旧配方拒绝及真实 AE2 重载计划失效；重载组使用独立世界，避免影响其他终端用例。
 
 `-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
 

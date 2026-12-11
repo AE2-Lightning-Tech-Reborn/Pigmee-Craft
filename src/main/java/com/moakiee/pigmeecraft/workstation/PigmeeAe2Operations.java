@@ -160,6 +160,7 @@ final class PigmeeAe2Operations {
         boolean outputVerified;
         boolean canceled;
         boolean submitted;
+        boolean recipeChanged;
         String submissionFailure;
         Plan(PigmeeServerPlayer actor, String session, MEStorageMenu menu, Future<ICraftingPlan> future) {
             this.actor = actor.getUUID(); this.session = session; this.menu = menu; this.future = future;
@@ -215,6 +216,7 @@ final class PigmeeAe2Operations {
             if (!(menu instanceof CraftingTermMenu crafting)) return result("NATIVE_MENU_REQUIRED");
             var recipe = crafting.getCurrentRecipe();
             if (recipe == null || !recipe.id().toString().equals(text(request, "recipe_id"))) return result("TARGET_CHANGED");
+            if (!PigmeeRecipeQueries.current(actor, recipe, request)) return result("TARGET_CHANGED");
             var slots = menu.getSlots(SlotSemantics.CRAFTING_RESULT);
             if (slots.size() != 1 || slots.getFirst().getItem().isEmpty()) return result("INSUFFICIENT_ITEMS");
             var output = slots.getFirst().getItem().copy(); int before = count(actor, output);
@@ -283,6 +285,7 @@ final class PigmeeAe2Operations {
             var plan = plans.get(UUID.fromString(text(request, "task_id")));
             if (plan == null || !plan.actor.equals(actor.getUUID()) || !plan.session.equals(text(request, "session_id"))
                     || plan.menu != menu || plan.grid != grid) return result("STALE_STATE");
+            if (plan.recipeChanged) return result("TARGET_CHANGED");
             if (plan.canceled || plan.future.isCancelled()) return result("CANCELED");
             if (!plan.future.isDone()) return result("RUNNING");
             ICraftingPlan calculation;
@@ -329,6 +332,7 @@ final class PigmeeAe2Operations {
         return response;
     }
     private JsonObject taskStatus(Plan plan) {
+        if (plan.recipeChanged) return result("TARGET_CHANGED");
         if (plan.canceled || plan.future.isCancelled()) return result("CANCELED");
         if (!plan.future.isDone()) return result("RUNNING");
         ICraftingPlan calculation;
@@ -398,12 +402,13 @@ final class PigmeeAe2Operations {
         java.util.List<ItemStack> outputStacks;
         if (request.has("recipe_id")) {
             var recipe = actor.server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse(text(request, "recipe_id")));
+            if (recipe.isPresent() && !PigmeeRecipeQueries.current(actor, recipe.get(), request)) return result("TARGET_CHANGED");
             if (mode != appeng.parts.encoding.EncodingMode.PROCESSING || recipe.isEmpty() || !(recipe.get().value() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking)) return result("UNSUPPORTED_RECIPE");
             if (inputStacks.size() != 1 || !cooking.getIngredients().getFirst().test(inputStacks.getFirst()) || outputs != null && !outputs.isEmpty()) return result("INVALID_REQUEST");
             var output = cooking.getResultItem(actor.registryAccess()); int amount = Math.multiplyExact(output.getCount(), inputStacks.getFirst().getCount());
             if (output.isEmpty() || amount > 64) return result("INVALID_REQUEST");
             outputStacks = java.util.List.of(output.copyWithCount(amount));
-        } else outputStacks = outputs.asList().stream().map(element -> reference(actor, element.getAsJsonObject())).toList();
+        } else { if (request.has("expected_recipe_hash")) return result("INVALID_REQUEST"); outputStacks = outputs.asList().stream().map(element -> reference(actor, element.getAsJsonObject())).toList(); }
         var blank = menu.getSlots(SlotSemantics.BLANK_PATTERN); var encoded = menu.getSlots(SlotSemantics.ENCODED_PATTERN);
         if (blank.size() != 1 || encoded.size() != 1 || blank.getFirst().getItem().isEmpty()) return result("INSUFFICIENT_ITEMS");
         if (!encoded.getFirst().getItem().isEmpty()) return result("TARGET_CHANGED");
@@ -511,6 +516,12 @@ final class PigmeeAe2Operations {
     void revoke(UUID actor) {
         keys.values().removeIf(key -> key.actor.equals(actor)); providers.values().removeIf(provider -> provider.actor.equals(actor));
         for (var plan : plans.values()) if (plan.actor.equals(actor) && !plan.submitted) plan.cancelCalculation();
+    }
+    void recipesReloaded(java.util.function.BiConsumer<UUID, JsonObject> record) {
+        for (var entry : plans.entrySet()) if (!entry.getValue().submitted && java.util.Set.of("RUNNING", "PLANNED").contains(taskStatus(entry.getValue()).get("status").getAsString())) {
+            var plan = entry.getValue(); plan.recipeChanged = true; plan.future.cancel(true);
+            var snapshot = result("TARGET_CHANGED"); snapshot.addProperty("task_id", entry.getKey().toString()); snapshot.addProperty("submitted", false); record.accept(plan.actor, snapshot);
+        }
     }
     void diagnostics(UUID actor, java.util.function.BiConsumer<UUID, JsonObject> record) {
         for (var entry : plans.entrySet()) {

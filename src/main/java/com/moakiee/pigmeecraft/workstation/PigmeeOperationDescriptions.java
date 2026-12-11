@@ -74,7 +74,7 @@ final class PigmeeOperationDescriptions {
             field(parameters, "revision", "integer", "0..2147483647"); field(parameters, "slot", "integer", "0..menu_slot_count-1"); field(parameters, "button", "integer", "0..1");
         } else if (operation.equals("recipes.query") || operation.equals("ae2.inventory") || operation.equals("ae2.pattern_providers")) {
             field(parameters, "filter", "string", "1..256 characters; optional"); field(parameters, "offset", "integer", "nonnegative_page_offset");
-        } else if (operation.equals("recipes.inspect") || operation.equals("ae2.craft_manual")) field(parameters, "recipe_id", "string", "runtime_resource_location");
+        } else if (operation.equals("recipes.inspect") || operation.equals("ae2.craft_manual")) { field(parameters, "recipe_id", "string", "runtime_resource_location"); if (operation.equals("ae2.craft_manual")) field(parameters, "expected_recipe_hash", "string", "observed_lowercase_sha256; optional"); }
         else if (operation.equals("machine.describe") || operation.equals("machine.configure")) {
             field(parameters, "dimension", "string", "resource_location"); coordinates(parameters);
             if (operation.endsWith("configure")) {
@@ -95,6 +95,7 @@ final class PigmeeOperationDescriptions {
         } else if (operation.equals("ae2.plan_craft")) {
             field(parameters, "key_id", "string", "observed_key_uuid"); field(parameters, "amount", "integer", "1..4096");
         } else if (operation.equals("ae2.encode_pattern")) {
+            field(parameters, "expected_recipe_hash", "string", "observed_lowercase_sha256; optional with recipe_id");
             field(parameters, "mode", "string", "CRAFTING|PROCESSING"); field(parameters, "inputs", "array", "{slot:0..35,amount:1..64}"); field(parameters, "outputs", "array", "{slot:0..35,amount:1..64}"); field(parameters, "recipe_id", "string", "runtime_cooking_recipe; optional");
         } else if (operation.equals("ae2.install_pattern") || operation.equals("ae2.remove_pattern")) {
             field(parameters, "provider_id", "string", "observed_provider_uuid; access terminal only"); field(parameters, "provider_slot", "integer", "native_provider_slot");
@@ -110,6 +111,7 @@ final class PigmeeOperationDescriptions {
         if (operation.equals("pigmee.interact") || operation.equals("pigmee.toggle_flight")) verification.add("native_result");
         if (operation.equals("pigmee.inspect")) { verification.add("target"); verification.add("nbt_truncated"); }
         if (operation.equals("pigmee.observe")) for (String field : new String[]{"inventory", "blocks", "entities", "environment"}) verification.add(field);
+        if (operation.equals("recipes.inspect")) for (String field : new String[]{"recipe_hash", "serializer_id", "recipe_codec", "codec_truncated", "ingredients", "machine_conditions"}) verification.add(field);
         if (operation.equals("configuration.describe")) for (String field : new String[]{"adapter_id", "mod_version", "machine_family", "settings", "template"}) verification.add(field);
         if (operation.equals("configuration.apply") || operation.equals("pigmee.configure")) for (String field : new String[]{"completed_steps", "steps", "target_after", "unapplied_fields"}) verification.add(field);
         if (operation.endsWith("task_status") || operation.equals("pigmee.move_to") || operation.equals("pigmee.break") || operation.equals("pigmee.use_item") || operation.equals("pigmee.transfer") || operation.equals("pigmee.wait") || operation.equals("ae2.plan_craft")) verification.add("task_id");

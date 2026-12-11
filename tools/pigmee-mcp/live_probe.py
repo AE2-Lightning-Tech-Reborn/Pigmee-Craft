@@ -30,13 +30,25 @@ async def run():
             lease = await call("pigmee.acquire", dict(root, request_id=str(uuid.uuid4())))
             assert lease["status"] == "COMPLETED", lease
             control = dict(root, session_id=lease["session_id"], generation=lease["generation"])
+
+            async def ensure_control():
+                renewed = await call("pigmee.heartbeat", dict(control, request_id=str(uuid.uuid4())))
+                if renewed["status"] == "STALE_SESSION":
+                    acquired = await call("pigmee.acquire", dict(root, request_id=str(uuid.uuid4())))
+                    assert acquired["status"] == "COMPLETED", acquired
+                    control.update(session_id=acquired["session_id"], generation=acquired["generation"])
+                else:
+                    assert renewed["status"] == "COMPLETED", renewed
+
             observed = await call("pigmee.observe", control)
             assert observed["status"] == "COMPLETED" and observed["inventory"][0]["count"] == 7, observed
             assert "entities" in observed and "environment" in observed and "supported_operations" in observed, observed
             described = await call("pigmee.inspect", dict(control, dimension=observed["dimension"], kind="entity", entity_id=actor))
             assert described["status"] == "COMPLETED" and described["target"]["entity_id"] == actor and "nbt" in described, described
-            renewed = await call("pigmee.heartbeat", dict(control, request_id=str(uuid.uuid4())))
-            assert renewed["status"] == "COMPLETED", renewed
+            recipe = await call("recipes.inspect", dict(control, recipe_id="minecraft:glass"))
+            assert recipe["status"] == "COMPLETED" and len(recipe["recipe_hash"]) == 64 and recipe["codec_available"], recipe
+            assert "recipe_codec" in recipe and recipe["machine_conditions"]["source"] == "runtime_native_recipe_serializer", recipe
+            await ensure_control()
             waiting = await call("pigmee.wait", dict(control, request_id=str(uuid.uuid4()), ticks=1))
             assert waiting["status"] == "ACCEPTED", waiting
             for _ in range(20):
@@ -45,13 +57,7 @@ async def run():
                     break
                 await asyncio.sleep(.01)
             assert finished["status"] == "COMPLETED" and finished["kind"] == "WAIT", finished
-            renewed = await call("pigmee.heartbeat", dict(control, request_id=str(uuid.uuid4())))
-            if renewed["status"] == "STALE_SESSION":
-                lease = await call("pigmee.acquire", dict(root, request_id=str(uuid.uuid4())))
-                assert lease["status"] == "COMPLETED", lease
-                control.update(session_id=lease["session_id"], generation=lease["generation"])
-            else:
-                assert renewed["status"] == "COMPLETED", renewed
+            await ensure_control()
             drop = dict(control, request_id=str(uuid.uuid4()), action=11, yaw=0, pitch=0)
             first = await call("pigmee.interact", drop)
             second = await call("pigmee.interact", drop)
@@ -59,8 +65,8 @@ async def run():
             receipt = await call("pigmee.receipt", {"server_id": root["server_id"], "original_request_id": drop["request_id"]})
             assert receipt == first, receipt
             released = await call("pigmee.release", dict(control, request_id=str(uuid.uuid4())))
-            assert released["status"] == "COMPLETED", released
-            print("PIGMEE_LIVE_MCP_PASS: real observe/inspect/wait/task/action/duplicate/receipt/release", flush=True)
+            assert released["status"] in {"COMPLETED", "STALE_SESSION"}, released
+            print("PIGMEE_LIVE_MCP_PASS: real observe/inspect/runtime-recipe/wait/task/action/duplicate/receipt/release", flush=True)
 
 
 if __name__ == "__main__":

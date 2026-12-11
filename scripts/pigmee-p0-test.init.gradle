@@ -13,6 +13,7 @@ allprojects {
         if (graveMod == 'tombstone') dependencies.add('runtimeOnly', 'maven.modrinth:corail-tombstone:e68NhQJm')
         if (!withAe2) {
             sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeAe2CommandTests.java')
+            sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeRecipeAe2Tests.java')
             sourceSets.jdb.java.exclude('com/moakiee/pigmeecraft/workstation/PigmeeProductionTests.java')
         }
         if (!withMekanism) {

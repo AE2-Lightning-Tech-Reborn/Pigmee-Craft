@@ -188,6 +188,7 @@ public final class PigmeeAe2CommandTests {
         final PigmeeServerPlayer actor;
         final JsonObject lease;
         final BlockPos pos;
+        boolean reloadBeforeSubmit, reloadChecked;
         Fixture(GameTestHelper h) {
             this.h = h; manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); dispatcher = manager.commands();
             pos = new BlockPos(coordinate, 100, coordinate); coordinate += 32;
@@ -231,9 +232,14 @@ public final class PigmeeAe2CommandTests {
         var f = new Fixture(h); var station = f.station();
         station.getSubInventory(appeng.parts.reporting.CraftingTerminalPart.INV_CRAFTING).setItemDirect(0, new ItemStack(Items.OAK_LOG, 2));
         ((CraftingTermMenu) f.actor.containerMenu).slotsChanged(null);
-        var query = f.request("recipes.inspect"); query.addProperty("recipe_id", "minecraft:oak_planks"); f.expect(f.execute(query), "COMPLETED");
+        var query = f.request("recipes.inspect"); query.addProperty("recipe_id", "minecraft:oak_planks"); var inspected = f.execute(query); f.expect(inspected, "COMPLETED");
         h.runAtTickTime(5, () -> {
+            var stale = f.request("ae2.craft_manual"); stale.addProperty("recipe_id", "minecraft:oak_planks"); stale.addProperty("expected_recipe_hash", "0".repeat(64)); f.expect(f.execute(stale), "TARGET_CHANGED");
+            h.assertTrue(station.getSubInventory(appeng.parts.reporting.CraftingTerminalPart.INV_CRAFTING).getStackInSlot(0).getCount() == 2, "stale recipe hash keeps logs");
+        });
+        h.runAtTickTime(10, () -> {
             var craft = f.request("ae2.craft_manual"); craft.addProperty("recipe_id", "minecraft:oak_planks");
+            craft.add("expected_recipe_hash", inspected.get("recipe_hash"));
             var response = f.execute(craft); f.expect(response, "COMPLETED");
             int output = 0; for (int i = 0; i < 36; i++) if (f.actor.getInventory().getItem(i).is(Items.OAK_PLANKS)) output += f.actor.getInventory().getItem(i).getCount();
             h.assertTrue(output == 8 && station.getSubInventory(appeng.parts.reporting.CraftingTerminalPart.INV_CRAFTING).getStackInSlot(0).isEmpty(), "native shift craft consumes two logs and produces eight planks");
@@ -256,6 +262,9 @@ public final class PigmeeAe2CommandTests {
         var inputs = new JsonArray(); var input = new JsonObject(); input.addProperty("slot", 0); input.addProperty("amount", 1); inputs.add(input);
         var outputs = new JsonArray(); var output = new JsonObject(); output.addProperty("slot", 1); output.addProperty("amount", 1); outputs.add(output);
         encode.add("inputs", inputs); encode.add("outputs", outputs);
+        var recipeQuery = f.request("recipes.inspect"); recipeQuery.addProperty("recipe_id", "minecraft:glass"); var inspected = f.execute(recipeQuery); f.expect(inspected, "COMPLETED");
+        encode.remove("outputs"); encode.addProperty("recipe_id", "minecraft:glass"); encode.add("expected_recipe_hash", inspected.get("recipe_hash"));
+        h.runAtTickTime(55, () -> { f.actor.containerMenu = new PatternEncodingTermMenu(2, f.actor.getInventory(), terminal); var stale = encode.deepCopy(); stale.addProperty("request_id", UUID.randomUUID().toString()); stale.addProperty("expected_recipe_hash", "0".repeat(64)); f.expect(f.execute(stale), "TARGET_CHANGED"); h.assertTrue(((PatternEncodingTermMenu) f.actor.containerMenu).getSlots(SlotSemantics.BLANK_PATTERN).getFirst().getItem().getCount() == 2, "stale recipe does not consume blank pattern"); });
         h.runAtTickTime(60, () -> {
             var activeMenu = new PatternEncodingTermMenu(2, f.actor.getInventory(), terminal);
             f.actor.containerMenu = activeMenu;
@@ -313,7 +322,12 @@ public final class PigmeeAe2CommandTests {
     }
 
     static void runAutomaticCrafting(GameTestHelper h, BiConsumer<PigmeeServerPlayer, BlockPos> buildCpu) {
+        runAutomaticCrafting(h, buildCpu, false);
+    }
+    static void runRecipeReloadCrafting(GameTestHelper h) { runAutomaticCrafting(h, (actor, pos) -> h.getLevel().setBlockAndUpdate(pos.above(), AEBlocks.CRAFTING_STORAGE_1K.block().defaultBlockState()), true); }
+    private static void runAutomaticCrafting(GameTestHelper h, BiConsumer<PigmeeServerPlayer, BlockPos> buildCpu, boolean reload) {
         var f = new Fixture(h); var level = h.getLevel();
+        f.reloadBeforeSubmit = reload;
         level.setBlockAndUpdate(f.pos, AEBlocks.CABLE_BUS.block().defaultBlockState());
         var bus = (appeng.blockentity.networking.CableBusBlockEntity) level.getBlockEntity(f.pos);
         bus.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, f.actor);
@@ -366,6 +380,13 @@ public final class PigmeeAe2CommandTests {
             f.expect(response, "PLANNED"); f.h.assertTrue(!response.get("simulation").getAsBoolean(), "real ME resources make executable plan: " + response);
             f.h.runAfterDelay(5, () -> {
                 if (replan != null) {
+                    if (f.reloadBeforeSubmit && !f.reloadChecked) {
+                        f.reloadChecked = true;
+                        PigmeeWorkstationRuntime.syncDatapacks(new net.neoforged.neoforge.event.OnDatapackSyncEvent(f.actor.server.getPlayerList(), null));
+                        var late = f.request("ae2.craft"); late.addProperty("task_id", task); f.expect(f.execute(late), "TARGET_CHANGED"); f.expect(f.execute(request), "TARGET_CHANGED");
+                        f.h.assertTrue(((CraftingTermMenu) f.actor.containerMenu).getHost().getInventory().getAvailableStacks().get(AEItemKey.of(Items.OAK_LOG)) == 2, "data pack reload did not submit or consume old plan");
+                        f.h.runAfterDelay(5, replan); return;
+                    }
                     var cancel = f.request("ae2.cancel");
                     cancel.addProperty("task_id", task);
                     f.expect(f.execute(cancel), "CANCELED");

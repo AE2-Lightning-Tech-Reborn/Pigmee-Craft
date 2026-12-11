@@ -93,7 +93,7 @@ public final class PigmeeWorkstationRuntime {
     public static void syncDatapacks(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
         if (event.getPlayer() == null) {
             var manager = MANAGERS.get(event.getPlayerList().getServer());
-            if (manager != null) { manager.creativeCatalog().invalidate(); manager.controls().closeReloadedMenus(); }
+            if (manager != null) { manager.creativeCatalog().invalidate(); manager.controls().closeReloadedMenus(); manager.commands().recipesReloaded(); }
         }
     }
 

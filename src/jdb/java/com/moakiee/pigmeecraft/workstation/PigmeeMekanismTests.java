@@ -231,7 +231,9 @@ public final class PigmeeMekanismTests {
     public static void runtimeRecipeQueryIncludesSpecialMachineMetadata(GameTestHelper h) {
         var f = new Fixture(h, PigmeeVariant.NORMAL); var query = f.request("recipes.query"); query.addProperty("filter", "mekanism:");
         var response = f.execute(query); f.expect(response, "COMPLETED"); h.assertTrue(!response.getAsJsonArray("recipes").isEmpty(), "loaded machine recipes are discoverable");
-        var first = response.getAsJsonArray("recipes").get(0).getAsJsonObject(); var inspect = f.request("recipes.inspect"); inspect.add("recipe_id", first.get("recipe_id"));
-        var detail = f.execute(inspect); f.expect(detail, "COMPLETED"); h.assertTrue(detail.has("output_available") && detail.has("ingredients_available") && detail.get("source").getAsString().equals("server_runtime_recipe_manager"), "special recipe availability is reported with runtime identity"); f.finish();
+        var nativeRecipe = f.actor.server.getRecipeManager().getRecipes().stream().filter(recipe -> net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.value().getSerializer()).getNamespace().equals("mekanism")).sorted(java.util.Comparator.comparing(recipe -> recipe.id().toString())).findFirst().orElseThrow();
+        var inspect = f.request("recipes.inspect"); inspect.addProperty("recipe_id", nativeRecipe.id().toString());
+        var detail = f.execute(inspect); f.expect(detail, "COMPLETED"); h.assertTrue(detail.has("output_available") && detail.has("ingredients_available") && detail.get("source").getAsString().equals("server_runtime_recipe_manager"), "special recipe availability is reported with runtime identity");
+        h.assertTrue(detail.get("codec_available").getAsBoolean() && detail.has("recipe_hash") && detail.getAsJsonObject("machine_conditions").get("source").getAsString().equals("runtime_native_recipe_serializer"), "loaded Mekanism recipe keeps its native serializer constraints"); f.finish();
     }
 }
