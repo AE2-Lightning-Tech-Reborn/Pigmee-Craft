@@ -36,9 +36,6 @@
   ],
   "client": [
     "client.ModernRemnantModelAccessor",
-    "client.BabyLeviathanModelAccessor",
-    "client.NetheriteMinistrosityRendererMixin",
-    "client.ModernRemnantRendererMixin",
-    "client.BabyLeviathanRendererMixin"
+    "client.BabyLeviathanModelAccessor"
   ]
 }

@@ -3,27 +3,44 @@ package com.moakiee.pigmeecraft.integration.cataclysm.client;
 import com.github.L_Ender.cataclysm.client.model.entity.Modern_Remnant_Model;
 import com.github.L_Ender.cataclysm.client.model.entity.Netherite_Ministrosity_Model;
 import com.github.L_Ender.cataclysm.client.model.entity.The_Baby_Leviathan_Model;
+import com.github.L_Ender.cataclysm.init.ModEntities;
 import com.github.L_Ender.lionfishapi.client.util.LFRenderUtils;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmeeItem;
 import com.moakiee.pigmeecraft.mixin.cataclysm.client.BabyLeviathanModelAccessor;
 import com.moakiee.pigmeecraft.mixin.cataclysm.client.ModernRemnantModelAccessor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** Renders a Cataclysm Pigmee placed on a supported Cataclysm pet's head. */
 public final class CataclysmPetPigmeeLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    public CataclysmPetPigmeeLayer(RenderLayerParent<T, M> parent) {
+    private CataclysmPetPigmeeLayer(RenderLayerParent<T, M> parent) {
         super(parent);
+    }
+
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (var pet : List.of(ModEntities.NETHERITE_MINISTROSITY.get(), ModEntities.MODERN_REMNANT.get(),
+                ModEntities.THE_BABY_LEVIATHAN.get())) {
+            if (event.getRenderer(pet) instanceof LivingEntityRenderer<?, ?> renderer) {
+                addLayer(renderer);
+            }
+        }
+    }
+
+    private static <T extends LivingEntity, M extends EntityModel<T>> void addLayer(LivingEntityRenderer<T, M> renderer) {
+        renderer.addLayer(new CataclysmPetPigmeeLayer<>(renderer));
     }
 
     @Override
