@@ -73,5 +73,88 @@ public final class PigmeeRenderStateGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void overviewSnapshotActionsAndOwnerIsolation(GameTestHelper h) {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var manager = PigmeeWorkstationRuntime.manager(server);
+        var owner = testPlayer(server, level, "OverviewOwner");
+        var outsider = testPlayer(server, level, "OverviewOutsider");
+        var mine = manager.create(owner.getUUID(), level, new net.minecraft.world.phys.Vec3(31100.5, 150, 31100.5), 0);
+        var foreign = manager.create(outsider.getUUID(), level, new net.minecraft.world.phys.Vec3(31108.5, 150, 31100.5), 0);
+        try {
+            owner.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(
+                    com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
+            owner.getInventory().selected = 0;
+
+            var snap = PigmeeWorkstationOverview.snapshot(owner, manager, true, net.minecraft.network.chat.Component.literal("ok"));
+            h.assertTrue(snap.entries().size() == 1 && snap.entries().get(0).actorId().equals(mine.getUUID()),
+                    "overview snapshot only exposes the requesting owner's Pigmees");
+            h.assertTrue(snap.holdingRemote() && snap.heldBoundActor() == null, "unbound held remote detected");
+
+            // Round-trip codecs
+            var buf = buffer(h);
+            try {
+                PigmeeOverviewPacket.STREAM_CODEC.encode(buf, snap);
+                var decoded = PigmeeOverviewPacket.STREAM_CODEC.decode(buf);
+                h.assertTrue(decoded.entries().size() == 1 && decoded.entries().get(0).actorId().equals(mine.getUUID())
+                        && decoded.openScreen() && !buf.isReadable(), "overview packet round-trips cleanly");
+            } finally { buf.release(); }
+            var abuf = buffer(h);
+            try {
+                var act = new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.BIND, mine.getUUID());
+                PigmeeOverviewActionPacket.STREAM_CODEC.encode(abuf, act);
+                var decoded = PigmeeOverviewActionPacket.STREAM_CODEC.decode(abuf);
+                h.assertTrue(decoded.equals(act) && !abuf.isReadable(), "overview action packet round-trips cleanly");
+            } finally { abuf.release(); }
+
+            // Unbound remote right-click consumes (opens overview); foreign remote fails.
+            var useUnbound = owner.getMainHandItem().use(level, owner, net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.assertTrue(useUnbound.getResult().consumesAction(), "unbound remote right-click opens overview");
+
+            // Bind via overview action, verify ownership check blocks outsider's Pigmee.
+            PigmeeWorkstationOverview.handleAction(owner, manager,
+                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.BIND, foreign.getUUID()));
+            h.assertTrue(PigmeeRemoteControlItem.bound(owner.getMainHandItem()) == null,
+                    "overview bind rejects another owner's Pigmee");
+
+            PigmeeWorkstationOverview.handleAction(owner, manager,
+                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.BIND, mine.getUUID()));
+            h.assertTrue(mine.getUUID().equals(PigmeeRemoteControlItem.bound(owner.getMainHandItem())),
+                    "overview bind updates held remote");
+
+            // Park and wake via overview action.
+            PigmeeWorkstationOverview.handleAction(owner, manager,
+                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.TOGGLE_PARK, mine.getUUID()));
+            h.assertTrue(manager.active(mine.getUUID()) == null, "overview park deactivates active Pigmee");
+
+            PigmeeWorkstationOverview.handleAction(owner, manager,
+                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.TOGGLE_PARK, mine.getUUID()));
+            h.assertTrue(manager.active(mine.getUUID()) != null, "overview wake reactivates parked Pigmee");
+
+            // Unbind via overview action.
+            PigmeeWorkstationOverview.handleAction(owner, manager,
+                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.UNBIND, null));
+            h.assertTrue(PigmeeRemoteControlItem.bound(owner.getMainHandItem()) == null,
+                    "overview unbind clears held remote");
+        } finally {
+            manager.deactivate(mine.getUUID());
+            manager.deactivate(foreign.getUUID());
+        }
+        h.succeed();
+    }
+
+    private static net.minecraft.server.level.ServerPlayer testPlayer(
+            net.minecraft.server.MinecraftServer server, net.minecraft.server.level.ServerLevel level, String name) {
+        return new net.minecraft.server.level.ServerPlayer(
+                server, level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name),
+                net.minecraft.server.level.ClientInformation.createDefault()) {
+            @Override public net.minecraft.core.BlockPos adjustSpawnLocation(
+                    net.minecraft.server.level.ServerLevel world, net.minecraft.core.BlockPos pos) { return pos; }
+        };
+    }
+
     private static RegistryFriendlyByteBuf buffer(GameTestHelper h) { return new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess()); }
 }

@@ -2,7 +2,7 @@
 
 设计基线来自 `AE2-Lightning-Tech-Reborn` 的 `docs` 分支，文件最新提交 `f5bc00675db79ec9fdd1dcab5720c196c187e578`，路径为 `猪咪远程工作站/实现设计.md`。2026-12-11 核对正文与此前基线一致。实现继续保存在当前 `Pigmee-Tech` 开发分支；猪咪本体使用 `pigmeecraft` 注册 ID，LT 通过可选联动接入。
 
-截至第六十四阶段，设计文档中的全部核心及补齐交付项（含客户端就绪确认、远距离与跨维度音效转发、死亡广播配置与控制端专用通知、独立可配置退出键、本体危险提示、本体死亡即时退控、NeoForge `TicketController` 启动临时区块票据及统一 `/api/v1` REST 与 SSE 事件流）均已实现并通过验证，遥控 HUD 与代理菜单界面已完成紧凑化与防遮挡重做；现已随 `feat/pigmee-workstation` 合并至灾变猪咪开发基线，完成工作站 Mixin 独立隔离与精简优化，并以面向玩家的发行形态通过 `config/pigmeecraft-common.toml` 中的 `[workstation] enabled`（默认 `false`）统一门控——默认关闭时不注册物品、配方、网络通道、命令、票据、按键与事件监听器，也不加载任何工作站 Mixin。
+截至第六十七阶段，设计文档中的全部核心及补齐交付项均已实现并通过验证：包含客户端就绪确认、远距离与跨维度音效转发、死亡广播配置与控制端专用通知、独立可配置退出键、本体危险提示、本体死亡即时退控、NeoForge `TicketController` 启动临时区块票据、统一 `/api/v1` REST 与 SSE 事件流、遥控 HUD 与代理菜单防遮挡重做、工作站独立 Mixin 隔离、默认关闭配置门控（`[workstation] enabled = false`）、遥控器／携带袋材质与模型等比修复、按需注入的 GuideME 双语手册（含独立 AI 与 MCP 专页）、标准化 `[workstation.api]` HTTP 网关配置及猪咪储罐风格的「猪咪工作站总览」游戏内管理面板。默认关闭时不注册任何工作站物品、配方、网络通道、命令、票据、按键与事件监听器，也不加载任何工作站 Mixin。
 
 ## 阶段状态
 
@@ -38,6 +38,10 @@
 | 统一 `/api/v1` REST 与 SSE 事件流 | 第六十一阶段：45/45 JUnit、本体 `gateway`／`commands`／`authority` GameTest 与 MCP 协议测试通过 | 保留 `/v1/command` 并补齐 `/api/v1` REST 路由、HTTP `202` 异步受理、`world_id` 校验及 `GET /api/v1/events` 有界 SSE 重连补取与 `resync_required` |
 | 死亡控制端专用通知与即时退控 | 第六十二阶段：45/45 JUnit、本体 `release`（12/12）与 `death`（7/7）GameTest 通过 | 代理死亡关闭遥控包携带 `actor_dead`，关闭全服广播时仍向原控制者单发带复制坐标的死亡通知，操作者本体死亡事件即时释放租约，遥控器提示显示绑定状态 |
 | 遥控 HUD 与代理菜单重做 | 第六十三阶段：真实客户端 `state`／`menus`／`ui` 三组、45/45 JUnit、MCP 协议与 AE2／LT 50/50 回归全通过 | 移除顶部通栏黑条，改为顶部居中迷你状态胶囊、按 `H` 折叠的键位卡、底部原生风格快捷栏＋副手＋生命／吸收／饱食／经验进度条、左下紧凑护甲栏、几何准星及统一玻璃风格代理菜单 |
+| Mixin 隔离与默认关闭门控 | 第六十四阶段：56/56 JUnit、默认关闭态 50/50 核心与灾变回归、纯 TOML 开启态与三环境 28 组回归全通过 | 独立 `pigmeecraft.workstation.mixins.json` 经由 `PigmeeWorkstationMixinPlugin` 按配置门控；默认 `enabled = false` 零注册、零 Mixin 加载 |
+| 材质、模型与 GuideME 手册 | 第六十五阶段：57/57 JUnit、真实客户端装备截图与 GuideME 资源包零报错加载全通过 | 手绘遥控器／携带袋双态材质、修复工作站玩偶等比缩放与护甲高度、启用工作站时动态注入中英文 GuideME 手册 |
+| AI / HTTP 网关配置与 MCP 文档 | 第六十六阶段：60/60 JUnit、网关／授权 GameTest 与 Python MCP stdio 协议测试全通过 | 统一 `[workstation.api]` TOML 开关与独立密钥文件（默认关闭、仅回环）、人工抢占 AI 提示、GuideME 独立 AI 专页及结构化操作 `SKILL.md` |
+| 游戏内工作站总览面板 | 第六十七阶段：完整构建、默认关闭态 50/50 核心回归、三环境 `state` GameTest 与真实客户端总览截图全通过 | 沿用猪咪储罐粉色斜切面板风格；右键未绑定遥控器或按自定义快捷键（默认未绑定）打开，集中查看与接管／停驻／绑定／终止 AI／复制坐标／领取遗物 |
 
 ## 本轮交付
 

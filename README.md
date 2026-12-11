@@ -89,7 +89,7 @@
 
 ## 猪咪远程工作站
 
-通过绑定猪咪遥控器接管拥有独立库存和生命的猪咪身体，支持移动、主副手使用、持续挖掘、实体交互、原生容器与饰品操作、同维度 1024 格远端视野及跨维度实时接管。该模块当前在 `config/pigmeecraft-common.toml` 中默认关闭（`[workstation] enabled = false`），关闭时不注册相关物品、配方、网络通道、命令与事件监听，也不加载任何工作站 Mixin；开启并重启后即可合成猪咪遥控器与携带袋使用。启用方式、操作按键和保存规则见 [远程工作站说明](docs/remote-workstation.md)，测试记录见 [工作站开发与验证](docs/workstation-validation.md)。
+通过绑定猪咪遥控器接管拥有独立库存和生命的猪咪身体，支持移动、主副手使用、持续挖掘、实体交互、原生容器与饰品操作、同维度 1024 格远端视野、跨维度实时接管以及游戏内「工作站总览」集中管理面板（右键未绑定遥控器或绑定快捷键打开）。该模块当前在 `config/pigmeecraft-common.toml` 中默认关闭（`[workstation] enabled = false`），关闭时不注册相关物品、配方、网络通道、命令与事件监听，也不加载任何工作站 Mixin；开启并重启后即可合成猪咪遥控器与携带袋使用，并自动解锁《猪咪工艺手册》中的工作站章节。启用方式、操作按键和保存规则见 [远程工作站说明](docs/remote-workstation.md)，AI / MCP 接入见 [MCP 网关文档](tools/pigmee-mcp/README.md)，测试记录见 [工作站开发与验证](docs/workstation-validation.md)。
 
 ## 可选模组联动
 

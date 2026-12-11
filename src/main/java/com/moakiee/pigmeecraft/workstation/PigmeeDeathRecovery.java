@@ -28,6 +28,19 @@ public final class PigmeeDeathRecovery {
 
     private PigmeeDeathRecovery() { }
 
+    static boolean hasRemaining(ServerPlayer owner, PigmeeActorStore.Record record) {
+        if (record == null || record.state != PigmeeActorStore.State.DEAD || record.death == null) return false;
+        var stacks = retainedStacks(record.playerData, owner.registryAccess());
+        if (stacks.isEmpty()) return false;
+        var persisted = owner.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        var claimed = persisted.getCompound(RECEIPTS).getCompound(record.death.eventId().toString());
+        for (var entry : stacks.entrySet()) {
+            int paid = claimed.getInt(entry.getKey());
+            if (paid >= 0 && entry.getValue().getCount() > paid) return true;
+        }
+        return false;
+    }
+
     static Result claim(ServerPlayer owner, PigmeeActorStore.Record record, Runnable verifyOwner) {
         var stacks = retainedStacks(record.playerData, owner.registryAccess());
         var snapshot = owner.saveWithoutId(new CompoundTag());

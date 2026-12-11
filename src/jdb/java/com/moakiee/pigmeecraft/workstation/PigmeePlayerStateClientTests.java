@@ -152,9 +152,27 @@ public final class PigmeePlayerStateClientTests {
                             && view.experienceLevel == 2 && view.totalExperience == 20 && view.experienceProgress == .125F && view.getAbsorptionAmount() == 0, "switching bodies uses independent profile and resource state");
                     mc.gameRenderer.pick(1); require(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(new BlockPos(9, 101, 3)), "switching bodies updates target origin");
                     require(!mc.player.getAbilities().flying && !mc.player.getAbilities().instabuild && mc.player.experienceLevel == 3 && mc.getCameraEntity() == mc.player, "all transitions preserve controller resource identity");
-                    mc.screen.onClose(); server(() -> { var target = owner().serverLevel().getEntity(targetId); if (target != null) target.discard(); manager().deactivate(actorId); manager().deactivate(otherId); });
+                    mc.screen.onClose();
+                    server(() -> {
+                        var owner = owner();
+                        owner.getInventory().setItem(1, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
+                        owner.containerMenu.broadcastChanges();
+                    }); since = ticks;
                 }
-                case 14 -> { finish(null); return; }
+                case 14 -> {
+                    if (ticks - since < 15 || !(mc.player.getInventory().getItem(1).getItem() instanceof PigmeeRemoteControlItem)) return;
+                    mc.player.getInventory().selected = 1; mc.gameMode.tick();
+                    org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                    since = ticks;
+                }
+                case 15 -> {
+                    if (!(mc.screen instanceof com.moakiee.pigmeecraft.client.workstation.PigmeeOverviewScreen) || ticks - since < 20) return;
+                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "pigmee-overview.png", mc.getMainRenderTarget(), message -> {});
+                    mc.screen.onClose();
+                    server(() -> { var target = owner().serverLevel().getEntity(targetId); if (target != null) target.discard(); manager().deactivate(actorId); manager().deactivate(otherId); });
+                }
+                case 16 -> { finish(null); return; }
             }
             phase++;
         } catch (Throwable failure) { finish(failure); }

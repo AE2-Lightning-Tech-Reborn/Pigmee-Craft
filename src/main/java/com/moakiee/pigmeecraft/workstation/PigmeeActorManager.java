@@ -329,7 +329,7 @@ public final class PigmeeActorManager {
         return record.origin != null && record.origin.contains("Controller") && !record.origin.getBoolean("ControllerCommitted");
     }
 
-    private static boolean confirmedControllerRollback(PigmeeActorStore.Record record) {
+    static boolean confirmedControllerRollback(PigmeeActorStore.Record record) {
         return record.state == PigmeeActorStore.State.QUARANTINED && controllerPending(record)
                 && record.origin.getBoolean("ControllerRolledBack");
     }

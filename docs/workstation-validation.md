@@ -963,6 +963,16 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 
 2026-12-12 验证：完整构建与 **60/60 JUnit** 通过（新增 `PigmeeGatewaySettingsTest` 3 项并扩展 `PigmeeWorkstationStartupTest` 核验 `ai-and-mcp.md`），本体 `core-gateway`（4/4）与 `core-authority`（5/5）GameTest 及 Python MCP stdio 协议测试（1/1）全部通过。
 
+## 第六十七阶段　游戏内猪咪工作站总览面板
+
+新增纯客户端／服务端联动的**猪咪工作站总览面板**（`PigmeeOverviewScreen`），整体沿用猪咪储罐／银行的粉色斜切窗体与 `PigmeeUi` / `PigmeeButton` 视觉规范：
+
+- **打开入口与门控**：普通右键未绑定的 `PigmeeRemoteControlItem` 直接打开面板（他人绑定的遥控器仍拒绝）；新增默认未绑定按键 `key.pigmeecraft.open_workstation_overview`（`InputConstants.UNKNOWN`，仅在 `workstation.enabled = true` 时注册），并在 `PigmeeNetwork` 中仅启用工作站时注册 `pigmee-overview-1` 通道（`PigmeeOverviewPacket` / `PigmeeOverviewActionPacket`）。
+- **功能与权限校验**：服务端 `PigmeeWorkstationOverview` 按所有者汇总全部活动、停驻、携带袋、死亡及隔离记录，校验所有权与非假人后执行一键接管、停驻／唤醒、绑定／解绑手持遥控器、终止 AI 控制与领取死亡存档遗物，客户端支持翻页、刷新与一键复制坐标；无猪咪时展示三步上手指引。
+- **文档与收尾同步**：同步更新中英文 GuideME《激活与遥控》、`docs/remote-workstation.md`、`docs/workstation-design-status.md` 与根 `README.md`，核验中英文语言文件 506/506 键完全对齐。
+
+2026-12-12 验证：完整构建与 **60/60 JUnit** 通过；默认关闭态核心 `runGameTestServer` **50/50** 通过（1,458 条配方，零工作站注册／零 Mixin）；`core-state`、`ae2-state`、`lt-state` 三环境 GameTest（3/3，含新增 `overviewSnapshotActionsAndOwnerIsolation`）全部通过；真实客户端 `core-vanilla-state` 探针通过并实拍校验 `pigmee-overview.png` 粉色储罐风布局无重叠无裁切。发布包 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 大小为 1,734,431 字节（455 个生产类，SHA-256 `88ba6d85b377e7a0a33893fdff5f968a66c207369a8d4385c07ca438d8437205`，不含测试探针及本地约定文件）。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

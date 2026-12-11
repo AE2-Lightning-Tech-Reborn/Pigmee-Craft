@@ -46,6 +46,12 @@ public final class PigmeeRemoteControlItem extends Item {
         }
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putUUID(ACTOR, actor.getUUID()));
     }
+    static void bindOwned(ItemStack stack, UUID actorId) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putUUID(ACTOR, actorId));
+    }
+    static void unbind(ItemStack stack) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(ACTOR));
+    }
     @Override public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!player.isShiftKeyDown()) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
@@ -68,7 +74,11 @@ public final class PigmeeRemoteControlItem extends Item {
         if (!PigmeeWorkstationRuntime.enabled() || !(player instanceof ServerPlayer owner) || owner.isFakePlayer()) return InteractionResultHolder.fail(stack);
         var manager = PigmeeWorkstationRuntime.manager(owner.server);
         UUID id = bound(stack);
-        if (id == null || !manager.ownedBy(id, owner.getUUID())) {
+        if (id == null) {
+            PigmeeWorkstationOverview.sendTo(owner, true, Component.empty());
+            return InteractionResultHolder.consume(stack);
+        }
+        if (!manager.ownedBy(id, owner.getUUID())) {
             owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_unbound"), true);
             return InteractionResultHolder.fail(stack);
         }

@@ -59,6 +59,13 @@ public final class PigmeeNetwork {
             registrar.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeIdentityPacket.TYPE,
                     com.moakiee.pigmeecraft.workstation.PigmeeIdentityPacket.STREAM_CODEC,
                     com.moakiee.pigmeecraft.workstation.PigmeeIdentityPacket::handle);
+            var overview = event.registrar("pigmee-overview-1");
+            overview.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeOverviewPacket.TYPE,
+                    com.moakiee.pigmeecraft.workstation.PigmeeOverviewPacket.STREAM_CODEC,
+                    com.moakiee.pigmeecraft.workstation.PigmeeOverviewPacket::handle);
+            overview.playToServer(com.moakiee.pigmeecraft.workstation.PigmeeOverviewActionPacket.TYPE,
+                    com.moakiee.pigmeecraft.workstation.PigmeeOverviewActionPacket.STREAM_CODEC,
+                    com.moakiee.pigmeecraft.workstation.PigmeeOverviewActionPacket::handle);
         }
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
             com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.network(registrar);

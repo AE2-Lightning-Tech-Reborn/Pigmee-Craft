@@ -27,6 +27,11 @@ public final class PigmeeClientKeybinds {
             KeyConflictContext.GUI,
             InputConstants.UNKNOWN,
             CATEGORY);
+    public static final KeyMapping OPEN_WORKSTATION_OVERVIEW = new KeyMapping(
+            "key.pigmeecraft.open_workstation_overview",
+            KeyConflictContext.IN_GAME,
+            InputConstants.UNKNOWN,
+            CATEGORY);
 
     private PigmeeClientKeybinds() {
     }
@@ -36,19 +41,29 @@ public final class PigmeeClientKeybinds {
         event.register(TOGGLE_HEAD_SPIN);
         if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
             event.register(EXIT_WORKSTATION_CONTROL);
+            event.register(OPEN_WORKSTATION_OVERVIEW);
         }
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
         while (TOGGLE_HEAD_SPIN.consumeClick()) {
             boolean enabled = PigmeeClientConfig.toggleHeadPigmeeSpin();
-            Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
                 mc.player.displayClientMessage(
                         Component.translatable(enabled
                                 ? "message.pigmeecraft.head_spin.on"
                                 : "message.pigmeecraft.head_spin.off"),
                         true);
+            }
+        }
+        if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+            while (OPEN_WORKSTATION_OVERVIEW.consumeClick()) {
+                if (mc.player != null && mc.screen == null && mc.getConnection() != null) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                            new com.moakiee.pigmeecraft.workstation.PigmeeOverviewActionPacket(
+                                    com.moakiee.pigmeecraft.workstation.PigmeeOverviewActionPacket.OPEN, null));
+                }
             }
         }
     }
