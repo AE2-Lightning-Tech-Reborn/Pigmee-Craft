@@ -34,6 +34,7 @@ public final class PigmeeActivationGameTests {
     private static BlockPos denied;
     private static boolean denyJoin;
     private static BlockPos deniedUse;
+    private static Runnable activationHook;
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void protectUse(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         if (event.getPos().equals(deniedUse)) event.setCanceled(true);
@@ -42,6 +43,7 @@ public final class PigmeeActivationGameTests {
     @SubscribeEvent
     public static void protect(BlockEvent.BreakEvent event) {
         if (event.getPos().equals(denied)) event.setCanceled(true);
+        if (activationHook != null) activationHook.run();
     }
 
     @SubscribeEvent
@@ -113,29 +115,45 @@ public final class PigmeeActivationGameTests {
         helper.assertTrue(level.getBlockState(target).equals(normal) && manager.activeCount() == 0, "failed admission restores source without a body");
         var afterRollback = (FumoBlockEntity) level.getBlockEntity(target);
         helper.assertTrue(afterRollback.isSpinning() && afterRollback.getCustomName() != null
-                && afterRollback.getCustomName().getString().equals("rollback-fixture"), "rollback preserves block entity metadata");
+                && afterRollback.getCustomName().getString().equals("rollback-fixture") && afterRollback.workstationSourceId().equals(beforeRollback.workstationSourceId()), "rollback preserves block entity metadata and source identity");
         helper.assertTrue(manager.status(manager.ids().getLast()).contains("QUARANTINED"), "failed activation retained for diagnosis");
         owner.moveTo(target.getX() + 100, target.getY(), target.getZ(), 0, 0);
         expectDenied(helper, () -> PigmeeFumoActivation.activate(owner, target), "out of reach");
         // Reappearance of an activation source never silently makes a second spendable copy.
         UUID first = manager.ids().getFirst();
         level.setBlockAndUpdate(base, normal);
+        level.getBlockEntity(base).loadWithComponents(manager.store.records.get(first).origin.getCompound("BlockEntity"), level.registryAccess());
         expectDenied(helper, () -> manager.activate(first), "source/actor conflict on recovery");
         helper.assertTrue(manager.status(first).contains("QUARANTINED"), "source conflict quarantines identity");
         helper.assertTrue(level.getServer().getPlayerList().getPlayerCount() == 0, "fixture does not spoof login");
         // Actual ServerPlayerGameMode item-use chain, after every RightClickBlock protection listener.
         owner.moveTo(target.getX() + .5, target.getY(), target.getZ() - 1.5, 0, 0);
         level.setBlockAndUpdate(target, normal);
-        owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_CORE.get()));
+        owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_CORE.get(), 2));
         var hit = new BlockHitResult(Vec3.atCenterOf(target), Direction.NORTH, target, false);
         int countBeforeUse = manager.ids().size();
         owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        helper.assertTrue(manager.ids().size() == countBeforeUse && level.getBlockState(target).is(normal.getBlock()), "survival cost remains undecided and no conversion occurs");
+        helper.assertTrue(manager.ids().size() == countBeforeUse + 1 && PigmeeVariant.fromBlock(level.getBlockState(target)) == null
+                && owner.getMainHandItem().getCount() == 1, "native survival controller use converts once and consumes one controller");
+        manager.deactivate(manager.ids().getLast());
+        countBeforeUse = manager.ids().size();
+        level.setBlockAndUpdate(target, normal);
         owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         deniedUse = target;
         try { owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit); }
         finally { deniedUse = null; }
         helper.assertTrue(manager.ids().size() == countBeforeUse && level.getBlockState(target).is(normal.getBlock()), "even last-priority right-click denial precedes activation");
+        try {
+            activationHook = () -> owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            expectDenied(helper, () -> PigmeeFumoActivation.activateCreative(owner, target), "creative permission revoked inside protection hook");
+            owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            activationHook = () -> owner.moveTo(target.getX() + 100, target.getY(), target.getZ(), 0, 0);
+            expectDenied(helper, () -> PigmeeFumoActivation.activateCreative(owner, target), "owner moved out of reach inside protection hook");
+            owner.moveTo(target.getX() + .5, target.getY(), target.getZ() - 1.5, 0, 0);
+            activationHook = () -> owner.setHealth(0);
+            expectDenied(helper, () -> PigmeeFumoActivation.activateCreative(owner, target), "owner died inside protection hook");
+        } finally { activationHook = null; owner.setHealth(20); }
+        helper.assertTrue(manager.ids().size() == countBeforeUse && level.getBlockState(target).is(normal.getBlock()), "changed activation authorization creates no identity and preserves source");
         owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(manager.ids().size() == countBeforeUse + 1 && PigmeeVariant.fromBlock(level.getBlockState(target)) == null
                 && owner.getMainHandItem().getCount() == 1, "native creative controller use converts exactly once without cost");

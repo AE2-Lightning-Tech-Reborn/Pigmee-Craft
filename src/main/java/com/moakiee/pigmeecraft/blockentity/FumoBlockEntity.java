@@ -23,6 +23,9 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     public static final float SPIN_DEGREES_PER_TICK = 6.0F;
 
     private static final String TAG_SPINNING = "Spinning";
+    public static final String TAG_WORKSTATION_SOURCE_ID = "WorkstationSourceId";
+    private java.util.UUID workstationSourceId = java.util.UUID.randomUUID();
+    @Nullable private net.minecraft.nbt.Tag malformedWorkstationSourceId;
 
     @Nullable
     private Component customName;
@@ -74,6 +77,12 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         return spinning;
     }
 
+    /** Identifies this placed source across saves, independently of later placements. */
+    public java.util.UUID workstationSourceId() {
+        if (malformedWorkstationSourceId != null) throw new IllegalStateException("Unreadable Fumo workstation source identity");
+        return workstationSourceId;
+    }
+
     public float getRenderYRot(float partialTick) {
         return prevYRot + (yRot - prevYRot) * partialTick;
     }
@@ -99,6 +108,8 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         super.saveAdditional(tag, registries);
         if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
         tag.putBoolean(TAG_SPINNING, spinning);
+        if (malformedWorkstationSourceId != null) tag.put(TAG_WORKSTATION_SOURCE_ID, malformedWorkstationSourceId.copy());
+        else tag.putUUID(TAG_WORKSTATION_SOURCE_ID, workstationSourceId);
     }
 
     @Override
@@ -106,6 +117,9 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         super.loadAdditional(tag, registries);
         customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
         spinning = tag.getBoolean(TAG_SPINNING);
+        malformedWorkstationSourceId = null;
+        if (tag.hasUUID(TAG_WORKSTATION_SOURCE_ID)) workstationSourceId = tag.getUUID(TAG_WORKSTATION_SOURCE_ID);
+        else if (tag.contains(TAG_WORKSTATION_SOURCE_ID)) malformedWorkstationSourceId = tag.get(TAG_WORKSTATION_SOURCE_ID).copy();
     }
 
     @Override

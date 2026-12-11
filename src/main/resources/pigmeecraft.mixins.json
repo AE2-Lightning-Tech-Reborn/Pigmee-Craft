@@ -28,19 +28,9 @@
     "migration.LegacyAdvancementProgressMixin",
     "migration.LegacyFumoBlockEntityMixin",
     "migration.LegacyRecipeLookupMixin",
-    "dimension.PigmeeDimensionServerAccessor",
-    "workstation.PigmeeDeathMessageMixin",
-    "workstation.PigmeeShutdownDrainMixin",
-    "workstation.PigmeePairingMixin",
-    "workstation.PigmeeRemoteChunkTrackingMixin",
-    "workstation.PigmeeRemoteEntityTrackingMixin"
+    "dimension.PigmeeDimensionServerAccessor"
   ],
   "client": [
-    "flight.client.PigmeeVerticalFlightSpeedMixin",
-    "workstation.client.PigmeeRenderCameraMixin",
-    "workstation.client.PigmeeRenderOriginMixin",
-    "workstation.client.PigmeeRenderReloadMixin",
-    "workstation.client.PigmeeClientChunkCacheMixin"
-  ],
-  "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
+    "flight.client.PigmeeVerticalFlightSpeedMixin"
+  ]
 }

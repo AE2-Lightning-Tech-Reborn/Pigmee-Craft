@@ -137,29 +137,18 @@ public class FumoBlock extends Block implements EntityBlock {
             BlockHitResult hit) {
         if (!com.moakiee.pigmeecraft.workstation.PigmeeWorkstationRuntime.enabled()
                 || com.moakiee.pigmeecraft.workstation.PigmeeVariant.fromBlock(state) == null
-                || !isExperimentalActivationItem(stack)) {
+                || !com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.isController(stack)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         // The native game mode fires and resolves RightClickBlock before calling this method.
         if (player instanceof net.minecraft.server.level.ServerPlayer owner) {
-            if (!owner.isCreative()) {
-                owner.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.pigmeecraft.pigmee_activation_creative_only"), true);
-            } else {
-                try { com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.activateCreative(owner, pos); }
-                catch (IllegalStateException | IllegalArgumentException failed) {
-                    owner.displayClientMessage(net.minecraft.network.chat.Component.literal(failed.getMessage()), true);
-                }
+            try { com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.activateWithController(owner, pos, hand); }
+            catch (IllegalStateException | IllegalArgumentException failed) {
+                owner.displayClientMessage(net.minecraft.network.chat.Component.literal(failed.getMessage()), true);
+                return net.minecraft.world.ItemInteractionResult.FAIL;
             }
         }
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide());
-    }
-
-    private static boolean isExperimentalActivationItem(net.minecraft.world.item.ItemStack stack) {
-        if (stack.is(com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_CORE.get())) {
-            return true;
-        }
-        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return "ae2lt".equals(id.getNamespace()) && "overloaded_controller".equals(id.getPath());
     }
 
     @Override

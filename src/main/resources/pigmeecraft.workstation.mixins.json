@@ -1,0 +1,45 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.moakiee.pigmeecraft.mixin.workstation",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "mixins": [
+    "PigmeeCreativeTabAccessor",
+    "PigmeeDeathMessageMixin",
+    "PigmeeEntityActionGuardMixin",
+    "PigmeeHostRecoveryMixin",
+    "PigmeeMenuActionGuardMixin",
+    "PigmeeNativeActionGuardMixin",
+    "PigmeePairingMixin",
+    "PigmeeRemoteChunkTrackingMixin",
+    "PigmeeRemoteEntityTrackingMixin",
+    "PigmeeRemoteSoundBroadcastMixin",
+    "PigmeeShutdownDrainMixin",
+    "PigmeeSleepStatusMixin"
+  ],
+  "client": [
+    "client.PigmeeClientAmbientSoundMixin",
+    "client.PigmeeClientChunkCacheMixin",
+    "client.PigmeeClientChunkHandoffMixin",
+    "client.PigmeeClientListenerAccess",
+    "client.PigmeeClientRendererAccess",
+    "client.PigmeeClientSoundMixin",
+    "client.PigmeeDimensionRendererMixin",
+    "client.PigmeeHandRendererMixin",
+    "client.PigmeeLevelRendererAccess",
+    "client.PigmeeLightTextureMixin",
+    "client.PigmeeRenderCameraMixin",
+    "client.PigmeeRenderFluidAccessor",
+    "client.PigmeeRenderOriginMixin",
+    "client.PigmeeRenderReloadMixin",
+    "client.PigmeeScreenEffectsMixin",
+    "client.PigmeeViewEffectsMixin"
+  ],
+  "plugin": "com.moakiee.pigmeecraft.mixin.workstation.PigmeeWorkstationMixinPlugin"
+}

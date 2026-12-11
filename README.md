@@ -87,6 +87,10 @@
 
 ---
 
+## 猪咪远程工作站（实验）
+
+通过绑定遥控器接管拥有独立库存和生命的猪咪身体，支持移动、主副手使用、持续挖掘、实体交互及原生容器物品操作。服务端显式启用工作站与远端视野后，可在同维度 1024 格内接管。启用方法、当前激活入口、操作按键和保存规则见 [远程工作站说明](docs/remote-workstation.md)，测试记录见 [工作站开发与验证](docs/workstation-validation.md)。
+
 ## 可选模组联动
 
 ### GuideME：《猪咪工艺手册》
@@ -203,6 +207,7 @@
 | `-PpigmeeWithCreate=true` | 加载 Create（可用 `-PpigmeeCreateJar=/path/to/create.jar` 指定版本） |
 | `-PpigmeeWithProductiveBees=true` | 加载 Productive Bees（可用 `-PproductiveBeesJar` / `-PpigBeeGeckoJar` 指定版本） |
 | `-PpigmeeUiMods=true` | 加载 JEI 与 Curios |
+| `-PpigmeeWithCurios=true` | 独立加载 Curios |
 
 ### GameTest 与隔离探针
 

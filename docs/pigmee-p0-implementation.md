@@ -1,8 +1,10 @@
 # 猪咪工作站 P0 玩家代理
 
+当前开发和验证记录见 [远程工作站开发与验证](workstation-validation.md)。以下保留原阶段记录。
+
 ## 2026-10-15：接管快捷栏与有限原生交互
 
-本节是继续开发后的当前状态；后文保留原阶段验收记录。功能分支为 `feat/pigmee-workstation-p0-20261013`，目标仓库为 `AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn`。
+本节记录 2026-10-15 的实现与验收。功能分支为 `feat/pigmee-workstation-p0-20261013`，目标仓库为 `AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn`。
 
 接管界面现在显示猪咪自己的九格快捷栏、选中格和操作反馈，`1–9` 切换快捷栏；右键或 `E` 使用主手，`R` 使用副手，松开停止使用；左键攻击视线内可触及的生物。方向键或中键拖动转向，移动/跳跃/潜行/疾跑保持原逻辑，Esc 退出。页面名称由“移动预览”改为“猪咪接管”。
 

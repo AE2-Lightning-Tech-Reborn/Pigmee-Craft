@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class PigmeeCommonConfig {
+    public static final int MAX_ACTIVE_WORKSTATION_ACTORS = 1024;
     public static final ModConfigSpec SPEC;
     private static final Values VALUES;
 
@@ -62,6 +63,12 @@ public final class PigmeeCommonConfig {
     public static int easterEggWeight() {
         return VALUES.easterEggWeight.get();
     }
+
+    public static int maxOwnedWorkstationActors() { return VALUES.maxOwnedWorkstationActors.get(); }
+    public static int maxActiveWorkstationActors() { return VALUES.maxActiveWorkstationActors.get(); }
+    public static int workstationIdleGraceTicks() { return VALUES.workstationIdleGraceTicks.get(); }
+    public static boolean allowOfflineWorkstationTasks() { return VALUES.allowOfflineWorkstationTasks.get(); }
+    public static boolean broadcastWorkstationDeaths() { return VALUES.broadcastWorkstationDeaths.get(); }
 
     public static Map<ResourceLocation, Integer> easterEggWeights() {
         Map<ResourceLocation, Integer> parsed = new LinkedHashMap<>();
@@ -125,8 +132,25 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
         private final ModConfigSpec.IntValue bankTimeScaleTicks;
         private final ModConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
+        private final ModConfigSpec.IntValue maxOwnedWorkstationActors;
+        private final ModConfigSpec.IntValue maxActiveWorkstationActors;
+        private final ModConfigSpec.IntValue workstationIdleGraceTicks;
+        private final ModConfigSpec.BooleanValue allowOfflineWorkstationTasks;
+        private final ModConfigSpec.BooleanValue broadcastWorkstationDeaths;
 
         Values(ModConfigSpec.Builder builder) {
+            builder.push("workstation");
+            maxOwnedWorkstationActors = builder.comment("Maximum active, dormant or quarantined workstation identities per owner. Death and verified rolled-back activation records do not consume this quota.")
+                    .defineInRange("maxOwnedActors", 8, 1, 256);
+            maxActiveWorkstationActors = builder.comment("Maximum concurrently active workstation bodies across this server.")
+                    .defineInRange("maxActiveActors", 64, 1, MAX_ACTIVE_WORKSTATION_ACTORS);
+            workstationIdleGraceTicks = builder.comment("Uncontrolled ticks before a body is saved and parked. Zero keeps idle bodies active.")
+                    .defineInRange("idleGraceTicks", 1_200, 0, Integer.MAX_VALUE);
+            allowOfflineWorkstationTasks = builder.comment("Allow server API controllers with explicit credential permission to work while the owner is offline. Client disconnects still revoke their leases.")
+                    .define("allowOfflineTasks", false);
+            broadcastWorkstationDeaths = builder.comment("Broadcast confirmed Pigmee workstation death dimension and coordinates to online players.")
+                    .define("broadcastDeaths", true);
+            builder.pop();
             builder.push("pigmeeDimensions");
             maxOwnedPigmeeDimensionsPerPlayer = builder
                     .comment("Maximum Pigmee dimensions in which a player has OWNER access. Co-ownership also counts.")

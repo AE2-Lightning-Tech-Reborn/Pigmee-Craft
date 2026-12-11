@@ -24,7 +24,14 @@ public final class PigmeeRemoteControlItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_remote_control.wip").withStyle(ChatFormatting.RED));
+        UUID id = bound(stack);
+        if (id != null) {
+            lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_remote_control.bound", id.toString().substring(0, 8))
+                    .withStyle(ChatFormatting.AQUA));
+        } else {
+            lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_remote_control.unbound")
+                    .withStyle(ChatFormatting.GRAY));
+        }
     }
     public static UUID bound(ItemStack stack) {
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -66,7 +73,18 @@ public final class PigmeeRemoteControlItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (manager.death(id) != null) {
-            owner.displayClientMessage(manager.death(id).message(), false);
+            if (owner.isShiftKeyDown()) {
+                try {
+                    var recovery = manager.recoverDeathInventory(owner, id);
+                    owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_recovered",
+                            recovery.received(), recovery.remaining()), true);
+                } catch (IllegalStateException failure) {
+                    owner.displayClientMessage(Component.literal(failure.getMessage()), true);
+                }
+            } else {
+                owner.displayClientMessage(manager.death(id).message(), false);
+                owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_recovery_hint"), true);
+            }
             return InteractionResultHolder.consume(stack);
         }
         try {
@@ -74,7 +92,7 @@ public final class PigmeeRemoteControlItem extends Item {
                 if (manager.active(id) == null) manager.activate(id); else manager.deactivate(id);
             } else {
                 var lease = manager.controls().acquire(owner, id);
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(owner, PigmeeControlStatePacket.opening(lease));
+                manager.controls().open(lease);
             }
             owner.displayClientMessage(Component.literal(manager.status(id)), true);
         } catch (IllegalStateException failure) { owner.displayClientMessage(Component.literal(failure.getMessage()), true); }

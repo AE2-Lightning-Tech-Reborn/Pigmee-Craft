@@ -109,8 +109,16 @@ public final class PigmeeDeathReentryTests {
             h.assertTrue(p.deathEvents == 1, "native death hook executes once");
             h.assertTrue(p.dropEvents == 1 && p.diamonds == 7 && p.xpEvents == 1 && p.xp == 70,
                     "native settlement repeated: dropEvents=" + p.dropEvents + " xpEvents=" + p.xpEvents + " xp=" + p.xp);
-            h.assertTrue(manager.status(actor.getUUID()).contains("DEAD") && manager.death(actor.getUUID()) != null,
+            var death = manager.death(actor.getUUID());
+            h.assertTrue(manager.status(actor.getUUID()).contains("DEAD") && death != null,
                     "death-phase stop lost the confirmed death tombstone: " + manager.status(actor.getUUID()));
+            var click = death.message().getStyle().getClickEvent();
+            var pos = death.position();
+            h.assertTrue(click != null && click.getAction() == net.minecraft.network.chat.ClickEvent.Action.COPY_TO_CLIPBOARD
+                    && click.getValue().equals(pos.getX() + " " + pos.getY() + " " + pos.getZ()),
+                    "death broadcast copies block coordinates without teleport command");
+            h.assertTrue(com.moakiee.pigmeecraft.config.PigmeeCommonConfig.broadcastWorkstationDeaths(),
+                    "death broadcast config defaults to enabled");
             PROBES.remove(actor.getUUID());
             h.succeed();
         });

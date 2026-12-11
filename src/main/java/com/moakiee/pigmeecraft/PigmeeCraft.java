@@ -49,6 +49,7 @@ public final class PigmeeCraft {
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
                                                 output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL);
+                                                output.accept(PigmeeItems.PIGMEE_CARRIER);
                                                 output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
                                                 output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
@@ -127,6 +128,7 @@ public final class PigmeeCraft {
         container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, com.moakiee.pigmeecraft.config.PigmeeClientConfig.SPEC);
         bus.addListener(this::capabilities);
+        bus.addListener(com.moakiee.pigmeecraft.workstation.PigmeeChunkTickets::register);
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();
     }
 

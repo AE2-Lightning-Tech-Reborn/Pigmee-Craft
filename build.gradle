@@ -79,8 +79,13 @@ def withCataclysm = providers.gradleProperty('pigmeeWithCataclysm').map { it.toB
 def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map { it.toBoolean() }.getOrElse(false)
 def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty("pigmeeUiMods").map { it.toBoolean() }.getOrElse(false)
+def withCurios = withUiMods || withCataclysm || providers.gradleProperty('pigmeeWithCurios').map { it.toBoolean() }.getOrElse(false)
+def withMekanism = providers.gradleProperty('pigmeeWithMekanism').map { it.toBoolean() }.getOrElse(false)
 
 dependencies {
+    // Match the optional adapter and opt-in compatibility runtime to one released version.
+    compileOnly('maven.modrinth:mekanism:5KzzycBT') { transitive = false }
+    if (withMekanism) runtimeOnly('maven.modrinth:mekanism:5KzzycBT') { transitive = false }
     def anvilCraft = providers.gradleProperty('pigmeeAnvilCraftJar').isPresent()
             ? files(providers.gradleProperty('pigmeeAnvilCraftJar').get())
             : 'maven.modrinth:anvilcraft:fxerfcz9'
@@ -137,8 +142,8 @@ dependencies {
         compileOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
         if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
     }
-    compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
-    if (withUiMods || withCataclysm) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
+    compileOnly('top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1') { transitive = false }
+    if (withCurios) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
     compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     if (withUiMods) runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1:api'

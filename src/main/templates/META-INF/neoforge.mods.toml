@@ -16,6 +16,13 @@ description = '''An independent Pigmee mod with dolls, flight, building blocks a
 config = "pigmeecraft.mixins.json"
 
 [[mixins]]
+config = "pigmeecraft.workstation.mixins.json"
+
+[[mixins]]
+config = "pigmeecraft.workstation.corpse.mixins.json"
+requiredMods = ["corpse"]
+
+[[mixins]]
 config = "pigmeecraft.ae2.mixins.json"
 requiredMods = ["ae2"]
 

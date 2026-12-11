@@ -28,13 +28,26 @@ public final class PigmeeRemoteClientTests {
     private static final Vec3 TARGET = new Vec3(720.5, 100, .5);
     private static final Vec3 BODY = new Vec3(3.5, 100, .5);
     private static final BlockPos MARKER = new BlockPos(723, 100, 3);
-    private static int ticks, phase, loadingSamples;
-    private static boolean done, waitingForNativeStop;
+    private static int ticks, phase, loadingSamples, movementSamples;
+    private static boolean done, waitingForNativeStop, sawUnready;
     private static ClientLevel originalLevel;
     private static volatile UUID id, cowId;
     private static volatile ListTag inventory;
     private static volatile Throwable failure;
     private static volatile int stoppedChunkX, cowRuntimeId;
+    private static final java.util.List<net.minecraft.resources.ResourceLocation> HEARD = new java.util.concurrent.CopyOnWriteArrayList<>();
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onPositionSound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition event) {
+        if (Boolean.getBoolean("pigmeecraft.pigmeeRemoteClientProbe") && event.getLevel().isClientSide() && event.getSound() != null) {
+            HEARD.add(event.getSound().value().getLocation());
+        }
+    }
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onEntitySound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity event) {
+        if (Boolean.getBoolean("pigmeecraft.pigmeeRemoteClientProbe") && event.getLevel().isClientSide() && event.getSound() != null) {
+            HEARD.add(event.getSound().value().getLocation());
+        }
+    }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (waitingForNativeStop) {
             if (Minecraft.getInstance().getSingleplayerServer() == null) { waitingForNativeStop = false; Minecraft.getInstance().stop(); }
@@ -43,6 +56,16 @@ public final class PigmeeRemoteClientTests {
         if (!Boolean.getBoolean("pigmeecraft.pigmeeRemoteClientProbe") || done) return;
         var mc = Minecraft.getInstance(); mc.options.pauseOnLostFocus = false;
         if (++ticks > 3000) { finish(new AssertionError("timeout phase " + phase)); return; }
+        if (mc.player != null && mc.level != null && mc.screen instanceof PigmeeControlScreen && PigmeeControlScreen.renderState() == null) {
+            try {
+                require(mc.gameRenderer.getMainCamera().getEntity() == mc.player, "unready remote screen keeps render camera on body");
+                if (!sawUnready) {
+                    mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_W, 0, 0);
+                    mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_E, 0, 0);
+                    sawUnready = true;
+                }
+            } catch (Throwable problem) { finish(problem); return; }
+        }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ticks % 40 != 0) return;
         try {
             if (failure != null) throw new AssertionError(failure);
@@ -133,29 +156,56 @@ public final class PigmeeRemoteClientTests {
                                 + " allowed=" + (actor != null && PigmeeRemoteView.allowed(p, actor)) + " held=" + p.getMainHandItem()
                                 + " chunk=" + (actor == null ? "no actor" : actor.serverLevel().getChunkSource().chunkMap.getChunkToSend(actor.chunkPosition().toLong())));
                     });
+                    System.out.println("PIGMEE_REMOTE_RENDER marker=" + mc.level.getBlockState(MARKER)
+                            + " sections=" + mc.levelRenderer.countRenderedSections() + " stats=" + mc.levelRenderer.getSectionStatistics());
                     require(++loadingSamples < 7, "remote startup did not complete in 12 seconds");
-                    if (!(mc.screen instanceof PigmeeControlScreen) || mc.level.getPlayerByUUID(id) == null
+                    if (!(mc.screen instanceof PigmeeControlScreen) || PigmeeControlScreen.renderState() == null || mc.level.getPlayerByUUID(id) == null
                             || !mc.level.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK) || mc.levelRenderer.countRenderedSections() == 0) return;
+                    require(sawUnready, "remote view observed unready handshake phase before chunks arrived");
+                    var readyToken = PigmeeControlScreen.renderState().token();
+                    server(() -> {
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        var manager = PigmeeWorkstationRuntime.manager(p.server);
+                        require(manager.controls().isReady(p, readyToken), "server accepted client readiness handshake for remote view");
+                        require(manager.active(id).position().distanceToSqr(TARGET) < .01, "premature key presses during unready phase did not move actor");
+                    });
                     require(mc.getCameraEntity() == mc.player && mc.level == originalLevel, "logical body camera and world unchanged");
                     require(mc.gameRenderer.getMainCamera().getEntity() == mc.level.getPlayerByUUID(id), "render camera observes distant actor");
                     require(mc.level.getBlockState(new BlockPos(3, 99, 0)).is(Blocks.STONE), "body collision chunk still present despite modulo-ring distance");
                     require(remoteCount() > 0 && remoteCount() <= 25 && mc.levelRenderer.countRenderedSections() > 0, "bounded distant chunks are rendered");
+                    require(rendererFarChunks() != 0, "optional renderer admits distant chunk data and light");
                     require(mc.level.getEntity(cowRuntimeId) != null, "native distant entity pairing");
                     capture("pigmee-remote-terrain.png");
                     if (Boolean.getBoolean("pigmeecraft.pigmeeRemoteShutdownProbe")) {
-                        done = true; System.out.println("PIGMEE_REMOTE_SHUTDOWN_READY: active remote lease and 25 chunks; require normal process exit and clean save marker removal");
+                        if (remoteCount() != 25) return;
+                        done = true; com.mojang.logging.LogUtils.getLogger().info("PIGMEE_REMOTE_SHUTDOWN_READY: active remote lease and 25 chunks; require normal process exit and clean save marker removal");
                         mc.stop(); return;
                     }
                     mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_W, 0, 0);
+                    HEARD.clear();
                     server(() -> {
                         var level = mc.getSingleplayerServer().overworld();
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        var actor = PigmeeWorkstationRuntime.manager(p.server).active(id);
                         level.setBlockAndUpdate(MARKER, Blocks.DIAMOND_BLOCK.defaultBlockState());
                         var cow = level.getEntity(cowId); cow.moveTo(726.5, 100, .5, 90, 0);
+                        level.playSound(actor, BlockPos.containing(TARGET), net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        level.playSound(null, cow, net.minecraft.sounds.SoundEvents.COW_AMBIENT, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1);
+                        actor.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                        level.playSound(null, BlockPos.containing(BODY), net.minecraft.sounds.SoundEvents.BELL_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
                     });
                 }
                 case 3 -> {
                     require(mc.screen instanceof PigmeeControlScreen && mc.level.getBlockState(MARKER).is(Blocks.DIAMOND_BLOCK), "native remote block updates");
                     require(mc.level.getEntity(cowRuntimeId).getX() > 725, "native remote entity movement updates");
+                    require(HEARD.contains(net.minecraft.sounds.SoundEvents.BELL_BLOCK.getLocation())
+                            && HEARD.contains(net.minecraft.sounds.SoundEvents.COW_AMBIENT.getLocation())
+                            && HEARD.contains(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME.getLocation()),
+                            "distant positional, entity, and notify sounds reach client audio: " + HEARD);
+                    require(!HEARD.contains(net.minecraft.sounds.SoundEvents.BELL_RESONATE.getLocation()),
+                            "out-of-range body sound suppressed while listening through distant actor: " + HEARD);
+                    require(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(BODY) > 400000,
+                            "audio listener camera sits at distant actor");
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                         require(p.position().distanceToSqr(BODY) < .01 && p.getInventory().save(new ListTag()).equals(inventory), "remote input leaves body position/inventory unchanged");
@@ -163,6 +213,10 @@ public final class PigmeeRemoteClientTests {
                 }
                 case 4 -> {
                     require(mc.screen instanceof PigmeeControlScreen, "remote view remains active across movement");
+                    if (mc.level.getPlayerByUUID(id).chunkPosition().x <= 45) {
+                        require(++movementSamples < 7, "remote movement did not cross chunk boundary: " + mc.level.getPlayerByUUID(id).position());
+                        return;
+                    }
                     mc.screen.keyReleased(org.lwjgl.glfw.GLFW.GLFW_KEY_W, 0, 0);
                     require(mc.level.getPlayerByUUID(id).chunkPosition().x > 45 && remoteCount() <= 25, "remote player crosses chunk boundary with bounded moving window");
                     server(() -> {
@@ -186,15 +240,21 @@ public final class PigmeeRemoteClientTests {
                 }
                 case 6 -> {
                     require(mc.screen == null && remoteCount() == 0 && mc.level.getChunkSource().getChunk(46, 0, false) == null, "exit releases supplemental chunks");
+                    require(rendererFarChunks() <= 0, "exit removes distant ready chunks from optional renderer tracker");
                     require(mc.level.getPlayerByUUID(id) == null && mc.level.getEntity(cowRuntimeId) == null, "exit unpairs distant entities");
                     require(mc.level == originalLevel && mc.getCameraEntity() == mc.player && mc.level.getBlockState(new BlockPos(3, 93, 0)).is(Blocks.STONE), "body world/camera/collision remain intact after release");
+                    HEARD.clear();
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var manager = PigmeeWorkstationRuntime.manager(p.server);
                         var actor = manager.active(id); stoppedChunkX = actor.chunkPosition().x;
                         require(manager.controls().count() == 0 && !PigmeeRemoteView.watches(p, stoppedChunkX, 0), "server subscription/lease released");
                         manager.deactivate(id);
+                        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.BELL_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
                     });
                 }
+                case 7 -> require(HEARD.contains(net.minecraft.sounds.SoundEvents.BELL_RESONATE.getLocation())
+                        && mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(mc.player.position()) < 25,
+                        "exit restores operator body audio reception and listener position: " + HEARD);
                 case 12 -> server(() -> {
                     var level = mc.getSingleplayerServer().overworld();
                     require(level.getChunkSource().getChunkNow(stoppedChunkX, 0) == null, "actor stop actually unloads far chunk without view ticket leak");
@@ -205,6 +265,16 @@ public final class PigmeeRemoteClientTests {
         } catch (Throwable problem) { finish(problem); }
     }
     private static int remoteCount() { return ((PigmeeRemoteChunkAccess) Minecraft.getInstance().level.getChunkSource()).pigmeecraft$remoteChunks().count(); }
+    private static long rendererFarChunks() throws Exception {
+        String prefix;
+        if (net.neoforged.fml.ModList.get().isLoaded("sodium")) prefix = "net.caffeinemc.mods.sodium.client.render.chunk.map.";
+        else if (net.neoforged.fml.ModList.get().isLoaded("embeddium")) prefix = "org.embeddedt.embeddium.impl.render.chunk.map.";
+        else return -1;
+        var tracker = Class.forName(prefix + "ChunkTrackerHolder").getMethod("get", ClientLevel.class).invoke(null, Minecraft.getInstance().level);
+        var chunks = (it.unimi.dsi.fastutil.longs.LongCollection) tracker.getClass().getMethod("getReadyChunks").invoke(tracker);
+        return chunks.longStream().filter(key -> Math.abs(net.minecraft.world.level.ChunkPos.getX(key) - 45) <= 8
+                && Math.abs(net.minecraft.world.level.ChunkPos.getZ(key)) <= 8).count();
+    }
     private static void server(Runnable task) { Minecraft.getInstance().getSingleplayerServer().execute(() -> { try { task.run(); } catch (Throwable problem) { failure = problem; } }); }
     private static void require(boolean value, String reason) { if (!value) throw new AssertionError(reason); }
     private static void capture(String name) throws Exception { var mc = Minecraft.getInstance(); try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(mc.gameDirectory.toPath().resolve(name)); } }
@@ -212,6 +282,7 @@ public final class PigmeeRemoteClientTests {
         done = true; var mc = Minecraft.getInstance();
         String result = problem == null ? "PIGMEE_REMOTE_CLIENT_PASS: 720-block distant terrain/entities/block updates, moving bounded window, unchanged logical body/world with native fall/knockback sync, exit releases client/server view and actor stop unloads chunk" : "PIGMEE_REMOTE_CLIENT_FAIL phase=" + phase + ": " + problem;
         System.out.println(result); if (problem != null) problem.printStackTrace();
+        if (problem != null) try { capture("pigmee-remote-failure.png"); } catch (Exception ignored) { }
         try { Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-remote-result.txt"), result); } catch (Exception ignored) { }
         mc.stop();
     }

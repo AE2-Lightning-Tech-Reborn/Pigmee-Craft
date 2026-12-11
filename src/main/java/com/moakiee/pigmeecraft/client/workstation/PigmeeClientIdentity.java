@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.client.workstation;
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.client.render.FumoBlockRenderer;
+import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.workstation.PigmeeIdentityPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeVariant;
 import com.mojang.math.Axis;
@@ -29,16 +30,18 @@ public final class PigmeeClientIdentity {
     private PigmeeClientIdentity() { }
     public static void accept(PigmeeIdentityPacket packet) {
         if (packet.variant() < 0) { IDENTITIES.remove(packet.id()); RENDERED.remove(packet.id()); return; }
-        if (packet.variant() >= PigmeeVariant.values().length || IDENTITIES.size() >= 8 && !IDENTITIES.containsKey(packet.id())) return;
+        if (packet.variant() >= PigmeeVariant.values().length || IDENTITIES.size() >= PigmeeCommonConfig.MAX_ACTIVE_WORKSTATION_ACTORS && !IDENTITIES.containsKey(packet.id())) return;
         IDENTITIES.put(packet.id(), PigmeeVariant.values()[packet.variant()]);
     }
     public static PigmeeVariant variant(UUID id) { return IDENTITIES.get(id); }
     public static boolean rendered(UUID id) { return RENDERED.contains(id); }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         IDENTITIES.clear(); MODELS.clear(); RENDERED.clear();
+        PigmeeHandRenderScope.clear();
+        PigmeeGearRenderer.clear();
     }
     @SubscribeEvent public static void hideBodyHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
-        if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen && PigmeeHandRenderScope.current() == null) event.setCanceled(true);
     }
     @SubscribeEvent public static void hideBodyHighlight(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
@@ -63,6 +66,7 @@ public final class PigmeeClientIdentity {
                 (float) (player.getBbHeight() / bounds.getYsize()), (float) (player.getBbWidth() / bounds.getZsize()));
         pose.translate(-bounds.getCenter().x, -bounds.minY, -bounds.getCenter().z);
         RENDERER.render(model, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        if (player instanceof net.minecraft.client.player.AbstractClientPlayer client) PigmeeGearRenderer.render(client, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight());
         pose.popPose();
         RENDERED.add(player.getUUID());
     }
