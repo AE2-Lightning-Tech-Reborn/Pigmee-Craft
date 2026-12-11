@@ -1,0 +1,85 @@
+---
+navigation:
+  title: AI & MCP Integration
+  icon: pigmeecraft:pigmee_core
+  position: 40
+  parent: pigmeecraft:workstation/index.md
+---
+
+# AI & MCP Integration
+
+The Pigmee Remote Workstation includes an opt-in **loopback HTTP / SSE gateway** and a companion **MCP (Model Context Protocol)** adapter for advanced players, modpack developers, and automation tools. Ordinary gameplay does not require enabling any API gateway.
+
+## Security & Control Boundaries
+
+- **Disabled by Default**: Both the server and client gateways are off by default and open no network ports.
+- **Loopback Only**: When enabled, listeners bind exclusively to `127.0.0.1` and reject browser requests carrying an `Origin` header.
+- **Separate Secret Files**: Tokens live in standalone local files rather than inside `pigmeecraft-common.toml` or `pigmeecraft-client.toml`, so config files remain safe to share. Every token must be **32–256** non-whitespace characters.
+- **Ownership & Human Priority**: Each credential can only operate Pigmees owned by its configured player (and can optionally be scoped to specific `actor_ids` and `operations`). **Right-clicking your bound remote immediately reclaims manual control and terminates any active AI session.**
+- **Double Opt-In for Offline Work**: Server API commands require the owner to be online unless both `workstation.allowOfflineTasks = true` in `pigmeecraft-common.toml` and `allow_offline: true` on the credential entry are enabled.
+
+## Gateway Modes
+
+| Gateway | Default Address | Best For | Config Location |
+| --- | --- | --- | --- |
+| **Server Gateway** | `127.0.0.1:8765` | Background singleplayer/dedicated-server automation (pathfinding, building, AE2 patterns & crafting, Mekanism side configuration) | `[workstation.api]` in `config/pigmeecraft-common.toml` |
+| **Client Gateway** | `127.0.0.1:8766` | Acting as the connected player plus **client assistive UI** (inspecting the open remote menu, clicks/drags, and bounded PNG screenshots) | `[workstation.api]` in `config/pigmeecraft-client.toml` |
+
+## Enabling via Config Files
+
+### 1. Server Gateway
+
+Enable it in `config/pigmeecraft-common.toml`:
+
+```toml
+[workstation.api]
+serverHttpEnabled = true
+serverHttpPort = 8765
+credentialsFile = "pigmeecraft-workstation-credentials.json"
+```
+
+Then create `config/pigmeecraft-workstation-credentials.json` with a 32+ character secret token:
+
+```json
+{
+  "owners": [
+    {
+      "owner_id": "your-player-uuid",
+      "token": "replace-with-a-32-plus-character-random-secret",
+      "actor_ids": ["optional: limit to specific Pigmee UUIDs"],
+      "operations": ["optional: limit to specific operation names"],
+      "allow_offline": false
+    }
+  ]
+}
+```
+
+Omit `actor_ids` or `operations` to permit all owned Pigmees or all supported operations (empty arrays are rejected). `PIGMEE_HTTP_CREDENTIALS` and `-Dpigmeecraft.pigmeeServerHttp` / `-Dpigmeecraft.pigmeeServerHttpPort` still override config values when set.
+
+### 2. Client Gateway
+
+Enable it in `config/pigmeecraft-client.toml`:
+
+```toml
+[workstation.api]
+clientHttpEnabled = true
+clientHttpPort = 8766
+tokenFile = "pigmeecraft-workstation-client-token.txt"
+```
+
+Write a single 32+ character secret token into `config/pigmeecraft-workstation-client-token.txt` (lines starting with `#` are ignored), or provide it via `PIGMEE_CLIENT_HTTP_TOKEN`. Leaving a world or switching servers automatically closes the old session and revokes pending requests.
+
+## Connecting the MCP Adapter & HTTP / SSE Overview
+
+To connect an MCP-compatible AI client, download the companion Python MCP adapter (`tools/pigmee-mcp`) and setup instructions from [Pigmee Craft GitHub](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft). Configure your MCP client to launch `server.py` with:
+
+```text
+PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
+PIGMEE_GATEWAY_TOKEN=matching-secret-token
+```
+
+Switch the port to `8766` when targeting the client gateway. Both gateways expose:
+
+- **Unified REST (`/api/v1/*`) & Legacy (`POST /v1/command`)**: Capability and actor queries, lease acquisition/heartbeat/transfer/release, and idempotent `request_id` actions and async tasks.
+- **Live SSE Stream (`GET /api/v1/events`)**: Scoped `lease`, `loading`, `task`, and `death` events with `Last-Event-ID` replay.
+- **Core Capabilities**: World observation (`pigmee.observe` / `inspect` / `hazards`), 64-block bounded pathfinding & building (`move_to` / `place` / `break` / `interact`), native containers & runtime recipes (`menu` / `transfer` / `recipes.query`), AE2 terminals/patterns/crafting/memory cards, Mekanism machine side config, and client assistive UI (`ui_inspect` / `ui_action`).

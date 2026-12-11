@@ -99,7 +99,8 @@ final class PigmeeWorkstationStartupTest {
                     "index.md",
                     "activation-and-control.md",
                     "variants-and-gear.md",
-                    "carrier-and-recovery.md")) {
+                    "carrier-and-recovery.md",
+                    "ai-and-mcp.md")) {
                 Path file = packRoot.resolve("assets/pigmeecraft/guides/pigmeecraft/guide/"
                         + localePrefix + "workstation/" + page);
                 assertTrue(Files.isRegularFile(file), "missing guide page " + file);

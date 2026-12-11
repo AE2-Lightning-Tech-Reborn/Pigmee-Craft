@@ -953,6 +953,16 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 
 2026-12-12 验证：完整构建与 **57/57 JUnit** 通过；真实客户端 `core-vanilla-gear` 探针通过并实拍检查正面与背面截图（三变体玩偶等比无拉伸、全套带纹饰钻石甲与武器盾牌正常贴合、绑定态遥控器高亮图标显示正常）；`ae2-vanilla-carrier` 探针（含 GuideME `21.1.22`）通过并核验 `mod/pigmeecraft:resourcepacks/guide_workstation` 零报错加载且 4 份物品模型／材质无缺失警告；默认关闭态与配置文件开启态构建物核验通过。
 
+## 第六十六阶段　AI / HTTP 网关配置规范化与 GuideME MCP 专页
+
+保持 `workstation.enabled = false` 默认不变，规范服务端与客户端 AI / MCP 网关配置入口及安全边界：
+
+- **配置收口与密钥隔离**：在 `PigmeeCommonConfig` 的 `[workstation.api]` 新增 `serverHttpEnabled = false`、`serverHttpPort = 8765`、`credentialsFile = "pigmeecraft-workstation-credentials.json"`；在 `PigmeeClientConfig` 的 `[workstation.api]` 新增 `clientHttpEnabled = false`、`clientHttpPort = 8766`、`tokenFile = "pigmeecraft-workstation-client-token.txt"`。新增 `PigmeeGatewaySettings` 统一解析配置、独立密钥文件与原有 JVM 参数／环境变量覆盖（保留最高优先级以兼容自动化测试），校验 32–256 位无空白字符 Token，缺文件时输出明确路径指引且绝不输出密钥。
+- **人工抢占可见反馈**：`PigmeeCommandDispatcher.revoke` 返回是否实际终止了活动 AI 会话，玩家通过遥控器人工接管并抢占原 AI 控制时，向操作者显示 `message.pigmeecraft.pigmee_preempted_ai` 提示。
+- **GuideME 专页**：在 `workstation/index.md` 仅补充一句 AI/MCP 简述，新增独立专页 `workstation/ai-and-mcp.md`（中英文）介绍安全边界、双入口配置、凭据文件格式及 MCP / `/api/v1` REST 与 SSE 能力概览。
+
+2026-12-12 验证：完整构建与 **60/60 JUnit** 通过（新增 `PigmeeGatewaySettingsTest` 3 项并扩展 `PigmeeWorkstationStartupTest` 核验 `ai-and-mcp.md`），本体 `core-gateway`（4/4）与 `core-authority`（5/5）GameTest 及 Python MCP stdio 协议测试（1/1）全部通过。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
