@@ -52,6 +52,11 @@ public final class PigmeeClientHttpGateway {
             var mc = Minecraft.getInstance();
             if (!expectedTransport.equals(transportId) || endpoint == null || connection == null || connection != mc.getConnection() || mc.player == null) { future.complete(result("SOURCE_DISCONNECTED")); return; }
             if (copy.toString().length() > 8192) { future.complete(result("REQUEST_TOO_LARGE")); return; }
+            String operation = copy.has("operation") && copy.get("operation").isJsonPrimitive() ? copy.get("operation").getAsString() : "";
+            if (operation.equals("pigmee.ui_inspect") || operation.equals("pigmee.ui_action")) {
+                PigmeeClientUi.execute(copy, transportId).whenComplete((response, failure) -> future.complete(!expectedTransport.equals(transportId)
+                        ? result("SOURCE_DISCONNECTED") : failure == null ? response : result("RESPONSE_UNKNOWN"))); return;
+            }
             if (pending.size() >= 32) { future.complete(result("QUEUE_FULL")); return; }
             UUID id = UUID.randomUUID(); pending.put(id, new Pending(connection, future, System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5)));
             PacketDistributor.sendToServer(new PigmeeCommandPacket(id, copy.toString()));
@@ -68,6 +73,7 @@ public final class PigmeeClientHttpGateway {
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); connection = null; }
     private static void clear() {
         transportId = UUID.randomUUID();
+        PigmeeClientUi.clear();
         if (endpoint != null) endpoint.close(); endpoint = null; attempted = false;
         for (var request : pending.values()) request.future.complete(result("SOURCE_DISCONNECTED")); pending.clear();
     }

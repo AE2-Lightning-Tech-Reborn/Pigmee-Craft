@@ -28,7 +28,14 @@ final class PigmeeOperationDescriptions {
         field(parameters, "server_id", "string", "current_server_window_uuid");
         field(parameters, "request_id", "string", "unique_within_owner_window; 1..256 characters");
         field(parameters, "session_id", "string", "current_control_uuid"); field(parameters, "generation", "string", "current_control_uuid");
-        if (operation.equals("pigmee.inspect")) {
+        if (operation.startsWith("pigmee.ui_")) {
+            result.addProperty("execution", "client_thread"); result.addProperty("permission", "current_manual_proxy_menu");
+            parameters.remove("server_id"); parameters.remove("generation"); result.addProperty("control_kind", "manual");
+            field(parameters, "client_id", "string", "current_client_connection_uuid; ui_action"); field(parameters, "menu_id", "string", "current_manual_menu_uuid"); field(parameters, "revision", "integer", "current_native_menu_revision"); field(parameters, "layout_revision", "integer", "current_client_layout_revision");
+            field(parameters, "kind", "string", "click|drag|input|button|key"); field(parameters, "slot", "integer", "visible_native_slot"); field(parameters, "x", "integer", "visible_gui_x"); field(parameters, "y", "integer", "visible_gui_y");
+            field(parameters, "button", "integer|string", "native_button|previous_page|next_page"); field(parameters, "slots", "array", "1..16 unique visible native slots; drag"); field(parameters, "text", "string", "0..128 characters; search input"); field(parameters, "key", "string", "escape|page_up|page_down");
+            field(parameters, "click_type", "string", "PICKUP|QUICK_MOVE|SWAP|CLONE|THROW"); field(parameters, "screenshot", "boolean", "optional ui_inspect; PNG <=64KiB, longest side <=320");
+        } else if (operation.equals("pigmee.inspect")) {
             field(parameters, "dimension", "string", "resource_location"); field(parameters, "kind", "string", "block|entity|ae2_part");
             field(parameters, "x", "integer", "-30000000..30000000"); field(parameters, "y", "integer", "world_build_height"); field(parameters, "z", "integer", "-30000000..30000000");
             field(parameters, "entity_id", "string", "uuid"); field(parameters, "face", "string", "down|up|north|south|west|east|center");
@@ -99,6 +106,7 @@ final class PigmeeOperationDescriptions {
                 || operation.equals("ae2.transfer") || operation.equals("ae2.craft") || operation.equals("ae2.craft_manual") || operation.equals("ae2.encode_pattern") || operation.equals("ae2.install_pattern")) resources.add("native_inventory_tools_and_ability_costs");
         result.add("resource_requirements", resources);
         var verification = new JsonArray(); verification.add("status");
+        if (operation.startsWith("pigmee.ui_")) for (String field : new String[]{"client_id", "session_id", "menu_id", "revision", "layout_revision", "slots", "carried", "completed_clicks"}) verification.add(field);
         if (operation.equals("pigmee.interact") || operation.equals("pigmee.toggle_flight")) verification.add("native_result");
         if (operation.equals("pigmee.inspect")) { verification.add("target"); verification.add("nbt_truncated"); }
         if (operation.equals("pigmee.observe")) for (String field : new String[]{"inventory", "blocks", "entities", "environment"}) verification.add(field);

@@ -82,6 +82,7 @@ public final class PigmeeCommandDispatcher {
             UUID requestedActor = request.has("actor_id") ? UUID.fromString(text(request, "actor_id")) : null;
             if (!source.permits(requestedActor, operation) && !operation.equals("capabilities")) return result("NO_CONTROL");
             if (!source.connected().getAsBoolean()) return result("SOURCE_DISCONNECTED");
+            if (operation.equals("pigmee.ui_inspect") || operation.equals("pigmee.ui_action")) return requestedActor != null && manager.ownedBy(requestedActor, owner) ? result("CLIENT_REQUIRED") : result("NO_CONTROL");
             boolean read = operation.equals("capabilities") || operation.equals("pigmee.list") || operation.equals("pigmee.status")
                     || operation.equals("pigmee.receipt")
                     || operation.equals("pigmee.new_window")
@@ -143,6 +144,7 @@ public final class PigmeeCommandDispatcher {
             for (String name : new String[]{"pigmee.place", "pigmee.break", "pigmee.interact_entity", "pigmee.use_item", "pigmee.wait", "pigmee.transfer"}) operations.add(name);
             for (String name : new String[]{"configuration.describe", "configuration.apply", "pigmee.configure"}) operations.add(name);
             operations.add("pigmee.transfer_control");
+            operations.add("pigmee.ui_inspect"); operations.add("pigmee.ui_action");
             if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) for (String name : new String[]{"pigmee.hazards", "machine.describe", "machine.configure"}) operations.add(name);
             if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) for (String name : new String[] {"ae2.inventory", "ae2.transfer", "ae2.craft_manual", "ae2.encode_pattern", "ae2.pattern_providers", "ae2.install_pattern", "ae2.remove_pattern", "ae2.plan_craft", "ae2.craft", "ae2.task_status", "ae2.forget_task", "ae2.cancel"}) operations.add(name);
             var permitted = new JsonArray(); for (var name : operations) if (source.permits(null, name.getAsString())) permitted.add(name); operations = permitted;

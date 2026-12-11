@@ -125,12 +125,18 @@ final class PigmeeMenuBridge {
         var type = ClickType.values()[request.clickType()];
         if (menu instanceof PigmeeCreativeMenu creative && !creative.allows(request.slot(), request.button(), type)) return false;
         if (request.slot() < 0 || request.slot() >= menu.slots.size()) {
-            if (request.slot() != -999 || type != ClickType.PICKUP) return false;
+            if (request.slot() != -999 || type != ClickType.PICKUP && type != ClickType.QUICK_CRAFT) return false;
         }
         return switch (type) {
             case PICKUP, QUICK_MOVE, THROW, PICKUP_ALL -> request.button() == 0 || request.button() == 1;
             case SWAP -> request.button() >= 0 && request.button() <= 8 || request.button() == 40;
             case CLONE -> request.button() == 2 && PigmeeCreativeMenu.permitted(lease.actor);
+            case QUICK_CRAFT -> {
+                int header = AbstractContainerMenu.getQuickcraftHeader(request.button()), drag = AbstractContainerMenu.getQuickcraftType(request.button());
+                yield request.button() >= 0 && request.button() <= 10 && header <= 2 && drag <= 2
+                        && (drag != 2 || PigmeeCreativeMenu.permitted(lease.actor))
+                        && (header == 1 ? request.slot() >= 0 : request.slot() == -999);
+            }
             default -> false;
         };
     }

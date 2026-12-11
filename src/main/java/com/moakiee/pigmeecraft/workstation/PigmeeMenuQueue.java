@@ -17,6 +17,7 @@ public final class PigmeeMenuQueue {
         final int slot, button, type;
         int retries;
         ItemStack target, carried;
+        java.util.concurrent.CompletableFuture<String> confirmation;
         Intent(int slot, int button, int type) { this.slot = slot; this.button = button; this.type = type; }
     }
     public void update(PigmeeMenuStatePacket snapshot) {
@@ -26,9 +27,9 @@ public final class PigmeeMenuQueue {
         }
         menu = snapshot;
         if (closing || pending == null || pendingSequence != snapshot.replySequence() || snapshot.replyStatus() == PigmeeMenuStatePacket.NONE) return;
-        if (snapshot.replyStatus() == PigmeeMenuStatePacket.ACCEPTED) { pending = null; pendingTicks = 0; return; }
+        if (snapshot.replyStatus() == PigmeeMenuStatePacket.ACCEPTED) { var confirmed = pending; pending = null; pendingTicks = 0; complete(confirmed, "COMPLETED"); return; }
         if ((snapshot.replyStatus() == PigmeeMenuStatePacket.BUSY || snapshot.replyStatus() == PigmeeMenuStatePacket.STALE)
-                && unchanged(pending) && pending.retries++ < MAX_RETRIES) {
+                && pending.confirmation == null && unchanged(pending) && pending.retries++ < MAX_RETRIES) {
             queue.addFirst(pending); pending = null; pendingTicks = 0; delay = 2;
         } else abort(unchanged(pending) ? "rejected" : "changed");
     }
@@ -37,6 +38,15 @@ public final class PigmeeMenuQueue {
         if (queue.size() + (pending == null ? 0 : 1) >= CAPACITY) { notice("queue_full"); return; }
         queue.addLast(new Intent(slot, button, type.ordinal()));
     }
+    public record Click(int slot, int button, ClickType type) {}
+    /** Reserve the entire native click sequence before submitting its first step. */
+    public java.util.List<java.util.concurrent.CompletableFuture<String>> track(java.util.List<Click> clicks) {
+        if (menu == null || closing || clicks.isEmpty() || queue.size() + (pending == null ? 0 : 1) + clicks.size() > CAPACITY) return java.util.List.of();
+        var results = new java.util.ArrayList<java.util.concurrent.CompletableFuture<String>>();
+        for (var click : clicks) { var intent = new Intent(click.slot, click.button, click.type.ordinal()); intent.confirmation = new java.util.concurrent.CompletableFuture<>(); results.add(intent.confirmation); queue.addLast(intent); }
+        return java.util.List.copyOf(results);
+    }
+    public boolean idle() { return pending == null && queue.isEmpty() && !closing; }
     /** Sequence advances in the caller only when a request is returned. */
     public PigmeeMenuClickPacket tick(int sequence) {
         if (noticeTicks > 0 && --noticeTicks == 0) notice = null;
@@ -55,9 +65,10 @@ public final class PigmeeMenuQueue {
     }
     public void clear() { discard(); menu = null; notice = null; noticeTicks = 0; }
     public String notice() { return notice; }
-    private void discard() { queue.clear(); pending = null; pendingTicks = 0; delay = 0; closing = false; }
+    private static void complete(Intent intent, String status) { if (intent != null && intent.confirmation != null) intent.confirmation.complete(status); }
+    private void discard() { var sent = pending; var waiting = java.util.List.copyOf(queue); queue.clear(); pending = null; pendingTicks = 0; delay = 0; closing = false; complete(sent, "RESPONSE_UNKNOWN"); for (var intent : waiting) complete(intent, "CANCELED"); }
     private ItemStack target(Intent intent) { return intent.slot < 0 || intent.slot >= menu.slots().size() ? ItemStack.EMPTY : menu.slots().get(intent.slot).stack(); }
     private boolean unchanged(Intent intent) { return ItemStack.matches(intent.target, target(intent)) && ItemStack.matches(intent.carried, menu.carried()); }
     private void notice(String key) { notice = key; noticeTicks = 100; }
-    private void abort(String key) { discard(); notice(key); }
+    private void abort(String key) { complete(pending, key.equals("timeout") ? "RESPONSE_UNKNOWN" : "STALE_STATE"); discard(); notice(key); }
 }

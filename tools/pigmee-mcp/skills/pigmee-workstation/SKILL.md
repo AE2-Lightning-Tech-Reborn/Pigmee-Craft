@@ -19,6 +19,8 @@ description: 通过猪咪工作站 MCP 操作 Minecraft 中已授权的猪咪代
 
 用 `pigmee.observe` 分页读取附近已加载方块、实体、掉落物、环境与独立库存；方块和实体分别使用各自的分页游标。用 `pigmee.inspect` 读取具体目标的原生 NBT、红石和流体；AE2 同坐标部件须指定世界方向 `face`，中心线缆用 `center`。`nbt_truncated` 表示只返回了有界摘要，后续判断以语义字段和实际操作读回为依据。原生动作依照服务端视线定位：先选格，再给出有限的朝向和动作参数。放置、挖掘和工具使用由原生服务端规则结算。使用 `pigmee.menu` 获取独立菜单 ID、修订号与槽位，再提交 `pigmee.menu_click`；外部库存改变后先重新读取。关闭菜单与释放控制会结算猪咪的光标物品。
 
+需要客户端辅助时，操作者先在当前游戏连接用遥控器打开同一猪咪菜单。从客户端入口调用 `pigmee.ui_inspect`，按需请求截图；用返回的 `client_id/session_id/menu_id/revision/layout_revision` 和唯一 `request_id` 提交 `pigmee.ui_action`。点击限于可见原生槽位，拖动最多 16 个目标并逐步等待服务端确认；搜索、分页及调整窗口后重新读取布局。辅助回执保留同一请求结果，`RESPONSE_UNKNOWN` 时先查询当前槽位与光标，不重新发起点击。服务端 `CLIENT_REQUIRED` 或当前界面 `UI_UNAVAILABLE` 表明需要实际客户端遥控菜单；未知第三方 GUI 使用其适配能力。
+
 地面施工优先用 `pigmee.move_to` 提交同维度 64 格内的坐标目标，并轮询 `pigmee.task_status`。路径变更后重新观察再规划；用 `pigmee.cancel` 取消当前任务。原生移动可上一级台阶，施工脚手架也参与碰撞与寻路。飞行身体先切回地面模式，或用有限飞行输入。向机器顶面放置时使用 `sneaking: true`；依据身体眼高和实际目标面计算视线。菜单 `inventory_index` 指向猪咪背包，AE2 `semantic` 标识空白样板、编码结果等原生槽。
 
 明确目标作业可直接调用 `pigmee.place`、`pigmee.break` 或带 `kind` 的 `pigmee.interact`，提交维度、坐标、世界方向与需要的归一化命中点；实体使用观察得到的 UUID。服务端按原生射线校验遮挡与触及距离。挖掘、持续使用、等待和槽位转移返回任务 ID，使用 `pigmee.task_status` 核对完成状态并持续续约。`pigmee.use_item` 的 release 会执行弓等物品的原生松手，cancel 只停止使用。容器转移先读取新菜单版本，确保光标为空，再提交实际来源、目标槽位与数量；失败或取消后查看实际已转移数量及库存，再规划剩余操作。等待机器时可用 `pigmee.wait`，每个任务最多 1200 tick。

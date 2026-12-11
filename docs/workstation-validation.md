@@ -746,6 +746,27 @@ LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 的原生渲
 
 用户指定设计文件的最新提交为 `f5bc00675db79ec9fdd1dcab5720c196c187e578`；规范换行后正文与此前缓存一致，核对记录保存在 `design-source-evidence/design-latest-check.json`。
 
+## 第五十二阶段　客户端辅助菜单与标准 MCP 截图
+
+`pigmee.ui_inspect` 从当前已授权的手动遥控菜单读取真实槽位、物品、光标、搜索框、分页按钮与 GUI 坐标。`pigmee.ui_action` 绑定游戏连接 ID、代理、手动会话、菜单 ID、服务端修订号和客户端布局修订号，支持点击、原生拖动、搜索输入、分页按钮及限定按键。搜索、分页和调整窗口更新布局版本，重开菜单与更换连接更新身份；旧请求返回明确的失效状态。
+
+点击队列为整组操作预留容量，逐步等待原生服务端确认。拖动最多选择 16 个可见槽位，按原生 QUICK_CRAFT 开始、选槽和结束执行，返回实际完成点击数；失败时结束余下队列并结算该菜单的光标。外部辅助请求不自动重放未确认点击。每连接最多保存 128 个辅助动作回执，相同请求返回原结果，内容变化返回冲突；切换连接结束旧回执。普通手动点击保留既有的有界重试。
+
+截图在实际 Screen 绘制并刷新后捕获原生 framebuffer，最长边不超过 320、PNG 不超过 64 KiB。MCP 返回标准 image 内容和结构化菜单状态。接口操作猪咪代理菜单及其自有控件，第三方专用 GUI 按钮使用对应适配。服务端入口返回 `CLIENT_REQUIRED`，客户端没有当前代理菜单时返回 `UI_UNAVAILABLE`。
+
+2026-12-11，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+| 环境 | 验收组 | 通过结果 | 报告 |
+| --- | --- | ---: | --- |
+| 本体 | 原有菜单 8 项、点击队列与原生菜单 18 项 | 26/26 GameTest | `20261211-014024` |
+| 本体、AE2 19.2.17、LT alpha.2＋Thunderbolt 2.0.3 | 原生菜单各 9 项、点击与队列各 19 项、授权各 5 项 | 99/99 GameTest | `20261211-015130` |
+| 本体、LT | 实际 HTTP 辅助界面、原生点击／拖动、截图和真实 MCP 子进程 | 2/2 客户端 JVM | `client-20261211-014942-109-core-vanilla-ui`、`client-20261211-015952-140-lt-vanilla-ui` |
+| 本体＋Curios | 原有菜单快捷键、创造目录、飞行、饰品装备与保存恢复 | 1/1 客户端 JVM | `client-20261211-020222-055-core-vanilla-menus` |
+
+共通过 **125 次必需 GameTest 执行**、**43/43 JUnit**、**3/3 客户端 JVM** 和独立 MCP stdio 协议测试。辅助客户端核对七颗钻石只拾取一次，原生拖动分为三颗、三颗与光标一颗，关闭后总量仍为七；操作者库存保持独立。搜索框焦点接收文字及 O 键，分页后的旧布局、重开后的旧菜单、旧连接和错误数组类型均被拒绝。两个真实 MCP 子进程确认当前菜单绑定与标准 PNG 图片。首两轮辅助夹具分别停在主手槽位同步和缺少 JSON Content-Type，修正夹具后通过。
+
+构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,492,165 字节，SHA-256 为 `c64c46022899fe60674566adafad866eea9b9b69c3167781fd86acc18880a8da`。汇总、协议日志、实际截图及客户端记录归档在 `build/workstation-verification/stage52-client-ui/`。本阶段 16 个一次性测试目录及一个临时线程采样文件已移入回收站。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -774,6 +795,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Suites authority,commands,gateway` 验证具体控制来源、范围授权、租约转移、离线策略及真实 HTTP。`-Probe gateway -Mekanism` 在实际客户端检查两条入口的原回执与人工接管。
 
 `-Suites task_diagnostics,target_actions,navigation -TaskRestart` 检查有界任务历史、未结束状态恢复及两个专用服进程间的诊断查询。`-Modes ae2,lt -Suites ae2_commands` 检查原生合成提交与链接的保存。
+
+`-Suites menus,menu_interactions,authority` 检查原生拖动、确认与队列预算和授权。客户端 `-Probe ui` 验证当前遥控菜单的 HTTP 读取与操作、实际截图及真实 MCP image 内容；`-Probe menus -Curios` 回归原有菜单和饰品操作。
 
 `-Suites curios -Curios -CuriosRestart` 检查原生饰品菜单，并用三个专用服进程在同一存档上依次装备、移除 Curios 后修改背包并保存、重新安装后复核饰品。省略 `-Curios` 可运行饰品模组缺失时的基础菜单探针。
 

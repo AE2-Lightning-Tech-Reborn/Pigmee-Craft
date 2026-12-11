@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import CallToolResult, ImageContent, TextContent
 
 mcp = FastMCP("Pigmee Workstation")
 OPERATIONS = (
@@ -21,7 +22,7 @@ OPERATIONS = (
     "ae2.transfer", "ae2.craft_manual", "ae2.plan_craft", "ae2.craft",
     "ae2.task_status", "ae2.forget_task", "ae2.cancel", "ae2.encode_pattern", "ae2.pattern_providers",
     "ae2.install_pattern", "ae2.remove_pattern", "configuration.describe",
-    "configuration.apply", "pigmee.configure", "pigmee.transfer_control",
+    "configuration.apply", "pigmee.configure", "pigmee.transfer_control", "pigmee.ui_action",
 )
 
 
@@ -79,6 +80,18 @@ def register(operation: str) -> None:
 
 for operation in OPERATIONS:
     register(operation)
+
+
+@mcp.tool(name="pigmee.ui_inspect")
+async def ui_inspect(request: dict[str, Any]) -> CallToolResult:
+    """Inspect the current authorized client proxy menu; optionally capture a bounded PNG image."""
+    result = await asyncio.to_thread(call_http, "pigmee.ui_inspect", request)
+    image = result.pop("screenshot", None)
+    content = [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
+    if isinstance(image, dict) and image.get("mime_type") == "image/png" and isinstance(image.get("data"), str):
+        content.append(ImageContent(type="image", mimeType="image/png", data=image["data"]))
+        result["screenshot"] = {key: value for key, value in image.items() if key != "data"}
+    return CallToolResult(content=content, structuredContent=result)
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")

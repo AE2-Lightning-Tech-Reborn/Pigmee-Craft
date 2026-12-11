@@ -16,6 +16,20 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class PigmeeMenuQueueTests {
     @GameTest(template = "empty")
+    public static void trackedClicksReserveBatchAndNeverReplayUnknownInput(GameTestHelper h) {
+        var q = new PigmeeMenuQueue(); var s = initial(); q.update(s);
+        var tracked = q.track(List.of(new PigmeeMenuQueue.Click(0, 0, ClickType.PICKUP), new PigmeeMenuQueue.Click(1, 0, ClickType.PICKUP)));
+        h.assertTrue(tracked.size() == 2 && q.tick(1) != null, "batch reserves both native clicks");
+        q.update(reply(s, 1, PigmeeMenuStatePacket.STALE, s.slots(), s.carried()));
+        h.assertTrue(tracked.get(0).join().equals("STALE_STATE") && tracked.get(1).join().equals("CANCELED") && q.tick(2) == null, "stale external click ends batch without replay");
+        var unknown = q.track(List.of(new PigmeeMenuQueue.Click(0, 0, ClickType.PICKUP))); q.tick(2);
+        for (int i = 0; i < 61; i++) q.tick(3);
+        h.assertTrue(unknown.getFirst().join().equals("RESPONSE_UNKNOWN") && q.tick(3) == null, "unknown native acknowledgement never replays");
+        for (int i = 0; i < 31; i++) q.offer(0, 0, ClickType.PICKUP);
+        h.assertTrue(q.track(List.of(new PigmeeMenuQueue.Click(0, 0, ClickType.PICKUP), new PigmeeMenuQueue.Click(1, 0, ClickType.PICKUP))).isEmpty(), "no partial batch when capacity is insufficient");
+        q.clear(); h.succeed();
+    }
+    @GameTest(template = "empty")
     public static void queueIncludesPendingInCapacityAndWaitsForMatchingReply(GameTestHelper h) {
         var q = new PigmeeMenuQueue(); var s = initial(); q.update(s);
         for (int i = 0; i < 32; i++) q.offer(i % 2, 0, ClickType.PICKUP);

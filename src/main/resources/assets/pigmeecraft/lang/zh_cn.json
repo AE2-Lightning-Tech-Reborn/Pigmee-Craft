@@ -406,5 +406,6 @@
   "screen.pigmeecraft.pigmee_action.flight_unavailable": "当前无法飞行",
   "screen.pigmeecraft.pigmee_action.flight_started": "已启用飞行 · 空格上升 · Shift 下降",
   "screen.pigmeecraft.pigmee_action.flight_stopped": "已关闭飞行",
-  "screen.pigmeecraft.pigmee_action.phase_inside_block": "移出方块后才能关闭相位飞行"
+  "screen.pigmeecraft.pigmee_action.phase_inside_block": "移出方块后才能关闭相位飞行",
+  "screen.pigmeecraft.pigmee_menu_search": "搜索槽位"
 }

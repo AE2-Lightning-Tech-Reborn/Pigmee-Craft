@@ -31,6 +31,23 @@ public final class PigmeeMenuGameTests {
     private static int nextFixture;
 
     @GameTest(template = "empty", timeoutTicks = 100)
+    public static void quickCraftUsesNativeDistributionAndRejectsForgedHeaders(GameTestHelper h) {
+        var f = new Fixture(h); f.heartbeat(); f.open();
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(!f.click(1, -999, 3, ClickType.QUICK_CRAFT) && !f.click(1, 1, 0, ClickType.QUICK_CRAFT) && !f.click(1, -999, 8, ClickType.QUICK_CRAFT), "invalid header, slot and survival clone denied");
+            h.assertTrue(f.click(1, 0, 0, ClickType.PICKUP), "native pickup");
+        });
+        h.runAfterDelay(4, () -> h.assertTrue(f.click(2, -999, 0, ClickType.QUICK_CRAFT), "begin native drag"));
+        h.runAfterDelay(6, () -> h.assertTrue(f.click(3, 1, 1, ClickType.QUICK_CRAFT), "first native destination"));
+        h.runAfterDelay(8, () -> h.assertTrue(f.click(4, 2, 1, ClickType.QUICK_CRAFT), "second native destination"));
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(f.click(5, -999, 2, ClickType.QUICK_CRAFT), "end native drag");
+            h.assertTrue(f.chest.getItem(1).getCount() == 3 && f.chest.getItem(2).getCount() == 3 && f.actor.containerMenu.getCarried().getCount() == 1, "seven diamonds split three, three and cursor one");
+            f.lease.menus.close(); h.assertTrue(f.actor.getInventory().countItem(Items.DIAMOND) == 1 && f.actor.containerMenu.getCarried().isEmpty(), "close returns native remainder"); f.finish();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
     public static void nativeChestSplitTransferAndCursorReturn(GameTestHelper h) {
         var f = new Fixture(h); f.heartbeat(); f.open();
         h.assertTrue(f.lease.menus.visible() && f.actor.containerMenu instanceof ChestMenu, "native chest belongs to proxy");

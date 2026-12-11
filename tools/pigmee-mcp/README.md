@@ -25,6 +25,14 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 
 切换到客户端入口时将端口设为 8766。适配器按配置使用一个入口。实际验证使用 MCP Python SDK 1.30.0。配套 [操作 skill](skills/pigmee-workstation/SKILL.md) 可复制到个人 skills 目录。
 
+### 客户端辅助菜单
+
+操作者使用遥控器接管猪咪并打开其菜单后，可从客户端入口调用 `pigmee.ui_inspect`，提交 `actor_id`。结果包含当前连接 `client_id`、手动会话 `session_id`、`menu_id`、服务端 `revision`、客户端 `layout_revision`、可见槽位和坐标、搜索框及分页按钮。`screenshot: true` 在实际界面绘制后捕获 PNG，最长边不超过 320、图片不超过 64 KiB；MCP 返回标准 image 内容和结构化界面状态。
+
+`pigmee.ui_action` 使用上述五个身份／版本字段、`actor_id` 和唯一 `request_id`。`kind: click` 指定可见 `slot` 或 GUI 坐标、原生 `button` 和可选 `click_type`；支持 PICKUP、QUICK_MOVE、SWAP、CLONE、THROW，资源与创造权限由服务端验证。`kind: drag` 提交 1–16 个唯一可见槽位和左／右键 0／1，按原生开始、选槽、结束序列操作，每步等待服务端确认，返回实际 `completed_clicks`。`kind: input` 的 `text` 写入搜索框，最多 128 字符；`kind: button` 使用 `previous_page`／`next_page`；`kind: key` 支持 `escape`／`page_up`／`page_down`。
+
+每次动作后读取新版本。分页、搜索或窗口尺寸变化会更新布局版本；菜单重开和游戏连接变化会更换身份。每连接保留最多 128 个辅助动作回执，相同请求返回原结果；未知结果不重新点击，换连接清空本地回执。接口操作当前猪咪代理菜单，第三方专用 GUI 按钮需要对应适配。服务端入口返回 `CLIENT_REQUIRED`，客户端没有相应遥控菜单时返回 `UI_UNAVAILABLE`。
+
 ## 请求与控制
 
 先调用无参数的 `pigmee.capabilities` 读取 `server_id` 与当前可用操作，再调用 `pigmee.list` 和 `pigmee.status`。其余 MCP 工具接收一个 `request` 对象，参数与 HTTP 作业对象相同，工具自动填写 `operation` 和默认 `protocol_version: 1`。

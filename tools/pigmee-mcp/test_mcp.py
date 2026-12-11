@@ -25,6 +25,8 @@ class McpProtocolTest(unittest.TestCase):
                 request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if request["operation"] == "capabilities":
                     response = {"status": "COMPLETED", "server_id": "fixture-server", "offset": request.get("offset", 0)}
+                elif request["operation"] == "pigmee.ui_inspect":
+                    response = {"status": "COMPLETED", "actor_id": "fixture-actor", "screenshot": {"mime_type": "image/png", "width": 1, "height": 1, "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1sAAAAASUVORK5CYII="}}
                 else:
                     key = request["request_id"]
                     if key not in receipts:
@@ -57,6 +59,12 @@ class McpProtocolTest(unittest.TestCase):
                         self.assertIn("pigmee.inspect", {tool.name for tool in tools.tools})
                         self.assertIn("pigmee.configure", {tool.name for tool in tools.tools})
                         self.assertIn("pigmee.transfer_control", {tool.name for tool in tools.tools})
+                        self.assertTrue({"pigmee.ui_inspect", "pigmee.ui_action"}.issubset({tool.name for tool in tools.tools}))
+                        image = await session.call_tool("pigmee.ui_inspect", {"request": {"actor_id": "fixture-actor", "screenshot": True}})
+                        self.assertFalse(image.isError)
+                        self.assertEqual(image.content[1].type, "image")
+                        self.assertEqual(image.content[1].mimeType, "image/png")
+                        self.assertNotIn("data", image.structuredContent["screenshot"])
                         self.assertTrue({"pigmee.place", "pigmee.break", "pigmee.interact_entity", "pigmee.use_item", "pigmee.wait", "pigmee.transfer"}.issubset({tool.name for tool in tools.tools}))
                         capabilities = await session.call_tool("pigmee.capabilities", {})
                         self.assertFalse(capabilities.isError)

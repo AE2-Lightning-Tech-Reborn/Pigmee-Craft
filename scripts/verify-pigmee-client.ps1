@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'carrier', 'dimension', 'capacity', 'hands', 'visuals', 'state', 'gateway')][string]$Probe = 'remote',
+    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'carrier', 'dimension', 'capacity', 'hands', 'visuals', 'state', 'gateway', 'ui')][string]$Probe = 'remote',
     [ValidateSet('vanilla', 'sodium', 'embeddium')][string]$Renderer = 'vanilla',
     [string]$RendererJar,
     [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string]$Mode = 'core',
@@ -52,6 +52,7 @@ if ($Probe -eq 'hands') { $arguments += '-PpigmeeHandClientProbe=true' }
 if ($Probe -eq 'visuals') { $arguments += '-PpigmeeVisualStateProbe=true' }
 if ($Probe -eq 'state') { $arguments += '-PpigmeePlayerStateProbe=true' }
 if ($Probe -eq 'gateway') { $arguments += '-PpigmeeGatewayClientProbe=true' }
+if ($Probe -eq 'ui') { $arguments += '-PpigmeeUiClientProbe=true' }
 if ($Probe -eq 'overlap') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeOverlapClientProbe=true') }
 if ($Probe -eq 'lifecycle') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeViewLifecycleProbe=true') }
 if ($Negative) {
@@ -66,7 +67,7 @@ $log = Join-Path $directory 'validation.log'
 $verificationLease = & (Join-Path $PSScriptRoot 'pigmee-verification-lock.ps1') -Repo $repo
 $previousClientHttpToken = $env:PIGMEE_CLIENT_HTTP_TOKEN
 $previousHttpCredentials = $env:PIGMEE_HTTP_CREDENTIALS
-if ($Probe -eq 'gateway') {
+if ($Probe -in @('gateway', 'ui')) {
     $env:PIGMEE_CLIENT_HTTP_TOKEN = "client-test-$([guid]::NewGuid())"
     $env:PIGMEE_HTTP_CREDENTIALS = Join-Path $directory 'gateway-fixture-credentials.json'
 }
