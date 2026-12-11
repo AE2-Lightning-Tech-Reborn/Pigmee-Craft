@@ -87,7 +87,7 @@ public final class PigmeeControlLeases {
             }
             if (!authorized(owner, actor)) throw new IllegalStateException("Pigmee is outside the current control range or a compatible remote view is unavailable");
             if (actor.processingAction() || releasingActors.contains(actorId)) throw new IllegalStateException("Pigmee is completing an action or releasing control");
-            manager.commands().revoke(actorId);
+            boolean preemptedAi = manager.commands().revoke(actorId);
             var existing = actors.get(actorId);
             if (existing != null && existing.controller != owner) throw new IllegalStateException("Pigmee already controlled");
             releaseOwner(owner);
@@ -103,6 +103,9 @@ public final class PigmeeControlLeases {
                 }
                 if (!isCurrent(owner, lease.token) || !authorized(owner, actor)) throw new IllegalStateException("Control was revoked while opening the view");
                 publishLease(lease, "acquired");
+                if (preemptedAi) {
+                    owner.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.pigmeecraft.pigmee_preempted_ai"), true);
+                }
                 return lease;
             } catch (RuntimeException | Error failure) { release(lease); throw failure; }
         } catch (RuntimeException | Error failure) {

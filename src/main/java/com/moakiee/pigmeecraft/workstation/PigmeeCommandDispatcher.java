@@ -476,17 +476,18 @@ public final class PigmeeCommandDispatcher {
                 || source.allowOffline() && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.allowOfflineWorkstationTasks();
     }
     boolean controlsActor(UUID id) { var control = controls.get(id); return control != null && current(control); }
-    void revoke(UUID id) {
+    boolean revoke(UUID id) {
         if (ae2Operations != null) {
             ((PigmeeAe2Operations) ae2Operations).revoke(id);
             ((PigmeeAe2Operations) ae2Operations).diagnostics(id, (actor, snapshot) -> recordTask(actor, snapshot, controls.containsKey(actor) ? controls.get(actor).source : null, "AE2_CRAFT"));
         }
-        var control = controls.remove(id); if (control == null) return;
+        var control = controls.remove(id); if (control == null) return false;
         if (control.navigation != null) control.navigation.cancel();
         transitioning.add(id);
         var actor = control.actor;
         try { if (control.nativeTask != null) control.nativeTask.cancel(actor, "CANCELED"); actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); actor.closeContainer(); }
         finally { recordControlTasks(control); publishAiLease(control, "released"); manager.controlReleased(actor); transitioning.remove(id); }
+        return true;
     }
     private UUID resolveTaskActor(PigmeeCommandSource source, UUID taskId) {
         UUID owner = source.owner();

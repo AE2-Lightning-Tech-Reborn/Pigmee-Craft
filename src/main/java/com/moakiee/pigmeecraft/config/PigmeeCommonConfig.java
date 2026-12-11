@@ -71,6 +71,11 @@ public final class PigmeeCommonConfig {
     public static int workstationIdleGraceTicks() { return VALUES.workstationIdleGraceTicks.get(); }
     public static boolean allowOfflineWorkstationTasks() { return VALUES.allowOfflineWorkstationTasks.get(); }
     public static boolean broadcastWorkstationDeaths() { return VALUES.broadcastWorkstationDeaths.get(); }
+    public static boolean serverHttpEnabled() { return SPEC.isLoaded() && VALUES.serverHttpEnabled.get(); }
+    public static int serverHttpPort() { return SPEC.isLoaded() ? VALUES.serverHttpPort.get() : 8765; }
+    public static String serverHttpCredentialsFile() {
+        return SPEC.isLoaded() ? VALUES.serverHttpCredentialsFile.get() : "pigmeecraft-workstation-credentials.json";
+    }
 
     public static Map<ResourceLocation, Integer> easterEggWeights() {
         Map<ResourceLocation, Integer> parsed = new LinkedHashMap<>();
@@ -141,6 +146,9 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.IntValue workstationIdleGraceTicks;
         private final ModConfigSpec.BooleanValue allowOfflineWorkstationTasks;
         private final ModConfigSpec.BooleanValue broadcastWorkstationDeaths;
+        private final ModConfigSpec.BooleanValue serverHttpEnabled;
+        private final ModConfigSpec.IntValue serverHttpPort;
+        private final ModConfigSpec.ConfigValue<String> serverHttpCredentialsFile;
 
         Values(ModConfigSpec.Builder builder) {
             builder.push("workstation");
@@ -164,6 +172,18 @@ public final class PigmeeCommonConfig {
                     .define("allowOfflineTasks", false);
             broadcastWorkstationDeaths = builder.comment("Broadcast confirmed Pigmee workstation death dimension and coordinates to online players.")
                     .define("broadcastDeaths", true);
+            builder.push("api");
+            serverHttpEnabled = builder.comment(
+                            "Enable the loopback-only (127.0.0.1) server HTTP/SSE/MCP gateway for AI or external automation.",
+                            "Disabled by default. Requires workstation.enabled = true and a valid credentials file.")
+                    .define("serverHttpEnabled", false);
+            serverHttpPort = builder.comment("Loopback TCP port for the server workstation HTTP/SSE/MCP gateway.")
+                    .defineInRange("serverHttpPort", 8765, 1024, 65535);
+            serverHttpCredentialsFile = builder.comment(
+                            "Path to the server API credentials JSON file (relative paths resolve inside config/).",
+                            "Keep tokens in this separate file rather than inside pigmeecraft-common.toml.")
+                    .define("credentialsFile", "pigmeecraft-workstation-credentials.json");
+            builder.pop();
             builder.pop();
             builder.push("pigmeeDimensions");
             maxOwnedPigmeeDimensionsPerPlayer = builder

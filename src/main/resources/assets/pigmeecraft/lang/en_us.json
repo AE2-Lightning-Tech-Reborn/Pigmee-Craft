@@ -332,6 +332,7 @@
   "message.pigmeecraft.pigmee_carrier.packed": "Pigmee packed",
   "message.pigmeecraft.pigmee_carrier.deployed": "Pigmee deployed",
   "message.pigmeecraft.pigmee_bound": "Bound Pigmee: %s",
+  "message.pigmeecraft.pigmee_preempted_ai": "Took manual control and ended the active AI session",
   "message.pigmeecraft.pigmee_unbound": "Sneak-use on your Pigmee to bind this remote.",
   "screen.pigmeecraft.pigmee_loading": "Loading remote view…",
   "screen.pigmeecraft.pigmee_control": "Pigmee Control",

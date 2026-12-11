@@ -11,16 +11,24 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
     int port() { return endpoint.port(); }
     private PigmeeServerHttpGateway(int port, java.util.Map<String, PigmeeCommandSource> credentials, PigmeeCommandQueue queue, PigmeeEventStream events) throws java.io.IOException { this.queue = queue; endpoint = PigmeeHttpEndpoint.scoped(port, credentials, queue::submit, events); }
     static PigmeeServerHttpGateway start(PigmeeCommandQueue queue, PigmeeEventStream events) {
-        if (!Boolean.getBoolean("pigmeecraft.pigmeeServerHttp")) return null;
+        var settings = PigmeeGatewaySettings.server();
+        if (!settings.enabled()) return null;
         try {
-            String filename = System.getenv("PIGMEE_HTTP_CREDENTIALS");
-            if (filename == null) throw new IllegalArgumentException("PIGMEE_HTTP_CREDENTIALS is required");
-            var path = Path.of(filename); if (Files.size(path) > 32_768) throw new IllegalArgumentException("Credential file size");
+            var path = settings.credentialsPath();
+            if (path == null) throw new IllegalArgumentException("Server HTTP credentials path is required");
+            if (!Files.isRegularFile(path)) {
+                com.mojang.logging.LogUtils.getLogger().warn(
+                        "Pigmee server HTTP enabled, but credentials file was not found at {}. Create a JSON file with {{\"owners\":[{{\"owner_id\":\"<player-uuid>\",\"token\":\"<32+ char secret>\"}}]}} and restart.",
+                        path.toAbsolutePath());
+                return null;
+            }
+            if (Files.size(path) > 32_768) throw new IllegalArgumentException("Credential file size");
             var entries = PigmeeHttpEndpoint.parse(Files.readString(path)).getAsJsonArray("owners");
             if (entries == null || entries.isEmpty() || entries.size() > 64) throw new IllegalArgumentException("Credential owner list");
             var credentials = new HashMap<String, PigmeeCommandSource>(); var controllers = new java.util.HashSet<UUID>();
             for (var entry : entries) {
-                var object = entry.getAsJsonObject(); var token = PigmeeCommandDispatcher.text(object, "token");
+                var object = entry.getAsJsonObject();
+                var token = PigmeeGatewaySettings.validateToken(PigmeeCommandDispatcher.text(object, "token"));
                 UUID owner = UUID.fromString(PigmeeCommandDispatcher.text(object, "owner_id"));
                 UUID controller = object.has("controller_id") ? UUID.fromString(PigmeeCommandDispatcher.text(object, "controller_id"))
                         : UUID.nameUUIDFromBytes(("pigmee-server:" + owner + ":" + token).getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -30,7 +38,7 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
                 var source = new PigmeeCommandSource(owner, controller, "server", actors, operations, PigmeeTargetActions.bool(object, "allow_offline", false), () -> true);
                 if (credentials.put(token, source) != null) throw new IllegalArgumentException("Duplicate credential");
             }
-            var gateway = new PigmeeServerHttpGateway(Integer.getInteger("pigmeecraft.pigmeeServerHttpPort", 8765), credentials, queue, events);
+            var gateway = new PigmeeServerHttpGateway(settings.port(), credentials, queue, events);
             com.mojang.logging.LogUtils.getLogger().info("Pigmee server HTTP listening on loopback port {}", gateway.endpoint.port()); return gateway;
         } catch (Exception failure) { com.mojang.logging.LogUtils.getLogger().error("Pigmee server HTTP could not start ({})", failure.getClass().getSimpleName()); return null; }
     }

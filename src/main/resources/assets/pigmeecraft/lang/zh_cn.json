@@ -332,6 +332,7 @@
   "message.pigmeecraft.pigmee_carrier.packed": "猪咪已回收",
   "message.pigmeecraft.pigmee_carrier.deployed": "猪咪已部署",
   "message.pigmeecraft.pigmee_bound": "已绑定猪咪：%s",
+  "message.pigmeecraft.pigmee_preempted_ai": "已接管猪咪并结束原 AI 控制",
   "message.pigmeecraft.pigmee_unbound": "蹲下右键自己的猪咪以绑定遥控器。",
   "screen.pigmeecraft.pigmee_loading": "正在加载远端视图…",
   "screen.pigmeecraft.pigmee_control": "猪咪接管",

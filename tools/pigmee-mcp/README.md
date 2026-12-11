@@ -4,17 +4,44 @@
 
 ## 启动
 
-服务端已启用工作站时，加上 `-Dpigmeecraft.pigmeeServerHttp=true`，默认监听 `127.0.0.1:8765`。用环境变量 `PIGMEE_HTTP_CREDENTIALS` 指向服务器本地的凭据 JSON 文件：
+服务端与客户端 API 网关均默认关闭且只监听本机回环（`127.0.0.1`），不把密钥写入 TOML 配置文件。
+
+### 方式一：通过配置文件启用（推荐）
+
+服务端在 `config/pigmeecraft-common.toml` 的 `[workstation.api]` 启用（默认端口 `8765`）：
+
+```toml
+[workstation.api]
+serverHttpEnabled = true
+serverHttpPort = 8765
+credentialsFile = "pigmeecraft-workstation-credentials.json"
+```
+
+在 `config/pigmeecraft-workstation-credentials.json` 写入凭据 JSON（相对路径默认解析至 `config/` 下）：
 
 ```json
 {"owners":[{"owner_id":"玩家的 UUID","token":"至少 32 字符的随机凭据"}]}
 ```
 
-每个凭据只能访问对应玩家拥有的猪咪。可添加 `controller_id` 指定唯一控制者、`actor_ids` 限定猪咪 UUID、`operations` 限定操作；省略两个范围字段时允许该所有者的全部猪咪及已实现操作，显式空数组会被拒绝。默认根据凭据生成控制者 ID。端口可由 `pigmeecraft.pigmeeServerHttpPort` 调整。端口冲突或凭据无效时停用 HTTP 入口，正常游戏继续运行。
+客户端在 `config/pigmeecraft-client.toml` 的 `[workstation.api]` 启用（默认端口 `8766`）：
 
-服务端 API 默认要求所有者在线。无人在线作业需同时开启服务端配置 `workstation.allowOfflineTasks`，并为该凭据设置 `allow_offline: true`。离线读取授权状态仍可用；作业继续受租约、预算和停驻规则控制。HTTP 连接关闭保留已经完成的游戏结果，游戏客户端断线则撤销该连接的租约。
+```toml
+[workstation.api]
+clientHttpEnabled = true
+clientHttpPort = 8766
+tokenFile = "pigmeecraft-workstation-client-token.txt"
+```
 
-客户端入口通过 `-Dpigmeecraft.pigmeeClientHttp=true` 启用，环境变量 `PIGMEE_CLIENT_HTTP_TOKEN` 提供至少 32 字符的随机凭据。默认监听 `127.0.0.1:8766`，可由 `pigmeecraft.pigmeeClientHttpPort` 调整。调用以当前游戏连接的真人身份发往服务端；离开世界或换服后，旧传输请求失效。
+在 `config/pigmeecraft-workstation-client-token.txt` 写入单行至少 32 位且不含空白字符的随机凭据（`#` 开头行忽略）。
+
+### 方式二：JVM 参数与环境变量覆盖（用于脚本与自动化测试）
+
+- 服务端：`-Dpigmeecraft.pigmeeServerHttp=true`、`-Dpigmeecraft.pigmeeServerHttpPort=8765` 与环境变量 `PIGMEE_HTTP_CREDENTIALS`（优先级高于配置文件）。
+- 客户端：`-Dpigmeecraft.pigmeeClientHttp=true`、`-Dpigmeecraft.pigmeeClientHttpPort=8766` 与环境变量 `PIGMEE_CLIENT_HTTP_TOKEN`（优先级高于 token 文件）。
+
+每个服务端凭据只能访问对应玩家拥有的猪咪。可添加 `controller_id` 指定唯一控制者、`actor_ids` 限定猪咪 UUID、`operations` 限定操作；省略两个范围字段时允许该所有者的全部猪咪及已实现操作，显式空数组会被拒绝。默认根据凭据生成控制者 ID。端口冲突、凭据缺失或格式无效时停用 HTTP 入口并打印明确路径提示（不输出密钥内容），正常游戏继续运行。
+
+服务端 API 默认要求所有者在线。无人在线作业需同时开启服务端配置 `workstation.allowOfflineTasks`，并为该凭据设置 `allow_offline: true`。离线读取授权状态仍可用；作业继续受租约、预算和停驻规则控制。HTTP 连接关闭保留已经完成的游戏结果，游戏客户端断线则撤销该连接的租约。客户端入口以当前游戏连接的真人身份发往服务端；离开世界或换服后，旧传输请求失效。
 
 为 MCP 建立 Python 环境并安装 `requirements.txt`，配置 MCP 客户端以该 Python 执行本目录 `server.py`。进程环境包括：
 
