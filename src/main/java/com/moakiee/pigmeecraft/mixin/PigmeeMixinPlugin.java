@@ -13,6 +13,7 @@ public final class PigmeeMixinPlugin implements IMixinConfigPlugin {
     @Override public String getRefMapperConfig() { return null; }
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.contains(".anvilcraft.Anvil")) return loaded("anvilcraft");
+        if (mixinClassName.contains(".cataclysm.")) return loaded("cataclysm");
         if (mixinClassName.endsWith("LightningBoltRendererMixin")) return loaded("ae2") && loaded("ae2lt");
         if (mixinClassName.endsWith("PigmeeRecipeTransferStorageMixin")) return loaded("ae2");
         if (mixinClassName.endsWith("AdvancedPigmeeCellTypeLimitMixin")) return loaded("ae2");

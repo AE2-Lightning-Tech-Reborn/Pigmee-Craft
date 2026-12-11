@@ -23,7 +23,8 @@ public final class PigmeeEquipment {
                 || stack.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())
-                || stack.getItem() instanceof com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmeeItem;
+                || stack.getItem() instanceof com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmeeItem
+                || stack.getItem() instanceof com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmeeItem;
     }
 
     public static boolean isWearingPigmee(Player player) {

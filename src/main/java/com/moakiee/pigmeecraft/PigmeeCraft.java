@@ -64,6 +64,7 @@ public final class PigmeeCraft {
 
                                                 output.accept(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
                                                 com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.addCreativeItems(output);
+                                                com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.addCreativeItems(output);
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION);
@@ -107,6 +108,7 @@ public final class PigmeeCraft {
         com.moakiee.pigmeecraft.config.PigmeeConfigMigration.runIfNeeded();
         PigmeeFumos.register();
         com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.register(bus);
+        com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.register(bus);
         if (PigmeeCompat.hasCreate())
             com.moakiee.pigmeecraft.integration.create.CreateIntegration.register(bus);
         if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.initialize(bus);

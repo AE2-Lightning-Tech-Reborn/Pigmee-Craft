@@ -35,7 +35,15 @@ final class PigmeeCuriosCompatibilityContractTest {
                 "pigmeecraft:royal_pigmee_fumo",
                 "pigmeecraft:ember_pigmee_fumo",
                 "pigmeecraft:frost_pigmee_fumo",
-                "pigmeecraft:transcendent_pigmee_fumo"), values);
+                "pigmeecraft:transcendent_pigmee_fumo",
+                "pigmeecraft:ignis_pigmee_fumo",
+                "pigmeecraft:monstrosity_pigmee_fumo",
+                "pigmeecraft:scylla_pigmee_fumo",
+                "pigmeecraft:maledictus_pigmee_fumo",
+                "pigmeecraft:remnant_pigmee_fumo",
+                "pigmeecraft:leviathan_pigmee_fumo",
+                "pigmeecraft:harbinger_pigmee_fumo",
+                "pigmeecraft:guardian_pigmee_fumo"), values);
     }
 
     @Test
@@ -58,8 +66,9 @@ final class PigmeeCuriosCompatibilityContractTest {
 
         assertTrue(clientSetup.contains("ModList.get().isLoaded(\"curios\")"));
         assertTrue(clientSetup.contains("PigmeeCuriosClientBridge.registerRenderers()"));
-        assertEquals(8, countOccurrences(bridge, "CuriosRendererRegistry.register("));
+        assertEquals(9, countOccurrences(bridge, "CuriosRendererRegistry.register("));
         assertTrue(bridge.contains("CuriosRendererRegistry.register(AnvilPigmees.item(variant)"));
+        assertTrue(bridge.contains("CuriosRendererRegistry.register(CataclysmPigmees.item(variant)"));
         assertTrue(bridge.contains("PigmeeFumos.HAKIMI_FUMO_ITEM.get()"));
         assertTrue(bridge.contains("PigmeeFumos.PIGMEE_FUMO_ITEM.get()"));
         assertTrue(bridge.contains("PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()"));

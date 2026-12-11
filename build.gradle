@@ -56,6 +56,10 @@ neoForge {
             gameDirectory = project.layout.buildDirectory.dir('migration-gametest').get().asFile
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
+            if (providers.gradleProperty('pigmeeWithCataclysm').map { it.toBoolean() }.getOrElse(false)
+                    || providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)) {
+                systemProperty 'pigmee.flightTestWithCurios', 'true'
+            }
         }
     }
     mods {
@@ -70,6 +74,7 @@ def withLightningTech = providers.gradleProperty("pigmeeWithLightningTech").map 
 def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
 def withPigsPlus = providers.gradleProperty('pigmeeWithPigsPlus').map { it.toBoolean() }.getOrElse(false)
 def withAnvilCraft = withPigsPlus || providers.gradleProperty('pigmeeWithAnvilCraft').map { it.toBoolean() }.getOrElse(false)
+def withCataclysm = providers.gradleProperty('pigmeeWithCataclysm').map { it.toBoolean() }.getOrElse(false)
 
 def withAe2 = withLightningTech || providers.gradleProperty("pigmeeWithAe2").map { it.toBoolean() }.getOrElse(false)
 def withGuideMe = withAe2 || providers.gradleProperty('pigmeeWithGuideMe').map { it.toBoolean() }.getOrElse(false)
@@ -85,6 +90,18 @@ dependencies {
         runtimeOnly(providers.gradleProperty('pigmeePigsPlusJar').isPresent()
                 ? files(providers.gradleProperty('pigmeePigsPlusJar').get())
                 : 'maven.modrinth:anvilcraftpigsplus:Y7dVhsm4')
+    }
+    def cataclysm = providers.gradleProperty('pigmeeCataclysmJar').isPresent()
+            ? files(providers.gradleProperty('pigmeeCataclysmJar').get())
+            : 'maven.modrinth:l_enders-cataclysm:PsPYpoCC'
+    def lionfishApi = providers.gradleProperty('pigmeeLionfishJar').isPresent()
+            ? files(providers.gradleProperty('pigmeeLionfishJar').get())
+            : 'maven.modrinth:lionfish-api:fTRMVgyZ'
+    compileOnly cataclysm
+    compileOnly lionfishApi
+    if (withCataclysm) {
+        runtimeOnly cataclysm
+        runtimeOnly lionfishApi
     }
     // Optional Create integration. Keep the development runtime opt-in as well.
     compileOnly('com.simibubi.create:create-1.21.1:6.0.1-22') { transitive = false }
@@ -121,7 +138,7 @@ dependencies {
         if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
     }
     compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
-    if (withUiMods) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
+    if (withUiMods || withCataclysm) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
     compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     if (withUiMods) runtimeOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
     compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1:api'
@@ -163,5 +180,5 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
 } else if (!withAe2) {
     sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
             '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java',
-            '**/PigmeeAnvilCraftGameTests.java'])
+            '**/PigmeeAnvilCraftGameTests.java', '**/PigmeeCataclysmGameTests.java'])
 }

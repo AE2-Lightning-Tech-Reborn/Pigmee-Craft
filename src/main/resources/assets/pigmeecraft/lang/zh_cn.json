@@ -376,5 +376,22 @@
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.1": "长按右键蓄力 1 秒后松开投掷，也可作铁砧发射器弹药。",
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.2": "潜行时对空右键切换属性，对方块右键放置。",
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.3": "另一只手持模板时，对空潜行右键可复制该模板。",
-  "tooltip.pigmeecraft.transcendent_pigmee_fumo.4": "与附魔金胡萝卜合成可降低锻造消耗概率。"
+  "tooltip.pigmeecraft.transcendent_pigmee_fumo.4": "与附魔金胡萝卜合成可降低锻造消耗概率。",
+  "pigmeecraft.guide.pack.cataclysm": "猪咪工艺指南：L_Ender 的灾变",
+  "block.pigmeecraft.ignis_pigmee_fumo": "狱炎猪咪",
+  "tooltip.pigmeecraft.ignis_pigmee_fumo": "火海之中，连炎魔的怒火也甘愿低头。",
+  "block.pigmeecraft.monstrosity_pigmee_fumo": "残暴猪咪",
+  "tooltip.pigmeecraft.monstrosity_pigmee_fumo": "熔岩翻涌，巨兽的铁拳亦为它让路。",
+  "block.pigmeecraft.scylla_pigmee_fumo": "风暴猪咪",
+  "tooltip.pigmeecraft.scylla_pigmee_fumo": "雷雨落处，海浪与锚戟皆随风听令。",
+  "block.pigmeecraft.maledictus_pigmee_fumo": "受咒猪咪",
+  "tooltip.pigmeecraft.maledictus_pigmee_fumo": "幽魂弯弓，苍青的咒矢不再迷途。",
+  "block.pigmeecraft.remnant_pigmee_fumo": "远古猪咪",
+  "tooltip.pigmeecraft.remnant_pigmee_fumo": "黄沙漫卷，千年的碑铭尽数崩落。",
+  "block.pigmeecraft.leviathan_pigmee_fumo": "深渊猪咪",
+  "tooltip.pigmeecraft.leviathan_pigmee_fumo": "深海之下，连无敌的巨兽也无处可藏。",
+  "block.pigmeecraft.harbinger_pigmee_fumo": "机械猪咪",
+  "tooltip.pigmeecraft.harbinger_pigmee_fumo": "齿轮轰鸣，凋零与钢刃皆成臂助。",
+  "block.pigmeecraft.guardian_pigmee_fumo": "虚空猪咪",
+  "tooltip.pigmeecraft.guardian_pigmee_fumo": "终界低语，引力的漩涡终归平息。"
 }
