@@ -1,0 +1,24 @@
+// Usage:
+//   ./gradlew -I scripts/pigmee-workstation-test.init.gradle runGameTestServer
+//   ./gradlew -I scripts/pigmee-workstation-test.init.gradle runGameTestServer -PpigmeeWorkstationSuite=workstation
+//   ./gradlew -I scripts/pigmee-workstation-test.init.gradle runGameTestServer -PpigmeeWorkstationSuite=workstation -PpigmeeWithMekanism=true
+
+allprojects {
+    afterEvaluate {
+        def suite = providers.gradleProperty('pigmeeWorkstationSuite').getOrElse('config_enabled')
+        def includes = suite == 'config_enabled'
+                ? ['**/PigmeeWorkstationConfigEnabledGameTests.java']
+                : ['**/PigmeeWorkstationGameTests.java']
+        sourceSets.jdb.java.setIncludes(includes)
+        def dirName = "gametest/workstation-${suite}"
+        pigmeeTest.server(dirName)
+        tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+            doFirst {
+                def cfgDir = new File(project.projectDir, "build/${dirName}/config")
+                cfgDir.mkdirs()
+                def cfgFile = new File(cfgDir, 'pigmeecraft-common.toml')
+                cfgFile.setText("[workstation]\n\tenabled = true\n\tremoteView = true\n", 'UTF-8')
+            }
+        }
+    }
+}

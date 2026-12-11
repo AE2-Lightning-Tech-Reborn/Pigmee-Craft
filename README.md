@@ -18,6 +18,8 @@
 | **Create** | `6.0.8` | 猪咪跑步轮（应力动力源） |
 | **Productive Bees** | `1.20.1-12.6.0` | 猪bee 转化、采粉、蜜脾与离心 |
 | **铁砧工艺（AnvilCraft）** | `1.4.0`、`1.4.1+pre-release.2` | 皇家、余烬、浮霜与超限猪咪，支持细雪结晶、锻造模板替代和投掷 |
+| **灾变（L_Ender's Cataclysm）** | `3.31`（搭配 Lionfish API `3.0`） | 7 只 Boss 主题灾变猪咪（下界合金巨兽、末影守卫、焰魔、先驱者、远古遗魂、利维坦、咒翼灵骸）及其被动加成、合成配方与宠物饰品渲染 |
+| **Mekanism** | `10.4.16.80` | 工作站辐射监测、喷气背包推力与机器侧面配置适配 |
 | **Curios API** | `5.14.1+1.20.1` | 头部饰品槽佩戴（功能槽生效被动效果，外观槽仅显示模型） |
 | **JEI / EMI / Jade** | — | 配方、信息页与方块 HUD 集成 |
 
@@ -83,6 +85,10 @@
 - 区块卸载期间照常计时，服务器关闭暂停，睡觉或修改昼夜时间不会跳过等待。拆除时按当时可取量结算并写入掉落方块，重新放置后可直接领取。储罐的液面随可取余额变化，浮圈猪咪会在水面划动。
 
 ---
+
+## 猪咪远程工作站
+
+通过绑定猪咪遥控器接管拥有独立库存和生命的猪咪身体，支持移动、主副手使用、持续挖掘、实体交互、原生容器与饰品操作、同维度 1024 格远端视野、跨维度实时接管以及游戏内「工作站总览」集中管理面板（右键未绑定遥控器或绑定快捷键打开）。该模块当前在 `config/pigmeecraft-common.toml` 中默认关闭（`[workstation] enabled = false`），关闭时不注册相关物品、配方、命令与事件监听，也不加载任何工作站 Mixin；开启并重启后即可合成猪咪遥控器与携带袋使用，并自动解锁《猪咪工艺手册》中的工作站章节。启用方式、操作按键和保存规则见 [远程工作站说明](docs/remote-workstation.md)，AI / MCP 接入见 [MCP 网关文档](tools/pigmee-mcp/README.md)。
 
 ## 可选模组联动
 
@@ -181,7 +187,9 @@
 
 ### 本地构建
 
-使用 JDK 17。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。本地 LT 和 Thunderbolt JAR 使用 `名称-版本.jar` 格式。开发运行默认只加载本体。使用 `-PpigmeeWithGuideMe=true` 单独加载 GuideME，使用 `-PpigmeeWithAe2=true` 加载 AE2 和 GuideME，使用 `-PpigmeeWithLightningTech=true` 加载 AE2、LT、Thunderbolt 和 GuideME。`-PpigmeeUiMods=true` 添加 JEI、EMI 与 Curios。
+使用 JDK 17。AE2、LT 与 Thunderbolt 作为编译期 API 依赖，构建前提供对应 jar 或本机 Maven 依赖。本地 LT 和 Thunderbolt JAR 使用 `名称-版本.jar` 格式。开发运行默认只加载本体。使用 `-PpigmeeWithGuideMe=true` 单独加载 GuideME，使用 `-PpigmeeWithAe2=true` 加载 AE2 和 GuideME，使用 `-PpigmeeWithLightningTech=true` 加载 AE2、LT、Thunderbolt 和 GuideME，使用 `-PpigmeeWithCataclysm=true` 加载 L_Ender's Cataclysm 与 Lionfish API，使用 `-PpigmeeWithMekanism=true` 加载 Mekanism，使用 `-PpigmeeWithCurios=true` 单独加载 Curios。`-PpigmeeUiMods=true` 添加 JEI、EMI 与 Curios。
+
+工作站 GameTest 可通过 `scripts/pigmee-workstation-test.init.gradle` 运行（默认验证纯 TOML 配置启用态；追加 `-PpigmeeWorkstationSuite=workstation` 运行工作站功能回归）。
 
 安装包位于 `build/libs/pigmee-craft-forge-1.20.1-<版本>.jar`，内含 MixinExtras。`runGameTestServer` 在 `build/gametest` 下按联动组合隔离银行、数据包、维度和骑乘的测试世界；也可用 `scripts/pigmee-bank-test.init.gradle` 或 `scripts/pigmee-dimension-test.init.gradle` 单独运行。
 
