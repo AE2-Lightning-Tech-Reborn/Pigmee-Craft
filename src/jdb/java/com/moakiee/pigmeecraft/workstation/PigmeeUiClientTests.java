@@ -94,7 +94,7 @@ public final class PigmeeUiClientTests {
                 case 21 -> {
                     expect(pending.join(), "INVALID_REQUEST");
                     var repo = java.nio.file.Path.of(System.getProperty("pigmeecraft.pigmeeRepo"));
-                    var process = new ProcessBuilder(repo.resolve("build/pigmee-mcp-env/Scripts/python.exe").toString(), repo.resolve("tools/pigmee-mcp/ui_probe.py").toString());
+                    var process = new ProcessBuilder(repo.resolve("build/pigmee-mcp-env/Scripts/python.exe").toString(), repo.resolve("tools/pigmee-mcp/tests/ui_probe.py").toString());
                     process.environment().put("PIGMEE_GATEWAY_URL", "http://127.0.0.1:" + PigmeeClientHttpGateway.port() + "/v1/command"); process.environment().put("PIGMEE_GATEWAY_TOKEN", System.getenv("PIGMEE_CLIENT_HTTP_TOKEN")); process.environment().put("PIGMEE_UI_ACTOR", actorId.toString());
                     var log = mc.gameDirectory.toPath().resolve("pigmee-ui-mcp.log"); var running = process.redirectErrorStream(true).redirectOutput(log.toFile()).start();
                     pending = CompletableFuture.supplyAsync(() -> { try { if (!running.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) { running.destroyForcibly(); throw new AssertionError("MCP ui timeout"); } require(running.exitValue() == 0 && Files.readString(log).contains("PIGMEE_UI_MCP_PASS"), "real standard MCP image response"); return PigmeeCommandDispatcher.result("COMPLETED"); } catch (Exception failure) { throw new RuntimeException(failure); } });

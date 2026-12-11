@@ -48,7 +48,8 @@ class McpProtocolTest(unittest.TestCase):
 
             async def run():
                 env = dict(os.environ, PIGMEE_GATEWAY_URL=f"http://127.0.0.1:{http.server_port}/v1/command", PIGMEE_GATEWAY_TOKEN=token)
-                parameters = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).with_name("server.py"))], env=env)
+                server_script = Path(__file__).resolve().parent.parent / "server.py"
+                parameters = StdioServerParameters(command=sys.executable, args=[str(server_script)], env=env)
                 async with stdio_client(parameters) as (read, write):
                     async with ClientSession(read, write) as session:
                         initialized = await session.initialize()

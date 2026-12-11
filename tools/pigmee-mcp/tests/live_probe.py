@@ -10,7 +10,8 @@ from mcp.client.stdio import stdio_client
 
 
 async def run():
-    parameters = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).with_name("server.py"))], env=dict(os.environ))
+    server_script = Path(__file__).resolve().parent.parent / "server.py"
+    parameters = StdioServerParameters(command=sys.executable, args=[str(server_script)], env=dict(os.environ))
     async with stdio_client(parameters) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()

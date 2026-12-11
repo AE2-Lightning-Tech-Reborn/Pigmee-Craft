@@ -21,7 +21,7 @@ public final class PigmeeMcpGameTests {
         String token = "mcp-fixture-" + UUID.randomUUID();
         var endpoint = new PigmeeHttpEndpoint(0, Map.of(token, owner), manager.commandQueue()::submit);
         Path repo = Path.of(System.getProperty("pigmeecraft.pigmeeRepo"));
-        var builder = new ProcessBuilder(repo.resolve("build/pigmee-mcp-env/Scripts/python.exe").toString(), repo.resolve("tools/pigmee-mcp/live_probe.py").toString());
+        var builder = new ProcessBuilder(repo.resolve("build/pigmee-mcp-env/Scripts/python.exe").toString(), repo.resolve("tools/pigmee-mcp/tests/live_probe.py").toString());
         builder.redirectErrorStream(true); builder.environment().put("PIGMEE_GATEWAY_URL", "http://127.0.0.1:" + endpoint.port() + "/v1/command");
         builder.environment().put("PIGMEE_GATEWAY_TOKEN", token); builder.environment().put("PIGMEE_LIVE_ACTOR", actor.getUUID().toString());
         Process process;
