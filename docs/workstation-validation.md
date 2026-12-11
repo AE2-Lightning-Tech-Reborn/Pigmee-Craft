@@ -921,6 +921,8 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 2026-12-12，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
 
 - 真实客户端 JVM **3/3 通过**并完成实际截图核对：`core-vanilla-state`（`client-20261212-010205-671-core-vanilla-state`，核对 `pigmee-hud.png`）、`core-vanilla-menus`（`client-20261212-010323-069-core-vanilla-menus`，覆盖 32 连点、640×480 分页、创造目录与飞行，核对 `pigmee-creative-catalog.png`）与 `core-vanilla-ui`（`client-20261212-010721-789-core-vanilla-ui`，覆盖客户端 HTTP `ui_inspect`/`ui_action`、原生拖动与 MCP PNG 截图，核对 `pigmee-ui.png`）。
+- 跨模组收尾回归（报告目录 `20261212-011004`）：完整构建及 **45/45 JUnit**、Python MCP stdio 协议测试 **1/1**，以及 AE2 `19.2.17` 与 LT `2.1.4-alpha.2`＋Thunderbolt `2.0.3` 的 `parking`（2/2）、`gateway`（4/4）、`release`（12/12）、`death`（7/7）共 **50/50 必需 GameTest** 全部通过（连同 60–62 阶段本体共 **87/87 GameTest**）。
+- 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,596,425 字节，SHA-256 为 `4e5ead20a4ccb259305659ef6cc9bd45a2b4b6ea3002d859c2b1266d190c516d`，包含 413 个生产类、0 个测试／探针类与本地文件，保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`。三张重做 HUD／菜单截图与回收清单归档在 `build/workstation-verification/stage60-63-closeout/`；本轮全部 20 个一次性测试目录已移入系统回收站。
 
 ## 运行方法
 
