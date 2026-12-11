@@ -216,11 +216,12 @@ public final class CataclysmRuntime {
         return Math.max(1, Math.round(cooldown * INCINERATOR_COOLDOWN_SCALE));
     }
 
-    public static float effectiveMaxHealthForBossPercentDamage(LivingEntity target, Entity boss, Variant variant) {
+    public static float effectiveMaxHealthForBossPercentDamage(
+            LivingEntity target, Entity boss, Variant variant, float originalMaxHealth) {
         if (target != boss && wears(target, variant)) {
             return FIXED_PERCENT_HEALTH_BASE;
         }
-        return target.getMaxHealth();
+        return originalMaxHealth;
     }
 
     public static boolean drainNearbyLava(LivingEntity entity) {
@@ -451,8 +452,12 @@ public final class CataclysmRuntime {
         }
     }
 
-    public static Vec3 scaleSuction(LivingEntity target, Vec3 pull) {
-        return wears(target, Variant.GUARDIAN) ? pull.scale(SUCTION_SCALE) : pull;
+    public static Vec3 scaleSuctionMovement(LivingEntity target, Vec3 movement) {
+        if (!wears(target, Variant.GUARDIAN)) {
+            return movement;
+        }
+        Vec3 previous = target.getDeltaMovement();
+        return previous.add(movement.subtract(previous).scale(SUCTION_SCALE));
     }
 
     public static double scaleVortexVerticalPull(LivingEntity target, double pullY) {

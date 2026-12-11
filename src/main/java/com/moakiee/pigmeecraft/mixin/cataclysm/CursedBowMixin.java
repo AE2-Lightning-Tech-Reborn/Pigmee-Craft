@@ -2,6 +2,8 @@ package com.moakiee.pigmeecraft.mixin.cataclysm;
 
 import com.github.L_Ender.cataclysm.entity.projectile.Phantom_Arrow_Entity;
 import com.github.L_Ender.cataclysm.items.Cursed_bow;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.Variant;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmRuntime;
 import java.util.List;
@@ -16,7 +18,6 @@ import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Cursed_bow.class)
@@ -32,12 +33,13 @@ public abstract class CursedBowMixin {
         }
     }
 
-    @Redirect(
+    @WrapOperation(
             method = "shoot",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
     private boolean pigmeecraft$enableHomingForAllArrows(
             ServerLevel level,
             Entity entity,
+            Operation<Boolean> original,
             ServerLevel shootLevel,
             LivingEntity shooter,
             InteractionHand hand,
@@ -53,6 +55,6 @@ public abstract class CursedBowMixin {
                 CataclysmRuntime.markCursedHomingArrow(arrow, shooter, locked);
             }
         }
-        return level.addFreshEntity(entity);
+        return original.call(level, entity);
     }
 }

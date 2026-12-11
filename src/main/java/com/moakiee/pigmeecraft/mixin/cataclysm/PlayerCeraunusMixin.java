@@ -1,6 +1,8 @@
 package com.moakiee.pigmeecraft.mixin.cataclysm;
 
 import com.github.L_Ender.cataclysm.entity.projectile.Player_Ceraunus_Entity;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.Variant;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmRuntime;
 import net.minecraft.world.damagesource.DamageSource;
@@ -11,7 +13,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Player_Ceraunus_Entity.class)
@@ -22,16 +23,13 @@ public abstract class PlayerCeraunusMixin {
     @Shadow(remap = false)
     public abstract boolean getReturn();
 
-    @Shadow
-    protected abstract void doKnockback(LivingEntity entity, DamageSource damageSource);
-
-    @Redirect(
+    @WrapOperation(
             method = "onHitEntity",
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/github/L_Ender/cataclysm/entity/projectile/Player_Ceraunus_Entity;doKnockback(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;)V"))
     private void pigmeecraft$pullInsteadOfKnockback(
-            Player_Ceraunus_Entity instance, LivingEntity target, DamageSource source) {
+            Player_Ceraunus_Entity instance, LivingEntity target, DamageSource source, Operation<Void> original) {
         Entity ownerEntity = instance.getOwner();
         if (ownerEntity instanceof LivingEntity owner
                 && CataclysmRuntime.wears(owner, Variant.SCYLLA)
@@ -42,7 +40,7 @@ public abstract class PlayerCeraunusMixin {
             }
             return;
         }
-        this.doKnockback(target, source);
+        original.call(instance, target, source);
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
