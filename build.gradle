@@ -97,9 +97,18 @@ def gameTestIntegrations = [ae2: withAe2, lt: withLightningTech, guideme: withGu
         .findAll { id, enabled -> enabled }.keySet().join('-')
 pigmeeTest.server("gametest/${gameTestIntegrations ?: 'core'}")
 
+def mixinConfigs = [
+        'pigmeecraft.mixins.json',
+        'pigmeecraft.workstation.mixins.json',
+        'pigmeecraft.ae2.mixins.json',
+        'pigmeecraft.anvilcraft.mixins.json',
+        'pigmeecraft.ipn.mixins.json',
+        'pigmeecraft.lt.mixins.json',
+]
+
 mixin {
     add sourceSets.main, 'pigmeecraft.refmap.json'
-    config 'pigmeecraft.mixins.json'
+    mixinConfigs.each { config it }
 }
 
 repositories {
@@ -267,7 +276,7 @@ tasks.withType(Jar).matching { it.name in ['jar', 'jarJar'] }.configureEach {
     from('LICENSE') { into 'META-INF' }
     from('THIRD_PARTY_NOTICES.md') { into 'META-INF' }
     filesMatching('pigmeecraft.refmap.json') { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
-    manifest.attributes(['MixinConfigs': 'pigmeecraft.mixins.json'])
+    manifest.attributes(['MixinConfigs': mixinConfigs.join(',')])
 }
 
 publishing {

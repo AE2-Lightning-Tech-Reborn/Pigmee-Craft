@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.dimension;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
-import com.moakiee.pigmeecraft.mixin.PigmeeDimensionServerAccessor;
+import com.moakiee.pigmeecraft.mixin.core.dimension.PigmeeDimensionServerAccessor;
 import com.mojang.serialization.Codec;
 import java.util.List;
 import net.minecraft.core.registries.Registries;

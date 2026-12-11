@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.moakiee.pigmeecraft.mixin.anvilcraft",
+  "refmap": "pigmeecraft.refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "mixins": [
+    "AnvilSmithingMenuMixin"
+  ],
+  "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeOptionalMixinPlugin"
+}

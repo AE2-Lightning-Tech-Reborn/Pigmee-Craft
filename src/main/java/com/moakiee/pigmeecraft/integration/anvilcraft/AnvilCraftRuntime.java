@@ -2,7 +2,7 @@ package com.moakiee.pigmeecraft.integration.anvilcraft;
 
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.Variant;
-import com.moakiee.pigmeecraft.mixin.anvilcraft.PigmeeFallingBlockInvoker;
+import com.moakiee.pigmeecraft.mixin.core.anvilcraft.PigmeeFallingBlockInvoker;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;

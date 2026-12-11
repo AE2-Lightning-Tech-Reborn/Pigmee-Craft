@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.integration.ae2;
 
-import com.moakiee.pigmeecraft.mixin.integration.ae2.PigmeeMenuTypeBuilderAccessor;
+import com.moakiee.pigmeecraft.mixin.ae2.PigmeeMenuTypeBuilderAccessor;
 import appeng.menu.AEBaseMenu;
 import appeng.menu.MenuOpener;
 import appeng.menu.implementations.MenuTypeBuilder;

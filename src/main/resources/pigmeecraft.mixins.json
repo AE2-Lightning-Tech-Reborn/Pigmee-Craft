@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.moakiee.pigmeecraft.mixin",
+  "package": "com.moakiee.pigmeecraft.mixin.core",
   "refmap": "pigmeecraft.refmap.json",
   "compatibilityLevel": "JAVA_17",
   "injectors": {
@@ -11,28 +11,6 @@
     "requireAnnotations": true
   },
   "mixins": [
-    "LivingEntityJumpingAccessor",
-    "PigFriendshipRidingMixin",
-    "PigFriendshipTemptGoalMixin",
-    "FireworkStarRecipeAccessor",
-    "integration.ae2.PigmeeMenuTypeBuilderAccessor",
-    "integration.ae2.PigmeeCellDisassemblyMixin",
-    "RainbowPigmeeRecipeManagerMixin",
-    "PigmeeRecipeTransferStorageMixin",
-    "PigmeeStationPowerSourceMixin",
-    "AdvancedPigmeeCellTypeLimitMixin",
-    "LegacyAdvancementProgressMixin",
-    "LegacyRecipeLookupMixin",
-    "PigmeeFlightSpeedMixin",
-    "PigmeeTrialTeleportMixin",
-    "PigmeeWingActivationMixin",
-    "LegacyFumoBlockEntityMixin",
-    "PigmeeDimensionServerAccessor",
-    "PigmeeDeathMessageMixin",
-    "PigmeeShutdownDrainMixin",
-    "PigmeePairingMixin",
-    "PigmeeRemoteEntityTrackingMixin",
-    "anvilcraft.AnvilSmithingMenuMixin",
     "anvilcraft.PigmeeArmorInventoryMixin",
     "anvilcraft.PigmeeFallingBlockInvoker",
     "anvilcraft.PigmeeFallingBlockMixin",
@@ -43,16 +21,21 @@
     "anvilcraft.PigmeeSmithingMenuMixin",
     "anvilcraft.PigmeeSmithingTransformMixin",
     "anvilcraft.PigmeeSmithingTrimMixin",
-    "anvilcraft.PigmeeVillagerMixin"
+    "anvilcraft.PigmeeVillagerMixin",
+    "pigfriendship.LivingEntityJumpingAccessor",
+    "pigfriendship.PigFriendshipRidingMixin",
+    "pigfriendship.PigFriendshipTemptGoalMixin",
+    "recipe.FireworkStarRecipeMixin",
+    "recipe.RainbowPigmeeRecipeManagerMixin",
+    "flight.PigmeeFlightSpeedMixin",
+    "flight.PigmeeTrialTeleportMixin",
+    "flight.PigmeeWingActivationMixin",
+    "migration.LegacyAdvancementProgressMixin",
+    "migration.LegacyFumoBlockEntityMixin",
+    "migration.LegacyRecipeLookupMixin",
+    "dimension.PigmeeDimensionServerAccessor"
   ],
   "client": [
-    "lt.LightningBoltRendererMixin",
-    "client.IpnContainerClickerMixin",
-    "client.PigmeeVerticalFlightSpeedMixin",
-    "client.PigmeeRenderCameraMixin",
-    "client.PigmeeRenderOriginMixin",
-    "client.PigmeeRenderReloadMixin",
-    "client.PigmeeClientChunkCacheMixin"
-  ],
-  "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"
+    "flight.client.PigmeeVerticalFlightSpeedMixin"
+  ]
 }

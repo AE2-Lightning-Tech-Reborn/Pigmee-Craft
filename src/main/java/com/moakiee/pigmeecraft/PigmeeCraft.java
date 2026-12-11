@@ -128,8 +128,6 @@ public final class PigmeeCraft {
         bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, PigmeeClientConfig.SPEC);
-        bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
-                event.enqueueWork(com.moakiee.pigmeecraft.firework.PigmeeFireworks::registerIngredient));
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();
     }
 

@@ -14,6 +14,21 @@ description='''An independent Pigmee mod with dolls, flight, building blocks and
 [[mixins]]
 config="pigmeecraft.mixins.json"
 
+[[mixins]]
+config="pigmeecraft.workstation.mixins.json"
+
+[[mixins]]
+config="pigmeecraft.ae2.mixins.json"
+
+[[mixins]]
+config="pigmeecraft.anvilcraft.mixins.json"
+
+[[mixins]]
+config="pigmeecraft.ipn.mixins.json"
+
+[[mixins]]
+config="pigmeecraft.lt.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="minecraft"
 mandatory=true
