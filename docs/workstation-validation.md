@@ -814,6 +814,20 @@ LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 的原生渲
 
 GameTest 报告为 `20261211-101634`、`20261211-102451`，最终构建为 `20261211-102832`。截图、客户端日志与清理清单保存在 `build/workstation-verification/stage55-status-hud/`；12 个一次性测试目录已回收。
 
+## 第五十六阶段　猪咪第三人称装备挂点
+
+本阶段落实设计「物理和渲染」中的护甲、饰品和手持物挂点，以及 Curios 显示验收要求。`PigmeeGearRenderer` 使用专用猪咪护甲几何，复用原生护甲材质、纹饰与附魔光效；胸甲保留正面开口，主副手采用两侧挂点。没有通用护甲材质层的装备显示真实物品模型。第一人称跳过当前代理的第三人称装备层。
+
+Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显示，功能能力仍由原生功能槽提供。显示数量最多十六项，缺少 Curios 时保持基础装备渲染。头部物品使用原始模型定位，避免叠加人形头戴位移。
+
+本体与 LT `2.1.4-beta4`＋Thunderbolt `2.0.4`＋AnvilCraft `1.6.1+build.3162`＋Curios `9.5.1+1.21.1`＋Mekanism `10.7.19.85` 两个实际客户端通过三类型装备、原生护甲材质／纹饰／光效输出、主副手、第一人称隐藏与工具显示。组合环境还验证防化服材质、喷气背包模型、外观槽优先及原生渲染开关同步。本体＋Curios 的原有手持矩阵回归通过，最终为 **3/3 客户端 JVM**，截图已检查。
+
+完整构建、**43/43 JUnit** 及缺 Curios 的 **4/4 GameTest** 通过，报告为 `20261211-112711`。开发过程中修正了夹具选中槽和绑定位置、原生渲染开关同步，以及防化服与喷气背包材质路径的测试区分。
+
+构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,524,343 字节，SHA-256 为 `60ed2d7ef1fd546b15ac873781b2dbe24140f202259da9637aa3579a1a503e03`。各轮日志、最终截图与清理清单保存在 `build/workstation-verification/stage56-gear/`；12 个一次性测试目录已回收。
+
+客户端就绪确认、远距离音效转发和全文最终逐项验收留待后续阶段。本阶段完成并本地提交后，按用户要求暂停开发。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：
@@ -871,6 +885,8 @@ Gradle 入口同时检查本次日志的非空必需测试通过记录。新增�
 `-Probe` 可选择 `basic`、`actions`、`remote`、`shutdown`、`overlap`、`lifecycle`、`menus`、`capacity`、`hands`、`visuals`、`state`；`-Renderer` 可选择 `vanilla`、`sodium`、`embeddium`，原生渲染无需提供渲染器 jar。`-Mode` 可选择 `core`、`ae2`、`lt`、`anvil`、`lt-anvil`。`-Probe actions` 检查放置、连续挖掘、挤奶、实体目标拉弓与原生松手、菜单光标归还、独立举盾与挖掘松手；`-Probe overlap -Negative` 测试负坐标交接；`-Probe basic -Restore` 使用空身份模板，执行三种生存激活、绑定、停驻及新进程恢复，核对三份成本回执与操作者剩余控制器；`-Probe shutdown -Restore` 顺序执行活跃视野关服和同存档新进程恢复。`-Probe menus` 检查连续点击、排队上限、分页、菜单关闭、F 换手、Q / Shift+Q 原生丢弃、创造目录两页取物及精确停驻恢复，`-Probe capacity` 检查默认 64 身体、身份同步、原生 tick 及停驻恢复，`-Probe hands` 检查原生手持矩阵与视角效果，`-Probe visuals` 检查原生效果、光照和雾，`-Probe state` 检查动态玩家状态与目标选取。源世界作为只读模板，每次运行生成新的验证目录和结果文件。
 
 `-Probe menus -Curios` 追加真实客户端开闭饰品菜单、功能槽鼠标操作、穿戴同步、生存身体飞行及停驻恢复的检查。
+
+`-Probe gear` 检查三种猪咪的第三人称装备、原生材质／纹饰／光效和第一人称切换；`-Curios` 追加外观槽及原生可见开关，`-Mekanism` 追加防化服和喷气背包显示路径。
 
 `-Probe dimension` 检查主世界本体接管下界和末地猪咪，覆盖地形渲染、原生交互、区块交接、失焦、死亡、旧租约以及单人房主从较新玩家存档恢复领取回执。
 

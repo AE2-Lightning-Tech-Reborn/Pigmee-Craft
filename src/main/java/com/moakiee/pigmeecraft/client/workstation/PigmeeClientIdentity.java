@@ -38,6 +38,7 @@ public final class PigmeeClientIdentity {
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         IDENTITIES.clear(); MODELS.clear(); RENDERED.clear();
         PigmeeHandRenderScope.clear();
+        PigmeeGearRenderer.clear();
     }
     @SubscribeEvent public static void hideBodyHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof PigmeeControlScreen && PigmeeHandRenderScope.current() == null) event.setCanceled(true);
@@ -65,6 +66,7 @@ public final class PigmeeClientIdentity {
                 (float) (player.getBbHeight() / bounds.getYsize()), (float) (player.getBbWidth() / bounds.getZsize()));
         pose.translate(-bounds.getCenter().x, -bounds.minY, -bounds.getCenter().z);
         RENDERER.render(model, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        if (player instanceof net.minecraft.client.player.AbstractClientPlayer client) PigmeeGearRenderer.render(client, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight());
         pose.popPose();
         RENDERED.add(player.getUUID());
     }

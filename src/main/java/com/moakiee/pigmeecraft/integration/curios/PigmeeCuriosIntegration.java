@@ -14,6 +14,20 @@ import top.theillusivec4.curios.common.inventory.container.CuriosContainerProvid
 /** Loaded only when Curios is present; cosmetic slots do not grant equipment abilities. */
 public final class PigmeeCuriosIntegration {
     private PigmeeCuriosIntegration() {}
+    public record VisibleItem(String slot, ItemStack stack) {}
+    public static java.util.List<VisibleItem> visibleItems(Player player) {
+        var result = new java.util.ArrayList<VisibleItem>();
+        CuriosApi.getCuriosInventory(player).ifPresent(inventory -> inventory.getCurios().forEach((name, handler) -> {
+            var stacks = handler.getStacks(); var cosmetics = handler.getCosmeticStacks(); var renders = handler.getRenders(); var active = handler.getActiveStates();
+            for (int slot = 0; slot < stacks.getSlots() && result.size() < 16; slot++) {
+                if (slot >= renders.size() || !renders.get(slot) || slot >= active.size() || !active.get(slot)) continue;
+                var cosmetic = slot < cosmetics.getSlots() ? cosmetics.getStackInSlot(slot) : ItemStack.EMPTY;
+                var item = cosmetic.isEmpty() ? stacks.getStackInSlot(slot) : cosmetic;
+                if (!item.isEmpty()) result.add(new VisibleItem(name, item.copy()));
+            }
+        }));
+        return java.util.List.copyOf(result);
+    }
 
     public static boolean isWearing(Player player, Predicate<ItemStack> predicate) {
         return CuriosApi.getCuriosInventory(player)

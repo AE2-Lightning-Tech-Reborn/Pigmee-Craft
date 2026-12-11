@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$LightningTechJar,
     [Parameter(Mandatory = $true)][string]$ThunderboltJar,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'carrier', 'dimension', 'capacity', 'hands', 'visuals', 'state', 'gateway', 'ui')][string]$Probe = 'remote',
+    [ValidateSet('basic', 'actions', 'remote', 'shutdown', 'overlap', 'lifecycle', 'menus', 'carrier', 'dimension', 'capacity', 'hands', 'gear', 'visuals', 'state', 'gateway', 'ui')][string]$Probe = 'remote',
     [ValidateSet('vanilla', 'sodium', 'embeddium')][string]$Renderer = 'vanilla',
     [string]$RendererJar,
     [ValidateSet('core', 'ae2', 'lt', 'anvil', 'lt-anvil')][string]$Mode = 'core',
@@ -49,6 +49,7 @@ if ($Probe -eq 'carrier') { $arguments += '-PpigmeeCarrierClientProbe=true' }
 if ($Probe -eq 'dimension') { $arguments += @('-PpigmeeRemoteView=true', '-PpigmeeDimensionClientProbe=true') }
 if ($Probe -eq 'capacity') { $arguments += '-PpigmeeCapacityClientProbe=true' }
 if ($Probe -eq 'hands') { $arguments += '-PpigmeeHandClientProbe=true' }
+if ($Probe -eq 'gear') { $arguments += '-PpigmeeGearClientProbe=true' }
 if ($Probe -eq 'visuals') { $arguments += '-PpigmeeVisualStateProbe=true' }
 if ($Probe -eq 'state') { $arguments += '-PpigmeePlayerStateProbe=true' }
 if ($Probe -eq 'gateway') { $arguments += '-PpigmeeGatewayClientProbe=true' }
