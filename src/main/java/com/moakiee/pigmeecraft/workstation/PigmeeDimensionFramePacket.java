@@ -59,6 +59,8 @@ public record PigmeeDimensionFramePacket(UUID token, int offset, int length, byt
             bytes.writeByte(kind);
             write.accept(bytes);
             int length = bytes.readableBytes();
+            var manager = PigmeeWorkstationRuntime.existingManager(viewer.server);
+            if (manager != null) { var actor = manager.controls().actorForToken(viewer, token); if (actor != null) actor.performance.sync(length); }
             for (int offset = 0; bytes.isReadable(); offset += PART) {
                 byte[] part = new byte[Math.min(PART, bytes.readableBytes())];
                 bytes.readBytes(part);

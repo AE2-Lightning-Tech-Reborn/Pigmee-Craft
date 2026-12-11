@@ -34,6 +34,7 @@ public final class PigmeeActorManager {
     private final PigmeeCreativeCatalog creativeCatalog = new PigmeeCreativeCatalog();
     private final PigmeeCommandDispatcher commands;
     private final PigmeeCommandQueue commandQueue = new PigmeeCommandQueue();
+    final PigmeePerformance performance = new PigmeePerformance();
     private PigmeeServerHttpGateway httpGateway;
     void startGateway() { if (httpGateway == null) httpGateway = PigmeeServerHttpGateway.start(commandQueue); }
     int httpPort() { return httpGateway == null ? -1 : httpGateway.port(); }
@@ -385,7 +386,10 @@ public final class PigmeeActorManager {
     }
 
     void afterTick() {
+        long total = 0; for (var body : store.live.values()) if (body.performance.lastServerTick == server.getTickCount()) total += body.performance.tick.last(); performance.bodyTickTotal.add(total);
+        long started = System.nanoTime();
         commandQueue.drain(commands);
+        performance.queueDrain.add(System.nanoTime() - started);
         controls.tick();
         commands.tick();
         int idleGrace = PigmeeCommonConfig.workstationIdleGraceTicks();

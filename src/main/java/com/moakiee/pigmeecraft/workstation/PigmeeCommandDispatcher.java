@@ -135,6 +135,7 @@ public final class PigmeeCommandDispatcher {
             response.addProperty("controller_id", source.controller().toString()); response.addProperty("control_source", source.path()); response.addProperty("offline_allowed", source.allowOffline() && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.allowOfflineWorkstationTasks());
             response.addProperty("receipt_capacity", MAX_RECEIPTS); response.addProperty("lease_ticks", 200);
             response.addProperty("task_history_per_actor", PigmeeTaskStore.PER_ACTOR); response.addProperty("task_history_capacity", PigmeeTaskStore.CAPACITY);
+            response.addProperty("native_task_budget", PigmeePerformance.NATIVE_TASKS); response.addProperty("navigation_budget", PigmeePerformance.NAVIGATIONS); response.addProperty("world_action_body_budget", PigmeePerformance.ACTION_BODIES);
             var operations = new JsonArray();
             for (String name : new String[] {"pigmee.list", "pigmee.status", "pigmee.receipt", "pigmee.new_window", "pigmee.acquire", "pigmee.release", "pigmee.heartbeat", "pigmee.observe",
                     "pigmee.select_slot", "pigmee.input", "pigmee.interact", "pigmee.stop", "pigmee.menu", "pigmee.menu_click", "pigmee.menu_close"}) operations.add(name);
@@ -203,6 +204,7 @@ public final class PigmeeCommandDispatcher {
             var control = controls.get(id); if (control != null) { response.addProperty("native_result", control.actionResult); response.addProperty("controller_id", control.source.controller().toString()); response.addProperty("control_source", control.source.path()); }
             var death = manager.death(id); if (death != null) response.addProperty("death", death.message().getString());
             var actor = manager.active(id); if (actor != null) {
+                response.add("performance", actor.performance.snapshot(actor)); response.add("server_performance", manager.performance.snapshot(manager));
                 response.addProperty("health", actor.getHealth()); response.addProperty("dimension", actor.level().dimension().location().toString());
                 response.addProperty("x", actor.getX()); response.addProperty("y", actor.getY()); response.addProperty("z", actor.getZ());
                 response.addProperty("eye_height", actor.getEyeHeight()); response.addProperty("yaw", actor.getYRot()); response.addProperty("pitch", actor.getXRot());
@@ -243,6 +245,12 @@ public final class PigmeeCommandDispatcher {
         if (operation.equals("pigmee.heartbeat")) { control.deadline = server.getTickCount() + 200; return result("COMPLETED"); }
         if (operation.equals("pigmee.release")) { revoke(id); return result("COMPLETED"); }
         if (actor.processingAction() || control.actionTick == server.getTickCount()) return result("BUSY");
+        boolean safetyRelease = operation.equals("pigmee.stop") || operation.equals("pigmee.cancel") || operation.equals("pigmee.menu_close")
+                || (operation.equals("pigmee.break") || operation.equals("pigmee.use_item")) && request.has("mode") && text(request, "mode").equals("release");
+        boolean mutation = !safetyRelease && !java.util.Set.of("pigmee.menu", "pigmee.input", "configuration.describe", "machine.describe", "ae2.inventory", "ae2.pattern_providers").contains(operation);
+        if (mutation && !manager.performance.claim(id, server.getTickCount())) return result("BUSY");
+        if (!safetyRelease && java.util.Set.of("pigmee.wait", "pigmee.transfer", "pigmee.break", "pigmee.use_item").contains(operation) && nativeTaskCount(id) >= PigmeePerformance.NATIVE_TASKS) return result("QUEUE_FULL");
+        if (operation.equals("pigmee.move_to") && navigationCount(id) >= PigmeePerformance.NAVIGATIONS) return result("QUEUE_FULL");
         control.actionTick = server.getTickCount();
         actor.beginAction(() -> current(control));
         try {
@@ -453,10 +461,11 @@ public final class PigmeeCommandDispatcher {
                 if (server.getTickCount() - control.inputTick > 5) control.actor.clearControlInput();
                 control.actor.beginAction(() -> current(control));
                 try {
-                    if (control.navigation != null && control.navigation.running()) { control.navigation.tick(); control.inputTick = server.getTickCount(); control.actionResult = control.navigation.state(); }
-                    var outcome = control.actor.breaking.tick(); if (outcome != null) control.actionResult = outcome;
+                    if (control.navigation != null && control.navigation.running()) { long started = System.nanoTime(); try { control.navigation.tick(); } finally { control.actor.performance.navigation.add(System.nanoTime() - started); } control.inputTick = server.getTickCount(); control.actionResult = control.navigation.state(); }
+                    boolean actionAllowed = !control.actor.breaking.active() && (control.nativeTask == null || !control.nativeTask.running() || !control.nativeTask.kind.equals("TRANSFER")) || manager.performance.claim(control.actor.getUUID(), server.getTickCount());
+                    var outcome = actionAllowed ? control.actor.breaking.tick() : null; if (outcome != null) control.actionResult = outcome;
                     if (control.nativeTask != null && control.nativeTask.running()
-                            && (!control.nativeTask.kind.equals("TRANSFER") || control.actionTick != server.getTickCount())) {
+                            && (!control.nativeTask.kind.equals("TRANSFER") || actionAllowed && control.actionTick != server.getTickCount())) {
                         if (control.nativeTask.kind.equals("TRANSFER")) control.actionTick = server.getTickCount();
                         control.nativeTask.tick(control.actor, outcome);
                     }
@@ -472,6 +481,8 @@ public final class PigmeeCommandDispatcher {
         recordControlTasks(control);
         control.nativeTask = null; control.navigation = null;
     }
+    int nativeTaskCount(UUID excluding) { return (int) controls.entrySet().stream().filter(entry -> !entry.getKey().equals(excluding) && entry.getValue().nativeTask != null && entry.getValue().nativeTask.running()).count(); }
+    int navigationCount(UUID excluding) { return (int) controls.entrySet().stream().filter(entry -> !entry.getKey().equals(excluding) && entry.getValue().navigation != null && entry.getValue().navigation.running()).count(); }
     private static JsonObject navigationSnapshot(PigmeeNavigation task) {
         var response = result(task.state()); response.addProperty("task_id", task.id.toString()); response.addProperty("kind", "NAVIGATE"); response.addProperty("elapsed_ticks", task.elapsed());
         response.addProperty("x", task.target.getX()); response.addProperty("y", task.target.getY()); response.addProperty("z", task.target.getZ()); return response;

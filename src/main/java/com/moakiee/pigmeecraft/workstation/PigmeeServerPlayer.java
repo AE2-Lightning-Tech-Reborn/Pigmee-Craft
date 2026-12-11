@@ -40,6 +40,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     private boolean deferredMenuClose;
     private boolean finalizingAction;
     final PigmeeBlockBreaking breaking = new PigmeeBlockBreaking(this);
+    final PigmeePerformance.Body performance = new PigmeePerformance.Body();
     private Component currentMenuTitle = Component.translatable("container.inventory");
     private net.minecraft.resources.ResourceLocation deathDimension;
     private Vec3 deathPosition;
@@ -146,6 +147,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     public void tick() {
         if (processingBodyTick || isRemoved()) return;
         processingBodyTick = true;
+        long tickStarted = System.nanoTime();
         try {
             super.tick();
             if (isRemoved()) return;
@@ -178,7 +180,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
             }
             bodyTicks++;
             if (!isRemoved()) serverLevel().getChunkSource().move(this);
-        } finally { processingBodyTick = false; }
+        } finally { performance.tick.add(System.nanoTime() - tickStarted); performance.lastServerTick = server.getTickCount(); processingBodyTick = false; }
     }
 
     @Override public void travel(Vec3 input) {

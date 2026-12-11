@@ -254,6 +254,10 @@ public final class PigmeeConnectionServerTests {
                             && manager.controls().isCurrent(owner, token) && manager.controls().count() == 1
                             && manager.controls().dimensionView(manager.active(actorId)) != null, "real reconnect opens one new detached lease");
                     require(diamonds(manager.active(actorId)) == 7 && owner.getInventory().save(new ListTag()).equals(ownerInventory), "all transitions preserve exact actor and owner inventories");
+                    var performance = manager.active(actorId).performance.snapshot(manager.active(actorId));
+                    require(performance.get("viewer_wire_bytes_available").getAsBoolean() && performance.get("viewer_wire_sent_bytes").getAsLong() > 0
+                            && performance.get("viewer_wire_received_bytes").getAsLong() > 0 && performance.get("sync_encoded_bytes").getAsLong() > 0, "actual TCP and encoded proxy sync bytes measured");
+                    Files.writeString(root.resolve("workstation-performance.json"), performance.toString());
                     signal(root, "server-pass", "PIGMEE_CONNECTION_SERVER_PASS: two real TCP clients, ownership gates, cross-dimension remote view, native dimension travel, logout cursor settlement, grace, parking and unload, stale packet rejection and bound-remote restoration");
                     System.out.println(Files.readString(root.resolve("server-pass"))); done = true; server.halt(false);
                 }

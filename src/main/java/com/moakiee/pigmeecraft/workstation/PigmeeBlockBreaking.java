@@ -16,6 +16,7 @@ final class PigmeeBlockBreaking {
     private ItemStack tool;
     private int started;
     PigmeeBlockBreaking(PigmeeServerPlayer actor) { this.actor = actor; }
+    boolean active() { return target != null; }
 
     String start(BlockHitResult hit) {
         var pos = hit.getBlockPos();

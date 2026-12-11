@@ -41,6 +41,8 @@ public record PigmeeSnapshotPacket(UUID transfer, int kind, int index, int lengt
         var buffer = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), player.registryAccess());
         try {
             codec.encode(buffer, packet); int length = buffer.readableBytes();
+            var manager = PigmeeWorkstationRuntime.existingManager(player.server);
+            if (manager != null) { var actor = packet instanceof PigmeeControlStatePacket state ? manager.active(state.actor()) : packet instanceof PigmeeMenuStatePacket menu ? manager.controls().actorForToken(player, menu.token()) : null; if (actor != null) actor.performance.sync(length); }
             if (length <= PART_BYTES) { PacketDistributor.sendToPlayer(player, packet); return; }
             if (length > MAX_BYTES) throw new IllegalStateException("Pigmee snapshot exceeds native menu budget");
             var transfer = UUID.randomUUID();

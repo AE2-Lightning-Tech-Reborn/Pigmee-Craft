@@ -11,6 +11,9 @@ final class PigmeeCommandQueue {
     private record Pending(PigmeeCommandSource source, JsonObject request, CompletableFuture<JsonObject> future, java.util.function.BooleanSupplier valid) {}
     private final ConcurrentLinkedQueue<Pending> queue = new ConcurrentLinkedQueue<>();
     private final AtomicInteger size = new AtomicInteger();
+    private final AtomicInteger peak = new AtomicInteger();
+    int size() { return Math.min(32, size.get()); }
+    int peak() { return peak.get(); }
     private volatile boolean closed;
     CompletableFuture<JsonObject> submit(UUID owner, JsonObject request) {
         return submit(owner, request, () -> true);
@@ -21,7 +24,9 @@ final class PigmeeCommandQueue {
     CompletableFuture<JsonObject> submit(PigmeeCommandSource source, JsonObject request) { return submit(source, request, () -> true); }
     CompletableFuture<JsonObject> submit(PigmeeCommandSource source, JsonObject request, java.util.function.BooleanSupplier valid) {
         if (closed) return CompletableFuture.completedFuture(PigmeeCommandDispatcher.result("SERVER_STOPPED"));
-        if (size.incrementAndGet() > 32) { size.decrementAndGet(); return CompletableFuture.completedFuture(PigmeeCommandDispatcher.result("QUEUE_FULL")); }
+        int reservation = size.incrementAndGet();
+        if (reservation > 32) { size.decrementAndGet(); return CompletableFuture.completedFuture(PigmeeCommandDispatcher.result("QUEUE_FULL")); }
+        peak.accumulateAndGet(reservation, Math::max);
         var future = new CompletableFuture<JsonObject>(); var pending = new Pending(source, request.deepCopy(), future, valid); queue.add(pending);
         if (closed && queue.remove(pending)) { size.decrementAndGet(); future.complete(PigmeeCommandDispatcher.result("SERVER_STOPPED")); }
         return future;
