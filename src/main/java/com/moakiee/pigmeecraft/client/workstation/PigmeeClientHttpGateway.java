@@ -10,14 +10,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-@EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
 public final class PigmeeClientHttpGateway {
     private record Pending(ClientPacketListener connection, CompletableFuture<JsonObject> future, long deadline) {}
     private static final Map<UUID, Pending> pending = new HashMap<>();

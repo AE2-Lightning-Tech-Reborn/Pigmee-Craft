@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.mixin.workstation;
 
+import com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup;
 import java.util.List;
 import java.util.Set;
 import net.neoforged.fml.loading.LoadingModList;
@@ -7,7 +8,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/** Controls workstation mixin loading and skips vanilla section-grid hooks on Sodium/Embeddium. */
+/** Gates all workstation mixins on startup config and skips vanilla section-grid hooks on Sodium/Embeddium. */
 public final class PigmeeWorkstationMixinPlugin implements IMixinConfigPlugin {
     private static final String RENDER_ORIGIN_MIXIN =
             "com.moakiee.pigmeecraft.mixin.workstation.client.PigmeeRenderOriginMixin";
@@ -17,6 +18,9 @@ public final class PigmeeWorkstationMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (!PigmeeWorkstationStartup.enabled()) {
+            return false;
+        }
         if (!RENDER_ORIGIN_MIXIN.equals(mixinClassName)) {
             return true;
         }

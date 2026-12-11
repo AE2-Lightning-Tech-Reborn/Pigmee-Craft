@@ -34,7 +34,9 @@ public final class PigmeeClientKeybinds {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE_HEAD_SPIN);
-        event.register(EXIT_WORKSTATION_CONTROL);
+        if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+            event.register(EXIT_WORKSTATION_CONTROL);
+        }
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {

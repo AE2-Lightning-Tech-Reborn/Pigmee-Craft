@@ -4,14 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 
 /** Isolates remote and cross-dimension audio to the active actor context without swapping Minecraft.player. */
-@EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
 public final class PigmeeClientAudio {
     private PigmeeClientAudio() { }
 

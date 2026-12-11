@@ -61,6 +61,18 @@ final class PigmeeMixinConfigTest {
                 }
             }
         }
+        for (String workstationConfig : List.of(
+                "pigmeecraft.workstation.mixins.json",
+                "pigmeecraft.workstation.corpse.mixins.json")) {
+            var path = Path.of("src/main/resources/" + workstationConfig);
+            try (var reader = Files.newBufferedReader(path)) {
+                var json = JsonParser.parseReader(reader).getAsJsonObject();
+                assertEquals(
+                        "com.moakiee.pigmeecraft.mixin.workstation.PigmeeWorkstationMixinPlugin",
+                        json.get("plugin").getAsString(),
+                        workstationConfig);
+            }
+        }
         var configs = List.of(
                 "pigmeecraft.mixins.json",
                 "pigmeecraft.workstation.mixins.json",

@@ -185,5 +185,6 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
 } else if (!withAe2) {
     sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
             '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java',
-            '**/PigmeeAnvilCraftGameTests.java', '**/PigmeeCataclysmGameTests.java'])
+            '**/PigmeeAnvilCraftGameTests.java', '**/PigmeeCataclysmGameTests.java',
+            '**/PigmeeWorkstationDisabledGameTests.java'])
 }

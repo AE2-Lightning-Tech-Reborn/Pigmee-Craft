@@ -8,12 +8,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /** The body's renewable reserve pays for intrinsic overload protection. */
-@EventBusSubscriber(modid = PigmeeCraft.MODID)
 public final class PigmeeOverloadProtection {
     private static final String TAG = "pigmeecraft.workstation.overload_protection";
     private static final String LAST_STAND = "LastStand";

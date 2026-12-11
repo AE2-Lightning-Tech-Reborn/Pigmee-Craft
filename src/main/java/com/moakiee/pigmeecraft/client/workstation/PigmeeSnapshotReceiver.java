@@ -6,14 +6,11 @@ import com.moakiee.pigmeecraft.workstation.PigmeeSnapshotAssembly;
 import com.moakiee.pigmeecraft.workstation.PigmeeSnapshotPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** Applies a complete snapshot on the client thread and clears incomplete transfers on exit. */
-@EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
 public final class PigmeeSnapshotReceiver {
     private static final PigmeeSnapshotAssembly[] pending = {new PigmeeSnapshotAssembly(), new PigmeeSnapshotAssembly()};
     private static final int[] deadlines = new int[2];

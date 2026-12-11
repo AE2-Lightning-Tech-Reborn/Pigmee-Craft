@@ -1,6 +1,6 @@
 # Mixin 分类与兼容性
 
-Minecraft 1.21.1 / NeoForge 的 Mixin 入口在 `neoforge.mods.toml`。可选联动通过 `requiredMods` 在加载器注册配置前检查依赖，客户端注入在对应 JSON 的 `client` 列表中。工作站模块拆分为独立配置 `pigmeecraft.workstation.mixins.json` 与 `pigmeecraft.workstation.corpse.mixins.json`，均由 `PigmeeWorkstationMixinPlugin` 控制加载；装有 Sodium 或 Embeddium 时跳过原版区段原点注入。
+Minecraft 1.21.1 / NeoForge 的 Mixin 入口在 `neoforge.mods.toml`。可选联动通过 `requiredMods` 在加载器注册配置前检查依赖，客户端注入在对应 JSON 的 `client` 列表中。工作站模块拆分为独立配置 `pigmeecraft.workstation.mixins.json` 与 `pigmeecraft.workstation.corpse.mixins.json`，均由 `PigmeeWorkstationMixinPlugin` 控制加载：默认配置（`config/pigmeecraft-common.toml` 中 `[workstation] enabled = false`）下不加载任何工作站 Mixin；显式开启且装有 Sodium 或 Embeddium 时，跳过原版区段原点注入。
 
 | 配置 | 作用和兼容性边界 |
 | --- | --- |

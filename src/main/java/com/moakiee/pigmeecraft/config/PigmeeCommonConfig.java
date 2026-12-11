@@ -64,6 +64,8 @@ public final class PigmeeCommonConfig {
         return VALUES.easterEggWeight.get();
     }
 
+    public static boolean workstationEnabled() { return VALUES.workstationEnabled.get(); }
+    public static boolean workstationRemoteView() { return VALUES.workstationRemoteView.get(); }
     public static int maxOwnedWorkstationActors() { return VALUES.maxOwnedWorkstationActors.get(); }
     public static int maxActiveWorkstationActors() { return VALUES.maxActiveWorkstationActors.get(); }
     public static int workstationIdleGraceTicks() { return VALUES.workstationIdleGraceTicks.get(); }
@@ -132,6 +134,8 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
         private final ModConfigSpec.IntValue bankTimeScaleTicks;
         private final ModConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
+        private final ModConfigSpec.BooleanValue workstationEnabled;
+        private final ModConfigSpec.BooleanValue workstationRemoteView;
         private final ModConfigSpec.IntValue maxOwnedWorkstationActors;
         private final ModConfigSpec.IntValue maxActiveWorkstationActors;
         private final ModConfigSpec.IntValue workstationIdleGraceTicks;
@@ -140,6 +144,16 @@ public final class PigmeeCommonConfig {
 
         Values(ModConfigSpec.Builder builder) {
             builder.push("workstation");
+            workstationEnabled = builder.comment(
+                            "Enable the Pigmee Remote Workstation module (items, recipes, network channels, commands, chunk tickets, and mixins).",
+                            "Disabled by default. Requires a full game/server restart to take effect.")
+                    .gameRestart()
+                    .define("enabled", false);
+            workstationRemoteView = builder.comment(
+                            "Enable same-dimension and cross-dimension remote camera/chunk viewing while controlling a Pigmee workstation.",
+                            "Applies when workstation.enabled = true. Requires a full game/server restart to take effect.")
+                    .gameRestart()
+                    .define("remoteView", true);
             maxOwnedWorkstationActors = builder.comment("Maximum active, dormant or quarantined workstation identities per owner. Death and verified rolled-back activation records do not consume this quota.")
                     .defineInRange("maxOwnedActors", 8, 1, 256);
             maxActiveWorkstationActors = builder.comment("Maximum concurrently active workstation bodies across this server.")

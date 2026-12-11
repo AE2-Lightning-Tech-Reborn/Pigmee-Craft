@@ -21,7 +21,9 @@ public final class PigmeeRemoteView {
     private boolean closed;
 
     PigmeeRemoteView(PigmeeControlLeases.Lease lease) { this.lease = lease; this.level = lease.actor.serverLevel(); }
-    public static boolean enabled() { return Boolean.getBoolean("pigmeecraft.pigmeeRemoteView"); }
+    public static boolean enabled() {
+        return com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.remoteViewEnabled();
+    }
     static boolean allowed(ServerPlayer owner, PigmeeServerPlayer actor) {
         return enabled() && owner.level() == actor.level() && owner.distanceToSqr(actor) <= MAX_DISTANCE * MAX_DISTANCE;
     }

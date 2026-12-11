@@ -8,7 +8,11 @@ public final class PigmeeFlightSpeed {
     private PigmeeFlightSpeed() {}
 
     public static float scale(Player player, float speed) {
-        if (player instanceof PigmeeServerPlayer actor && actor.hasIntrinsicPhaseFlight()) return speed;
+        if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()
+                && player instanceof PigmeeServerPlayer actor
+                && actor.hasIntrinsicPhaseFlight()) {
+            return speed;
+        }
         return player.getAbilities().flying && !player.getAbilities().mayfly
                 && !player.isCreative() && !player.isSpectator()
                 && PigmeeEquipment.isWearingFlyingPigmee(player) ? speed * 0.25F : speed;

@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -20,7 +19,6 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Opt-in workstation runtime, server lifecycle, and control-session coordination. */
-@EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeWorkstationRuntime {
     private static final Map<MinecraftServer, PigmeeActorManager> MANAGERS = new IdentityHashMap<>();
 
@@ -28,7 +26,9 @@ public final class PigmeeWorkstationRuntime {
 
     static PigmeeActorManager existingManager(MinecraftServer server) { return MANAGERS.get(server); }
 
-    public static boolean enabled() { return Boolean.getBoolean("pigmeecraft.pigmeeP0"); }
+    public static boolean enabled() {
+        return com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled();
+    }
 
     public static boolean ownsDeadActor(ServerPlayer owner, UUID actorId) {
         if (!enabled() || owner.isFakePlayer() || !owner.server.isSameThread()) return false;
@@ -124,7 +124,7 @@ public final class PigmeeWorkstationRuntime {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent event) {
         if (!enabled()) return;
-        var root = Commands.literal("pigmee_p0").requires(source -> source.hasPermission(2));
+        var root = Commands.literal("pigmee_workstation").requires(source -> source.hasPermission(2));
         root.then(Commands.literal("create").executes(context -> {
             var source = context.getSource();
             var owner = source.getPlayerOrException();
@@ -191,6 +191,9 @@ public final class PigmeeWorkstationRuntime {
                     actor.walkFor(IntegerArgumentType.getInteger(context, "ticks"));
                     return 1;
                 }))));
-        event.getDispatcher().register(root);
+        var workstationCommand = event.getDispatcher().register(root);
+        event.getDispatcher().register(Commands.literal("pigmee_p0")
+                .requires(source -> source.hasPermission(2))
+                .redirect(workstationCommand));
     }
 }

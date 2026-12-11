@@ -32,6 +32,13 @@ public final class PigmeeClientSetup {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PigmeeClientKeybinds::onClientTick);
+        if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+            var forgeBus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            forgeBus.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientAudio.class);
+            forgeBus.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientHttpGateway.class);
+            forgeBus.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientIdentity.class);
+            forgeBus.register(com.moakiee.pigmeecraft.client.workstation.PigmeeSnapshotReceiver.class);
+        }
         event.enqueueWork(
                 () -> {
                     PigmeeFireworkShape.register();

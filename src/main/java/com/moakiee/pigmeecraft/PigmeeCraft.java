@@ -48,8 +48,12 @@ public final class PigmeeCraft {
                                                 if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
-                                                output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL);
-                                                output.accept(PigmeeItems.PIGMEE_CARRIER);
+                                                if (PigmeeItems.PIGMEE_REMOTE_CONTROL != null) {
+                                                    output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL);
+                                                }
+                                                if (PigmeeItems.PIGMEE_CARRIER != null) {
+                                                    output.accept(PigmeeItems.PIGMEE_CARRIER);
+                                                }
                                                 output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
                                                 output.accept(com.moakiee.pigmeecraft.firework.PigmeeFireworks.displayStar());
@@ -128,7 +132,13 @@ public final class PigmeeCraft {
         container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, com.moakiee.pigmeecraft.config.PigmeeClientConfig.SPEC);
         bus.addListener(this::capabilities);
-        bus.addListener(com.moakiee.pigmeecraft.workstation.PigmeeChunkTickets::register);
+        if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+            bus.addListener(com.moakiee.pigmeecraft.workstation.PigmeeChunkTickets::register);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(
+                    com.moakiee.pigmeecraft.workstation.PigmeeWorkstationRuntime.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(
+                    com.moakiee.pigmeecraft.workstation.PigmeeOverloadProtection.class);
+        }
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();
     }
 
