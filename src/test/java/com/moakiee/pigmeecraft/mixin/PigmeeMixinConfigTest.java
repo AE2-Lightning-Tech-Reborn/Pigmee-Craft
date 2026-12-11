@@ -19,6 +19,7 @@ final class PigmeeMixinConfigTest {
             "pigmeecraft.workstation.mixins.json",
             "pigmeecraft.ae2.mixins.json",
             "pigmeecraft.anvilcraft.mixins.json",
+            "pigmeecraft.cataclysm.mixins.json",
             "pigmeecraft.ipn.mixins.json",
             "pigmeecraft.lt.mixins.json");
 
@@ -63,6 +64,7 @@ final class PigmeeMixinConfigTest {
         for (String optionalConfig : List.of(
                 "pigmeecraft.ae2.mixins.json",
                 "pigmeecraft.anvilcraft.mixins.json",
+                "pigmeecraft.cataclysm.mixins.json",
                 "pigmeecraft.ipn.mixins.json",
                 "pigmeecraft.lt.mixins.json")) {
             var path = Path.of("src/main/resources/" + optionalConfig);

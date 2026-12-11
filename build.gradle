@@ -31,7 +31,9 @@ def withCreate = providers.gradleProperty('pigmeeWithCreate').map { it.toBoolean
 def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').map { it.toBoolean() }.getOrElse(false)
 def withAnvilCraft = providers.gradleProperty('pigmeeWithAnvilCraft').map { it.toBoolean() }.getOrElse(false)
 def anvilCraftVersion = providers.gradleProperty('pigmeeAnvilCraftVersion').getOrElse('lef9bUVg')
+def withCataclysm = providers.gradleProperty('pigmeeWithCataclysm').map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)
+def withCurios = withUiMods || withCataclysm || providers.gradleProperty('pigmeeWithCurios').map { it.toBoolean() }.getOrElse(false)
 def localModJars = ['lightningTechJar', 'thunderboltJar']
         .collect { providers.gradleProperty(it) }
         .findAll { it.isPresent() }
@@ -93,7 +95,8 @@ minecraft {
 apply from: 'scripts/pigmee-test-common.gradle'
 def gameTestIntegrations = [ae2: withAe2, lt: withLightningTech, guideme: withGuideMe && !withAe2,
                             create: withCreate, productivebees: withProductiveBees,
-                            ("anvilcraft-${anvilCraftVersion}"): withAnvilCraft, ui: withUiMods]
+                            ("anvilcraft-${anvilCraftVersion}"): withAnvilCraft,
+                            cataclysm: withCataclysm, ui: withUiMods]
         .findAll { id, enabled -> enabled }.keySet().join('-')
 pigmeeTest.server("gametest/${gameTestIntegrations ?: 'core'}")
 
@@ -102,6 +105,7 @@ def mixinConfigs = [
         'pigmeecraft.workstation.mixins.json',
         'pigmeecraft.ae2.mixins.json',
         'pigmeecraft.anvilcraft.mixins.json',
+        'pigmeecraft.cataclysm.mixins.json',
         'pigmeecraft.ipn.mixins.json',
         'pigmeecraft.lt.mixins.json',
 ]
@@ -179,8 +183,21 @@ dependencies {
     compileOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
     if (withGuideMe) runtimeOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
 
-    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
-    if (withUiMods) runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+    if (withCurios) runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+
+    def cataclysm = providers.gradleProperty('pigmeeCataclysmJar').isPresent()
+            ? fg.deobf(localModDependency('pigmeeCataclysmJar'))
+            : fg.deobf('maven.modrinth:l_enders-cataclysm:C3H0azzB')
+    def lionfishApi = providers.gradleProperty('pigmeeLionfishJar').isPresent()
+            ? fg.deobf(localModDependency('pigmeeLionfishJar'))
+            : fg.deobf('maven.modrinth:lionfish-api:CPftDBcY')
+    compileOnly cataclysm
+    compileOnly lionfishApi
+    if (withCataclysm) {
+        runtimeOnly cataclysm
+        runtimeOnly lionfishApi
+    }
 
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
@@ -292,7 +309,8 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
 } else {
     sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeDataPackGameTests.java',
-            '**/PigmeeDimensionGameTests.java', '**/PigFriendshipGameTests.java', '**/PigmeeAnvilCraftGameTests.java'])
+            '**/PigmeeDimensionGameTests.java', '**/PigFriendshipGameTests.java', '**/PigmeeAnvilCraftGameTests.java',
+            '**/PigmeeCataclysmGameTests.java'])
     if (withCreate) {
         sourceSets.jdb.java.include '**/RunningWheelGameTests.java'
     }

@@ -1,6 +1,8 @@
 package com.moakiee.pigmeecraft.client.render;
 
 import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
+import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees;
+import com.moakiee.pigmeecraft.integration.cataclysm.client.CataclysmPetPigmeeLayer;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
@@ -30,6 +32,9 @@ public final class PigmeeRenderers {
 
     @SubscribeEvent
     public static void addEntityLayers(EntityRenderersEvent.AddLayers event) {
+        if (CataclysmPigmees.loaded()) {
+            CataclysmPetPigmeeLayer.addLayers(event);
+        }
         if (net.minecraftforge.fml.ModList.get().isLoaded("productivebees")) {
             com.moakiee.pigmeecraft.integration.productivebees.client.PigBeeClient.addLayers(event);
         }
@@ -56,6 +61,11 @@ public final class PigmeeRenderers {
     public static void wrapModels(ModelEvent.ModifyBakingResult event) {
         for (var variant : AnvilPigmees.Variant.values()) {
             var block = AnvilPigmees.block(variant);
+            wrapFumoBlockModels(event, block);
+            wrapFumoItemModel(event, BuiltInRegistries.BLOCK.getKey(block).getPath());
+        }
+        for (var variant : CataclysmPigmees.Variant.values()) {
+            var block = CataclysmPigmees.block(variant);
             wrapFumoBlockModels(event, block);
             wrapFumoItemModel(event, BuiltInRegistries.BLOCK.getKey(block).getPath());
         }

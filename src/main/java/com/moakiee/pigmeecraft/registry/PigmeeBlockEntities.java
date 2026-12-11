@@ -33,6 +33,7 @@ public final class PigmeeBlockEntities {
                 blocks.add(PigmeeFumos.WINGED_PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get());
                 com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.addBlocks(blocks);
+                com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.addBlocks(blocks);
                 return BlockEntityType.Builder.of(com.moakiee.pigmeecraft.blockentity.FumoBlockEntity::new,
                         blocks.toArray(net.minecraft.world.level.block.Block[]::new)).build(null);
             });

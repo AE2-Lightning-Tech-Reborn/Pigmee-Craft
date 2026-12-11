@@ -376,5 +376,22 @@
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.1": "Hold use for one second, then release to throw.",
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.2": "Sneak-use in the air to switch modes. Sneak-use on a block to place.",
   "tooltip.pigmeecraft.transcendent_pigmee_fumo.3": "Sneak-use with a template in your other hand to copy it.",
-  "tooltip.pigmeecraft.transcendent_pigmee_fumo.4": "Craft with an Enchanted Golden Carrot to reduce template consumption."
+  "tooltip.pigmeecraft.transcendent_pigmee_fumo.4": "Craft with an Enchanted Golden Carrot to reduce template consumption.",
+  "pigmeecraft.guide.pack.cataclysm": "Pigmee Craft Guide: L_Ender's Cataclysm",
+  "block.pigmeecraft.ignis_pigmee_fumo": "Ignis Pigmee",
+  "tooltip.pigmeecraft.ignis_pigmee_fumo": "Even Ignis's fury bows amid the sea of flames.",
+  "block.pigmeecraft.monstrosity_pigmee_fumo": "Brutal Pigmee",
+  "tooltip.pigmeecraft.monstrosity_pigmee_fumo": "Where lava surges, even the monstrosity yields.",
+  "block.pigmeecraft.scylla_pigmee_fumo": "Storm Pigmee",
+  "tooltip.pigmeecraft.scylla_pigmee_fumo": "Where storms gather, tides and anchor answer its call.",
+  "block.pigmeecraft.maledictus_pigmee_fumo": "Cursed Pigmee",
+  "tooltip.pigmeecraft.maledictus_pigmee_fumo": "Cursed arrows fly true, yet never turn upon their master.",
+  "block.pigmeecraft.remnant_pigmee_fumo": "Ancient Pigmee",
+  "tooltip.pigmeecraft.remnant_pigmee_fumo": "Across shifting sands, ancient steles shatter aside.",
+  "block.pigmeecraft.leviathan_pigmee_fumo": "Abyssal Pigmee",
+  "tooltip.pigmeecraft.leviathan_pigmee_fumo": "Beneath the abyss, even the leviathan finds no shelter.",
+  "block.pigmeecraft.harbinger_pigmee_fumo": "Mechanical Pigmee",
+  "tooltip.pigmeecraft.harbinger_pigmee_fumo": "Gears roar as wither and steel bend to its will.",
+  "block.pigmeecraft.guardian_pigmee_fumo": "Void Pigmee",
+  "tooltip.pigmeecraft.guardian_pigmee_fumo": "End whispers quiet the pull of void and gravity."
 }

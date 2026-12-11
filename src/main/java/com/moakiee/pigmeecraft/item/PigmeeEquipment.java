@@ -18,6 +18,7 @@ public final class PigmeeEquipment {
 
     public static boolean isPigmee(ItemStack stack) {
         return stack.getItem() instanceof AnvilPigmeeItem
+                || stack.getItem() instanceof com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmeeItem
                 || stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.HAKIMI_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())

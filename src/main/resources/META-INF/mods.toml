@@ -24,6 +24,9 @@ config="pigmeecraft.ae2.mixins.json"
 config="pigmeecraft.anvilcraft.mixins.json"
 
 [[mixins]]
+config="pigmeecraft.cataclysm.mixins.json"
+
+[[mixins]]
 config="pigmeecraft.ipn.mixins.json"
 
 [[mixins]]
@@ -89,5 +92,12 @@ side="BOTH"
 modId="anvilcraft"
 mandatory=false
 versionRange="[1.4.0,1.5)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="cataclysm"
+mandatory=false
+versionRange="[3.0,)"
 ordering="AFTER"
 side="BOTH"

@@ -8,6 +8,7 @@ Minecraft 1.20.1 / Forge 的 Mixin 入口通过 JAR 清单 `MixinConfigs` 与 `b
 | `pigmeecraft.workstation.mixins.json` | 工作站独立配置（`mixin.workstation` 及 `client`），装有 Sodium 或 Embeddium 时跳过原版区段原点注入。 |
 | `pigmeecraft.ae2.mixins.json` | AE2 15.x 的进阶存储元件类型上限、合成站供电与配方填充、拆解与菜单构造器访问器。上限注入限定在 `BasicCellInventory` 构造器的两处 `63` 常量。 |
 | `pigmeecraft.anvilcraft.mixins.json` | AnvilCraft 1.4.x 的锻造菜单集成注入。 |
+| `pigmeecraft.cataclysm.mixins.json` | Cataclysm 3.x（1.20.1）的战斗、弹射物、地形保护、跟踪箭 tick 与两个宠物模型访问器。宠物渲染层通过 Forge `EntityRenderersEvent.AddLayers` 注册。 |
 | `pigmeecraft.ipn.mixins.json` | AE2 与 Inventory Profiles Next 同时安装时，拦截合成站虚拟库存格的划动副操作。 |
 | `pigmeecraft.lt.mixins.json` | AE2 与 AE2 Lightning Tech 同时安装时，根据自然雷来源和佩戴状态调整原版闪电渲染颜色。 |
 
