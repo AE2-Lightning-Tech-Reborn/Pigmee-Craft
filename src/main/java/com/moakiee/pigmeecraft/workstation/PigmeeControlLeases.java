@@ -102,6 +102,7 @@ public final class PigmeeControlLeases {
                     lease.remote = new PigmeeRemoteView(lease); lease.remote.tick();
                 }
                 if (!isCurrent(owner, lease.token) || !authorized(owner, actor)) throw new IllegalStateException("Control was revoked while opening the view");
+                publishLease(lease, "acquired");
                 return lease;
             } catch (RuntimeException | Error failure) { release(lease); throw failure; }
         } catch (RuntimeException | Error failure) {
@@ -402,10 +403,22 @@ public final class PigmeeControlLeases {
                 if (lease.dimension != null) lease.dimension.close();
             }
             sendState(lease, false);
+            publishLease(lease, "released");
         } finally {
             manager.controlReleased(lease.actor);
             releasingActors.remove(lease.actor.getUUID());
         }
+    }
+    private void publishLease(Lease lease, String action) {
+        var data = new com.google.gson.JsonObject();
+        data.addProperty("action", action);
+        data.addProperty("mode", "MANUAL");
+        data.addProperty("actor_id", lease.actor.getUUID().toString());
+        data.addProperty("session_id", lease.token.toString());
+        data.addProperty("controller_id", lease.controller.getUUID().toString());
+        data.addProperty("control_source", "game_connection");
+        if (lease.actionResult != null && !lease.actionResult.isEmpty()) data.addProperty("reason", lease.actionResult);
+        manager.events().publish("lease", lease.actor.owner(), lease.actor.getUUID(), data);
     }
     boolean controlsActor(UUID id) { return actors.containsKey(id); }
     void tick() {

@@ -5,7 +5,7 @@ description: 通过猪咪工作站 MCP 操作 Minecraft 中已授权的猪咪代
 
 # 猪咪工作站作业
 
-先调用 `pigmee.capabilities`，读取当前 `server_id` 和 `supported_operations`，按 `next_offset` 翻页查看 `operation_descriptions` 中的参数、资源、权限及验证字段，再用 `pigmee.list` 与 `pigmee.status` 确定有权控制的身体、死亡记录及控制来源。使用本 skill 前按 [接口说明](../../README.md) 配置 MCP 进程与本地 HTTP 凭据。
+先调用 `pigmee.capabilities`，读取当前 `server_id`、`world_id`、`entry_type` 和 `supported_operations`，按 `next_offset` 翻页查看 `operation_descriptions` 中的参数、资源、权限及验证字段，再用 `pigmee.list` 与 `pigmee.status` 确定有权控制的身体、死亡记录及控制来源。需要减少轮询时，HTTP 调用方也可订阅 `GET /api/v1/events`（通过 `Last-Event-ID` 在有界窗口内补取事件；收到 `resync_required` 时重新查询权威状态）。使用本 skill 前按 [接口说明](../../README.md) 配置 MCP 进程与本地 HTTP 凭据。
 
 现场有 Mekanism 辐射时，先用 `pigmee.hazards` 查看环境与装备防护。现场抢修后复查环境辐射和身体剂量。配置机器前用 `machine.describe` 读取朝向和当前侧面设置，把原值与期望值一起提交至 `machine.configure`，最后核对读回的世界方向。
 

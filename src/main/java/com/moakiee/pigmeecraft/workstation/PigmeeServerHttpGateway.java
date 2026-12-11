@@ -9,8 +9,8 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
     private final PigmeeCommandQueue queue;
     private final PigmeeHttpEndpoint endpoint;
     int port() { return endpoint.port(); }
-    private PigmeeServerHttpGateway(int port, java.util.Map<String, PigmeeCommandSource> credentials, PigmeeCommandQueue queue) throws java.io.IOException { this.queue = queue; endpoint = PigmeeHttpEndpoint.scoped(port, credentials, queue::submit); }
-    static PigmeeServerHttpGateway start(PigmeeCommandQueue queue) {
+    private PigmeeServerHttpGateway(int port, java.util.Map<String, PigmeeCommandSource> credentials, PigmeeCommandQueue queue, PigmeeEventStream events) throws java.io.IOException { this.queue = queue; endpoint = PigmeeHttpEndpoint.scoped(port, credentials, queue::submit, events); }
+    static PigmeeServerHttpGateway start(PigmeeCommandQueue queue, PigmeeEventStream events) {
         if (!Boolean.getBoolean("pigmeecraft.pigmeeServerHttp")) return null;
         try {
             String filename = System.getenv("PIGMEE_HTTP_CREDENTIALS");
@@ -30,7 +30,7 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
                 var source = new PigmeeCommandSource(owner, controller, "server", actors, operations, PigmeeTargetActions.bool(object, "allow_offline", false), () -> true);
                 if (credentials.put(token, source) != null) throw new IllegalArgumentException("Duplicate credential");
             }
-            var gateway = new PigmeeServerHttpGateway(Integer.getInteger("pigmeecraft.pigmeeServerHttpPort", 8765), credentials, queue);
+            var gateway = new PigmeeServerHttpGateway(Integer.getInteger("pigmeecraft.pigmeeServerHttpPort", 8765), credentials, queue, events);
             com.mojang.logging.LogUtils.getLogger().info("Pigmee server HTTP listening on loopback port {}", gateway.endpoint.port()); return gateway;
         } catch (Exception failure) { com.mojang.logging.LogUtils.getLogger().error("Pigmee server HTTP could not start ({})", failure.getClass().getSimpleName()); return null; }
     }

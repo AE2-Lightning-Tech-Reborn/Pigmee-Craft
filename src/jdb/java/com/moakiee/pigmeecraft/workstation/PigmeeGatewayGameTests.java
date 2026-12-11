@@ -86,6 +86,125 @@ public final class PigmeeGatewayGameTests {
             }, 0);
         }, 0);
     }
+    @GameTest(template = "empty", timeoutTicks = 1000)
+    public static void restApiAndSseLifecycleMatchesAuthoritativeState(GameTestHelper h) throws Exception {
+        var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer());
+        var owner = UUID.randomUUID();
+        String token = "rest-sse-fixture-" + UUID.randomUUID();
+        var actor = PigmeeCommandGameTests.actor(h, owner, 30400);
+        UUID actorId = actor.getUUID();
+        var endpoint = new PigmeeHttpEndpoint(0, Map.of(token, owner), manager.commandQueue()::submit, manager.events());
+        endpoints.add(endpoint);
+        String base = "http://127.0.0.1:" + endpoint.port() + "/api/v1";
+        var client = HttpClient.newHttpClient();
+
+        var capsReq = HttpRequest.newBuilder(URI.create(base + "/capabilities")).timeout(java.time.Duration.ofSeconds(7))
+                .header("Authorization", "Bearer " + token).GET().build();
+        awaitRaw(h, client.sendAsync(capsReq, HttpResponse.BodyHandlers.ofString()), capsResp -> {
+            h.assertTrue(capsResp.statusCode() == 200, "GET /api/v1/capabilities returns 200");
+            var caps = PigmeeHttpEndpoint.parse(capsResp.body());
+            String serverId = caps.get("server_id").getAsString();
+            String worldId = caps.get("world_id").getAsString();
+            h.assertTrue(worldId.equals(manager.worldId()) && caps.get("events_supported").getAsBoolean(), "capabilities expose world_id and events");
+
+            // Wrong world_id must be rejected as STALE_SERVER.
+            var badWorld = new JsonObject();
+            badWorld.addProperty("server_id", serverId);
+            badWorld.addProperty("world_id", UUID.randomUUID().toString());
+            badWorld.addProperty("request_id", "bad-world-1");
+            var badReq = HttpRequest.newBuilder(URI.create(base + "/actors/" + actorId + "/sessions")).timeout(java.time.Duration.ofSeconds(7))
+                    .header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(badWorld.toString())).build();
+            awaitRaw(h, client.sendAsync(badReq, HttpResponse.BodyHandlers.ofString()), badResp -> {
+                h.assertTrue(PigmeeHttpEndpoint.parse(badResp.body()).get("status").getAsString().equals("STALE_SERVER"), "mismatched world_id rejected");
+
+                var acqBody = new JsonObject();
+                acqBody.addProperty("server_id", serverId);
+                acqBody.addProperty("world_id", worldId);
+                acqBody.addProperty("request_id", "rest-acq-1");
+                var acqReq = HttpRequest.newBuilder(URI.create(base + "/actors/" + actorId + "/sessions")).timeout(java.time.Duration.ofSeconds(7))
+                        .header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(acqBody.toString())).build();
+                awaitRaw(h, client.sendAsync(acqReq, HttpResponse.BodyHandlers.ofString()), acqResp -> {
+                    var lease = PigmeeHttpEndpoint.parse(acqResp.body());
+                    h.assertTrue(acqResp.statusCode() == 200 && lease.get("status").getAsString().equals("COMPLETED"), "POST /actors/{id}/sessions acquires AI lease");
+                    String sessionId = lease.get("session_id").getAsString();
+                    String generation = lease.get("generation").getAsString();
+
+                    var waitBody = new JsonObject();
+                    waitBody.addProperty("server_id", serverId);
+                    waitBody.addProperty("world_id", worldId);
+                    waitBody.addProperty("request_id", "rest-wait-1");
+                    waitBody.addProperty("session_id", sessionId);
+                    waitBody.addProperty("generation", generation);
+                    waitBody.addProperty("operation", "pigmee.wait");
+                    waitBody.addProperty("ticks", 40);
+                    var waitReq = HttpRequest.newBuilder(URI.create(base + "/actors/" + actorId + "/commands")).timeout(java.time.Duration.ofSeconds(7))
+                            .header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(waitBody.toString())).build();
+                    awaitRaw(h, client.sendAsync(waitReq, HttpResponse.BodyHandlers.ofString()), waitResp -> {
+                        h.assertTrue(waitResp.statusCode() == 202, "async wait command returns HTTP 202: " + waitResp.statusCode());
+                        var waitJson = PigmeeHttpEndpoint.parse(waitResp.body());
+                        String taskId = waitJson.get("task_id").getAsString();
+
+                        var taskReq = HttpRequest.newBuilder(URI.create(base + "/tasks/" + taskId)).timeout(java.time.Duration.ofSeconds(7))
+                                .header("Authorization", "Bearer " + token).GET().build();
+                        awaitRaw(h, client.sendAsync(taskReq, HttpResponse.BodyHandlers.ofString()), taskResp -> {
+                            h.assertTrue(taskResp.statusCode() == 200 && PigmeeHttpEndpoint.parse(taskResp.body()).get("task_id").getAsString().equals(taskId), "GET /tasks/{id} resolves without actor_id");
+
+                            var cancelBody = new JsonObject();
+                            cancelBody.addProperty("server_id", serverId);
+                            cancelBody.addProperty("request_id", "rest-cancel-1");
+                            cancelBody.addProperty("session_id", sessionId);
+                            cancelBody.addProperty("generation", generation);
+                            var cancelReq = HttpRequest.newBuilder(URI.create(base + "/tasks/" + taskId + "/cancel")).timeout(java.time.Duration.ofSeconds(7))
+                                    .header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
+                                    .POST(HttpRequest.BodyPublishers.ofString(cancelBody.toString())).build();
+                            awaitRaw(h, client.sendAsync(cancelReq, HttpResponse.BodyHandlers.ofString()), cancelResp -> {
+                                h.assertTrue(cancelResp.statusCode() == 200 && PigmeeHttpEndpoint.parse(cancelResp.body()).get("status").getAsString().equals("CANCELED"), "POST /tasks/{id}/cancel cancels task");
+
+                                var delReq = HttpRequest.newBuilder(URI.create(base + "/sessions/" + sessionId + "?server_id=" + serverId + "&request_id=rest-rel-1"))
+                                        .timeout(java.time.Duration.ofSeconds(7)).header("Authorization", "Bearer " + token).DELETE().build();
+                                awaitRaw(h, client.sendAsync(delReq, HttpResponse.BodyHandlers.ofString()), delResp -> {
+                                    h.assertTrue(delResp.statusCode() == 200 && !manager.commands().controlsActor(actorId), "DELETE /sessions/{id} releases lease");
+
+                                    // Settle death and verify SSE replay includes lease, task, loading, and the exact persisted death event_id.
+                                    actor.hurt(actor.damageSources().fellOutOfWorld(), 1000);
+                                    manager.deactivate(actorId);
+                                    var deathRecord = manager.death(actorId);
+                                    h.assertTrue(deathRecord != null, "actor death settled");
+                                    var sseFuture = CompletableFuture.supplyAsync(() -> {
+                                        try {
+                                            var sseReq = HttpRequest.newBuilder(URI.create(base + "/events?last_event_id=0")).timeout(java.time.Duration.ofSeconds(5))
+                                                    .header("Authorization", "Bearer " + token).GET().build();
+                                            var sseResp = client.send(sseReq, HttpResponse.BodyHandlers.ofInputStream());
+                                            var sb = new StringBuilder();
+                                            try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(sseResp.body(), java.nio.charset.StandardCharsets.UTF_8))) {
+                                                String line;
+                                                while ((line = reader.readLine()) != null) {
+                                                    sb.append(line).append('\n');
+                                                    if (sb.toString().contains(deathRecord.eventId().toString()) && line.isEmpty()) break;
+                                                }
+                                            }
+                                            return sb.toString();
+                                        } catch (Exception e) { throw new RuntimeException(e); }
+                                    });
+                                    awaitString(h, sseFuture, sseText -> {
+                                        h.assertTrue(sseText.contains("event: lease") && sseText.contains("event: task")
+                                                && sseText.contains("event: loading") && sseText.contains("event: death")
+                                                && sseText.contains(deathRecord.eventId().toString()),
+                                                "SSE replay includes lease, task, loading and authoritative death event_id");
+                                        endpoint.close(); endpoints.remove(endpoint); h.succeed();
+                                    }, 0);
+                                }, 0);
+                            }, 0);
+                        }, 0);
+                    }, 0);
+                }, 0);
+            }, 0);
+        }, 0);
+    }
+
     private static CompletableFuture<JsonObject> send(PigmeeHttpEndpoint endpoint, String token, JsonObject request) {
         var http = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + endpoint.port() + "/v1/command"))
                 .timeout(java.time.Duration.ofSeconds(7)).header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
@@ -96,6 +215,18 @@ public final class PigmeeGatewayGameTests {
         h.runAfterDelay(2, () -> {
             if (!future.isDone() && attempts < 400) { await(h, future, continuation, attempts + 1); return; }
             h.assertTrue(future.isDone(), "bounded HTTP request completes"); continuation.accept(future.join());
+        });
+    }
+    private static void awaitRaw(GameTestHelper h, CompletableFuture<HttpResponse<String>> future, java.util.function.Consumer<HttpResponse<String>> continuation, int attempts) {
+        h.runAfterDelay(2, () -> {
+            if (!future.isDone() && attempts < 400) { awaitRaw(h, future, continuation, attempts + 1); return; }
+            h.assertTrue(future.isDone(), "bounded REST HTTP request completes"); continuation.accept(future.join());
+        });
+    }
+    private static void awaitString(GameTestHelper h, CompletableFuture<String> future, java.util.function.Consumer<String> continuation, int attempts) {
+        h.runAfterDelay(2, () -> {
+            if (!future.isDone() && attempts < 400) { awaitString(h, future, continuation, attempts + 1); return; }
+            h.assertTrue(future.isDone(), "bounded SSE read completes"); continuation.accept(future.join());
         });
     }
 }

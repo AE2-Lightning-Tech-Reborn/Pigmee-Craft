@@ -872,6 +872,31 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 
 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,568,072 字节，SHA-256 为 `8e5db22630a4fdafac8b1abe138287c0de06679aac22a24ba0ffb90dd6b42cc9`，包含 407 个生产类（含 5 个新增生产类）、0 个测试或探针类。客户端结果与清理清单归档在 `build/workstation-verification/stage57-59-closeout/`；本轮全部 60 个一次性验证目录已移入系统回收站。
 
+## 第六十阶段　启动临时区块票据与加载恢复校验
+
+新增 `PigmeeChunkTickets`，通过 `RegisterTicketControllersEvent` 注册 `pigmeecraft:workstation_startup` `TicketController` 与 `LoadingValidationCallback`。`PigmeeActorManager.activate` 在读取存档或跨维度部署身体前以稳定代理 UUID 申请目标区块的 `ticking` 临时票据并确保区块就绪；原生玩家加入世界并接管加载后，在 `finally` 中立即释放该启动票据，不在正常运行期间叠加常驻强制加载。激活失败、停驻、死亡及关服均清理本代理的临时票据，且多代理重叠时按 UUID 独立释放。
+
+加载恢复回调直接读取持久化 `PigmeeActorStore`，保留 `ACTIVE`／`DORMANT` 合法记录在对应维度和保存区块上的 `ticking` 启动票据，并移除错误区块、非 `ticking`、`DEAD`／`CARRIED`／`QUARANTINED` 及未知 UUID 的残留票据；`restore()` 结束及 200 tick 超时兜底释放未转交的残留票据。
+
+2026-12-12，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+- 完整构建及 **43/43 JUnit** 通过。
+- 本体 GameTest：`core-parking`（**2/2**，新增 `startupTicketsHandOffValidateAndIsolate` 覆盖交接释放、双代理同区块隔离、入场取消回退、恢复校验保留与过期清理）与 `core-p0`（**1/1**）全部通过，报告目录 `20261212-003131`。
+
+## 第六十一阶段　统一 `/api/v1` REST 合约与 SSE 事件流
+
+在保持原有 `POST /v1/command` 完全兼容的前提下，`PigmeeHttpEndpoint` 新增 `/api/v1` 统一 REST 路由与 `GET /api/v1/events` SSE 事件流：
+
+- REST 路由覆盖 `GET /api/v1/capabilities`、`GET /api/v1/actors`、`GET /api/v1/actors/{id}`、`POST /api/v1/actors/{id}/sessions`、`DELETE /api/v1/sessions/{id}`、`POST /api/v1/actors/{id}/commands`、`GET /api/v1/requests/{id}`、`GET /api/v1/tasks/{id}` 与 `POST /api/v1/tasks/{id}/cancel`；校验路径与请求体标识一致，对 `POST` 返回的 `ACCEPTED`／`RUNNING` 异步任务响应 HTTP `202`。
+- `capabilities` 新增 `world_id`、`entry_type`、`client_connected` 与 `events_supported`；请求携带不匹配的 `world_id` 时返回 `STALE_SERVER`。
+- 新增 `PigmeeEventStream`（保留最近 256 条单调 ID 事件，每入口最多 8 个并发 SSE 订阅，独立 SSE 线程池，不阻塞游戏主线程），按主体与代理范围过滤推送 `lease`、`loading`、`task` 与 `death`（复用同一持久化 `PigmeeDeathRecord`）事件；支持 `Last-Event-ID` 重连补取，窗口过期发送 `resync_required`。服务端与客户端 HTTP 网关均接入该合约。
+
+2026-12-12，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+- 完整构建及 **45/45 JUnit** 通过（`PigmeeHttpEndpointTest` 新增 REST 路由、HTTP `202`、SSE 作用域隔离、`Last-Event-ID` 补取、窗口溢出 `resync_required` 及 8 订阅上限 `503 QUEUE_FULL`）。
+- 本体 GameTest：`core-gateway`（**4/4**，新增 `restApiAndSseLifecycleMatchesAuthoritativeState` 覆盖真实世界 REST 闭环、`world_id` 拒绝、HTTP `202`、免 `actor_id` 任务查询／取消、租约释放及死亡 SSE 复现同一持久化 `event_id`）、`core-commands`（**6/6**）与 `core-authority`（**5/5**）全部通过，报告目录 `20261212-004517`。
+- Python MCP stdio 协议测试 `tools/pigmee-mcp/test_mcp.py` 通过（**1/1**）。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

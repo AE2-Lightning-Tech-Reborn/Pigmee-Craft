@@ -21,6 +21,7 @@ public final class PigmeeCommandDispatcher {
     private final Map<UUID, PigmeeNavigation> navigation = new HashMap<>();
     private final Map<UUID, PigmeeNativeTask> nativeTasks = new HashMap<>();
     private final Map<String, Receipt> receipts = new LinkedHashMap<>();
+    private final Map<UUID, String> lastTaskStatuses = new HashMap<>();
     private final java.util.Set<UUID> transitioning = new java.util.HashSet<>();
     private boolean closed;
     private Object ae2Operations;
@@ -81,6 +82,7 @@ public final class PigmeeCommandDispatcher {
         UUID owner = source.owner();
         try {
             if (owner == null || request.toString().length() > 32_768 || integer(request, "protocol_version", 1, 1) != 1) return result("INVALID_REQUEST");
+            if (request.has("world_id") && !manager.worldId().equals(text(request, "world_id"))) return result("STALE_SERVER");
             String operation = text(request, "operation");
             UUID requestedActor = request.has("actor_id") ? UUID.fromString(text(request, "actor_id")) : null;
             if (!source.permits(requestedActor, operation) && !operation.equals("capabilities")) return result("NO_CONTROL");
@@ -143,6 +145,10 @@ public final class PigmeeCommandDispatcher {
         UUID owner = source.owner();
         if (operation.equals("capabilities")) {
             var response = result("COMPLETED"); response.addProperty("protocol_version", 1); response.addProperty("server_id", epoch(source).toString());
+            response.addProperty("world_id", manager.worldId());
+            response.addProperty("entry_type", source.path().equals("client") ? "client_http" : "server_http");
+            response.addProperty("client_connected", source.path().equals("client") && source.connected().getAsBoolean());
+            response.addProperty("events_supported", true);
             response.addProperty("controller_id", source.controller().toString()); response.addProperty("control_source", source.path()); response.addProperty("offline_allowed", source.allowOffline() && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.allowOfflineWorkstationTasks());
             response.addProperty("receipt_capacity", MAX_RECEIPTS); response.addProperty("lease_ticks", 200);
             response.addProperty("task_history_per_actor", PigmeeTaskStore.PER_ACTOR); response.addProperty("task_history_capacity", PigmeeTaskStore.CAPACITY);
@@ -166,7 +172,7 @@ public final class PigmeeCommandDispatcher {
             if (offset + 16 < operations.size()) response.addProperty("next_offset", offset + 16); return response;
         }
         if (operation.equals("pigmee.receipt")) {
-            if (!epoch(source).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
+            if (request.has("server_id") && !epoch(source).toString().equals(text(request, "server_id"))) return result("STALE_SERVER");
             var receipt = receipts.get(owner + ":" + text(request, "original_request_id"));
             if (receipt != null && receipt.request.has("actor_id") && !source.permits(UUID.fromString(text(receipt.request, "actor_id")), "pigmee.receipt")) return result("NO_CONTROL");
             return receipt == null ? result("REQUEST_UNKNOWN") : receipt.result.deepCopy();
@@ -184,18 +190,36 @@ public final class PigmeeCommandDispatcher {
             for (var id : manager.ids()) if (manager.ownedBy(id, owner) && source.permits(id, operation)) actors.add(status(id));
             response.add("actors", actors); return response;
         }
-        UUID id = UUID.fromString(text(request, "actor_id"));
-        if (!manager.ownedBy(id, owner)) return result("NO_CONTROL");
-        if (operation.equals("pigmee.task_status")) {
-            var nativeTask = nativeTasks.get(id);
-            if (nativeTask != null && nativeTask.id.toString().equals(text(request, "task_id"))) return nativeTask.snapshot();
-            var task = navigation.get(id);
-            if (task != null && task.id.toString().equals(text(request, "task_id"))) return navigationSnapshot(task);
-            if (ae2Operations != null) {
-                var live = ((PigmeeAe2Operations) ae2Operations).task(id, request, false);
-                if (!live.get("status").getAsString().equals("STALE_STATE")) { live.add("task_id", request.get("task_id")); live.addProperty("kind", "AE2_CRAFT"); return live; }
+        if (operation.equals("pigmee.release") && !request.has("actor_id")) {
+            UUID session = UUID.fromString(text(request, "session_id"));
+            Control matched = null;
+            for (var candidate : controls.values()) {
+                if (candidate.token.equals(session)) { matched = candidate; break; }
             }
-            var saved = taskStore.query(id, UUID.fromString(text(request, "task_id"))); return saved == null ? result("STALE_STATE") : saved;
+            if (matched == null || !matched.owner.equals(owner) || !matched.source.controller().equals(source.controller())
+                    || !matched.source.path().equals(source.path()) || !current(matched)
+                    || !source.permits(matched.actor.getUUID(), operation)) return result("STALE_SESSION");
+            if (request.has("generation") && !matched.token.toString().equals(text(request, "generation"))) return result("STALE_SESSION");
+            revoke(matched.actor.getUUID());
+            return result("COMPLETED");
+        }
+        if (operation.equals("pigmee.task_status") && !request.has("actor_id")) {
+            UUID taskId = UUID.fromString(text(request, "task_id"));
+            UUID resolved = resolveTaskActor(source, taskId);
+            if (resolved == null) return result("STALE_STATE");
+            return queryTask(resolved, request, taskId);
+        }
+        if ((operation.equals("pigmee.cancel") || operation.equals("ae2.cancel")) && !request.has("actor_id")) {
+            UUID taskId = UUID.fromString(text(request, "task_id"));
+            UUID resolved = resolveTaskActor(source, taskId);
+            if (resolved == null) return result("STALE_STATE");
+            request = request.deepCopy();
+            request.addProperty("actor_id", resolved.toString());
+        }
+        UUID id = UUID.fromString(text(request, "actor_id"));
+        if (!manager.ownedBy(id, owner) || !source.permits(id, operation)) return result("NO_CONTROL");
+        if (operation.equals("pigmee.task_status")) {
+            return queryTask(id, request, UUID.fromString(text(request, "task_id")));
         }
         if (operation.equals("ae2.task_status") || operation.equals("ae2.forget_task")) {
             if (!com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) return result("AE2_UNAVAILABLE");
@@ -237,6 +261,7 @@ public final class PigmeeCommandDispatcher {
             finally { transitioning.remove(id); }
             if (manager.active(id) != actor || actor.deactivationRequested() || !actor.isAlive() || actor.isRemoved() || manager.controls().controlsActor(id)) return result("ACTOR_UNAVAILABLE");
             var control = new Control(source, actor, server.getTickCount()); controls.put(id, control);
+            publishAiLease(control, operation.equals("pigmee.transfer_control") ? "transferred" : "acquired");
             var response = result("COMPLETED"); response.addProperty("session_id", control.token.toString()); response.addProperty("generation", control.token.toString()); response.addProperty("controller_id", source.controller().toString()); response.addProperty("control_source", source.path()); return response;
         }
         if (actor == null || actor.isRemoved() || actor.deactivationRequested()) return result("ACTOR_UNAVAILABLE");
@@ -262,8 +287,12 @@ public final class PigmeeCommandDispatcher {
             if (operation.equals("pigmee.cancel")) {
                 var task = control.nativeTask;
                 if (task != null && task.id.toString().equals(text(request, "task_id"))) { task.cancel(actor, "CANCELED"); return task.snapshot(); }
-                if (control.navigation == null || !control.navigation.id.toString().equals(text(request, "task_id"))) return result("STALE_STATE");
-                control.navigation.cancel(); return result("CANCELED");
+                if (control.navigation != null && control.navigation.id.toString().equals(text(request, "task_id"))) { control.navigation.cancel(); return result("CANCELED"); }
+                if (ae2Operations != null && source.permits(id, "ae2.cancel")) {
+                    var ae2 = ((PigmeeAe2Operations) ae2Operations).execute(actor, "ae2.cancel", request);
+                    if (!ae2.get("status").getAsString().equals("STALE_STATE")) return ae2;
+                }
+                return result("STALE_STATE");
             }
             if (control.nativeTask != null && control.nativeTask.running() && control.nativeTask.kind.equals("TRANSFER")
                     && !operation.equals("pigmee.stop") && !operation.equals("pigmee.menu")) return result("BUSY");
@@ -457,7 +486,50 @@ public final class PigmeeCommandDispatcher {
         transitioning.add(id);
         var actor = control.actor;
         try { if (control.nativeTask != null) control.nativeTask.cancel(actor, "CANCELED"); actor.clearControlInput(); actor.stopUsingItem(); actor.breaking.cancel(); actor.closeContainer(); }
-        finally { recordControlTasks(control); manager.controlReleased(actor); transitioning.remove(id); }
+        finally { recordControlTasks(control); publishAiLease(control, "released"); manager.controlReleased(actor); transitioning.remove(id); }
+    }
+    private UUID resolveTaskActor(PigmeeCommandSource source, UUID taskId) {
+        UUID owner = source.owner();
+        for (var entry : nativeTasks.entrySet()) {
+            if (entry.getValue().id.equals(taskId) && manager.ownedBy(entry.getKey(), owner) && source.permits(entry.getKey(), "pigmee.task_status")) return entry.getKey();
+        }
+        for (var entry : navigation.entrySet()) {
+            if (entry.getValue().id.equals(taskId) && manager.ownedBy(entry.getKey(), owner) && source.permits(entry.getKey(), "pigmee.task_status")) return entry.getKey();
+        }
+        var storedActor = taskStore.actorFor(taskId);
+        if (storedActor != null && manager.ownedBy(storedActor, owner) && source.permits(storedActor, "pigmee.task_status")) return storedActor;
+        if (ae2Operations != null) {
+            var probe = new JsonObject();
+            probe.addProperty("task_id", taskId.toString());
+            for (var actorId : manager.ids()) {
+                if (!manager.ownedBy(actorId, owner) || !source.permits(actorId, "pigmee.task_status")) continue;
+                var live = ((PigmeeAe2Operations) ae2Operations).task(actorId, probe, false);
+                if (!live.get("status").getAsString().equals("STALE_STATE")) return actorId;
+            }
+        }
+        return null;
+    }
+    private JsonObject queryTask(UUID id, JsonObject request, UUID taskId) {
+        var nativeTask = nativeTasks.get(id);
+        if (nativeTask != null && nativeTask.id.equals(taskId)) return nativeTask.snapshot();
+        var task = navigation.get(id);
+        if (task != null && task.id.equals(taskId)) return navigationSnapshot(task);
+        if (ae2Operations != null) {
+            var live = ((PigmeeAe2Operations) ae2Operations).task(id, request, false);
+            if (!live.get("status").getAsString().equals("STALE_STATE")) { live.addProperty("task_id", taskId.toString()); live.addProperty("kind", "AE2_CRAFT"); return live; }
+        }
+        var saved = taskStore.query(id, taskId); return saved == null ? result("STALE_STATE") : saved;
+    }
+    private void publishAiLease(Control control, String action) {
+        var data = new JsonObject();
+        data.addProperty("action", action);
+        data.addProperty("mode", "AI");
+        data.addProperty("actor_id", control.actor.getUUID().toString());
+        data.addProperty("session_id", control.token.toString());
+        data.addProperty("generation", control.token.toString());
+        data.addProperty("controller_id", control.source.controller().toString());
+        data.addProperty("control_source", control.source.path());
+        manager.events().publish("lease", control.owner, control.actor.getUUID(), data);
     }
     void tick() {
         for (var control : java.util.List.copyOf(controls.values())) {
@@ -496,6 +568,21 @@ public final class PigmeeCommandDispatcher {
         if (snapshot.has("restored_diagnostic")) return;
         var data = snapshot.deepCopy(); if (!data.has("kind")) data.addProperty("kind", kind); data.addProperty("origin_server_id", epoch.toString());
         if (source != null) { data.addProperty("controller_id", source.controller().toString()); data.addProperty("control_source", source.path()); } taskStore.record(actor, data);
+        if (data.has("task_id") && data.has("status")) {
+            try {
+                UUID taskId = UUID.fromString(text(data, "task_id"));
+                String state = text(data, "status");
+                if (!state.equals(lastTaskStatuses.put(taskId, state))) {
+                    if (lastTaskStatuses.size() > PigmeeTaskStore.CAPACITY) lastTaskStatuses.clear();
+                    var record = manager.store.records.get(actor);
+                    if (record != null) {
+                        var event = data.deepCopy();
+                        event.addProperty("actor_id", actor.toString());
+                        manager.events().publish("task", record.owner, actor, event);
+                    }
+                }
+            } catch (IllegalArgumentException ignored) {}
+        }
     }
     private void recordControlTasks(Control control) {
         if (control.nativeTask != null) recordTask(control.actor.getUUID(), control.nativeTask.snapshot(), control.source, control.nativeTask.kind);

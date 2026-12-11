@@ -135,4 +135,17 @@ Mekanism 侧面配置遵循原生安全权限和 NeoForge 交互保护。机器�
 
 使用读取得到的 `expected_recipe_hash` 调用 `ae2.craft_manual` 或带 `recipe_id` 的 `ae2.encode_pattern`，配方或标签变化时在扣料前返回 `TARGET_CHANGED`。数据包重载更新配方代次，使尚未提交的 AE2 计划失效并保存诊断；重新观察后规划新任务。已经提交的订单继续按原链接查询实际结果，重载不会再次提交订单。
 
-HTTP 请求使用 `POST /v1/command`、`Authorization: Bearer ...` 和 `Content-Type: application/json`。入口绑定回环地址，拒绝浏览器 Origin、重复 JSON 字段和过深输入。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。
+HTTP 入口除兼容 `POST /v1/command`（MCP 适配器默认使用）外，客户端与服务端网关均提供统一 `/api/v1` REST 路由与可选 SSE 事件流，均绑定回环地址、使用 `Authorization: Bearer ...` 鉴权并拒绝浏览器 `Origin`：
+
+| 方法与路径 | 语义 |
+| --- | --- |
+| `GET /api/v1/capabilities` | 返回 `entry_type`、`protocol_version`、`server_id`、`world_id`、`client_connected`、`events_supported` 及可用操作（支持 `?offset=N`） |
+| `GET /api/v1/actors` 与 `GET /api/v1/actors/{id}` | 查询授权代理列表或指定代理状态、加载状态、能力与死亡记录 |
+| `POST /api/v1/actors/{id}/sessions` | 取得或显式转移 AI 控制租约（含 `previous_controller_id` 时走转移） |
+| `DELETE /api/v1/sessions/{id}` | 释放指定 AI 租约并清理残留输入（支持请求体或查询参数传 `server_id`、`request_id`） |
+| `POST /api/v1/actors/{id}/commands` | 提交指定代理操作；异步受理（`ACCEPTED`／`RUNNING`）返回 HTTP `202` |
+| `GET /api/v1/requests/{id}` 与 `GET /api/v1/tasks/{id}` | 查询权威回执或任务进度／终态（支持按授权范围免 `actor_id` 查找） |
+| `POST /api/v1/tasks/{id}/cancel` | 请求取消运行中的原生、寻路或 AE2 任务 |
+| `GET /api/v1/events` | SSE 事件流，推送受权限过滤的 `lease`、`loading`、`task`、`death`（与广播共享同一 `event_id`）及客户端 `connection` 事件；支持 `Last-Event-ID` 在最近 256 条窗口内重连补取，过期返回 `resync_required`，每入口最多 8 个并发订阅 |
+
+请求可选携带 `world_id` 绑定当前世界，不匹配返回 `STALE_SERVER`。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。

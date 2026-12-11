@@ -34,11 +34,15 @@ public final class PigmeeActorManager {
     private final PigmeeCreativeCatalog creativeCatalog = new PigmeeCreativeCatalog();
     private final PigmeeCommandDispatcher commands;
     private final PigmeeCommandQueue commandQueue = new PigmeeCommandQueue();
+    private final PigmeeEventStream events = new PigmeeEventStream();
+    private final String worldId;
     final PigmeePerformance performance = new PigmeePerformance();
     private PigmeeServerHttpGateway httpGateway;
-    void startGateway() { if (httpGateway == null) httpGateway = PigmeeServerHttpGateway.start(commandQueue); }
+    void startGateway() { if (httpGateway == null) httpGateway = PigmeeServerHttpGateway.start(commandQueue, events); }
     int httpPort() { return httpGateway == null ? -1 : httpGateway.port(); }
     PigmeeCommandQueue commandQueue() { return commandQueue; }
+    public PigmeeEventStream events() { return events; }
+    public String worldId() { return worldId; }
     public PigmeeCommandDispatcher commands() { return commands; }
     MinecraftServer server() { return server; }
     PigmeeCreativeCatalog creativeCatalog() { return creativeCatalog; }
@@ -58,6 +62,9 @@ public final class PigmeeActorManager {
 
     PigmeeActorManager(MinecraftServer server) {
         this.server = server;
+        Path root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+        worldId = UUID.nameUUIDFromBytes(("pigmee-world:" + root + ":" + server.overworld().getSeed())
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
         commands = new PigmeeCommandDispatcher(server, this);
         Path data = server.getWorldPath(LevelResource.ROOT).resolve("data");
         savePath = data.resolve(PigmeeActorStore.KEY + ".dat");
@@ -230,8 +237,21 @@ public final class PigmeeActorManager {
             record.idleSince = server.overworld().getGameTime();
             store.cleanShutdown = false;
             store.setDirty();
+            publishLoading(record, level.dimension().location().toString(), deployment != null);
             return actor;
         } finally { activating.remove(id); }
+    }
+
+    private void publishLoading(PigmeeActorStore.Record record, String dimension, boolean deployed) {
+        var data = new com.google.gson.JsonObject();
+        data.addProperty("actor_id", record.id.toString());
+        data.addProperty("owner_id", record.owner.toString());
+        data.addProperty("variant", record.variant.name());
+        data.addProperty("state", record.state.name());
+        if (dimension != null) data.addProperty("dimension", dimension);
+        if (deployed) data.addProperty("deployed", true);
+        if (!record.diagnostic.isEmpty()) data.addProperty("diagnostic", record.diagnostic);
+        events.publish("loading", record.owner, record.id, data);
     }
 
     void pack(ServerPlayer owner, InteractionHand hand, PigmeeServerPlayer actor) {
@@ -254,6 +274,7 @@ public final class PigmeeActorManager {
         }
         record.state = PigmeeActorStore.State.CARRIED;
         issueCarrier(record, owner, stack);
+        publishLoading(record, level.dimension().location().toString(), false);
     }
 
     private static boolean canPackAt(ServerPlayer owner, PigmeeServerPlayer actor, ServerLevel level) {
@@ -377,6 +398,12 @@ public final class PigmeeActorManager {
                 server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(record.id)));
                 net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new PigmeeIdentityPacket(record.id, -1));
             }
+            if (notifyDeath && record.death != null) {
+                var deathEvent = PigmeeStatusQueries.deathJson(record.death);
+                deathEvent.addProperty("death_message", record.death.message().getString());
+                events.publish("death", record.owner, record.id, deathEvent);
+            }
+            publishLoading(record, record.playerData.getString("Dimension"), false);
             if (notifyDeath && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.broadcastWorkstationDeaths()
                     && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled")) {
                 server.getPlayerList().broadcastSystemMessage(record.death.message(), false);
@@ -434,6 +461,7 @@ public final class PigmeeActorManager {
     void shutdown() {
         stopping = true;
         commandQueue.close();
+        events.close();
         if (httpGateway != null) { httpGateway.close(); httpGateway = null; }
         commands.shutdown();
         // Dormant/dead bodies may still have generation and save callbacks to unload.

@@ -39,13 +39,26 @@ final class PigmeeStatusQueries {
         abilities.addProperty("instant_build", actor == null ? savedAbilities.getBoolean("instabuild") : actor.getAbilities().instabuild);
         abilities.addProperty("may_build", actor == null ? savedAbilities.getBoolean("mayBuild") : actor.getAbilities().mayBuild); result.add("abilities", abilities);
         if (record.death != null) {
-            var death = record.death; var event = new JsonObject();
-            event.addProperty("event_id", death.eventId().toString()); event.addProperty("actor_id", death.actorId().toString()); event.addProperty("owner_id", death.ownerId().toString()); event.addProperty("variant", death.variant().name());
-            event.addProperty("name", death.name().getString()); event.addProperty("owner_name", death.ownerName()); event.addProperty("dimension", death.dimension().toString());
-            position(event, death.exactPosition().x, death.exactPosition().y, death.exactPosition().z); event.addProperty("reason", death.reason().getString()); event.addProperty("game_time", death.gameTime());
-            result.add("death", event); result.addProperty("death_message", death.message().getString());
+            var death = record.death;
+            result.add("death", deathJson(death));
+            result.addProperty("death_message", death.message().getString());
         }
         return result;
+    }
+
+    static JsonObject deathJson(PigmeeDeathRecord death) {
+        var event = new JsonObject();
+        event.addProperty("event_id", death.eventId().toString());
+        event.addProperty("actor_id", death.actorId().toString());
+        event.addProperty("owner_id", death.ownerId().toString());
+        event.addProperty("variant", death.variant().name());
+        event.addProperty("name", death.name().getString());
+        event.addProperty("owner_name", death.ownerName());
+        event.addProperty("dimension", death.dimension().toString());
+        position(event, death.exactPosition().x, death.exactPosition().y, death.exactPosition().z);
+        event.addProperty("reason", death.reason().getString());
+        event.addProperty("game_time", death.gameTime());
+        return event;
     }
     private static void position(JsonObject result, double x, double y, double z) {
         result.addProperty("x", x); result.addProperty("y", y); result.addProperty("z", z);

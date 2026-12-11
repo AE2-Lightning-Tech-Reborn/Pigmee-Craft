@@ -42,6 +42,7 @@ final class PigmeeTaskStore extends SavedData {
         var entry = tasks.get(task); if (entry == null || !entry.actor.equals(actor)) return null;
         var result = entry.snapshot.deepCopy(); result.addProperty("restored_diagnostic", entry.restored); return result;
     }
+    UUID actorFor(UUID task) { var entry = tasks.get(task); return entry == null ? null : entry.actor; }
     void forget(UUID actor, UUID task) { var entry = tasks.get(task); if (entry != null && entry.actor.equals(actor)) { tasks.remove(task); setDirty(); } }
     static PigmeeTaskStore load(CompoundTag tag, HolderLookup.Provider registries) {
         var store = new PigmeeTaskStore();
