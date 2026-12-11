@@ -7,26 +7,27 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 public record PigmeeControlInputPacket(UUID token, int sequence, int flags, float yaw, float pitch, boolean release) {
-    public static void encode(PigmeeControlInputPacket packet, FriendlyByteBuf buffer) {
-        buffer.writeUUID(packet.token);
-        buffer.writeVarInt(packet.sequence);
-        buffer.writeVarInt(packet.flags);
-        buffer.writeFloat(packet.yaw);
-        buffer.writeFloat(packet.pitch);
-        buffer.writeBoolean(packet.release);
+    public static void encode(PigmeeControlInputPacket v, FriendlyByteBuf b) {
+        b.writeUUID(v.token);
+        b.writeVarInt(v.sequence);
+        b.writeVarInt(v.flags);
+        b.writeFloat(v.yaw);
+        b.writeFloat(v.pitch);
+        b.writeBoolean(v.release);
     }
 
-    public static PigmeeControlInputPacket decode(FriendlyByteBuf buffer) {
-        return new PigmeeControlInputPacket(buffer.readUUID(), buffer.readVarInt(), buffer.readVarInt(),
-                buffer.readFloat(), buffer.readFloat(), buffer.readBoolean());
+    public static PigmeeControlInputPacket decode(FriendlyByteBuf b) {
+        return new PigmeeControlInputPacket(b.readUUID(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readBoolean());
     }
 
     public static void handle(PigmeeControlInputPacket packet, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        ServerPlayer owner = context.getSender();
-        if (owner != null) context.enqueueWork(() -> {
-            if (!PigmeeWorkstationRuntime.enabled() || PigmeePlayers.isFake(owner)) return;
-            var leases = PigmeeWorkstationRuntime.manager(owner.server).controls();
+        context.enqueueWork(() -> {
+            ServerPlayer owner = context.getSender();
+            if (owner == null) return;
+            var manager = PigmeeWorkstationRuntime.packetManager(owner);
+            if (manager == null) return;
+            var leases = manager.controls();
             if (packet.release) leases.release(owner, packet.token);
             else leases.input(owner, packet.token, packet.sequence, packet.flags, packet.yaw, packet.pitch);
         });

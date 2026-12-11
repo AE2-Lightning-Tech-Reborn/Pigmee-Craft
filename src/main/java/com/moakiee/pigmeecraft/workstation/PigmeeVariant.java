@@ -6,7 +6,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Only the three identities promised by the workstation design. Abilities are a later stage. */
+/** Workstation identity and initial native game mode. */
 public enum PigmeeVariant {
     NORMAL("pigmee_fumo", GameType.SURVIVAL),
     HYPERDIMENSIONAL("hyperdimensional_pigmee_fumo", GameType.SURVIVAL),

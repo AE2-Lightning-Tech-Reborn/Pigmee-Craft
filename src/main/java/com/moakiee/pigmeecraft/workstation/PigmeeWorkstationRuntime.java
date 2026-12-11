@@ -10,18 +10,19 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-/** Explicitly opt-in P0 diagnostics, not the final survival activation or offline policy. */
-@EventBusSubscriber(modid = "pigmeecraft")
+/** Opt-in workstation runtime, server lifecycle, and control-session coordination. */
 public final class PigmeeWorkstationRuntime {
     private static final Map<MinecraftServer, PigmeeActorManager> MANAGERS = new IdentityHashMap<>();
 
@@ -29,13 +30,20 @@ public final class PigmeeWorkstationRuntime {
 
     static PigmeeActorManager existingManager(MinecraftServer server) { return MANAGERS.get(server); }
 
-    public static boolean enabled() { return com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled(); }
+    public static boolean enabled() {
+        return com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled();
+    }
 
     public static boolean ownsDeadActor(ServerPlayer owner, UUID actorId) {
-        var manager = MANAGERS.get(owner.server);
-        if (manager == null) return false;
-        var record = manager.store.records.get(actorId);
-        return record != null && record.state == PigmeeActorStore.State.DEAD && owner.getUUID().equals(record.owner);
+        if (!enabled() || PigmeePlayers.isFake(owner) || !owner.server.isSameThread()) return false;
+        var manager = existingManager(owner.server);
+        return manager != null && manager.ownedBy(actorId, owner.getUUID()) && manager.death(actorId) != null;
+    }
+
+    static PigmeeActorManager packetManager(ServerPlayer player) {
+        // Native enqueueWork can execute inline on Netty after the server stops accepting tasks.
+        if (!enabled() || PigmeePlayers.isFake(player) || !player.server.isSameThread() || !player.server.isRunning()) return null;
+        return MANAGERS.get(player.server);
     }
 
     public static PigmeeActorManager manager(MinecraftServer server) {
@@ -45,11 +53,11 @@ public final class PigmeeWorkstationRuntime {
 
     @SubscribeEvent
     public static void started(ServerStartedEvent event) {
-        if (enabled()) manager(event.getServer()).restore();
+        if (enabled()) { var manager = manager(event.getServer()); manager.restore(); manager.startGateway(); }
     }
 
     @SubscribeEvent
-    public static void tick(ServerTickEvent event) {
+    public static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && enabled()) manager(event.getServer()).afterTick();
     }
 
@@ -86,6 +94,14 @@ public final class PigmeeWorkstationRuntime {
     }
 
     @SubscribeEvent
+    public static void syncDatapacks(OnDatapackSyncEvent event) {
+        if (event.getPlayer() == null) {
+            var manager = MANAGERS.get(event.getPlayerList().getServer());
+            if (manager != null) { manager.creativeCatalog().invalidate(); manager.controls().closeReloadedMenus(); manager.commands().recipesReloaded(); }
+        }
+    }
+
+    @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             var manager = MANAGERS.get(player.server);
@@ -94,8 +110,16 @@ public final class PigmeeWorkstationRuntime {
     }
 
     @SubscribeEvent
-    public static void beforeDimensionTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
+    public static void beforeDimensionTravel(EntityTravelToDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.getDimension().equals(player.level().dimension())) {
+            var manager = MANAGERS.get(player.server);
+            if (manager != null) manager.controls().releaseOwner(player);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onOperatorDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !PigmeePlayers.isFake(player)) {
             var manager = MANAGERS.get(player.server);
             if (manager != null) manager.controls().releaseOwner(player);
         }
@@ -104,7 +128,7 @@ public final class PigmeeWorkstationRuntime {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent event) {
         if (!enabled()) return;
-        var root = Commands.literal("pigmee_p0").requires(source -> source.hasPermission(2));
+        var root = Commands.literal("pigmee_workstation").requires(source -> source.hasPermission(2));
         root.then(Commands.literal("create").executes(context -> {
             var source = context.getSource();
             var owner = source.getPlayerOrException();
@@ -120,7 +144,7 @@ public final class PigmeeWorkstationRuntime {
                         var actor = PigmeeFumoActivation.activate(context.getSource().getPlayerOrException(),
                                 BlockPosArgument.getLoadedBlockPos(context, "pos"));
                         context.getSource().sendSuccess(() -> Component.literal(
-                                "Experimental Fumo conversion (controller cost not implemented): " + actor.getUUID()), false);
+                                "Pigmee activated: " + actor.getUUID()), false);
                         return 1;
                     } catch (IllegalArgumentException | IllegalStateException failed) {
                         context.getSource().sendFailure(Component.literal(failed.getMessage()));
@@ -134,6 +158,21 @@ public final class PigmeeWorkstationRuntime {
             }
             return manager.ids().size();
         }));
+        root.then(Commands.literal("reissue_carrier").then(Commands.argument("id", UuidArgument.uuid()).executes(context -> {
+            try {
+                var manager = manager(context.getSource().getServer());
+                var id = UuidArgument.getUuid(context, "id");
+                var owner = context.getSource().getServer().getPlayerList().getPlayers().stream()
+                        .filter(player -> manager.ownedBy(id, player.getUUID())).findFirst().orElseThrow(
+                                () -> new IllegalStateException("The Pigmee's owner must be online"));
+                manager.reissueCarrier(owner, id);
+                context.getSource().sendSuccess(() -> Component.literal("Reissued Pigmee carrier: " + id), false);
+                return 1;
+            } catch (IllegalArgumentException | IllegalStateException failure) {
+                context.getSource().sendFailure(Component.literal(failure.getMessage()));
+                return 0;
+            }
+        })));
         for (String operation : new String[] {"start", "stop"}) {
             root.then(Commands.literal(operation).then(Commands.argument("id", UuidArgument.uuid()).executes(context -> {
                 try {
@@ -156,6 +195,9 @@ public final class PigmeeWorkstationRuntime {
                     actor.walkFor(IntegerArgumentType.getInteger(context, "ticks"));
                     return 1;
                 }))));
-        event.getDispatcher().register(root);
+        var workstationCommand = event.getDispatcher().register(root);
+        event.getDispatcher().register(Commands.literal("pigmee_p0")
+                .requires(source -> source.hasPermission(2))
+                .redirect(workstationCommand));
     }
 }

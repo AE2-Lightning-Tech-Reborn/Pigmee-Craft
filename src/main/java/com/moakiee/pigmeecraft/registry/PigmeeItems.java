@@ -28,8 +28,16 @@ public final class PigmeeItems {
                     "pigmee_core", () -> new PigmeeCoreItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<com.moakiee.pigmeecraft.workstation.PigmeeRemoteControlItem> PIGMEE_REMOTE_CONTROL =
-            ITEMS.register("pigmee_remote_control",
-                    () -> new com.moakiee.pigmeecraft.workstation.PigmeeRemoteControlItem(new Item.Properties()));
+            com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()
+                    ? ITEMS.register("pigmee_remote_control",
+                            () -> new com.moakiee.pigmeecraft.workstation.PigmeeRemoteControlItem(new Item.Properties()))
+                    : null;
+
+    public static final RegistryObject<com.moakiee.pigmeecraft.workstation.PigmeeCarrierItem> PIGMEE_CARRIER =
+            com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()
+                    ? ITEMS.register("pigmee_carrier",
+                            () -> new com.moakiee.pigmeecraft.workstation.PigmeeCarrierItem(new Item.Properties()))
+                    : null;
 
     public static final RegistryObject<ResearchNoteItem> RESEARCH_NOTE =
             com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech() ? ITEMS.register(

@@ -28,6 +28,9 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
 
     private static final String TAG_SPINNING = "Spinning";
     private static final String TAG_ANVIL_PIGMEE = "AnvilPigmeeData";
+    public static final String TAG_WORKSTATION_SOURCE_ID = "WorkstationSourceId";
+    private java.util.UUID workstationSourceId = java.util.UUID.randomUUID();
+    @Nullable private Tag malformedWorkstationSourceId;
 
     /** Set while the renderer, rather than the chunk mesh, draws this Pigmee. */
     public static final ModelProperty<Boolean> ANIMATED = new ModelProperty<>();
@@ -80,6 +83,12 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         return spinning;
     }
 
+    /** Identifies this placed source across saves, independently of later placements. */
+    public java.util.UUID workstationSourceId() {
+        if (malformedWorkstationSourceId != null) throw new IllegalStateException("Unreadable Fumo workstation source identity");
+        return workstationSourceId;
+    }
+
     /** Spinning and the jeb_ colour cycle change every frame, so they cannot be meshed. */
     public boolean isAnimated() {
         return spinning || rainbowName && getBlockState().is(PigmeeFumos.PIGMEE_FUMO.get());
@@ -127,6 +136,8 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         if (anvilPigmeeData != null) tag.put(TAG_ANVIL_PIGMEE, anvilPigmeeData.copy());
         if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName));
         tag.putBoolean(TAG_SPINNING, spinning);
+        if (malformedWorkstationSourceId != null) tag.put(TAG_WORKSTATION_SOURCE_ID, malformedWorkstationSourceId.copy());
+        else tag.putUUID(TAG_WORKSTATION_SOURCE_ID, workstationSourceId);
     }
 
     @Override
@@ -137,6 +148,9 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
         customName = tag.contains("CustomName", 8) ? Component.Serializer.fromJson(tag.getString("CustomName")) : null;
         rainbowName = PigmeeEquipment.matchesRainbowName(customName);
         spinning = tag.getBoolean(TAG_SPINNING);
+        malformedWorkstationSourceId = null;
+        if (tag.hasUUID(TAG_WORKSTATION_SOURCE_ID)) workstationSourceId = tag.getUUID(TAG_WORKSTATION_SOURCE_ID);
+        else if (tag.contains(TAG_WORKSTATION_SOURCE_ID)) malformedWorkstationSourceId = tag.get(TAG_WORKSTATION_SOURCE_ID).copy();
     }
 
     @Override

@@ -51,7 +51,12 @@ public final class PigmeeCraft {
                                                 if (net.minecraftforge.fml.ModList.get().isLoaded("guideme"))
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
-                                                output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL.get());
+                                                if (PigmeeItems.PIGMEE_REMOTE_CONTROL != null) {
+                                                    output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL.get());
+                                                }
+                                                if (PigmeeItems.PIGMEE_CARRIER != null) {
+                                                    output.accept(PigmeeItems.PIGMEE_CARRIER.get());
+                                                }
                                                 output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
                                                 AnvilPigmees.addCreativeItems(output);
@@ -131,6 +136,14 @@ public final class PigmeeCraft {
         bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, PigmeeClientConfig.SPEC);
+        if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+            bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+                    event.enqueueWork(com.moakiee.pigmeecraft.workstation.PigmeeChunkTickets::register));
+            MinecraftForge.EVENT_BUS.register(
+                    com.moakiee.pigmeecraft.workstation.PigmeeWorkstationRuntime.class);
+            MinecraftForge.EVENT_BUS.register(
+                    com.moakiee.pigmeecraft.workstation.PigmeeOverloadProtection.class);
+        }
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();
     }
 

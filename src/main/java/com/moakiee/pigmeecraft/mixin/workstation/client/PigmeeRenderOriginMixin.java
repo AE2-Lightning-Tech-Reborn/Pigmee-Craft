@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Move only the render section grid. The logical player, world and packet origin stay native. */
+/** Move only the vanilla render section grid. Sodium/Embeddium read Camera.getPosition() directly. */
 @Mixin(LevelRenderer.class)
 public abstract class PigmeeRenderOriginMixin {
     @WrapOperation(method = "setupRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getX()D"))

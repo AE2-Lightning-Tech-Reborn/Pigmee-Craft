@@ -150,9 +150,9 @@ public class FumoBlock extends Block implements EntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
             net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!com.moakiee.pigmeecraft.workstation.PigmeeWorkstationRuntime.enabled()
+        if (!com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()
                 || com.moakiee.pigmeecraft.workstation.PigmeeVariant.fromBlock(state) == null
-                || !isExperimentalActivationItem(stack)) {
+                || !com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.isController(stack)) {
             if (!stack.isEmpty()) return InteractionResult.PASS;
             if (!level.isClientSide() && level.getBlockEntity(pos) instanceof FumoBlockEntity be) {
                 be.toggleSpinning();
@@ -161,24 +161,13 @@ public class FumoBlock extends Block implements EntityBlock {
         }
         // The native game mode fires and resolves RightClickBlock before calling this method.
         if (player instanceof net.minecraft.server.level.ServerPlayer owner) {
-            if (!owner.isCreative()) {
-                owner.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.pigmeecraft.pigmee_activation_creative_only"), true);
-            } else {
-                try { com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.activateCreative(owner, pos); }
-                catch (IllegalStateException | IllegalArgumentException failed) {
-                    owner.displayClientMessage(net.minecraft.network.chat.Component.literal(failed.getMessage()), true);
-                }
+            try { com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.activateWithController(owner, pos, hand); }
+            catch (IllegalStateException | IllegalArgumentException failed) {
+                owner.displayClientMessage(net.minecraft.network.chat.Component.literal(failed.getMessage()), true);
+                return InteractionResult.FAIL;
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
-    }
-
-    private static boolean isExperimentalActivationItem(net.minecraft.world.item.ItemStack stack) {
-        if (stack.is(com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_CORE.get())) {
-            return true;
-        }
-        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return "ae2lt".equals(id.getNamespace()) && "overloaded_controller".equals(id.getPath());
     }
 
     @Nullable

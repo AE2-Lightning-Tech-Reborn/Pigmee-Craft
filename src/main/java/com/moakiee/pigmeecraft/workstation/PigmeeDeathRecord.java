@@ -47,7 +47,14 @@ public record PigmeeDeathRecord(UUID eventId, UUID actorId, UUID ownerId, Pigmee
 
     public Component message() {
         var pos = position();
+        String coordinates = pos.getX() + " " + pos.getY() + " " + pos.getZ();
         return Component.translatable("message.pigmeecraft.pigmee_death", ownerName, name, dimension.toString(),
-                pos.getX(), pos.getY(), pos.getZ(), reason);
+                pos.getX(), pos.getY(), pos.getZ(), reason)
+                .withStyle(style -> style
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                net.minecraft.network.chat.ClickEvent.Action.COPY_TO_CLIPBOARD, coordinates))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                                net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                                Component.translatable("message.pigmeecraft.pigmee_death_copy", coordinates))));
     }
 }

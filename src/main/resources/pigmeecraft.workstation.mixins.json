@@ -11,16 +11,36 @@
     "requireAnnotations": true
   },
   "mixins": [
+    "PigmeeCreativeTabAccessor",
     "PigmeeDeathMessageMixin",
-    "PigmeeShutdownDrainMixin",
+    "PigmeeEntityActionGuardMixin",
+    "PigmeeHostRecoveryMixin",
+    "PigmeeMenuActionGuardMixin",
+    "PigmeeNativeActionGuardMixin",
     "PigmeePairingMixin",
-    "PigmeeRemoteEntityTrackingMixin"
+    "PigmeeRemoteChunkTrackingMixin",
+    "PigmeeRemoteEntityTrackingMixin",
+    "PigmeeRemoteSoundBroadcastMixin",
+    "PigmeeShutdownDrainMixin",
+    "PigmeeSleepStatusMixin"
   ],
   "client": [
+    "client.PigmeeClientAmbientSoundMixin",
+    "client.PigmeeClientChunkCacheMixin",
+    "client.PigmeeClientChunkHandoffMixin",
+    "client.PigmeeClientListenerAccess",
+    "client.PigmeeClientRendererAccess",
+    "client.PigmeeClientSoundMixin",
+    "client.PigmeeDimensionRendererMixin",
+    "client.PigmeeHandRendererMixin",
+    "client.PigmeeLevelRendererAccess",
+    "client.PigmeeLightTextureMixin",
     "client.PigmeeRenderCameraMixin",
+    "client.PigmeeRenderFluidAccessor",
     "client.PigmeeRenderOriginMixin",
     "client.PigmeeRenderReloadMixin",
-    "client.PigmeeClientChunkCacheMixin"
+    "client.PigmeeScreenEffectsMixin",
+    "client.PigmeeViewEffectsMixin"
   ],
   "plugin": "com.moakiee.pigmeecraft.mixin.workstation.PigmeeWorkstationMixinPlugin"
 }
