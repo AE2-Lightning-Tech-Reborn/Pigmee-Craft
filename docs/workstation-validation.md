@@ -1,6 +1,6 @@
 # 远程工作站开发与验证
 
-环境：Minecraft 1.21.1、NeoForge 21.1.220、Java 21。开发分支：`dev/pigmee-workstation-hardening-20261208`。
+环境：Minecraft 1.21.1、NeoForge 21.1.220、Java 21。当前分支：`feat/pigmee-workstation`（自 `feat/cataclysm-pigmees` 建出并合并原 `dev/pigmee-workstation-hardening-20261208`）。
 
 ## 第一阶段：原生事件与会话撤销
 
@@ -923,6 +923,27 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 - 真实客户端 JVM **3/3 通过**并完成实际截图核对：`core-vanilla-state`（`client-20261212-010205-671-core-vanilla-state`，核对 `pigmee-hud.png`）、`core-vanilla-menus`（`client-20261212-010323-069-core-vanilla-menus`，覆盖 32 连点、640×480 分页、创造目录与飞行，核对 `pigmee-creative-catalog.png`）与 `core-vanilla-ui`（`client-20261212-010721-789-core-vanilla-ui`，覆盖客户端 HTTP `ui_inspect`/`ui_action`、原生拖动与 MCP PNG 截图，核对 `pigmee-ui.png`）。
 - 跨模组收尾回归（报告目录 `20261212-011004`）：完整构建及 **45/45 JUnit**、Python MCP stdio 协议测试 **1/1**，以及 AE2 `19.2.17` 与 LT `2.1.4-alpha.2`＋Thunderbolt `2.0.3` 的 `parking`（2/2）、`gateway`（4/4）、`release`（12/12）、`death`（7/7）共 **50/50 必需 GameTest** 全部通过（连同 60–62 阶段本体共 **87/87 GameTest**）。
 - 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,596,425 字节，SHA-256 为 `4e5ead20a4ccb259305659ef6cc9bd45a2b4b6ea3002d859c2b1266d190c516d`，包含 413 个生产类、0 个测试／探针类与本地文件，保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`。三张重做 HUD／菜单截图与回收清单归档在 `build/workstation-verification/stage60-63-closeout/`；本轮全部 20 个一次性测试目录已移入系统回收站。
+
+## 第六十四阶段　分支合并、Mixin 独立优化与默认关闭发行化
+
+从 `feat/cataclysm-pigmees` 新建 `feat/pigmee-workstation` 并合并 `dev/pigmee-workstation-hardening-20261208`，同步完成工作站 Mixin 隔离优化与面向玩家的默认关闭门控：
+
+- **Mixin 隔离与精简**：全部工作站 Mixin 从核心 `pigmeecraft.mixins.json` 移出，拆分为 `pigmeecraft.workstation.mixins.json`（公共 12 项 + 客户端 16 项）与 `pigmeecraft.workstation.corpse.mixins.json`（`requiredMods = ["corpse"]`），统一由 `PigmeeWorkstationMixinPlugin` 控制加载并保留 Sodium／Embeddium 的 `PigmeeRenderOriginMixin` 跳过逻辑。核心配置不再包含任何工作站注入且不再需要 Mixin 插件。通过 `PigmeeServerPlayer#drop(boolean)` 覆写消除 `PigmeeDropActionGuardMixin`（移除对 `ServerPlayer#drop` 局部变量索引的依赖）；将 `PigmeeTargetingMixin` 合并至 `PigmeeViewEffectsMixin`；`PigmeeMenuActionGuardMixin`、`PigmeeRemoteChunkTrackingMixin` 及 `PigmeeClientChunkCacheMixin` 共 4 处返回值拦截升级为 MixinExtras `@ModifyReturnValue`；`PigmeeSleepStatusMixin` 新增无代理维度的零分配快路径。
+- **默认关闭配置门控与发行化**：新增早启动配置读取器 `PigmeeWorkstationStartup` 与 `config/pigmeecraft-common.toml` 中的 `[workstation] enabled`（默认 `false`，重启生效）及 `remoteView`（默认 `true`，仅在配置文件启用工作站时生效，同时兼容开发测试用 `-Dpigmeecraft.pigmeeP0` / `-Dpigmeecraft.pigmeeRemoteView`）。默认关闭时不注册工作站物品（`pigmee_remote_control` / `pigmee_carrier`）、创造物品栏条目、配方（`neoforge:item_exists`）、13 个网络负载与 7 个协议通道、`/pigmee_workstation` 与 `/pigmee_p0` 命令、`TicketController`、退出按键绑定及全部 6 个公共/客户端事件监听类，且 `PigmeeWorkstationMixinPlugin` 直接拒绝加载全部工作站 Mixin。启用后提供正式物品名称、猪咪遥控器与携带袋生存合成配方及 `/pigmee_workstation` 命令。
+
+2026-12-12，Minecraft 1.21.1／NeoForge 21.1.220／Java 21 完整双向验收：
+
+| 范围 | 验收内容 | 结果 | 报告／说明 |
+| --- | --- | ---: | --- |
+| 完整构建与单测 | `./gradlew test compileJdbJava jar`（含 `PigmeeMixinConfigTest`、`PigmeeWorkstationStartupTest`、`PigmeeHttpEndpointTest` 与灾变／核心契约单测） | **56/56 JUnit** | `20261212-021226` |
+| 默认关闭态（独立本体） | `runGameTestServer`（默认配置，无 JVM 参数；含 `PigmeeWorkstationDisabledGameTests` 核验 0 物品、0 配方、0 命令及 7 个目标类零 `pigmeecraft$` 注入） | **50/50 GameTest** | 配方 1,458 条 |
+| 默认关闭态（灾变＋Curios） | `runGameTestServer -PpigmeeWithCataclysm=true`（`L_Ender's Cataclysm 3.33`＋`Curios 9.5.1`） | **50/50 GameTest** | 默认关闭零冲突 |
+| 配置文件开启态（无 JVM 参数） | `pigmeecraft-common.toml` 写入 `[workstation] enabled = true` 运行 `PigmeeWorkstationConfigEnabledGameTests` | **1/1 GameTest** | 配方 1,460 条（+2），Mixin／命令／远端视野生效 |
+| 三环境工作站回归 | `core`、`ae2`、`lt` 三环境各跑 `p0`、`activation`、`creative`、`parking`、`death`、`menus`、`release`、`gateway`、`compat`（27 组 + `build`） | **28/28 组通过** | `20261212-021226` |
+| 真实客户端探针 | `core-vanilla-remote`（合并 `GameRenderer` Mixin、远端区块 `@ModifyReturnValue`）与 `core-vanilla-state`（程序化注册客户端监听与重做 HUD） | **2/2 客户端 JVM** | `client-20261212-023357-995-core-vanilla-remote`、`client-20261212-023522-782-core-vanilla-state` |
+| Python MCP 协议 | `tools/pigmee-mcp/test_mcp.py`（stdio） | **1/1 通过** | — |
+
+构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,673,605 字节，SHA-256 为 `b383e88ca2987da0609064b3fdffcbd21748c1a9e7843788b582b0adcb35e754`，包含 446 个生产类、8 份模块化 Mixin 配置、`META-INF/LICENSE` 与 `META-INF/THIRD_PARTY_NOTICES.md`，0 个测试／探针类及本地文件。
 
 ## 运行方法
 

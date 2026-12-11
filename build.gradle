@@ -55,7 +55,7 @@ neoForge {
         gameTestServer {
             gameDirectory = project.layout.buildDirectory.dir('migration-gametest').get().asFile
             type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'pigmeecraft'
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('pigmeeGameTestNamespaces').getOrElse('pigmeecraft')
             if (providers.gradleProperty('pigmeeWithCataclysm').map { it.toBoolean() }.getOrElse(false)
                     || providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)) {
                 systemProperty 'pigmee.flightTestWithCurios', 'true'
@@ -186,5 +186,6 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
             '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java',
             '**/PigmeeAnvilCraftGameTests.java', '**/PigmeeCataclysmGameTests.java',
-            '**/PigmeeWorkstationDisabledGameTests.java'])
+            '**/PigmeeWorkstationDisabledGameTests.java',
+            '**/PigmeeWorkstationConfigEnabledGameTests.java'])
 }
