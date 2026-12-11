@@ -22,6 +22,11 @@ public final class PigmeeClientKeybinds {
             KeyConflictContext.IN_GAME,
             InputConstants.UNKNOWN,
             CATEGORY);
+    public static final KeyMapping EXIT_WORKSTATION_CONTROL = new KeyMapping(
+            "key.pigmeecraft.exit_workstation_control",
+            KeyConflictContext.GUI,
+            InputConstants.UNKNOWN,
+            CATEGORY);
 
     private PigmeeClientKeybinds() {
     }
@@ -29,6 +34,7 @@ public final class PigmeeClientKeybinds {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE_HEAD_SPIN);
+        event.register(EXIT_WORKSTATION_CONTROL);
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {

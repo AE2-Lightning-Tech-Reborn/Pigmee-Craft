@@ -366,7 +366,8 @@ public final class PigmeeActorManager {
                 server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(record.id)));
                 net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new PigmeeIdentityPacket(record.id, -1));
             }
-            if (notifyDeath && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled")) {
+            if (notifyDeath && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.broadcastWorkstationDeaths()
+                    && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled")) {
                 server.getPlayerList().broadcastSystemMessage(record.death.message(), false);
             }
         } finally { detaching.remove(record.id); }

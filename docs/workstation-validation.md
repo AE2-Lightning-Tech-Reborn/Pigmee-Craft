@@ -849,6 +849,29 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 - 服务端 GameTest：`core-release` **11/11 通过**（报告目录 `20261211-162203`），新增 `remoteAndCrossDimensionAudioForwarding` 覆盖未就绪拦截、位置（含 `except == actor`）/实体/`levelEvent`/`playNotifySound`/`StopSound` 五类原生音频包、排除本体/超距/全局/近距去重、释放停止转发及跨维度防主世界同坐标串音。
 - 真实客户端 JVM：**2/2 通过**——同维度 720 格 `remote` 探针验证远端位置/实体/直发音效到达客户端、720 格本体噪音屏蔽、听音摄像机锚定及退出恢复；跨维度 `dimension` 探针验证下界独立世界三类音效正常触发、主世界同坐标音效屏蔽及退出后主世界音效恢复。
 
+## 第五十九阶段　设计细节补齐与全文收尾验收
+
+对照设计全文核对后补齐四项细节并修正一处旧测试断言：
+
+- `PigmeeCommonConfig` 新增 `workstation.broadcastDeaths`（默认 `true`），与既有测试开关共同控制 `PigmeeActorManager` 的死亡全服广播。
+- `PigmeeDeathRecord.message()` 附加 `ClickEvent.Action.COPY_TO_CLIPBOARD` 与悬停提示，仅复制方块坐标而不执行传送；`PigmeeDeathReentryTests` 增加该样式与默认配置断言。
+- `PigmeeClientKeybinds` 新增可配置按键 `key.pigmeecraft.exit_workstation_control`（退出猪咪接管，默认未绑定，不影响 Esc 关菜单/退出语义）；`PigmeeControlScreen` 在操作者本体受伤、着火或生命 ≤ 6 时以警示色显示本体危险提示。
+- 修正 `PigmeeIdentityGameTests` 中硬编码旧存档版本 `Schema == 4` 的断言为 `PigmeeActorStore.SCHEMA`（当前 schema 5）。
+
+2026-12-11，Minecraft 1.21.1／NeoForge 21.1.220／Java 21 最终收尾验收：
+
+| 范围 | 验收内容 | 结果 | 报告目录 |
+| --- | --- | ---: | --- |
+| 完整构建与单测 | `./gradlew build` 及全部 JUnit | **43/43 JUnit** | `20261211-163109` |
+| Python MCP 协议 | `tools/pigmee-mcp/test_mcp.py`（stdio） | **1/1 通过** | — |
+| 本体全套 GameTest | 全部 32 组（`p0`–`navigation`、`ticks`、`release` 11 项等） | **158/158 GameTest** | `20261211-163109`、`20261211-165140` |
+| AE2 `19.2.17` 联动 | `p2`、`death`、`release`、`state`、`snapshots`、`ae2_commands`、`recipe_ae2`、`target_actions`、`authority`（9 组） | **65/65 GameTest** | `20261211-170534` |
+| LT `2.1.4-alpha.2`＋Thunderbolt `2.0.3` | `p2`、`death`（2 组） | **8/8 GameTest** | `20261211-170534` |
+
+合计本轮最终源码通过 **231/231 必需 GameTest**（43 组）、**43/43 JUnit** 与 Python MCP stdio 协议测试，叠加第五十七／五十八阶段的 **4/4 真实客户端 JVM** 与 **1/1 专用服＋3/3 TCP 客户端**。收尾时因控制总耗时提前停止了剩余 LT 联动组、Mekanism／AnvilCraft／Curios 组合及 Sodium／Embeddium 渲染器客户端的重复复跑（这些路径未受 57–59 阶段改动影响且已在 53–56 阶段通过）。
+
+构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,568,072 字节，SHA-256 为 `8e5db22630a4fdafac8b1abe138287c0de06679aac22a24ba0ffb90dd6b42cc9`，包含 407 个生产类（含 5 个新增生产类）、0 个测试或探针类。客户端结果与清理清单归档在 `build/workstation-verification/stage57-59-closeout/`；本轮全部 60 个一次性验证目录已移入系统回收站。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

@@ -99,7 +99,7 @@ public final class PigmeeIdentityGameTests {
                 h.assertTrue(manager.status(replacement.getUUID()).contains("DEAD") && manager.death(replacement.getUUID()) != null, "dead history retained while owner quota becomes reusable");
             }
             var saved = manager.store.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
-            h.assertTrue(saved.getInt("Schema") == 4 && saved.getList("Actors", 10).size() > 8, "more than eight identities use expanded schema");
+            h.assertTrue(saved.getInt("Schema") == PigmeeActorStore.SCHEMA && saved.getList("Actors", 10).size() > 8, "more than eight identities use expanded schema");
             var loaded = PigmeeActorStore.FACTORY.deserializer().apply(saved, level.registryAccess());
             h.assertTrue(loaded.writable() && loaded.records.size() == manager.ids().size() && loaded.records.values().stream().filter(r -> r.state == PigmeeActorStore.State.DEAD).count() >= 11, "expanded save preserves all death records");
             var oversized = saved.copy(); var rows = new net.minecraft.nbt.ListTag();

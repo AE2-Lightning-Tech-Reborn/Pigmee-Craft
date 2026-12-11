@@ -220,8 +220,11 @@ public final class PigmeeControlScreen extends Screen {
                 state.token(), actionSequence++, action, slot, yaw, pitch));
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
-        if (!ready) { if (key == GLFW.GLFW_KEY_ESCAPE) onClose(); return true; }
+        boolean customExit = !com.moakiee.pigmeecraft.client.PigmeeClientKeybinds.EXIT_WORKSTATION_CONTROL.isUnbound()
+                && com.moakiee.pigmeecraft.client.PigmeeClientKeybinds.EXIT_WORKSTATION_CONTROL.matches(key, scan);
+        if (!ready) { if (key == GLFW.GLFW_KEY_ESCAPE || customExit) onClose(); return true; }
         if (menu != null && key != GLFW.GLFW_KEY_ESCAPE && search != null && search.isFocused()) return search.keyPressed(key, scan, modifiers);
+        if (customExit) { onClose(); return true; }
         if (key == GLFW.GLFW_KEY_O) {
             if (!curiosKeyHeld) action(PigmeeControlActionPacket.OPEN_CURIOS, 0);
             curiosKeyHeld = true;
@@ -289,7 +292,11 @@ public final class PigmeeControlScreen extends Screen {
         graphics.fill(0, 0, width, 61, 0xC0000000);
         graphics.drawCenteredString(font, font.plainSubstrByWidth(identity().getString(), Math.max(20, width - 20)), width / 2, 7, 0xFFFFFF);
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_keys"), width / 2, 20, 0xFFFFFF);
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_resources", health(state.health()), health(state.render().absorption()), state.food(), health(minecraft.player == null ? 0 : minecraft.player.getHealth())), width / 2, 33, 0xFFDD88);
+        boolean bodyDanger = minecraft.player != null
+                && (minecraft.player.hurtTime > 0 || minecraft.player.isOnFire() || minecraft.player.getHealth() <= 6.0F);
+        Component resources = Component.translatable("screen.pigmeecraft.pigmee_control_resources", health(state.health()), health(state.render().absorption()), state.food(), health(minecraft.player == null ? 0 : minecraft.player.getHealth()));
+        if (bodyDanger) resources = resources.copy().append(" · ").append(Component.translatable("screen.pigmeecraft.pigmee_body_danger"));
+        graphics.drawCenteredString(font, resources, width / 2, 33, bodyDanger ? 0xFFFF5555 : 0xFFDD88);
         var actionLines = font.split(Component.translatable("screen.pigmeecraft.pigmee_control_actions"), Math.max(20, width - 20));
         for (int i = 0; i < Math.min(2, actionLines.size()); i++) graphics.drawCenteredString(font, actionLines.get(i), width / 2, 46 + i * 11, 0xFFFFFF);
         if (menu != null) { renderMenu(graphics, mouseX, mouseY); widgetsVisible(); search.render(graphics, mouseX, mouseY, delta); previousPage.render(graphics, mouseX, mouseY, delta); nextPage.render(graphics, mouseX, mouseY, delta); capture(graphics); return; }
