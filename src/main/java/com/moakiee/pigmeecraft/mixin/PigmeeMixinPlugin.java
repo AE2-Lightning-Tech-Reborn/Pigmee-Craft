@@ -7,24 +7,16 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/** Select integrations before Mixin attempts to resolve optional target classes. */
+/** Skip the vanilla section-grid hook when a replacement renderer owns that grid. */
 public final class PigmeeMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String mixinPackage) {}
     @Override public String getRefMapperConfig() { return null; }
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.contains(".anvilcraft.Anvil")) return loaded("anvilcraft");
-        if (mixinClassName.contains(".cataclysm.")) return loaded("cataclysm");
-        if (mixinClassName.endsWith("LightningBoltRendererMixin")) return loaded("ae2") && loaded("ae2lt");
-        if (mixinClassName.endsWith("PigmeeRecipeTransferStorageMixin")) return loaded("ae2");
-        if (mixinClassName.endsWith("AdvancedPigmeeCellTypeLimitMixin")) return loaded("ae2");
-        if (mixinClassName.endsWith("IpnContainerClickerMixin"))
-            return loaded("ae2") && loaded("inventoryprofilesnext");
-        if (mixinClassName.endsWith("PigmeeRenderOriginMixin"))
-            return !loaded("sodium") && !loaded("embeddium");
-        return true;
-    }
-    private static boolean loaded(String id) {
-        return LoadingModList.get().getMods().stream().anyMatch(mod -> mod.getModId().equals(id));
+        if (!mixinClassName.equals("com.moakiee.pigmeecraft.mixin.core.workstation.client.PigmeeRenderOriginMixin")) {
+            return true;
+        }
+        var mods = LoadingModList.get();
+        return mods.getModFileById("sodium") == null && mods.getModFileById("embeddium") == null;
     }
     @Override public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
     @Override public List<String> getMixins() { return null; }

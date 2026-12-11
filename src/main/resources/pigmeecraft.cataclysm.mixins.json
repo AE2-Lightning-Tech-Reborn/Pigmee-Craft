@@ -1,0 +1,44 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.moakiee.pigmeecraft.mixin.cataclysm",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "mixins": [
+    "LLibraryBossMonsterMixin",
+    "IABossMonsterMixin",
+    "TheIncineratorMixin",
+    "NetheriteMonstrosityMixin",
+    "InfernalForgeMixin",
+    "ScyllaMixin",
+    "LightningStormMixin",
+    "PlayerCeraunusMixin",
+    "MaledictusMixin",
+    "PhantomArrowMixin",
+    "CursedBowMixin",
+    "AncientDesertSteleMixin",
+    "TheLeviathanMixin",
+    "MeatShredderMixin",
+    "ObsidianTrapBlockEntityMixin",
+    "EnderGuardianMixin",
+    "VoidVortexMixin",
+    "GauntletOfGuardMixin",
+    "LavaBombMixin",
+    "FlareBombMixin",
+    "SandstormProjectileMixin",
+    "AbyssOrbMixin",
+    "PortalAbyssBlastMixin"
+  ],
+  "client": [
+    "client.ModernRemnantModelAccessor",
+    "client.BabyLeviathanModelAccessor",
+    "client.NetheriteMinistrosityRendererMixin",
+    "client.ModernRemnantRendererMixin",
+    "client.BabyLeviathanRendererMixin"
+  ]
+}

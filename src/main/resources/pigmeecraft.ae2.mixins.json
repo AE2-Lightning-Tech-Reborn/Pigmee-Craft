@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.moakiee.pigmeecraft.mixin.ae2",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "mixins": [
+    "PigmeeRecipeTransferStorageMixin",
+    "AdvancedPigmeeCellTypeLimitMixin"
+  ]
+}

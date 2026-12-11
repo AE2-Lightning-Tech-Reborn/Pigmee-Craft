@@ -2,7 +2,7 @@ package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.item.HoneyGlazedCarrotItem;
-import com.moakiee.pigmeecraft.mixin.LivingEntityJumpingAccessor;
+import com.moakiee.pigmeecraft.mixin.core.pigfriendship.LivingEntityJumpingAccessor;
 import com.moakiee.pigmeecraft.registry.PigmeeEffects;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;

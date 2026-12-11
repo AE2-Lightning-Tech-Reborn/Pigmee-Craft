@@ -59,7 +59,7 @@ final class PigmeeCataclysmContractTest {
     }
 
     @Test
-    void allCataclysmPigmeesHaveBilingualGuideMePagesAndMixinGuard() throws Exception {
+    void allCataclysmPigmeesHaveBilingualGuideMePages() throws Exception {
         Path guideRoot = Path.of("src/main/resources/resourcepacks/guide_cataclysm");
         assertTrue(Files.exists(guideRoot.resolve("pack.mcmeta")));
         assertTrue(Files.exists(guideRoot.resolve("assets/pigmeecraft/guides/pigmeecraft/guide/integrations/cataclysm/index.md")));
@@ -76,10 +76,5 @@ final class PigmeeCataclysmContractTest {
             assertTrue(enPage.contains("pigmeecraft:" + id), "English guide page missing item id: " + slug);
             assertTrue(zhPage.contains("pigmeecraft:" + id), "Chinese guide page missing item id: " + slug);
         }
-
-        String mixinPlugin = Files.readString(Path.of(
-                "src/main/java/com/moakiee/pigmeecraft/mixin/PigmeeMixinPlugin.java"));
-        assertTrue(mixinPlugin.contains("mixinClassName.contains(\".cataclysm.\")"));
-        assertTrue(mixinPlugin.contains("loaded(\"cataclysm\")"));
     }
 }

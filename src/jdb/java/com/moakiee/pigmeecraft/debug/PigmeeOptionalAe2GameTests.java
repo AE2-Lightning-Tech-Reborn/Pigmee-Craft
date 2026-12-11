@@ -172,12 +172,7 @@ public final class PigmeeOptionalAe2GameTests {
     }
 
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
-    public static void pigmeeTooltipsStayFixedAndLightningMixinFollowsLightningTech(GameTestHelper h) {
-        boolean lt = PigmeeCompat.hasLightningTech();
-        var plugin = new com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin();
-        h.assertTrue(plugin.shouldApplyMixin("net.minecraft.client.renderer.entity.LightningBoltRenderer",
-                "com.moakiee.pigmeecraft.mixin.lt.LightningBoltRendererMixin") == lt,
-                "Lightning render integration must be disabled without LT");
+    public static void pigmeeTooltipsStayFixed(GameTestHelper h) {
         var items = new java.util.ArrayList<net.minecraft.world.item.Item>(List.of(
                 PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.HAKIMI_FUMO_ITEM.get(),
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(),

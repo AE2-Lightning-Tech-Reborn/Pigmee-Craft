@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.firework;
 
-import com.moakiee.pigmeecraft.mixin.FireworkStarRecipeAccessor;
+import com.moakiee.pigmeecraft.mixin.core.recipe.FireworkStarRecipeAccessor;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.stream.Stream;

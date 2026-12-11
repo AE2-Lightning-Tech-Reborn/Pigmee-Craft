@@ -15,6 +15,26 @@ description = '''An independent Pigmee mod with dolls, flight, building blocks a
 [[mixins]]
 config = "pigmeecraft.mixins.json"
 
+[[mixins]]
+config = "pigmeecraft.ae2.mixins.json"
+requiredMods = ["ae2"]
+
+[[mixins]]
+config = "pigmeecraft.anvilcraft.mixins.json"
+requiredMods = ["anvilcraft"]
+
+[[mixins]]
+config = "pigmeecraft.cataclysm.mixins.json"
+requiredMods = ["cataclysm"]
+
+[[mixins]]
+config = "pigmeecraft.ipn.mixins.json"
+requiredMods = ["ae2", "inventoryprofilesnext"]
+
+[[mixins]]
+config = "pigmeecraft.lt.mixins.json"
+requiredMods = ["ae2", "ae2lt"]
+
 [[dependencies.pigmeecraft]]
 modId = "minecraft"
 type = "required"
