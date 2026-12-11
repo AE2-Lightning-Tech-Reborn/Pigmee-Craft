@@ -29,7 +29,14 @@ public final class PigmeeWorkstationRuntime {
 
     static PigmeeActorManager existingManager(MinecraftServer server) { return MANAGERS.get(server); }
 
-    public static boolean enabled() { return Boolean.getBoolean("pigmeecraft.pigmeeP0"); }
+    public static boolean enabled() { return com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled(); }
+
+    public static boolean ownsDeadActor(ServerPlayer owner, UUID actorId) {
+        var manager = MANAGERS.get(owner.server);
+        if (manager == null) return false;
+        var record = manager.store.records.get(actorId);
+        return record != null && record.state == PigmeeActorStore.State.DEAD && owner.getUUID().equals(record.owner);
+    }
 
     public static PigmeeActorManager manager(MinecraftServer server) {
         if (!enabled() || !server.isSameThread()) throw new IllegalStateException("P0 disabled or not server thread");

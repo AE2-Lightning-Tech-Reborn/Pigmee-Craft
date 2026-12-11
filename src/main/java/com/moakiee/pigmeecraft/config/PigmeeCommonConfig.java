@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class PigmeeCommonConfig {
+    public static final int MAX_ACTIVE_WORKSTATION_ACTORS = 1024;
     public static final ForgeConfigSpec SPEC;
     private static final Values VALUES;
 
@@ -61,6 +62,19 @@ public final class PigmeeCommonConfig {
 
     public static int easterEggWeight() {
         return VALUES.easterEggWeight.get();
+    }
+
+    public static boolean workstationEnabled() { return VALUES.workstationEnabled.get(); }
+    public static boolean workstationRemoteView() { return VALUES.workstationRemoteView.get(); }
+    public static int maxOwnedWorkstationActors() { return VALUES.maxOwnedWorkstationActors.get(); }
+    public static int maxActiveWorkstationActors() { return VALUES.maxActiveWorkstationActors.get(); }
+    public static int workstationIdleGraceTicks() { return VALUES.workstationIdleGraceTicks.get(); }
+    public static boolean allowOfflineWorkstationTasks() { return VALUES.allowOfflineWorkstationTasks.get(); }
+    public static boolean broadcastWorkstationDeaths() { return VALUES.broadcastWorkstationDeaths.get(); }
+    public static boolean serverHttpEnabled() { return SPEC.isLoaded() && VALUES.serverHttpEnabled.get(); }
+    public static int serverHttpPort() { return SPEC.isLoaded() ? VALUES.serverHttpPort.get() : 8765; }
+    public static String serverHttpCredentialsFile() {
+        return SPEC.isLoaded() ? VALUES.serverHttpCredentialsFile.get() : "pigmeecraft-workstation-credentials.json";
     }
 
     public static Map<ResourceLocation, Integer> easterEggWeights() {
@@ -125,8 +139,52 @@ public final class PigmeeCommonConfig {
         private final ForgeConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
         private final ForgeConfigSpec.IntValue bankTimeScaleTicks;
         private final ForgeConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
+        private final ForgeConfigSpec.BooleanValue workstationEnabled;
+        private final ForgeConfigSpec.BooleanValue workstationRemoteView;
+        private final ForgeConfigSpec.IntValue maxOwnedWorkstationActors;
+        private final ForgeConfigSpec.IntValue maxActiveWorkstationActors;
+        private final ForgeConfigSpec.IntValue workstationIdleGraceTicks;
+        private final ForgeConfigSpec.BooleanValue allowOfflineWorkstationTasks;
+        private final ForgeConfigSpec.BooleanValue broadcastWorkstationDeaths;
+        private final ForgeConfigSpec.BooleanValue serverHttpEnabled;
+        private final ForgeConfigSpec.IntValue serverHttpPort;
+        private final ForgeConfigSpec.ConfigValue<String> serverHttpCredentialsFile;
 
         Values(ForgeConfigSpec.Builder builder) {
+            builder.push("workstation");
+            workstationEnabled = builder.comment(
+                            "Enable the Pigmee Remote Workstation module (items, recipes, network channels, commands, chunk tickets, and mixins).",
+                            "Disabled by default. Requires a full game/server restart to take effect.")
+                    .worldRestart()
+                    .define("enabled", false);
+            workstationRemoteView = builder.comment(
+                            "Enable same-dimension and cross-dimension remote camera/chunk viewing while controlling a Pigmee workstation.",
+                            "Applies when workstation.enabled = true. Requires a full game/server restart to take effect.")
+                    .worldRestart()
+                    .define("remoteView", true);
+            maxOwnedWorkstationActors = builder.comment("Maximum active, dormant or quarantined workstation identities per owner. Death and verified rolled-back activation records do not consume this quota.")
+                    .defineInRange("maxOwnedActors", 8, 1, 256);
+            maxActiveWorkstationActors = builder.comment("Maximum concurrently active workstation bodies across this server.")
+                    .defineInRange("maxActiveActors", 64, 1, MAX_ACTIVE_WORKSTATION_ACTORS);
+            workstationIdleGraceTicks = builder.comment("Uncontrolled ticks before a body is saved and parked. Zero keeps idle bodies active.")
+                    .defineInRange("idleGraceTicks", 1_200, 0, Integer.MAX_VALUE);
+            allowOfflineWorkstationTasks = builder.comment("Allow server API controllers with explicit credential permission to work while the owner is offline. Client disconnects still revoke their leases.")
+                    .define("allowOfflineTasks", false);
+            broadcastWorkstationDeaths = builder.comment("Broadcast confirmed Pigmee workstation death dimension and coordinates to online players.")
+                    .define("broadcastDeaths", true);
+            builder.push("api");
+            serverHttpEnabled = builder.comment(
+                            "Enable the loopback-only (127.0.0.1) server HTTP/SSE/MCP gateway for AI or external automation.",
+                            "Disabled by default. Requires workstation.enabled = true and a valid credentials file.")
+                    .define("serverHttpEnabled", false);
+            serverHttpPort = builder.comment("Loopback TCP port for the server workstation HTTP/SSE/MCP gateway.")
+                    .defineInRange("serverHttpPort", 8765, 1024, 65535);
+            serverHttpCredentialsFile = builder.comment(
+                            "Path to the server API credentials JSON file (relative paths resolve inside config/).",
+                            "Keep tokens in this separate file rather than inside pigmeecraft-common.toml.")
+                    .define("credentialsFile", "pigmeecraft-workstation-credentials.json");
+            builder.pop();
+            builder.pop();
             builder.push("pigmeeDimensions");
             maxOwnedPigmeeDimensionsPerPlayer = builder
                     .comment("Maximum Pigmee dimensions in which a player has OWNER access. Co-ownership also counts.")

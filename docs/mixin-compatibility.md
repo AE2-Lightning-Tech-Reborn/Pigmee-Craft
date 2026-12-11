@@ -5,7 +5,8 @@ Minecraft 1.20.1 / Forge 的 Mixin 入口通过 JAR 清单 `MixinConfigs` 与 `b
 | 配置 | 作用和兼容性边界 |
 | --- | --- |
 | `pigmeecraft.mixins.json` | `core` 下按原版铁砧猪咪行为、猪之友谊、配方、飞行、旧数据迁移和维度分组，不包含工作站和可选模组注入。 |
-| `pigmeecraft.workstation.mixins.json` | 工作站独立配置（`mixin.workstation` 及 `client`），装有 Sodium 或 Embeddium 时跳过原版区段原点注入。 |
+| `pigmeecraft.workstation.mixins.json` | 工作站独立配置（`mixin.workstation` 及 `client`），由 `PigmeeWorkstationMixinPlugin` 按 `[workstation] enabled` 门控；默认关闭时不加载任何工作站 Mixin，装有 Sodium 或 Embeddium 时跳过原版区段原点注入。 |
+| `pigmeecraft.workstation.corpse.mixins.json` | 安装 Corpse 且启用工作站时，允许所有者打开已确认死亡代理的尸体容器。兼容 dev (`interact`) 与生产 SRG (`m_6096_`) 并保留 `require = 0`。 |
 | `pigmeecraft.ae2.mixins.json` | AE2 15.x 的进阶存储元件类型上限、合成站供电与配方填充、拆解与菜单构造器访问器。上限注入限定在 `BasicCellInventory` 构造器的两处 `63` 常量。 |
 | `pigmeecraft.anvilcraft.mixins.json` | AnvilCraft 1.4.x 的锻造菜单集成注入。 |
 | `pigmeecraft.cataclysm.mixins.json` | Cataclysm 3.x（1.20.1）的战斗、弹射物、地形保护、跟踪箭 tick 与两个宠物模型访问器。宠物渲染层通过 Forge `EntityRenderersEvent.AddLayers` 注册。 |

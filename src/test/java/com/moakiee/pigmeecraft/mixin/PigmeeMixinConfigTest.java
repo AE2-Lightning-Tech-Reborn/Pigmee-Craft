@@ -17,6 +17,7 @@ final class PigmeeMixinConfigTest {
     private static final List<String> ALL_CONFIGS = List.of(
             "pigmeecraft.mixins.json",
             "pigmeecraft.workstation.mixins.json",
+            "pigmeecraft.workstation.corpse.mixins.json",
             "pigmeecraft.ae2.mixins.json",
             "pigmeecraft.anvilcraft.mixins.json",
             "pigmeecraft.cataclysm.mixins.json",
@@ -59,6 +60,18 @@ final class PigmeeMixinConfigTest {
                 for (var element : core.getAsJsonArray(section)) {
                     assertFalse(element.getAsString().contains("workstation"), element.getAsString());
                 }
+            }
+        }
+        for (String workstationConfig : List.of(
+                "pigmeecraft.workstation.mixins.json",
+                "pigmeecraft.workstation.corpse.mixins.json")) {
+            var path = Path.of("src/main/resources/" + workstationConfig);
+            try (var reader = Files.newBufferedReader(path)) {
+                var json = JsonParser.parseReader(reader).getAsJsonObject();
+                assertEquals(
+                        "com.moakiee.pigmeecraft.mixin.workstation.PigmeeWorkstationMixinPlugin",
+                        json.get("plugin").getAsString(),
+                        workstationConfig);
             }
         }
         for (String optionalConfig : List.of(

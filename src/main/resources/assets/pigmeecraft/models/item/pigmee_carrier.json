@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "pigmeecraft:item/pigmee_carrier"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pigmeecraft:filled": 1.0
+      },
+      "model": "pigmeecraft:item/pigmee_carrier_filled"
+    }
+  ]
+}

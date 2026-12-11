@@ -1,0 +1,33 @@
+{
+  "conditions": [
+    {
+      "type": "forge:item_exists",
+      "item": "pigmeecraft:pigmee_remote_control"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "IEI",
+    "ICI"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone_torch"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "C": {
+      "item": "pigmeecraft:pigmee_core"
+    }
+  },
+  "result": {
+    "item": "pigmeecraft:pigmee_remote_control",
+    "count": 1
+  }
+}

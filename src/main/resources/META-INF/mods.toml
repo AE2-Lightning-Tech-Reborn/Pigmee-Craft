@@ -18,6 +18,9 @@ config="pigmeecraft.mixins.json"
 config="pigmeecraft.workstation.mixins.json"
 
 [[mixins]]
+config="pigmeecraft.workstation.corpse.mixins.json"
+
+[[mixins]]
 config="pigmeecraft.ae2.mixins.json"
 
 [[mixins]]

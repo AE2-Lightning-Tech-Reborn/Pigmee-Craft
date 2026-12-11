@@ -22,5 +22,5 @@
     "client.PigmeeRenderReloadMixin",
     "client.PigmeeClientChunkCacheMixin"
   ],
-  "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeOptionalMixinPlugin"
+  "plugin": "com.moakiee.pigmeecraft.mixin.workstation.PigmeeWorkstationMixinPlugin"
 }

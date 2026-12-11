@@ -32,6 +32,7 @@ def withProductiveBees = providers.gradleProperty('pigmeeWithProductiveBees').ma
 def withAnvilCraft = providers.gradleProperty('pigmeeWithAnvilCraft').map { it.toBoolean() }.getOrElse(false)
 def anvilCraftVersion = providers.gradleProperty('pigmeeAnvilCraftVersion').getOrElse('lef9bUVg')
 def withCataclysm = providers.gradleProperty('pigmeeWithCataclysm').map { it.toBoolean() }.getOrElse(false)
+def withMekanism = providers.gradleProperty('pigmeeWithMekanism').map { it.toBoolean() }.getOrElse(false)
 def withUiMods = providers.gradleProperty('pigmeeUiMods').map { it.toBoolean() }.getOrElse(false)
 def withCurios = withUiMods || withCataclysm || providers.gradleProperty('pigmeeWithCurios').map { it.toBoolean() }.getOrElse(false)
 def localModJars = ['lightningTechJar', 'thunderboltJar']
@@ -96,13 +97,14 @@ apply from: 'scripts/pigmee-test-common.gradle'
 def gameTestIntegrations = [ae2: withAe2, lt: withLightningTech, guideme: withGuideMe && !withAe2,
                             create: withCreate, productivebees: withProductiveBees,
                             ("anvilcraft-${anvilCraftVersion}"): withAnvilCraft,
-                            cataclysm: withCataclysm, ui: withUiMods]
+                            cataclysm: withCataclysm, mekanism: withMekanism, ui: withUiMods]
         .findAll { id, enabled -> enabled }.keySet().join('-')
 pigmeeTest.server("gametest/${gameTestIntegrations ?: 'core'}")
 
 def mixinConfigs = [
         'pigmeecraft.mixins.json',
         'pigmeecraft.workstation.mixins.json',
+        'pigmeecraft.workstation.corpse.mixins.json',
         'pigmeecraft.ae2.mixins.json',
         'pigmeecraft.anvilcraft.mixins.json',
         'pigmeecraft.cataclysm.mixins.json',
@@ -198,6 +200,9 @@ dependencies {
         runtimeOnly cataclysm
         runtimeOnly lionfishApi
     }
+
+    compileOnly fg.deobf('maven.modrinth:mekanism:uxe1WQp4')
+    if (withMekanism) runtimeOnly fg.deobf('maven.modrinth:mekanism:uxe1WQp4')
 
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
