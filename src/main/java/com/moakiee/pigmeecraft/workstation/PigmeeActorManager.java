@@ -40,6 +40,7 @@ public final class PigmeeActorManager {
     int httpPort() { return httpGateway == null ? -1 : httpGateway.port(); }
     PigmeeCommandQueue commandQueue() { return commandQueue; }
     public PigmeeCommandDispatcher commands() { return commands; }
+    MinecraftServer server() { return server; }
     PigmeeCreativeCatalog creativeCatalog() { return creativeCatalog; }
     public PigmeeControlLeases controls() { return controls; }
     final PigmeeActorStore store;

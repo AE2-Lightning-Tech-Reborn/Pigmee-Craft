@@ -131,6 +131,14 @@ public final class PigmeeCommandDispatcher {
             return response;
         }
     }
+    private JsonObject status(UUID id) {
+        var response = PigmeeStatusQueries.describe(manager, id); var manual = manager.controls().controller(id); var control = controls.get(id);
+        response.addProperty("control", manual != null ? "MANUAL" : control != null ? "AI" : "IDLE");
+        response.addProperty("control_source", manual != null ? "game_connection" : control != null ? control.source.path() : "none");
+        if (manual != null) response.addProperty("controller_id", manual.getUUID().toString());
+        if (control != null) { response.addProperty("native_result", control.actionResult); response.addProperty("controller_id", control.source.controller().toString()); }
+        return response;
+    }
     private JsonObject dispatch(PigmeeCommandSource source, String operation, JsonObject request) {
         UUID owner = source.owner();
         if (operation.equals("capabilities")) {
@@ -173,7 +181,7 @@ public final class PigmeeCommandDispatcher {
         }
         if (operation.equals("pigmee.list")) {
             var response = result("COMPLETED"); var actors = new JsonArray();
-            for (var id : manager.ids()) if (manager.ownedBy(id, owner) && source.permits(id, operation)) { var entry = new JsonObject(); entry.addProperty("actor_id", id.toString()); entry.addProperty("state", manager.status(id)); actors.add(entry); }
+            for (var id : manager.ids()) if (manager.ownedBy(id, owner) && source.permits(id, operation)) actors.add(status(id));
             response.add("actors", actors); return response;
         }
         UUID id = UUID.fromString(text(request, "actor_id"));
@@ -203,16 +211,9 @@ public final class PigmeeCommandDispatcher {
             return response;
         }
         if (operation.equals("pigmee.status")) {
-            var response = result("COMPLETED"); response.addProperty("state", manager.status(id));
-            response.addProperty("control", manager.controls().controlsActor(id) ? "MANUAL" : controls.containsKey(id) ? "AI" : "IDLE");
-            var control = controls.get(id); if (control != null) { response.addProperty("native_result", control.actionResult); response.addProperty("controller_id", control.source.controller().toString()); response.addProperty("control_source", control.source.path()); }
-            var death = manager.death(id); if (death != null) response.addProperty("death", death.message().getString());
+            var response = status(id); response.addProperty("status", "COMPLETED");
             var actor = manager.active(id); if (actor != null) {
                 response.add("performance", actor.performance.snapshot(actor)); response.add("server_performance", manager.performance.snapshot(manager));
-                response.addProperty("health", actor.getHealth()); response.addProperty("dimension", actor.level().dimension().location().toString());
-                response.addProperty("x", actor.getX()); response.addProperty("y", actor.getY()); response.addProperty("z", actor.getZ());
-                response.addProperty("eye_height", actor.getEyeHeight()); response.addProperty("yaw", actor.getYRot()); response.addProperty("pitch", actor.getXRot());
-                response.addProperty("block_reach", Math.min(6, actor.blockInteractionRange())); response.addProperty("flying", actor.getAbilities().flying); response.addProperty("phase_flight", actor.hasIntrinsicPhaseFlight());
             }
             return response;
         }

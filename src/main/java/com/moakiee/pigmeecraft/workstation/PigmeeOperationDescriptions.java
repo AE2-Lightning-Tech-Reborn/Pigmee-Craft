@@ -107,6 +107,8 @@ final class PigmeeOperationDescriptions {
                 || operation.equals("ae2.transfer") || operation.equals("ae2.craft") || operation.equals("ae2.craft_manual") || operation.equals("ae2.encode_pattern") || operation.equals("ae2.install_pattern")) resources.add("native_inventory_tools_and_ability_costs");
         result.add("resource_requirements", resources);
         var verification = new JsonArray(); verification.add("status");
+        if (operation.equals("pigmee.status")) for (String field : new String[]{"actor_id", "variant", "game_mode", "state", "control", "control_source", "abilities", "loading", "death"}) verification.add(field);
+        if (operation.equals("pigmee.list")) verification.add("actors");
         if (operation.startsWith("pigmee.ui_")) for (String field : new String[]{"client_id", "session_id", "menu_id", "revision", "layout_revision", "slots", "carried", "completed_clicks"}) verification.add(field);
         if (operation.equals("pigmee.interact") || operation.equals("pigmee.toggle_flight")) verification.add("native_result");
         if (operation.equals("pigmee.inspect")) { verification.add("target"); verification.add("nbt_truncated"); }

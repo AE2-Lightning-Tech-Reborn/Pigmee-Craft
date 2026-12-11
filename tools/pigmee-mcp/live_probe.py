@@ -40,6 +40,9 @@ async def run():
                 else:
                     assert renewed["status"] == "COMPLETED", renewed
 
+            state = await call("pigmee.status", control)
+            assert state["status"] == "COMPLETED" and state["variant"] == "NORMAL" and state["state"] == "ACTIVE", state
+            assert state["loading"]["active"] and "abilities" in state and state["control"] == "AI", state
             observed = await call("pigmee.observe", control)
             assert observed["status"] == "COMPLETED" and observed["inventory"][0]["count"] == 7, observed
             assert "entities" in observed and "environment" in observed and "supported_operations" in observed, observed

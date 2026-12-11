@@ -50,6 +50,8 @@ public final class PigmeePlayerStateClientTests {
                         owner.getFoodData().setFoodLevel(15); owner.getFoodData().setSaturation(4.25F); owner.experienceLevel = 3; owner.totalExperience = 10; owner.experienceProgress = .25F;
                         var body = manager.activate(manager.prepare(ownerId, level, new Vec3(6.5, 100, .5), 0, PigmeeVariant.CREATIVE).id); actorId = body.getUUID();
                         body.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD)); body.setNoGravity(true);
+                        body.setCustomName(net.minecraft.network.chat.Component.literal("HUD Engineer")); body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                        body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD)); body.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 12000));
                         var abilities = body.getAbilities(); abilities.flying = true; abilities.mayfly = true; abilities.instabuild = false; abilities.invulnerable = false; abilities.mayBuild = false;
                         abilities.setFlyingSpeed(.08F); abilities.setWalkingSpeed(.11F); body.onUpdateAbilities();
                         body.getFoodData().setFoodLevel(7); body.getFoodData().setSaturation(2.75F); body.getFoodData().setExhaustion(3.25F);
@@ -78,6 +80,12 @@ public final class PigmeePlayerStateClientTests {
                     require(!mc.player.getAbilities().flying && !mc.player.getAbilities().instabuild && mc.player.experienceLevel == 3 && mc.getCameraEntity() == mc.player,
                             "authority snapshot preserves controller state: flying=" + mc.player.getAbilities().flying + " instabuild=" + mc.player.getAbilities().instabuild + " XP=" + mc.player.experienceLevel);
                     System.out.println("PIGMEE_PLAYER_STATE_VALUES_PASS");
+                    var identity = PigmeeControlScreen.class.getDeclaredMethod("identity"); identity.setAccessible(true);
+                    require(((net.minecraft.network.chat.Component) identity.invoke(mc.screen)).getString().contains("HUD Engineer"), "HUD shows the actual actor name");
+                    var snapshot = PigmeeControlScreen.renderState(); var renderedActor = mc.level.getPlayerByUUID(actorId);
+                    require(snapshot.inventory().get(39).is(Items.DIAMOND_HELMET) && snapshot.inventory().get(40).is(Items.SHIELD) && renderedActor.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION), "equipment and native effects come from the actor");
+                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "pigmee-hud.png", mc.getMainRenderTarget(), message -> {});
+                    System.out.println("PIGMEE_HUD_IDENTITY_EQUIPMENT_EFFECTS_PASS");
                     mc.gameRenderer.pick(1);
                     require(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(new BlockPos(6, 101, 4)), "native crosshair selects actor's block target");
                     var fov = net.minecraft.client.renderer.GameRenderer.class.getDeclaredField("fov"); fov.setAccessible(true);

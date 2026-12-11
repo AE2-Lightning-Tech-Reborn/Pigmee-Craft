@@ -804,6 +804,16 @@ LT 2.1.4-beta4＋Thunderbolt 2.0.4＋AnvilCraft＋Curios＋Mekanism 的原生渲
 
 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,508,126 字节，SHA-256 为 `73058bbbc6ad27bd2b83e5b800d3466e07df4c0cf2c39443e810203d657be9a5`。各轮结果、夹具失败与补测结果保存在 `build/workstation-verification/stage54-runtime-recipes/verification-summary.json`；清理清单保存在同目录。
 
+## 第五十五阶段　结构化身体状态、死亡事件与遥控 HUD
+
+`pigmee.list/status` 提供固定类型、实际原生游戏模式、名称、所有者、控制者及来源、加载状态和能力。停驻查询直接读取保存的身体并标记数据来源。`state` 为独立生命周期字段；死亡对象读取既有持久化事件，包含相同事件 ID、维度、精确位置、原生取整方块坐标、原因和游戏时间。
+
+遥控 HUD 显示猪咪名称、类型和手动控制来源，绘制代理护甲、副手、原生效果图标与悬停说明、吸收和经验。生命值保留一位小数，操作提示按窗口宽度换行；状态保持代理与操作者独立。
+
+三环境各六项控制、四项状态、七项死亡回归，共 **51/51 GameTest** 通过；真实 MCP 状态查询通过，共 **52/52**。完整构建及 **43/43 JUnit** 通过。本体和 LT 两个实际客户端均验证名称、头盔、副手、夜视、经验及独立资源状态，结果为 **2/2 客户端 JVM**。客户端截图已检查。
+
+GameTest 报告为 `20261211-101634`、`20261211-102451`，最终构建为 `20261211-102832`。截图、客户端日志与清理清单保存在 `build/workstation-verification/stage55-status-hud/`；12 个一次性测试目录已回收。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

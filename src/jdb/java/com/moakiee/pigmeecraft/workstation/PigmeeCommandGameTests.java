@@ -100,6 +100,37 @@ public final class PigmeeCommandGameTests {
         Principal(ServerLevel level) { super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "CommandsQA"), ClientInformation.createDefault()); }
         @Override public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos pos) { return pos; }
     }
+    @GameTest(template = "empty", timeoutTicks = 50)
+    public static void structuredStatusReadsActualModeAndParkedBody(GameTestHelper h) {
+        var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); var dispatcher = manager.commands(); var owner = UUID.randomUUID(); var actor = actor(h, owner, 26720);
+        actor.setCustomName(net.minecraft.network.chat.Component.literal("Engineer 01")); actor.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        var response = dispatcher.execute(owner, request(dispatcher, "pigmee.status", actor.getUUID()));
+        h.assertTrue(status(response).equals("COMPLETED") && response.get("state").getAsString().equals("ACTIVE") && response.get("variant").getAsString().equals("NORMAL")
+                && response.get("game_mode").getAsString().equals("adventure") && response.get("name").getAsString().equals("Engineer 01") && response.getAsJsonObject("loading").get("active").getAsBoolean(), "status reads actual native mode and identity");
+        var lease = dispatcher.execute(owner, request(dispatcher, "pigmee.acquire", actor.getUUID()));
+        response = dispatcher.execute(owner, request(dispatcher, "pigmee.status", actor.getUUID()));
+        h.assertTrue(response.get("control").getAsString().equals("AI") && response.has("controller_id"), "status identifies the control holder");
+        manager.deactivate(actor.getUUID()); int count = manager.activeCount();
+        response = dispatcher.execute(owner, request(dispatcher, "pigmee.status", actor.getUUID()));
+        h.assertTrue(response.get("state").getAsString().equals("DORMANT") && response.get("name").getAsString().equals("Engineer 01") && response.get("game_mode").getAsString().equals("adventure")
+                && response.get("control").getAsString().equals("IDLE") && !response.getAsJsonObject("loading").get("active").getAsBoolean() && manager.activeCount() == count, "parked status uses saved body without activating it");
+        var list = dispatcher.execute(owner, request(dispatcher, "pigmee.list", null)).getAsJsonArray("actors");
+        h.assertTrue(list.size() == 1 && list.get(0).getAsJsonObject().get("actor_id").getAsString().equals(actor.getUUID().toString()) && list.get(0).getAsJsonObject().has("abilities"), "list carries the same structured fields");
+        h.succeed();
+    }
+    @GameTest(template = "empty", timeoutTicks = 50)
+    public static void structuredDeathKeepsTheAuthoritativeEventAndNegativeCoordinates(GameTestHelper h) {
+        var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); var owner = UUID.randomUUID();
+        var actor = manager.create(owner, h.getLevel(), new Vec3(-41000.25, 96.5, -41000.75), 0); actor.setNoGravity(true);
+        actor.setCustomName(net.minecraft.network.chat.Component.literal("Lost engineer")); actor.setHealth(0); actor.die(actor.damageSources().genericKill());
+        h.runAfterDelay(4, () -> {
+            var response = manager.commands().execute(owner, request(manager.commands(), "pigmee.status", actor.getUUID())); var death = manager.death(actor.getUUID()); var event = response.getAsJsonObject("death");
+            h.assertTrue(death != null && response.get("state").getAsString().equals("DEAD") && event.get("event_id").getAsString().equals(death.eventId().toString())
+                    && event.get("x").getAsDouble() == -41000.25 && event.getAsJsonObject("block_position").get("x").getAsInt() == -41001 && event.getAsJsonObject("block_position").get("z").getAsInt() == -41001
+                    && event.get("dimension").getAsString().equals(death.dimension().toString()) && event.get("game_time").getAsLong() == death.gameTime() && event.has("reason"), "same death event has exact and native negative block positions");
+            h.assertTrue(manager.commands().execute(owner, request(manager.commands(), "pigmee.status", actor.getUUID())).getAsJsonObject("death").equals(event), "read-only queries preserve the event"); h.succeed();
+        });
+    }
     @GameTest(template = "empty", timeoutTicks = 70)
     public static void menuSnapshotRejectsExternalChangesAndSettlesCursor(GameTestHelper h) {
         var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); var dispatcher = manager.commands(); var owner = UUID.randomUUID();

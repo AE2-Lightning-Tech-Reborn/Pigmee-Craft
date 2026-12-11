@@ -248,12 +248,17 @@ public final class PigmeeControlScreen extends Screen {
     }
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, width, 61, 0xC0000000);
-        graphics.drawCenteredString(font, title, width / 2, 7, 0xFFFFFF);
+        graphics.drawCenteredString(font, font.plainSubstrByWidth(identity().getString(), Math.max(20, width - 20)), width / 2, 7, 0xFFFFFF);
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_keys"), width / 2, 20, 0xFFFFFF);
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_health", state.health(), state.food(), minecraft.player == null ? 0 : minecraft.player.getHealth()), width / 2, 33, 0xFFDD88);
-        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_actions"), width / 2, 46, 0xFFFFFF);
+        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_resources", health(state.health()), health(state.render().absorption()), state.food(), health(minecraft.player == null ? 0 : minecraft.player.getHealth())), width / 2, 33, 0xFFDD88);
+        var actionLines = font.split(Component.translatable("screen.pigmeecraft.pigmee_control_actions"), Math.max(20, width - 20));
+        for (int i = 0; i < Math.min(2, actionLines.size()); i++) graphics.drawCenteredString(font, actionLines.get(i), width / 2, 46 + i * 11, 0xFFFFFF);
         if (menu != null) { renderMenu(graphics, mouseX, mouseY); widgetsVisible(); search.render(graphics, mouseX, mouseY, delta); previousPage.render(graphics, mouseX, mouseY, delta); nextPage.render(graphics, mouseX, mouseY, delta); capture(graphics); return; }
+        renderEquipmentAndEffects(graphics, mouseX, mouseY);
         int left = width / 2 - 90, bottom = height - 25;
+        graphics.fill(left, bottom - 29, left + 180, bottom - 26, 0xFF333333);
+        graphics.fill(left, bottom - 29, left + Math.round(180 * Mth.clamp(state.render().experienceProgress(), 0, 1)), bottom - 26, 0xFF80FF20);
+        graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_xp", state.render().experienceLevel()), width / 2, bottom - 41, 0xAAFF55);
         graphics.fill(left - 6, bottom - 21, left + 186, height, 0xE0000000);
         String actionKey = switch (state.actionResult()) {
             case "selected", "released", "attacked", "used", "swapped", "dropped" -> "ready";
@@ -268,6 +273,32 @@ public final class PigmeeControlScreen extends Screen {
             graphics.renderItemDecorations(font, stack, x, bottom);
         }
         graphics.drawCenteredString(font, ready ? Component.literal("+") : Component.translatable("screen.pigmeecraft.pigmee_loading"), width / 2, height / 2 - 4, 0xFFFFFF);
+    }
+    private Component identity() {
+        var actor = actor(); var variant = PigmeeClientIdentity.variant(state.actor());
+        var kind = variant == null ? title : Component.translatable("block." + variant.blockId().getNamespace() + "." + variant.blockId().getPath());
+        var name = actor == null ? Component.literal(state.actor().toString().substring(0, 8)) : actor.getCustomName() == null ? actor.getDisplayName() : actor.getCustomName();
+        return Component.translatable("screen.pigmeecraft.pigmee_control_identity", name, kind);
+    }
+    private static String health(float value) { return String.format(java.util.Locale.ROOT, "%.1f", value); }
+    private void renderEquipmentAndEffects(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (state.inventory().size() == 41) for (int i = 0; i < 5; i++) {
+            int index = i < 4 ? 39 - i : 40, y = 74 + i * 22; var stack = state.inventory().get(index);
+            graphics.fill(6, y - 2, 26, y + 18, 0xC0000000); graphics.renderOutline(6, y - 2, 20, 20, 0xFF6699BB);
+            graphics.renderItem(stack, 8, y); graphics.renderItemDecorations(font, stack, 8, y);
+            if (!stack.isEmpty() && mouseX >= 6 && mouseX < 26 && mouseY >= y - 2 && mouseY < y + 18) graphics.renderTooltip(font, stack, mouseX, mouseY);
+        }
+        var actor = actor(); if (actor == null) return; int offset = 0;
+        for (var effect : actor.getActiveEffects().stream().sorted().toList()) {
+            var extension = net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions.of(effect);
+            if (!effect.showIcon() || !extension.isVisibleInGui(effect)) continue;
+            int columns = Math.max(1, (width / 4) / 24), x = width - 26 - (offset % columns) * 24, y = 74 + (offset / columns) * 24;
+            if (y + 22 > height - 70) break; offset++;
+            graphics.fill(x, y, x + 22, y + 22, effect.getEffect().value().isBeneficial() ? 0xD0335533 : 0xD0663333);
+            if (!extension.renderGuiIcon(effect, minecraft.gui, graphics, x, y, 0, 1)) graphics.blit(x + 2, y + 2, 0, 18, 18, minecraft.getMobEffectTextures().get(effect.getEffect()));
+            if (mouseX >= x && mouseX < x + 22 && mouseY >= y && mouseY < y + 22) graphics.renderTooltip(font, java.util.List.of(effect.getEffect().value().getDisplayName(),
+                    net.minecraft.world.effect.MobEffectUtil.formatDuration(effect, 1, actor.level().tickRateManager().tickrate())), java.util.Optional.empty(), mouseX, mouseY);
+        }
     }
     private int menuColumns() { return Mth.clamp((width - 24) / 22, 1, 9); }
     private int menuRows() { return Mth.clamp((height - 140) / 22, 1, 8); }

@@ -37,6 +37,8 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 
 先调用无参数的 `pigmee.capabilities` 读取 `server_id` 与当前可用操作，再调用 `pigmee.list` 和 `pigmee.status`。其余 MCP 工具接收一个 `request` 对象，参数与 HTTP 作业对象相同，工具自动填写 `operation` 和默认 `protocol_version: 1`。
 
+列表及状态提供 `actor_id`、`owner_id`、`name`、固定 `variant`、实际 `game_mode`、生命周期 `state`、控制者与来源、`abilities` 和 `loading`。活动身体读取现场值，停驻身体读取存档并标记 `state_source: saved_body`，查询保留停驻状态。死亡时的 `death` 对象包含同一持久化事件的 `event_id`、维度、精确坐标、原生取整的 `block_position`、原因及游戏时间；`death_message` 提供可读消息。
+
 修改请求需要当前 `server_id` 和唯一 `request_id`。`server_id` 标识服务端启动及该控制者的账本窗口。`pigmee.acquire` 还需要 `actor_id`，成功返回 `session_id`、`generation`、`controller_id` 与 `control_source`；代次是服务端生成的 UUID。其后的修改使用同一代理 ID、会话 ID、代次及获租约的控制来源。例如：
 
 ```json

@@ -15,6 +15,7 @@ public final class PigmeeControlLeases {
     private final java.util.Set<UUID> acquiringOwners = new java.util.HashSet<>();
     private final java.util.Set<UUID> releasingActors = new java.util.HashSet<>();
     PigmeeControlLeases(PigmeeActorManager manager) { this.manager = manager; }
+    ServerPlayer controller(UUID actor) { var lease = actors.get(actor); return lease == null ? null : lease.controller; }
     public static final class Lease {
         public final UUID token = UUID.randomUUID();
         public final ServerPlayer controller;
