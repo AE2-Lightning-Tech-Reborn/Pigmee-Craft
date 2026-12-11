@@ -21,7 +21,94 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("pigmeecraft_pigmee_parking")
 @PrefixGameTestTemplate(false)
+@net.neoforged.fml.common.EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeParkingGameTests {
+    private static UUID denyJoinActor;
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void denyJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (denyJoinActor != null && denyJoinActor.equals(event.getEntity().getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "startup_tickets", timeoutTicks = 120)
+    public static void startupTicketsHandOffValidateAndIsolate(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var manager = PigmeeWorkstationRuntime.manager(server);
+        var savedData = level.getDataStorage().computeIfAbsent(net.minecraft.world.level.ForcedChunksSavedData.factory(), "chunks");
+        var position = new Vec3(17200.5, 96, 17200.5);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            level.setBlockAndUpdate(BlockPos.containing(position).offset(x, -1, z), Blocks.STONE.defaultBlockState());
+        }
+        var chunk = new ChunkPos(BlockPos.containing(position));
+        var wrongChunk = new ChunkPos(chunk.x + 1, chunk.z);
+        UUID owner = UUID.randomUUID();
+        var a = manager.create(owner, level, position, 0);
+        var b = manager.create(owner, level, position.add(1, 0, 0), 0);
+        var dead = manager.create(owner, level, position.add(2, 0, 0), 0);
+        UUID idA = a.getUUID(), idB = b.getUUID(), idDead = dead.getUUID();
+        helper.assertTrue(PigmeeChunkTickets.trackedTotal(server) == 0, "active bodies hand off startup tickets to native player loading");
+        helper.assertTrue(level.getChunkSource().chunkMap.getDistanceManager().hasPlayersNearby(chunk.toLong()), "native player loading active after handoff");
+
+        // Overlapping UUID-owned startup tickets must stay isolated per actor.
+        helper.assertTrue(PigmeeChunkTickets.acquire(level, idA, chunk), "acquire startup ticket for A");
+        helper.assertTrue(PigmeeChunkTickets.acquire(level, idB, chunk), "acquire overlapping startup ticket for B");
+        helper.assertTrue(PigmeeChunkTickets.trackedCount(server, idA) == 1 && PigmeeChunkTickets.trackedCount(server, idB) == 1, "both tracked independently");
+        PigmeeChunkTickets.release(level, idA, chunk);
+        helper.assertTrue(PigmeeChunkTickets.trackedCount(server, idA) == 0 && PigmeeChunkTickets.trackedCount(server, idB) == 1,
+                "releasing A must not drop B's startup ticket");
+        helper.assertTrue(!savedData.getEntityForcedChunks().isEmpty(), "B's startup ticket still present in ForcedChunksSavedData");
+        PigmeeChunkTickets.release(level, idB, chunk);
+        helper.assertTrue(PigmeeChunkTickets.trackedTotal(server) == 0, "all temporary startup tickets released");
+
+        // Activation failure must release its startup ticket instead of leaking.
+        var deniedRecord = manager.prepare(owner, level, position.add(0, 0, 1), 0, PigmeeVariant.NORMAL);
+        denyJoinActor = deniedRecord.id;
+        try {
+            denied(helper, () -> manager.activate(deniedRecord.id), "canceled join rejects activation");
+        } finally {
+            denyJoinActor = null;
+        }
+        helper.assertTrue(PigmeeChunkTickets.trackedCount(server, deniedRecord.id) == 0, "failed activation releases its startup ticket");
+
+        // Park A and kill dead actor, then verify LoadingValidationCallback preserves valid saved-chunk ticking tickets and prunes stale ones.
+        manager.deactivate(idA);
+        manager.deactivate(idB);
+        dead.hurt(dead.damageSources().fellOutOfWorld(), 1000);
+        manager.deactivate(idDead);
+        helper.assertTrue(manager.death(idDead) != null, "dead fixture settled");
+
+        UUID unknown = UUID.randomUUID();
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, idA, chunk.x, chunk.z, true, true);
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, idA, wrongChunk.x, wrongChunk.z, true, true);
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, idA, chunk.x, chunk.z, true, false);
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, idDead, chunk.x, chunk.z, true, true);
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, unknown, chunk.x, chunk.z, true, true);
+
+        net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.reinstatePersistentChunks(level, savedData);
+        helper.assertTrue(PigmeeChunkTickets.trackedCount(server, idA) == 1, "validation retains valid saved-chunk ticking ticket for dormant actor");
+        helper.assertTrue(PigmeeChunkTickets.trackedCount(server, idDead) == 0 && PigmeeChunkTickets.trackedCount(server, unknown) == 0,
+                "validation discards dead and unknown actor tickets");
+
+        // Clean up the manually injected region tickets for pruned entries and release retained dormant ticket after restore.
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, idA, wrongChunk.x, wrongChunk.z, false, true);
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, idA, chunk.x, chunk.z, false, false);
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, idDead, chunk.x, chunk.z, false, true);
+        PigmeeChunkTickets.CONTROLLER.forceChunk(level, unknown, chunk.x, chunk.z, false, true);
+        PigmeeChunkTickets.releaseStaleAfterRestore(server, manager.store);
+        helper.assertTrue(PigmeeChunkTickets.trackedTotal(server) == 0, "stale retained startup tickets released after restore");
+        helper.assertTrue(savedData.getEntityForcedChunks().isEmpty(), "no leaked entity forced chunks remain");
+
+        // Reactivating A restores cleanly with zero leftover temporary tickets.
+        var restored = manager.activate(idA);
+        helper.assertTrue(restored.getUUID().equals(idA) && PigmeeChunkTickets.trackedTotal(server) == 0, "reactivation hands off cleanly");
+        manager.deactivate(idA);
+        helper.assertTrue(savedData.getEntityForcedChunks().isEmpty(), "no leaked tickets after final deactivation");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 220)
     public static void idleGraceRenewalAndSafeResume(GameTestHelper helper) {
         var level = helper.getLevel();

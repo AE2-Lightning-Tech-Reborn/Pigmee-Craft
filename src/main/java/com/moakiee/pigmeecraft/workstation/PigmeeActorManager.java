@@ -171,10 +171,17 @@ public final class PigmeeActorManager {
                     throw new IllegalStateException(record.diagnostic);
                 }
             }
-            PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, record.owner, record.variant);
+            var startupChunk = deployment == null
+                    ? PigmeeChunkTickets.savedChunk(record)
+                    : new net.minecraft.world.level.ChunkPos(BlockPos.containing(deployment.position()));
+            PigmeeChunkTickets.acquire(level, id, startupChunk);
+            PigmeeServerPlayer actor = null;
             boolean joinAttempted = false;
             boolean joinDenied = false;
             try {
+                // Ensure the saved or deployment chunk is available and ticking before player admission.
+                level.getChunk(startupChunk.x, startupChunk.z);
+                actor = new PigmeeServerPlayer(level, id, record.owner, record.variant);
                 actor.load(store.activationData(record));
                 if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
                 if (deployment != null) {
@@ -194,6 +201,7 @@ public final class PigmeeActorManager {
                 level.addNewPlayer(actor); // Tracking installs native DistanceManager player tickets.
                 joinDenied = level.getEntity(id) != actor;
                 if (joinDenied) throw new IllegalStateException("EntityJoinLevelEvent denied actor");
+                level.getChunkSource().move(actor);
                 checkAdmission();
                 if (deployment != null) {
                     if (!actor.isAlive() || actor.isRemoved() || !deployment.position().equals(actor.position())) {
@@ -203,8 +211,8 @@ public final class PigmeeActorManager {
                 }
             } catch (RuntimeException | Error failed) {
                 boolean retry = deployment != null && failed instanceof IllegalStateException
-                        && (!joinAttempted || joinDenied) && actor.isAlive() && !actor.isRemoved();
-                actor.detach();
+                        && (!joinAttempted || joinDenied) && (actor == null || actor.isAlive() && !actor.isRemoved());
+                if (actor != null) actor.detach();
                 if (!retry) {
                     record.state = PigmeeActorStore.State.QUARANTINED;
                     record.diagnostic = "World admission failed: " + failed.getMessage();
@@ -212,6 +220,9 @@ public final class PigmeeActorManager {
                 store.setDirty();
                 server.getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(id)));
                 throw failed;
+            } finally {
+                // Native player tracking now owns loading; release the startup temporary ticket.
+                PigmeeChunkTickets.release(level, id, startupChunk);
             }
             store.live.put(id, actor);
             record.state = PigmeeActorStore.State.ACTIVE;
@@ -370,7 +381,10 @@ public final class PigmeeActorManager {
                     && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled")) {
                 server.getPlayerList().broadcastSystemMessage(record.death.message(), false);
             }
-        } finally { detaching.remove(record.id); }
+        } finally {
+            PigmeeChunkTickets.releaseAll(server, record.id);
+            detaching.remove(record.id);
+        }
     }
 
     void restore() {
@@ -385,9 +399,11 @@ public final class PigmeeActorManager {
                 }
             }
         }
+        PigmeeChunkTickets.releaseStaleAfterRestore(server, store);
     }
 
     void afterTick() {
+        PigmeeChunkTickets.tick(server, store);
         long total = 0; for (var body : store.live.values()) if (body.performance.lastServerTick == server.getTickCount()) total += body.performance.tick.last(); performance.bodyTickTotal.add(total);
         long started = System.nanoTime();
         commandQueue.drain(commands);
@@ -429,6 +445,7 @@ public final class PigmeeActorManager {
                 else detach(record, PigmeeActorStore.State.ACTIVE);
             }
         }
+        PigmeeChunkTickets.clearServer(server);
         store.cleanShutdown = true;
         store.setDirty();
         cleanSnapshot = store.save(new CompoundTag(), server.registryAccess());
