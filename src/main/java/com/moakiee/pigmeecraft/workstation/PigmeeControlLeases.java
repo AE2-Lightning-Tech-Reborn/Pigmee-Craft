@@ -389,7 +389,14 @@ public final class PigmeeControlLeases {
         var lease = owners.get(owner.getUUID());
         if (lease != null && lease.controller == owner) release(lease);
     }
-    void releaseActor(UUID id) { var lease = actors.get(id); if (lease != null) release(lease); }
+    void releaseActor(UUID id) { releaseActor(id, null); }
+    void releaseActor(UUID id, String reason) {
+        var lease = actors.get(id);
+        if (lease != null) {
+            if (reason != null) lease.actionResult = reason;
+            release(lease);
+        }
+    }
     private void release(Lease lease) {
         PigmeeWireMetrics.unbind(lease);
         if (!actors.remove(lease.actor.getUUID(), lease)) return;

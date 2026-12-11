@@ -113,6 +113,14 @@ public final class PigmeeWorkstationRuntime {
         }
     }
 
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onOperatorDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.isFakePlayer()) {
+            var manager = MANAGERS.get(player.server);
+            if (manager != null) manager.controls().releaseOwner(player);
+        }
+    }
+
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent event) {
         if (!enabled()) return;

@@ -897,6 +897,19 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 - 本体 GameTest：`core-gateway`（**4/4**，新增 `restApiAndSseLifecycleMatchesAuthoritativeState` 覆盖真实世界 REST 闭环、`world_id` 拒绝、HTTP `202`、免 `actor_id` 任务查询／取消、租约释放及死亡 SSE 复现同一持久化 `event_id`）、`core-commands`（**6/6**）与 `core-authority`（**5/5**）全部通过，报告目录 `20261212-004517`。
 - Python MCP stdio 协议测试 `tools/pigmee-mcp/test_mcp.py` 通过（**1/1**）。
 
+## 第六十二阶段　死亡控制端专用通知与操作者即时退控
+
+补齐死亡与退出链路的最后三处细节：
+
+- `PigmeeActorManager.detach` 在释放租约前记录原控制者，确认代理死亡时通过 `PigmeeControlLeases.releaseActor(id, "actor_dead")` 让关闭遥控状态包携带 `actor_dead`；当 `workstation.broadcastDeaths` 关闭时，仍向在线的原控制者单独发送带可复制坐标的代理死亡消息，避免无声退出且绝不触发本体死亡界面。
+- `PigmeeControlScreen.receive` 收到 `active=false` 且 `actionResult=actor_dead` 时提示代理已死亡并退出，同时向客户端 HTTP SSE 发出 `death` 事件；`PigmeeWorkstationRuntime` 订阅 `LivingDeathEvent`（LOWEST 优先级）在操作者本体确认死亡时即时释放手动租约。
+- `PigmeeRemoteControlItem` 物品提示改为显示已绑定的猪咪短 ID 或绑定操作提示，替代原占位文案。
+
+2026-12-12，Minecraft 1.21.1／NeoForge 21.1.220／Java 21：
+
+- 完整构建及 **45/45 JUnit** 通过。
+- 本体 GameTest：`core-release`（**12/12**，新增 `actorDeathNotifiesControllerEvenWhenBroadcastDisabledAndOperatorDeathExitsImmediately` 覆盖关闭全局广播时的 `actor_dead` 退控包、专用死亡通知与操作者死亡即时释放）与 `core-death`（**7/7**）全部通过，报告目录 `20261212-005339`。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

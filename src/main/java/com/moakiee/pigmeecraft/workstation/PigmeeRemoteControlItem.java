@@ -24,7 +24,14 @@ public final class PigmeeRemoteControlItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_remote_control.wip").withStyle(ChatFormatting.RED));
+        UUID id = bound(stack);
+        if (id != null) {
+            lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_remote_control.bound", id.toString().substring(0, 8))
+                    .withStyle(ChatFormatting.AQUA));
+        } else {
+            lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_remote_control.unbound")
+                    .withStyle(ChatFormatting.GRAY));
+        }
     }
     public static UUID bound(ItemStack stack) {
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();

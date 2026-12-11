@@ -47,7 +47,18 @@ public final class PigmeeControlScreen extends Screen {
         PigmeeSnapshotReceiver.clear(com.moakiee.pigmeecraft.workstation.PigmeeSnapshotPacket.STATE);
         var mc = Minecraft.getInstance();
         if (mc.screen instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token())) {
-            if (!packet.active()) screen.onClose(); else screen.state = packet.inventory().isEmpty() ? packet.withInventory(screen.state.inventory()) : packet;
+            if (!packet.active()) {
+                screen.onClose();
+                if ("actor_dead".equals(packet.actionResult())) {
+                    if (mc.player != null) mc.player.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_control_exited_dead"), true);
+                    var data = new com.google.gson.JsonObject();
+                    data.addProperty("actor_id", packet.actor().toString());
+                    data.addProperty("reason", "actor_dead");
+                    PigmeeClientHttpGateway.publishClientEvent("death", packet.actor(), data);
+                }
+            } else {
+                screen.state = packet.inventory().isEmpty() ? packet.withInventory(screen.state.inventory()) : packet;
+            }
         } else if (packet.active() && packet.opening() && mc.level != null && mc.player != null) {
             mc.setScreen(new PigmeeControlScreen(packet));
         } else if (packet.active()) {

@@ -374,9 +374,10 @@ public final class PigmeeActorManager {
         if (!detaching.add(record.id)) return;
         try {
             PigmeeServerPlayer actor = store.live.get(record.id);
+            ServerPlayer previousController = controls.controller(record.id);
             if (actor != null) actor.requestDeactivation();
             commands.revoke(record.id);
-            controls.releaseActor(record.id);
+            controls.releaseActor(record.id, actor != null && actor.deathSettled() ? "actor_dead" : null);
             boolean notifyDeath = false;
             if (actor != null) {
                 actor.detach(); // Close and native removal callbacks finish before the saved inventory is captured.
@@ -404,9 +405,15 @@ public final class PigmeeActorManager {
                 events.publish("death", record.owner, record.id, deathEvent);
             }
             publishLoading(record, record.playerData.getString("Dimension"), false);
-            if (notifyDeath && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.broadcastWorkstationDeaths()
-                    && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled")) {
-                server.getPlayerList().broadcastSystemMessage(record.death.message(), false);
+            if (notifyDeath && record.death != null) {
+                boolean broadcast = com.moakiee.pigmeecraft.config.PigmeeCommonConfig.broadcastWorkstationDeaths()
+                        && !Boolean.getBoolean("pigmeecraft.pigmeeDeathBroadcastDisabled");
+                if (broadcast) {
+                    server.getPlayerList().broadcastSystemMessage(record.death.message(), false);
+                } else if (previousController != null && !previousController.hasDisconnected()) {
+                    // Displaced controllers still receive the dedicated proxy death notice without triggering native player death UI.
+                    previousController.sendSystemMessage(record.death.message());
+                }
             }
         } finally {
             PigmeeChunkTickets.releaseAll(server, record.id);

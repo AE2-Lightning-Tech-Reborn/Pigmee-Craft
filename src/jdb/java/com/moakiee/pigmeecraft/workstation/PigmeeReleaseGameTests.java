@@ -374,6 +374,45 @@ public final class PigmeeReleaseGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "empty", batch = "death_controller_notice", timeoutTicks = 80)
+    public static void actorDeathNotifiesControllerEvenWhenBroadcastDisabledAndOperatorDeathExitsImmediately(GameTestHelper h) {
+        var broadcastConfig = (net.neoforged.neoforge.common.ModConfigSpec.BooleanValue)
+                com.moakiee.pigmeecraft.config.PigmeeCommonConfig.SPEC.getValues().get("workstation.broadcastDeaths");
+        boolean originalBroadcast = broadcastConfig.get();
+        var f = new Fixture(h, false);
+        try {
+            broadcastConfig.set(false);
+            f.owner.controlStates.clear();
+            f.owner.systemMessages.clear();
+            f.actor.hurt(f.actor.damageSources().fellOutOfWorld(), 1000);
+            f.manager.deactivate(f.actor.getUUID());
+            h.assertTrue(f.manager.death(f.actor.getUUID()) != null, "controlled actor death settled");
+            h.assertTrue(!f.manager.controls().isCurrent(f.owner, f.lease.token), "actor death releases manual lease");
+            h.assertTrue(f.owner.isAlive() && f.owner.getHealth() == f.owner.getMaxHealth(), "operator body remains alive and unharmed");
+            h.assertTrue(f.owner.controlStates.stream().anyMatch(state -> !state.active() && "actor_dead".equals(state.actionResult())),
+                    "displaced controller receives dedicated actor_dead close state");
+            h.assertTrue(f.owner.systemMessages.stream().filter(msg -> msg.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("message.pigmeecraft.pigmee_death")).count() == 1,
+                    "displaced controller still receives dedicated proxy death notice once when broadcastDeaths is false");
+
+            // Now verify immediate operator-death release on LivingDeathEvent.
+            var second = f.manager.create(f.owner.getUUID(), f.level, f.actor.position(), 0);
+            f.owner.setItemInHand(InteractionHand.MAIN_HAND, PigmeeItems.PIGMEE_REMOTE_CONTROL.get().getDefaultInstance());
+            PigmeeRemoteControlItem.bind(f.owner, f.owner.getMainHandItem(), second);
+            var secondLease = f.manager.controls().acquire(f.owner, second.getUUID());
+            h.assertTrue(f.manager.controls().isCurrent(f.owner, secondLease.token), "second lease active before operator death");
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                    new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(f.owner, f.owner.damageSources().generic()));
+            h.assertTrue(!f.manager.controls().isCurrent(f.owner, secondLease.token) && !f.manager.controls().controlsActor(second.getUUID()),
+                    "operator death immediately releases active remote control lease");
+            f.manager.deactivate(second.getUUID());
+            h.succeed();
+        } finally {
+            broadcastConfig.set(originalBroadcast);
+            f.close();
+        }
+    }
+
     private static final class Fixture implements AutoCloseable {
         final ServerLevel level; final PigmeeActorManager manager; final Principal owner;
         final PigmeeServerPlayer actor; final PigmeeControlLeases.Lease lease; final PigmeeRemoteView view;
@@ -427,6 +466,8 @@ public final class PigmeeReleaseGameTests {
         final ArrayList<PigmeeRemoteViewPacket> windows = new ArrayList<>();
         final ArrayList<net.minecraft.network.protocol.Packet<?>> audioPackets = new ArrayList<>();
         final ArrayList<PigmeeDimensionFramePacket> dimensionFrames = new ArrayList<>();
+        final ArrayList<PigmeeControlStatePacket> controlStates = new ArrayList<>();
+        final ArrayList<net.minecraft.network.chat.Component> systemMessages = new ArrayList<>();
         Principal(ServerLevel level) {
             super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ReleaseQA"), ClientInformation.createDefault());
             connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
@@ -441,6 +482,9 @@ public final class PigmeeReleaseGameTests {
                     if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket payload) {
                         if (payload.payload() instanceof PigmeeRemoteViewPacket window) windows.add(window);
                         else if (payload.payload() instanceof PigmeeDimensionFramePacket frame) dimensionFrames.add(frame);
+                        else if (payload.payload() instanceof PigmeeControlStatePacket state) controlStates.add(state);
+                    } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat) {
+                        systemMessages.add(chat.content());
                     } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket
                             || packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
                             || packet instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket
@@ -449,6 +493,9 @@ public final class PigmeeReleaseGameTests {
                     }
                 }
             };
+        }
+        @Override public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
+            if (!overlay) systemMessages.add(message);
         }
         @Override public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos pos) { return pos; }
     }
