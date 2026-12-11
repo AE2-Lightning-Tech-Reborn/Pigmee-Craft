@@ -79,4 +79,37 @@ final class PigmeeWorkstationStartupTest {
                 "de.maxhenkel.corpse.entities.CorpseEntity",
                 "com.moakiee.pigmeecraft.mixin.workstation.corpse.PigmeeCorpseAccessMixin"));
     }
+
+    @Test
+    void workstationItemModelsTexturesAndGuidePackExist() throws Exception {
+        for (String name : java.util.List.of(
+                "pigmee_remote_control",
+                "pigmee_remote_control_bound",
+                "pigmee_carrier",
+                "pigmee_carrier_filled")) {
+            assertTrue(Files.isRegularFile(Path.of("src/main/resources/assets/pigmeecraft/textures/item/" + name + ".png")),
+                    "missing texture " + name);
+            assertTrue(Files.isRegularFile(Path.of("src/main/resources/assets/pigmeecraft/models/item/" + name + ".json")),
+                    "missing model " + name);
+        }
+        Path packRoot = Path.of("src/main/resources/resourcepacks/guide_workstation");
+        assertTrue(Files.isRegularFile(packRoot.resolve("pack.mcmeta")));
+        for (String localePrefix : java.util.List.of("", "_zh_cn/")) {
+            for (String page : java.util.List.of(
+                    "index.md",
+                    "activation-and-control.md",
+                    "variants-and-gear.md",
+                    "carrier-and-recovery.md")) {
+                Path file = packRoot.resolve("assets/pigmeecraft/guides/pigmeecraft/guide/"
+                        + localePrefix + "workstation/" + page);
+                assertTrue(Files.isRegularFile(file), "missing guide page " + file);
+            }
+        }
+        String controlZh = Files.readString(packRoot.resolve(
+                "assets/pigmeecraft/guides/pigmeecraft/guide/_zh_cn/workstation/activation-and-control.md"));
+        assertTrue(controlZh.contains("<RecipeFor id=\"pigmeecraft:pigmee_remote_control\" />"));
+        String carrierZh = Files.readString(packRoot.resolve(
+                "assets/pigmeecraft/guides/pigmeecraft/guide/_zh_cn/workstation/carrier-and-recovery.md"));
+        assertTrue(carrierZh.contains("<RecipeFor id=\"pigmeecraft:pigmee_carrier\" />"));
+    }
 }

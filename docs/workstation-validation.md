@@ -945,6 +945,14 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 
 构建物 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 为 1,673,605 字节，SHA-256 为 `b383e88ca2987da0609064b3fdffcbd21748c1a9e7843788b582b0adcb35e754`，包含 446 个生产类、8 份模块化 Mixin 配置、`META-INF/LICENSE` 与 `META-INF/THIRD_PARTY_NOTICES.md`，0 个测试／探针类及本地文件。
 
+## 第六十五阶段　物品材质、工作站猪咪等比渲染修复与 GuideME 手册补齐
+
+- **物品材质与状态切换**：手绘 16×16 像素材质 `pigmee_remote_control`（未绑定待机／绑定亮屏发光信号）与 `pigmee_carrier`（空携带袋／装入猪咪探头样式），启用工作站时在客户端注册 `pigmeecraft:bound` 与 `pigmeecraft:filled` 物品属性覆盖。
+- **工作站模型拉伸与护甲位置修复**：将 `PigmeeClientIdentity` 的非等比碰撞箱拉伸改为按玩偶原生比例等比缩放（并兼容潜行／游泳高度），补充轻微行走摇摆、潜行前倾、飞行悬停、挥动点头与受伤覆盖闪烁；同时修复 `PigmeeGearRenderer` 护甲模型默认 `young = true` 导致护甲整体下移藏入地面的历史问题，恢复钻石甲、锻造纹饰、附魔光效、护腿与靴子在猪咪身体上的正常显示。
+- **GuideME 手册**：新增内置隐藏资源包 `resourcepacks/guide_workstation`（含中英文各 4 篇：`index`、`activation-and-control`、`variants-and-gear`、`carrier-and-recovery`，绑定 `item_ids` 快速跳转与 `<RecipeFor>` 实时配方），仅在 `PigmeeWorkstationStartup.enabled()` 为 `true` 时由 `PigmeeGuideResources` 注入。
+
+2026-12-12 验证：完整构建与 **57/57 JUnit** 通过；真实客户端 `core-vanilla-gear` 探针通过并实拍检查正面与背面截图（三变体玩偶等比无拉伸、全套带纹饰钻石甲与武器盾牌正常贴合、绑定态遥控器高亮图标显示正常）；`ae2-vanilla-carrier` 探针（含 GuideME `21.1.22`）通过并核验 `mod/pigmeecraft:resourcepacks/guide_workstation` 零报错加载且 4 份物品模型／材质无缺失警告；默认关闭态与配置文件开启态构建物核验通过。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

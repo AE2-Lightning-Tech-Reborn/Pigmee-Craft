@@ -30,6 +30,9 @@ public final class PigmeeGuideResources {
         boolean hasAnvilCraft = AnvilPigmees.loaded();
         boolean hasCataclysm = CataclysmPigmees.loaded();
 
+        if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+            addPack(event, "workstation");
+        }
         if (hasAe2 || hasAe2lt || hasCreate || hasProductiveBees || hasCurios || hasAnvilCraft || hasCataclysm) {
             addPack(event, "integrations");
         }
