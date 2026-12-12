@@ -99,8 +99,8 @@ public final class PigmeeWorkstationOverview {
                     deliver(owner, manager, false, Component.translatable("gui.pigmeecraft.workstation_overview.need_remote"));
                     return;
                 }
+                UUID previous = PigmeeRemoteControlItem.bound(remote);
                 try {
-                    UUID previous = PigmeeRemoteControlItem.bound(remote);
                     if (!id.equals(previous)) {
                         PigmeeRemoteControlItem.bindOwned(remote, id);
                         syncInventory(owner);
@@ -108,7 +108,12 @@ public final class PigmeeWorkstationOverview {
                     var lease = manager.controls().acquire(owner, id);
                     manager.controls().open(lease);
                 } catch (IllegalStateException failure) {
-                    deliver(owner, manager, false, Component.literal(truncate(failure.getMessage(), 120)));
+                    if (!id.equals(previous) && id.equals(PigmeeRemoteControlItem.bound(remote))) {
+                        if (previous == null) PigmeeRemoteControlItem.unbind(remote);
+                        else PigmeeRemoteControlItem.bindOwned(remote, previous);
+                        syncInventory(owner);
+                    }
+                    deliver(owner, manager, false, PigmeeWorkstationFailure.message(failure));
                 }
             }
             case PigmeeOverviewActionPacket.TOGGLE_PARK -> {
@@ -125,7 +130,7 @@ public final class PigmeeWorkstationOverview {
                     }
                     deliver(owner, manager, false, Component.translatable("gui.pigmeecraft.workstation_overview.state_updated"));
                 } catch (IllegalStateException failure) {
-                    deliver(owner, manager, false, Component.literal(truncate(failure.getMessage(), 120)));
+                    deliver(owner, manager, false, PigmeeWorkstationFailure.message(failure));
                 }
             }
             case PigmeeOverviewActionPacket.STOP_AI -> {
@@ -150,7 +155,7 @@ public final class PigmeeWorkstationOverview {
                     deliver(owner, manager, false, Component.translatable("message.pigmeecraft.pigmee_recovered",
                             recovery.received(), recovery.remaining()));
                 } catch (IllegalStateException failure) {
-                    deliver(owner, manager, false, Component.literal(truncate(failure.getMessage(), 120)));
+                    deliver(owner, manager, false, PigmeeWorkstationFailure.message(failure));
                 }
             }
             default -> { }
@@ -202,8 +207,6 @@ public final class PigmeeWorkstationOverview {
         String detail = "";
         if (record.death != null && record.death.reason() != null) {
             detail = record.death.reason().getString();
-        } else if (record.diagnostic != null && !record.diagnostic.isBlank()) {
-            detail = record.diagnostic;
         }
         return new PigmeeOverviewPacket.Entry(
                 id,

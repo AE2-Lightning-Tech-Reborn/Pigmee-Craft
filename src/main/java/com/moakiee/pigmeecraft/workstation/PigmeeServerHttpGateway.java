@@ -11,14 +11,14 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
     int port() { return endpoint.port(); }
     private PigmeeServerHttpGateway(int port, java.util.Map<String, PigmeeCommandSource> credentials, PigmeeCommandQueue queue, PigmeeEventStream events) throws java.io.IOException { this.queue = queue; endpoint = PigmeeHttpEndpoint.scoped(port, credentials, queue::submit, events); }
     static PigmeeServerHttpGateway start(PigmeeCommandQueue queue, PigmeeEventStream events) {
-        var settings = PigmeeGatewaySettings.server();
-        if (!settings.enabled()) return null;
         try {
+            var settings = PigmeeGatewaySettings.server();
+            if (!settings.enabled()) return null;
             var path = settings.credentialsPath();
             if (path == null) throw new IllegalArgumentException("Server HTTP credentials path is required");
             if (!Files.isRegularFile(path)) {
                 com.mojang.logging.LogUtils.getLogger().warn(
-                        "Pigmee server HTTP enabled, but credentials file was not found at {}. Create a JSON file with {{\"owners\":[{{\"owner_id\":\"<player-uuid>\",\"token\":\"<32+ char secret>\"}}]}} and restart.",
+                        "Pigmee server HTTP enabled, but credentials file was not found at {}. Create a JSON file with {\"owners\":[{\"owner_id\":\"<player-uuid>\",\"token\":\"<32+ char secret>\"}]} and restart.",
                         path.toAbsolutePath());
                 return null;
             }
@@ -40,7 +40,12 @@ final class PigmeeServerHttpGateway implements AutoCloseable {
             }
             var gateway = new PigmeeServerHttpGateway(settings.port(), credentials, queue, events);
             com.mojang.logging.LogUtils.getLogger().info("Pigmee server HTTP listening on loopback port {}", gateway.endpoint.port()); return gateway;
-        } catch (Exception failure) { com.mojang.logging.LogUtils.getLogger().error("Pigmee server HTTP could not start ({})", failure.getClass().getSimpleName()); return null; }
+        } catch (Exception failure) {
+            com.mojang.logging.LogUtils.getLogger().error(
+                    "Pigmee server HTTP disabled ({}). Check workstation.api port and credentials file.",
+                    failure.getClass().getSimpleName());
+            return null;
+        }
     }
     @Override public void close() { queue.close(); endpoint.close(); }
 }

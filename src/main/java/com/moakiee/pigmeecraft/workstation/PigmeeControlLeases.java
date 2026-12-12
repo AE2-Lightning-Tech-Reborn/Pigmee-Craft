@@ -78,7 +78,7 @@ public final class PigmeeControlLeases {
     public Lease acquire(ServerPlayer owner, UUID actorId) {
         checkThread(owner);
         manager.checkAdmission();
-        if (!canControl(owner, actorId)) throw new IllegalStateException("Control requires your bound remote and a living, non-spectator player");
+        if (!canControl(owner, actorId)) throw new PigmeeWorkstationFailure("control", "Control requires your bound remote and a living, non-spectator player");
         if (!acquiringOwners.add(owner.getUUID())) throw new IllegalStateException("Control renewal is already in progress");
         PigmeeServerPlayer resumed = null;
         try {
@@ -87,7 +87,7 @@ public final class PigmeeControlLeases {
                 resumed = manager.resumeForControl(owner, actorId);
                 actor = resumed;
             }
-            if (!authorized(owner, actor)) throw new IllegalStateException("Pigmee is outside the current control range or a compatible remote view is unavailable");
+            if (!authorized(owner, actor)) throw new PigmeeWorkstationFailure("range", "Pigmee is outside the current control range or a compatible remote view is unavailable");
             if (actor.processingAction() || releasingActors.contains(actorId)) throw new IllegalStateException("Pigmee is completing an action or releasing control");
             boolean preemptedAi = manager.commands().revoke(actorId);
             var existing = actors.get(actorId);

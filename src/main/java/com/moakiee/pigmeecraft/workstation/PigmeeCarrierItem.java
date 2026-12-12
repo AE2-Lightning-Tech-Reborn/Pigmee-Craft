@@ -57,7 +57,7 @@ public final class PigmeeCarrierItem extends Item {
         var claim = claim(stack);
         lines.add(claim == null
                 ? Component.translatable("tooltip.pigmeecraft.pigmee_carrier.empty")
-                : Component.translatable("tooltip.pigmeecraft.pigmee_carrier.filled", claim.actor()));
+                : Component.translatable("tooltip.pigmeecraft.pigmee_carrier.filled", claim.actor().toString().substring(0, 8)));
     }
 
     @Override
@@ -78,7 +78,7 @@ public final class PigmeeCarrierItem extends Item {
             PigmeeWorkstationRuntime.manager(owner.server).pack(owner, hand, actor);
             owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_carrier.packed"), true);
         } catch (IllegalStateException failure) {
-            owner.displayClientMessage(Component.literal(failure.getMessage()), true);
+            owner.displayClientMessage(PigmeeWorkstationFailure.message(failure), true);
         }
         return InteractionResult.CONSUME;
     }
@@ -95,7 +95,7 @@ public final class PigmeeCarrierItem extends Item {
             PigmeeWorkstationRuntime.manager(owner.server).deploy(deployment);
             owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_carrier.deployed"), true);
         } catch (IllegalStateException failure) {
-            owner.displayClientMessage(Component.literal(failure.getMessage()), true);
+            owner.displayClientMessage(PigmeeWorkstationFailure.message(failure), true);
         }
         return InteractionResult.CONSUME;
     }
@@ -112,14 +112,14 @@ public final class PigmeeCarrierItem extends Item {
                     || !owner.canReach(clicked, 0) || !owner.canReach(pos, 0)
                     || !owner.mayInteract(level, clicked) || !owner.mayInteract(level, pos)
                     || !owner.mayUseItemAt(pos, face, stack)) {
-                throw new IllegalStateException("Pigmee deployment permission, distance or carrier changed");
+                throw new PigmeeWorkstationFailure("access", "Pigmee deployment permission, distance or carrier changed");
             }
             if (!level.hasChunkAt(clicked) || !level.hasChunkAt(pos)
                     || level.isOutsideBuildHeight(pos) || level.isOutsideBuildHeight(pos.above())
                     || !level.getWorldBorder().isWithinBounds(pos)
                     || !level.noCollision(actor, new AABB(feet.x - .3, feet.y, feet.z - .3,
                                                           feet.x + .3, feet.y + 1.8, feet.z + .3))) {
-                throw new IllegalStateException("Pigmee deployment requires loaded, unobstructed space");
+                throw new PigmeeWorkstationFailure("space", "Pigmee deployment requires loaded, unobstructed space");
             }
         }
 

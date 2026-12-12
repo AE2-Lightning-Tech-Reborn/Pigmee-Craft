@@ -36,35 +36,40 @@ public final class PigmeeClientHttpGateway {
         var mc = Minecraft.getInstance();
         if (connection != mc.getConnection() || level != mc.level) { clear(); connection = mc.getConnection(); level = mc.level; }
         if (connection != null && mc.player != null && mc.level != null && !attempted) {
-            var settings = com.moakiee.pigmeecraft.workstation.PigmeeGatewaySettings.client();
-            if (settings.enabled()) {
-                attempted = true;
-                try {
-                    String token = com.moakiee.pigmeecraft.workstation.PigmeeGatewaySettings.loadClientToken(settings);
-                    if (token == null) {
-                        com.mojang.logging.LogUtils.getLogger().warn(
-                                "Pigmee client HTTP enabled, but no token was found in PIGMEE_CLIENT_HTTP_TOKEN or {}. Put a single 32+ character secret token in that file and rejoin.",
-                                settings.tokenPath() == null ? "<unset>" : settings.tokenPath().toAbsolutePath());
-                    } else if (mc.player != null) {
-                        UUID currentTransport = transportId;
-                        events = new com.moakiee.pigmeecraft.workstation.PigmeeEventStream();
-                        endpoint = new PigmeeHttpEndpoint(settings.port(), Map.of(token, mc.player.getUUID()), (owner, request) -> submit(request, currentTransport), events);
-                        var connected = new JsonObject();
-                        connected.addProperty("state", "connected");
-                        connected.addProperty("transport_id", currentTransport.toString());
-                        connected.addProperty("dimension", mc.level.dimension().location().toString());
-                        events.publish("connection", mc.player.getUUID(), null, connected);
-                        com.mojang.logging.LogUtils.getLogger().info("Pigmee client HTTP listening on loopback port {}", endpoint.port());
-                    }
-                } catch (Exception failure) {
-                    if (events != null) { events.close(); events = null; }
-                    com.mojang.logging.LogUtils.getLogger().error("Pigmee client HTTP could not start ({})", failure.getClass().getSimpleName());
-                }
-            }
+            attempted = true;
+            start(mc);
         }
         long now = System.nanoTime();
         for (var entry : java.util.List.copyOf(pending.entrySet())) if (entry.getValue().deadline < now || entry.getValue().future.isDone()) {
             pending.remove(entry.getKey()); entry.getValue().future.complete(result("RESPONSE_UNKNOWN"));
+        }
+    }
+
+    private static void start(Minecraft mc) {
+        try {
+            var settings = com.moakiee.pigmeecraft.workstation.PigmeeGatewaySettings.client();
+            if (!settings.enabled()) return;
+            String token = com.moakiee.pigmeecraft.workstation.PigmeeGatewaySettings.loadClientToken(settings);
+            if (token == null) {
+                com.mojang.logging.LogUtils.getLogger().warn(
+                        "Pigmee client HTTP enabled, but no token was found in PIGMEE_CLIENT_HTTP_TOKEN or {}. Put a single 32+ character secret token in that file and rejoin.",
+                        settings.tokenPath() == null ? "<unset>" : settings.tokenPath().toAbsolutePath());
+            } else if (mc.player != null) {
+                UUID currentTransport = transportId;
+                events = new com.moakiee.pigmeecraft.workstation.PigmeeEventStream();
+                endpoint = new PigmeeHttpEndpoint(settings.port(), Map.of(token, mc.player.getUUID()), (owner, request) -> submit(request, currentTransport), events);
+                var connected = new JsonObject();
+                connected.addProperty("state", "connected");
+                connected.addProperty("transport_id", currentTransport.toString());
+                connected.addProperty("dimension", mc.level.dimension().location().toString());
+                events.publish("connection", mc.player.getUUID(), null, connected);
+                com.mojang.logging.LogUtils.getLogger().info("Pigmee client HTTP listening on loopback port {}", endpoint.port());
+            }
+        } catch (Exception failure) {
+            if (events != null) { events.close(); events = null; }
+            com.mojang.logging.LogUtils.getLogger().error(
+                    "Pigmee client HTTP disabled ({}). Check workstation.api port and token file, then rejoin.",
+                    failure.getClass().getSimpleName());
         }
     }
     private static CompletableFuture<JsonObject> submit(JsonObject request, UUID expectedTransport) {
