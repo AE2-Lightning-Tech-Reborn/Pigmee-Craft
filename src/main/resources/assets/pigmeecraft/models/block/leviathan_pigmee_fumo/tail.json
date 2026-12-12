@@ -2,6 +2,10 @@
   "credit": "Made with Blockbench, made by TedXenon",
   "parent": "block/block",
   "render_type": "cutout",
+  "texture_size": [
+    64,
+    64
+  ],
   "textures": {
     "0": "pigmeecraft:block/leviathan_pigmee_fumo",
     "particle": "pigmeecraft:block/leviathan_pigmee_fumo",
@@ -9,52 +13,253 @@
   },
   "elements": [
     {
-      "name": "tail",
-      "from": [7, 5, 14.6],
-      "to": [9, 7, 16.9],
+      "name": "tail_base",
+      "from": [
+        7.15,
+        4.9,
+        14.5
+      ],
+      "to": [
+        8.85,
+        6.7,
+        16.9
+      ],
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.75
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "fluke",
-      "from": [5.65, 5.15, 16],
-      "to": [7.8, 6.65, 18.5],
+      "name": "tail_tip",
+      "from": [
+        7.5,
+        5.2,
+        16.6
+      ],
+      "to": [
+        8.5,
+        6.4,
+        18.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            3.0,
+            8.0,
+            3.5,
+            8.5
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "fluke_left",
+      "from": [
+        5.35,
+        5.58,
+        16.8
+      ],
+      "to": [
+        7.8,
+        6.02,
+        19.8
+      ],
       "rotation": {
         "axis": "y",
         "angle": -22.5,
-        "origin": [6.725, 5.9, 17.25]
+        "origin": [
+          7.5,
+          5.8,
+          17.2
+        ]
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
       },
       "faces": {
-        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+        "up": {
+          "uv": [
+            3.75,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            3.75,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "north": {
+          "uv": [
+            3.75,
+            8.0,
+            4.5,
+            8.25
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "fluke",
-      "from": [8.2, 5.15, 16],
-      "to": [10.35, 6.65, 18.5],
+      "name": "fluke_right",
+      "from": [
+        8.2,
+        5.58,
+        16.8
+      ],
+      "to": [
+        10.65,
+        6.02,
+        19.8
+      ],
       "rotation": {
         "axis": "y",
         "angle": 22.5,
-        "origin": [9.275, 5.9, 17.25]
+        "origin": [
+          8.5,
+          5.8,
+          17.2
+        ]
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
       },
       "faces": {
-        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+        "up": {
+          "uv": [
+            4.5,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            4.5,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "north": {
+          "uv": [
+            4.5,
+            8.0,
+            3.75,
+            8.25
+          ],
+          "texture": "#armor"
+        }
       }
     }
   ]

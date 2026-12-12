@@ -3,7 +3,10 @@
   "credit": "Made with Blockbench, made by TedXenon",
   "parent": "block/block",
   "render_type": "cutout",
-  "texture_size": [32, 32],
+  "texture_size": [
+    64,
+    64
+  ],
   "textures": {
     "0": "pigmeecraft:block/monstrosity_pigmee_fumo",
     "particle": "pigmeecraft:block/monstrosity_pigmee_fumo",
@@ -12,208 +15,1469 @@
   "elements": [
     {
       "name": "leg",
-      "from": [4.5, 0, 4],
-      "to": [6.5, 2, 6],
+      "from": [
+        4.5,
+        0,
+        4
+      ],
+      "to": [
+        6.5,
+        2,
+        6
+      ],
       "faces": {
-        "north": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [12.5, 4, 13.5, 5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.25,
+            2.0,
+            6.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "leg",
-      "from": [9.5, 0, 4],
-      "to": [11.5, 2, 6],
+      "from": [
+        9.5,
+        0,
+        4
+      ],
+      "to": [
+        11.5,
+        2,
+        6
+      ],
       "faces": {
-        "north": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [13.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "leg",
-      "from": [4.5, 0, 11],
-      "to": [6.5, 2, 13],
+      "from": [
+        4.5,
+        0,
+        11
+      ],
+      "to": [
+        6.5,
+        2,
+        13
+      ],
       "faces": {
-        "north": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [12.5, 5, 13.5, 4], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.25,
+            2.5,
+            6.75,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "leg",
-      "from": [9.5, 0, 11],
-      "to": [11.5, 2, 13],
+      "from": [
+        9.5,
+        0,
+        11
+      ],
+      "to": [
+        11.5,
+        2,
+        13
+      ],
       "faces": {
-        "north": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [13.5, 5, 12.5, 4], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.75,
+            2.5,
+            6.25,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "body",
-      "from": [4, 2, 2],
-      "to": [12, 10, 15],
+      "from": [
+        4,
+        2,
+        2
+      ],
+      "to": [
+        12,
+        10,
+        15
+      ],
       "faces": {
-        "north": {"uv": [0, 6.5, 4, 10.5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [8, 0, 14.5, 4], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [4, 6.5, 8, 10.5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [14.5, 0, 8, 4], "texture": "#0", "tintindex": 0},
-        "up": {"uv": [0, 0, 4, 6.5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [4, 0, 8, 6.5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            0.0,
+            3.25,
+            2.0,
+            5.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            4.0,
+            0.0,
+            7.25,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            2.0,
+            3.25,
+            4.0,
+            5.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            7.25,
+            0.0,
+            4.0,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            3.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            2.0,
+            0.0,
+            4.0,
+            3.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "nose",
-      "from": [6, 3, 1],
-      "to": [10, 6, 2],
+      "from": [
+        6,
+        3,
+        1
+      ],
+      "to": [
+        10,
+        6,
+        2
+      ],
       "faces": {
-        "north": {"uv": [8, 4, 10, 5.5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [10, 4, 10.5, 5.5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [10, 4, 10.5, 5.5], "texture": "#0", "tintindex": 0},
-        "up": {"uv": [8, 5.5, 10, 6], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [8, 6, 10, 6.5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            4.0,
+            2.0,
+            5.0,
+            2.75
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5.0,
+            2.0,
+            5.25,
+            2.75
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5.0,
+            2.0,
+            5.25,
+            2.75
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            4.0,
+            2.75,
+            5.0,
+            3.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            4.0,
+            3.0,
+            5.0,
+            3.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
-      "name": "stack",
-      "from": [4.75, 9.8, 8],
-      "to": [7.0, 12.0, 11],
+      "name": "brow_plate",
+      "from": [
+        3.75,
+        8.75,
+        1.6
+      ],
+      "to": [
+        12.25,
+        10.35,
+        3.6
+      ],
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            0.0,
+            8.0,
+            2.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            8.0,
+            2.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            8.0,
+            2.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            8.0,
+            2.0,
+            8.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "stack",
-      "from": [9.0, 9.8, 8],
-      "to": [11.25, 12.0, 11],
+      "name": "horn_left",
+      "from": [
+        3.2,
+        9.6,
+        1.8
+      ],
+      "to": [
+        4.5,
+        11.4,
+        3.1
+      ],
+      "rotation": {
+        "axis": "z",
+        "angle": 22.5,
+        "origin": [
+          4.0,
+          10.0,
+          2.45
+        ]
+      },
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "vent",
-      "from": [4.55, 11.9, 7.8],
-      "to": [7.2, 12.65, 11.2],
+      "name": "horn_right",
+      "from": [
+        11.5,
+        9.6,
+        1.8
+      ],
+      "to": [
+        12.8,
+        11.4,
+        3.1
+      ],
+      "rotation": {
+        "axis": "z",
+        "angle": -22.5,
+        "origin": [
+          12.0,
+          10.0,
+          2.45
+        ]
+      },
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            2.5,
+            8.0,
+            3.0,
+            8.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "vent",
-      "from": [8.8, 11.9, 7.8],
-      "to": [11.45, 12.65, 11.2],
+      "name": "eye_glow_left",
+      "from": [
+        4.95,
+        5.0,
+        1.9
+      ],
+      "to": [
+        5.95,
+        6.0,
+        2.05
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            3.5,
+            9.0,
+            4.0,
+            9.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "fist",
-      "from": [1.75, 1.2, 3],
-      "to": [4.3, 5.0, 7],
+      "name": "eye_glow_right",
+      "from": [
+        10.05,
+        5.0,
+        1.9
+      ],
+      "to": [
+        11.05,
+        6.0,
+        2.05
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
-        "north": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            3.5,
+            9.0,
+            4.0,
+            9.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "fist",
-      "from": [11.7, 1.2, 3],
-      "to": [14.25, 5.0, 7],
+      "name": "stack_left",
+      "from": [
+        4.7,
+        9.8,
+        7.8
+      ],
+      "to": [
+        6.95,
+        12.1,
+        10.8
+      ],
       "faces": {
-        "north": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "bracer",
-      "from": [1.6, 4.95, 2.85],
-      "to": [4.45, 5.95, 7.15],
+      "name": "vent_rim_left",
+      "from": [
+        4.5,
+        12.0,
+        7.6
+      ],
+      "to": [
+        7.15,
+        12.7,
+        11.0
+      ],
       "faces": {
-        "north": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "south": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "down": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"}
+        "north": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "bracer",
-      "from": [11.55, 4.95, 2.85],
-      "to": [14.4, 5.95, 7.15],
+      "name": "vent_lava_left",
+      "from": [
+        4.85,
+        12.55,
+        8.0
+      ],
+      "to": [
+        6.8,
+        12.82,
+        10.6
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
-        "north": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "south": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "down": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"}
+        "north": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "furnace",
-      "from": [6.5, 7.55, 1.65],
-      "to": [9.5, 10.2, 2.65],
+      "name": "stack_right",
+      "from": [
+        9.05,
+        9.8,
+        7.8
+      ],
+      "to": [
+        11.3,
+        12.1,
+        10.8
+      ],
       "faces": {
-        "north": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"},
-        "south": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"},
-        "east": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"},
-        "west": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"},
-        "up": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"},
-        "down": {"uv": [8, 6.5, 12, 10.5], "texture": "#armor"}
+        "north": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "vent_rim_right",
+      "from": [
+        8.85,
+        12.0,
+        7.6
+      ],
+      "to": [
+        11.5,
+        12.7,
+        11.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            9.0,
+            1.75,
+            9.25
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.75
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "vent_lava_right",
+      "from": [
+        9.2,
+        12.55,
+        8.0
+      ],
+      "to": [
+        11.15,
+        12.82,
+        10.6
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.0,
+            9.0,
+            2.75,
+            9.75
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "fist_left",
+      "from": [
+        1.75,
+        1.25,
+        3.0
+      ],
+      "to": [
+        4.25,
+        4.95,
+        7.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            10.25,
+            0.75,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            10.25,
+            0.75,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            10.25,
+            2.0,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.0,
+            10.25,
+            1.0,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            1.0,
+            10.25,
+            2.0,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            10.25,
+            2.0,
+            11.25
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "bracer_left",
+      "from": [
+        1.6,
+        4.95,
+        2.85
+      ],
+      "to": [
+        4.4,
+        5.9,
+        7.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "fist_core_left",
+      "from": [
+        1.67,
+        2.5,
+        4.3
+      ],
+      "to": [
+        1.83,
+        3.8,
+        5.7
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "west": {
+          "uv": [
+            3.5,
+            9.0,
+            4.0,
+            9.5
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "fist_right",
+      "from": [
+        11.75,
+        1.25,
+        3.0
+      ],
+      "to": [
+        14.25,
+        4.95,
+        7.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            10.25,
+            0.75,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            10.25,
+            0.75,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.0,
+            10.25,
+            1.0,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            10.25,
+            2.0,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            1.0,
+            10.25,
+            2.0,
+            11.25
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            10.25,
+            2.0,
+            11.25
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "bracer_right",
+      "from": [
+        11.6,
+        4.95,
+        2.85
+      ],
+      "to": [
+        14.4,
+        5.9,
+        7.15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            2.25,
+            10.25,
+            3.25,
+            10.75
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "fist_core_right",
+      "from": [
+        14.17,
+        2.5,
+        4.3
+      ],
+      "to": [
+        14.33,
+        3.8,
+        5.7
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            3.5,
+            9.0,
+            4.0,
+            9.5
+          ],
+          "texture": "#armor"
+        }
       }
     }
   ],
   "display": {
     "ground": {
-      "translation": [0, 2, 0],
-      "scale": [0.6, 0.6, 0.6]
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
     },
     "gui": {
-      "rotation": [23, -145, 0],
-      "translation": [0, 1.45, 0],
-      "scale": [0.91, 0.91, 0.91]
+      "rotation": [
+        23,
+        -145,
+        0
+      ],
+      "translation": [
+        0,
+        1.45,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
     },
     "fixed": {
-      "rotation": [-90, 0, 0],
-      "translation": [0, 0, -7]
+      "rotation": [
+        -90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        -7
+      ]
     }
   }
 }

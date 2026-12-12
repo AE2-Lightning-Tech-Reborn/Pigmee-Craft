@@ -2,6 +2,10 @@
   "credit": "Made with Blockbench, made by TedXenon",
   "parent": "block/block",
   "render_type": "cutout",
+  "texture_size": [
+    64,
+    64
+  ],
   "textures": {
     "0": "pigmeecraft:block/scylla_pigmee_fumo",
     "particle": "pigmeecraft:block/scylla_pigmee_fumo",
@@ -9,34 +13,179 @@
   },
   "elements": [
     {
-      "name": "serpent neck",
-      "from": [3.65, 8.5, 7],
-      "to": [5.15, 12.0, 8.5],
+      "name": "serpent_neck_left",
+      "from": [
+        3.7,
+        8.5,
+        7.0
+      ],
+      "to": [
+        5.1,
+        11.9,
+        8.4
+      ],
       "rotation": {
         "axis": "z",
         "angle": 22.5,
-        "origin": [4.4, 10.25, 7.75]
+        "origin": [
+          4.4,
+          10.2,
+          7.7
+        ]
       },
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "serpent",
-      "from": [2.15, 11.35, 5.25],
-      "to": [5.15, 13.75, 8.75],
+      "name": "serpent_head_left",
+      "from": [
+        2.25,
+        11.3,
+        5.2
+      ],
+      "to": [
+        5.15,
+        13.6,
+        8.7
+      ],
       "faces": {
-        "north": {"uv": [8, 12, 12, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            0.0,
+            8.0,
+            0.75,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            8.0,
+            0.75,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            8.0,
+            2.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.0,
+            8.0,
+            1.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.25,
+            8.0,
+            3.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            2.25,
+            8.0,
+            3.0,
+            9.0
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "serpent_eyes_left",
+      "from": [
+        2.5,
+        12.2,
+        5.1
+      ],
+      "to": [
+        4.9,
+        13.0,
+        5.3
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.25
+          ],
+          "texture": "#armor"
+        }
       }
     }
   ]
