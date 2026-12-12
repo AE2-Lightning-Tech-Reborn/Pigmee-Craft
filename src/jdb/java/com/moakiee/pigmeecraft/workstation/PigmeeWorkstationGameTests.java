@@ -237,4 +237,76 @@ public final class PigmeeWorkstationGameTests {
         h.assertTrue(PigmeeChunkTickets.trackedCount(server, id) == 0, "chunk ticket cleared after release");
         h.succeed();
     }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 40)
+    public static void badPortOverrideLeavesGameRunning(GameTestHelper h) {
+        var prop = PigmeeGatewaySettings.SERVER_PORT_PROP;
+        String previous = System.setProperty(prop, "invalid");
+        try {
+            var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer());
+            manager.startGateway();
+            h.assertTrue(manager.httpPort() == -1, "invalid port disables only the gateway");
+            h.succeed();
+        } finally {
+            if (previous == null) System.clearProperty(prop);
+            else System.setProperty(prop, previous);
+        }
+    }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 60)
+    public static void manualTakeoverNotifiesAiEndedAndFailedOverviewRevertsBind(GameTestHelper h) {
+        var level = h.getLevel();
+        var manager = PigmeeWorkstationRuntime.manager(level.getServer());
+        var dispatcher = manager.commands();
+        var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2)));
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+
+        final boolean[] preemptedNotified = {false};
+        UUID ownerId = UUID.randomUUID();
+        var owner = new ServerPlayer(level.getServer(), level,
+                new GameProfile(ownerId, "Takeover_" + ownerId.toString().substring(0, 6))) {
+            @Override
+            public void displayClientMessage(Component message, boolean overlay) {
+                if (overlay && message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                        && text.getKey().equals("message.pigmeecraft.pigmee_preempted_ai")) {
+                    preemptedNotified[0] = true;
+                }
+            }
+        };
+        owner.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND) {
+            @Override public void send(Packet<?> packet) {}
+            @Override public void send(Packet<?> packet, @Nullable PacketSendListener listener) {}
+        }, owner);
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.moveTo(pos.x + 2, pos.y, pos.z, 0, 0);
+
+        var actor = manager.create(owner.getUUID(), level, pos, 0.0F);
+        UUID actorId = actor.getUUID();
+        var caps = dispatcher.execute(owner.getUUID(), baseRequest("capabilities", null, null));
+        UUID serverId = UUID.fromString(caps.get("server_id").getAsString());
+        var acquireReq = baseRequest("pigmee.acquire", serverId, "req-preempt-1");
+        acquireReq.addProperty("actor_id", actorId.toString());
+        var acquired = dispatcher.execute(owner.getUUID(), acquireReq);
+        h.assertTrue("COMPLETED".equals(acquired.get("status").getAsString()), "AI acquire succeeds");
+
+        // Out-of-range control via overview with an unbound remote must roll back binding.
+        owner.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
+        owner.moveTo(pos.x + 2000, pos.y, pos.z, 0, 0);
+        PigmeeWorkstationOverview.handleAction(owner, manager,
+                new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.CONTROL, actorId));
+        h.assertTrue(PigmeeRemoteControlItem.bound(owner.getMainHandItem()) == null,
+                "failed out-of-range control leaves the held remote unbound");
+
+        // Move back in range, bind, and take over manually to preempt AI and trigger notification.
+        owner.moveTo(pos.x + 2, pos.y, pos.z, 0, 0);
+        PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor);
+        var manual = manager.controls().acquire(owner, actorId);
+        h.assertTrue(preemptedNotified[0], "manual takeover notifies owner that AI control ended");
+        h.assertTrue(!dispatcher.controlsActor(actorId) && manager.controls().isCurrent(owner, manual.token),
+                "manual control revokes AI");
+
+        manager.controls().releaseOwner(owner);
+        manager.deactivate(actorId);
+        h.succeed();
+    }
 }

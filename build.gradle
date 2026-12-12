@@ -315,7 +315,7 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
 } else {
     sourceSets.jdb.java.setIncludes(['**/PigmeeBankGameTests.java', '**/PigmeeDataPackGameTests.java',
             '**/PigmeeDimensionGameTests.java', '**/PigFriendshipGameTests.java', '**/PigmeeAnvilCraftGameTests.java',
-            '**/PigmeeCataclysmGameTests.java', '**/PigmeeWorkstationDisabledGameTests.java'])
+            '**/PigmeeCataclysmGameTests.java', '**/PigmeeWorkstationConfigEnabledGameTests.java'])
     if (withCreate) {
         sourceSets.jdb.java.include '**/RunningWheelGameTests.java'
     }

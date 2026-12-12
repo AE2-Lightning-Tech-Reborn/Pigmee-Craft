@@ -11,8 +11,29 @@ import org.junit.jupiter.api.io.TempDir;
 
 final class PigmeeWorkstationStartupTest {
     @Test
-    void disabledByDefaultWithoutConfigOrProperty(@TempDir Path dir) {
-        var decision = PigmeeWorkstationStartup.resolve(dir.resolve("pigmeecraft-common.toml"), null);
+    void missingSettingsEnableWorkstationAndRemoteView(@TempDir Path dir) throws Exception {
+        Path config = dir.resolve("pigmeecraft-common.toml");
+        var first = PigmeeWorkstationStartup.resolve(config, null);
+        assertTrue(first.enabled());
+        assertTrue(first.remoteViewDefault());
+        assertFalse(PigmeeWorkstationStartup.resolve(config, "true").remoteViewDefault());
+
+        Files.writeString(config, "[general]\nother = true\n");
+        var upgraded = PigmeeWorkstationStartup.resolve(config, null);
+        assertTrue(upgraded.enabled());
+        assertTrue(upgraded.remoteViewDefault());
+
+        Files.writeString(config, "[workstation]\nremoteView = false\n");
+        var local = PigmeeWorkstationStartup.resolve(config, null);
+        assertTrue(local.enabled());
+        assertFalse(local.remoteViewDefault());
+    }
+
+    @Test
+    void explicitOptOutDisablesWorkstationAndRemoteView(@TempDir Path dir) throws Exception {
+        Path config = dir.resolve("pigmeecraft-common.toml");
+        Files.writeString(config, "[workstation]\nenabled = false\nremoteView = true\n");
+        var decision = PigmeeWorkstationStartup.resolve(config, null);
         assertFalse(decision.enabled());
         assertFalse(PigmeeWorkstationStartup.resolveRemoteView(decision, null));
         assertFalse(PigmeeWorkstationStartup.resolveRemoteView(decision, "true"));
@@ -63,18 +84,21 @@ final class PigmeeWorkstationStartupTest {
 
         var decision = PigmeeWorkstationStartup.resolve(config, null);
         assertFalse(decision.enabled());
+        Files.writeString(config, "[workstation]\nenabled = \"false\"\n");
+        assertFalse(PigmeeWorkstationStartup.resolve(config, null).enabled());
     }
 
     @Test
-    void mixinPluginBlocksAllWorkstationMixinsWhenDefaultDisabled() {
-        assertFalse(PigmeeWorkstationStartup.enabled());
+    void mixinPluginAllowsWorkstationMixinsByDefault() {
+        assertTrue(PigmeeWorkstationStartup.enabled());
         var plugin = new PigmeeWorkstationMixinPlugin();
-        assertFalse(plugin.shouldApplyMixin(
+        assertTrue(plugin.shouldApplyMixin(
                 "net.minecraft.server.level.ServerPlayer",
                 "com.moakiee.pigmeecraft.mixin.workstation.PigmeeDeathMessageMixin"));
-        assertFalse(plugin.shouldApplyMixin(
+        assertTrue(plugin.shouldApplyMixin(
                 "net.minecraft.client.renderer.LevelRenderer",
                 "com.moakiee.pigmeecraft.mixin.workstation.client.PigmeeRenderOriginMixin"));
+        // Forge 1.20.1 gates optional Corpse mixin inside the plugin when Corpse is not loaded.
         assertFalse(plugin.shouldApplyMixin(
                 "de.maxhenkel.corpse.entities.CorpseEntity",
                 "com.moakiee.pigmeecraft.mixin.workstation.corpse.PigmeeCorpseAccessMixin"));
