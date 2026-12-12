@@ -14,4 +14,8 @@ public final class CataclysmPigmeeBlock extends FumoBlock {
     public Variant variant() {
         return variant;
     }
+
+    public boolean hasMovingParts() {
+        return variant == Variant.SCYLLA || variant == Variant.MALEDICTUS || variant == Variant.LEVIATHAN;
+    }
 }

@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.block;
 
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmeeBlock;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import net.minecraft.core.BlockPos;
@@ -129,7 +130,8 @@ public class FumoBlock extends Block implements EntityBlock {
     public static boolean alwaysUsesBlockEntityRenderer(BlockState state) {
         return state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get())
                 || state.is(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get())
-                || state.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get());
+                || state.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get())
+                || (state.getBlock() instanceof CataclysmPigmeeBlock pigmee && pigmee.hasMovingParts());
     }
 
     @Override

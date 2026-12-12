@@ -98,6 +98,7 @@ public final class PigmeeRenderers {
         event.register(HyperdimensionalPigmeeTextureLayer.MODEL);
         PigmeeTankBlockEntityRenderer.registerModels(event);
         FlyingPigmeeRendererHelper.registerModels(event);
+        CataclysmPigmeeRenderer.registerModels(event);
     }
 
     private static void wrapFumoItemModel(ModelEvent.ModifyBakingResult event, String itemId) {

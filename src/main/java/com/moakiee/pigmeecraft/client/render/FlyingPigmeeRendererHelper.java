@@ -155,7 +155,7 @@ public final class FlyingPigmeeRendererHelper {
         poseStack.popPose();
     }
 
-    private static void renderModelQuads(
+    static void renderModelQuads(
             BakedModel model,
             PoseStack.Pose pose,
             VertexConsumer consumer,
@@ -201,7 +201,7 @@ public final class FlyingPigmeeRendererHelper {
         };
     }
 
-    private static float rotationFor(BlockState state) {
+    static float rotationFor(BlockState state) {
         if (!state.hasProperty(FumoBlock.FACING)) {
             return 0.0F;
         }

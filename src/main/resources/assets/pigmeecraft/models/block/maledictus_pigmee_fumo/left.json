@@ -1,0 +1,66 @@
+{
+  "credit": "Made with Blockbench, made by TedXenon",
+  "parent": "block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "pigmeecraft:block/maledictus_pigmee_fumo",
+    "particle": "pigmeecraft:block/maledictus_pigmee_fumo",
+    "armor": "pigmeecraft:block/maledictus_pigmee_fumo"
+  },
+  "elements": [
+    {
+      "name": "ghost wing",
+      "from": [2.45, 6.9, 6],
+      "to": [4.45, 12.6, 10.5],
+      "rotation": {
+        "axis": "z",
+        "angle": 22.5,
+        "origin": [3.45, 9.75, 8.25]
+      },
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "feather",
+      "from": [2.7, 5.7, 8],
+      "to": [4.5, 10.1, 12.3],
+      "rotation": {
+        "axis": "z",
+        "angle": 22.5,
+        "origin": [3.6, 7.9, 10.15]
+      },
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "pinion",
+      "from": [2.9, 4.65, 10.4],
+      "to": [4.35, 8.2, 13.6],
+      "rotation": {
+        "axis": "z",
+        "angle": 22.5,
+        "origin": [3.625, 6.425, 12.0]
+      },
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+      }
+    }
+  ]
+}

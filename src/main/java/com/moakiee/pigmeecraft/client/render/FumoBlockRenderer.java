@@ -25,6 +25,7 @@ import java.util.List;
 
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
+import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmeeBlock;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
 public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
@@ -59,7 +60,11 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
         ModelData modelData = ModelData.EMPTY;
         BlockPos pos = blockEntity.getBlockPos();
 
-        if (state.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get())) {
+        if (state.getBlock() instanceof CataclysmPigmeeBlock pigmee && pigmee.hasMovingParts()) {
+            float time = level == null ? 0 : level.getGameTime() % 24000 + partialTick;
+            CataclysmPigmeeRenderer.render(pigmee.variant(), renderState, time + (pos.hashCode() & 63),
+                    poseStack, buffer, packedLight, packedOverlay);
+        } else if (state.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get())) {
             FlyingPigmeeRendererHelper.renderBlock(
                     blockEntity, renderState, partialTick, poseStack, buffer, packedLight, packedOverlay);
         } else if (state.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get())) {
