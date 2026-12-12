@@ -35,6 +35,7 @@ public final class PigmeeClientSetup {
     public static void setup(FMLClientSetupEvent event) {
         MinecraftForge.EVENT_BUS.addListener(PigmeeClientKeybinds::onClientTick);
         if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
+            MinecraftForge.EVENT_BUS.addListener(PigmeeClientKeybinds::onRemoteTooltip);
             MinecraftForge.EVENT_BUS.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientAudio.class);
             MinecraftForge.EVENT_BUS.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientHttpGateway.class);
             MinecraftForge.EVENT_BUS.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientIdentity.class);

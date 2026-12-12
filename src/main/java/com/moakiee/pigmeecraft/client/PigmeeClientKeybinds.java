@@ -46,6 +46,12 @@ public final class PigmeeClientKeybinds {
         }
     }
 
+    public static void onRemoteTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        if (!(event.getItemStack().getItem() instanceof com.moakiee.pigmeecraft.workstation.PigmeeRemoteControlItem)) return;
+        event.getToolTip().add(Component.translatable("tooltip.pigmeecraft.remote.overview",
+                OPEN_WORKSTATION_OVERVIEW.getTranslatedKeyMessage()).withStyle(net.minecraft.ChatFormatting.YELLOW));
+    }
+
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
