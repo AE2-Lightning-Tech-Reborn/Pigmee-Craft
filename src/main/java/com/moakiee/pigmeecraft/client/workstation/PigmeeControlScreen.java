@@ -232,11 +232,10 @@ public final class PigmeeControlScreen extends Screen {
                 state.token(), actionSequence++, action, slot, yaw, pitch));
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
-        boolean customExit = !com.moakiee.pigmeecraft.client.PigmeeClientKeybinds.EXIT_WORKSTATION_CONTROL.isUnbound()
-                && com.moakiee.pigmeecraft.client.PigmeeClientKeybinds.EXIT_WORKSTATION_CONTROL.matches(key, scan);
-        if (!ready) { if (key == GLFW.GLFW_KEY_ESCAPE || customExit) onClose(); return true; }
+        var exit = com.moakiee.pigmeecraft.client.PigmeeClientKeybinds.EXIT_WORKSTATION_CONTROL;
+        if (!exit.isUnbound() && exit.matches(key, scan)) { onClose(); return true; }
+        if (!ready) { if (key == GLFW.GLFW_KEY_ESCAPE) onClose(); return true; }
         if (menu != null && key != GLFW.GLFW_KEY_ESCAPE && search != null && search.isFocused()) return search.keyPressed(key, scan, modifiers);
-        if (customExit) { onClose(); return true; }
         if (key == GLFW.GLFW_KEY_O) {
             if (!curiosKeyHeld) action(PigmeeControlActionPacket.OPEN_CURIOS, 0);
             curiosKeyHeld = true;
@@ -274,6 +273,10 @@ public final class PigmeeControlScreen extends Screen {
         return true;
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (com.moakiee.pigmeecraft.client.PigmeeClientKeybinds.EXIT_WORKSTATION_CONTROL.matchesMouse(button)) {
+            onClose();
+            return true;
+        }
         if (!ready) return true;
         if (menu != null) {
             widgetsVisible();
@@ -319,6 +322,14 @@ public final class PigmeeControlScreen extends Screen {
         g.fill(x2 - 1, y1 + 1, x2, y2 - 1, border);
     }
 
+    private int effectColumns() {
+        return Math.max(1, width / 96);
+    }
+
+    private int effectMargin() {
+        return effectColumns() * 24 + 6;
+    }
+
     private void renderTopPill(GuiGraphics graphics, int accent, boolean bodyDanger) {
         String idText = identity().getString();
         boolean flying = (state.render().abilities() & 2) != 0;
@@ -329,7 +340,7 @@ public final class PigmeeControlScreen extends Screen {
                 : "";
         var actor = actor();
         boolean hasEffects = actor != null && !actor.getActiveEffects().isEmpty();
-        int maxPillW = Math.max(80, width - (hasEffects ? 64 : 16));
+        int maxPillW = hasEffects && menu == null ? width - 2 * effectMargin() : width - 16;
         int extraW = (modeTag.isEmpty() ? 0 : font.width(modeTag) + 12) + (helpTag.isEmpty() ? 0 : font.width(helpTag) + 12);
         int idMaxW = Math.max(40, maxPillW - 20 - extraW);
         String shownId = font.plainSubstrByWidth(idText, idMaxW);
@@ -355,23 +366,26 @@ public final class PigmeeControlScreen extends Screen {
             graphics.drawString(font, helpTag, hx, y1 + 5, 0xFF94A3B8, false);
         }
         if (bodyDanger && minecraft.player != null) {
-            String warn = "⚠ " + Component.translatable("screen.pigmeecraft.pigmee_body_danger").getString()
-                    + " (" + health(minecraft.player.getHealth()) + ")";
-            int warnW = Math.min(width - 16, font.width(warn) + 14);
+            String reason = minecraft.player.isOnFire() ? "fire"
+                    : minecraft.player.getHealth() <= 6.0F ? "low" : "hit";
+            String warn = Component.translatable("screen.pigmeecraft.body." + reason,
+                    health(minecraft.player.getHealth())).getString();
+            int warnW = Math.min(maxPillW, font.width(warn) + 20);
             int wx1 = (width - warnW) / 2;
             drawGlassPanel(graphics, wx1, 27, wx1 + warnW, 42, 0xCC5A1218, 0xFFFF6B6B);
-            graphics.drawCenteredString(font, font.plainSubstrByWidth(warn, warnW - 8), width / 2, 31, 0xFFFFE4E6);
+            graphics.fill(wx1 + 3, 30, wx1 + 5, 39, 0xFFFF8282);
+            drawFittedCenteredString(graphics, warn, width / 2, 31, warnW - 16, 0xFFFFE4E6);
         }
     }
 
-    private void renderHelpCard(GuiGraphics graphics, int accent) {
+    private void renderHelpCard(GuiGraphics graphics, int accent, boolean bodyDanger) {
         if (!showHelp) return;
-        int cardW = Math.min(230, width - 16);
+        int cardW = Math.min(230, width - effectMargin() - 8);
         var keysLines = font.split(Component.translatable("screen.pigmeecraft.pigmee_control_keys"), cardW - 14);
         var actLines = font.split(Component.translatable("screen.pigmeecraft.pigmee_control_actions"), cardW - 14);
         int totalLines = keysLines.size() + actLines.size();
         int cardH = 22 + totalLines * 10 + 6;
-        int x1 = 8, y1 = 30;
+        int x1 = 8, y1 = bodyDanger ? 48 : 30;
         drawGlassPanel(graphics, x1, y1, x1 + cardW, y1 + cardH, 0xB810141D, 0xAA38465E);
         graphics.fill(x1 + 1, y1 + 1, x1 + cardW - 1, y1 + 3, accent);
         graphics.drawString(font, Component.translatable("screen.pigmeecraft.pigmee_hud_help_title"), x1 + 7, y1 + 7, accent, true);
@@ -482,8 +496,14 @@ public final class PigmeeControlScreen extends Screen {
             String statusText = Component.translatable("screen.pigmeecraft.pigmee_action." + actionKey).getString();
             int sw = Math.min(width - 20, font.width(statusText) + 14);
             int sy = labelY - 16;
-            drawGlassPanel(graphics, width / 2 - sw / 2, sy, width / 2 + sw / 2, sy + 13, 0xB010141D, 0x99F59E0B);
-            graphics.drawCenteredString(font, statusText, width / 2, sy + 3, 0xFFFDE68A);
+            int tint = switch (actionKey) {
+                case "broken", "flight_started", "flight_stopped" -> 0xFF86EFAC;
+                case "breaking", "busy", "loading", "menu_opened" -> accent;
+                default -> 0xFFFCD581;
+            };
+            drawGlassPanel(graphics, width / 2 - sw / 2, sy, width / 2 + sw / 2, sy + 13,
+                    0xCF10141D, (tint & 0xFFFFFF) | 0x99000000);
+            drawFittedCenteredString(graphics, statusText, width / 2, sy + 3, sw - 10, tint);
         }
     }
 
@@ -503,7 +523,7 @@ public final class PigmeeControlScreen extends Screen {
             return;
         }
         renderTopPill(graphics, accent, bodyDanger);
-        renderHelpCard(graphics, accent);
+        renderHelpCard(graphics, accent, bodyDanger);
         renderEquipmentAndEffects(graphics, mouseX, mouseY);
         renderBottomDock(graphics, mouseX, mouseY, accent, bodyDanger);
         renderCrosshairOrLoading(graphics, accent);
@@ -536,7 +556,7 @@ public final class PigmeeControlScreen extends Screen {
         for (var effect : actor.getActiveEffects().stream().sorted().toList()) {
             var extension = net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions.of(effect);
             if (!effect.showIcon() || !extension.isVisibleInGui(effect)) continue;
-            int columns = Math.max(1, (width / 4) / 24);
+            int columns = effectColumns();
             int x = width - 26 - (offset % columns) * 24;
             int y = 6 + (offset / columns) * 24;
             if (y + 22 > height - 60) break; offset++;
