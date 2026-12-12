@@ -6,12 +6,27 @@ from pathlib import Path
 import sys
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 
 class McpProtocolTest(unittest.TestCase):
+    def test_invalid_settings_do_not_open_a_connection(self):
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parent.parent), *sys.path]):
+            import server
+        with patch.object(server, "HTTPConnection") as connection, patch.dict(os.environ):
+            for url in ("http://localhost:8765/v1/command", "http://127.0.0.1:bad/v1/command",
+                        "http://127.0.0.1:0/v1/command", "http://[invalid"):
+                os.environ["PIGMEE_GATEWAY_URL"] = url
+                self.assertEqual(server.call_http("capabilities", {})["status"], "INVALID_GATEWAY_ADDRESS")
+            os.environ["PIGMEE_GATEWAY_URL"] = "http://127.0.0.1:8765/v1/command"
+            for token in ("x" * 31, "x" * 257, "x" * 32 + " ", "x" * 32 + "密"):
+                os.environ["PIGMEE_GATEWAY_TOKEN"] = token
+                self.assertEqual(server.call_http("capabilities", {})["status"], "CREDENTIAL_REQUIRED")
+            connection.assert_not_called()
+
     def test_stdio_tools_preserve_request_identity(self):
         receipts = {}
         executions = []
@@ -23,6 +38,11 @@ class McpProtocolTest(unittest.TestCase):
                     self.send_error(401)
                     return
                 request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if request["operation"] == "pigmee.list":
+                    self.send_response(302)
+                    self.send_header("Location", "/unexpected")
+                    self.end_headers()
+                    return
                 if request["operation"] == "capabilities":
                     response = {"status": "COMPLETED", "server_id": "fixture-server", "offset": request.get("offset", 0)}
                 elif request["operation"] == "pigmee.ui_inspect":
@@ -67,6 +87,8 @@ class McpProtocolTest(unittest.TestCase):
                         self.assertEqual(image.content[1].mimeType, "image/png")
                         self.assertNotIn("data", image.structuredContent["screenshot"])
                         self.assertTrue({"pigmee.place", "pigmee.break", "pigmee.interact_entity", "pigmee.use_item", "pigmee.wait", "pigmee.transfer"}.issubset({tool.name for tool in tools.tools}))
+                        redirect = await session.call_tool("pigmee.list", {"request": {}})
+                        self.assertEqual(redirect.structuredContent["status"], "INVALID_RESPONSE")
                         capabilities = await session.call_tool("pigmee.capabilities", {})
                         self.assertFalse(capabilities.isError)
                         page = await session.call_tool("pigmee.capabilities", {"offset": 16})

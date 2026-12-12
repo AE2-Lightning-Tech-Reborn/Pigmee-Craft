@@ -4,7 +4,9 @@
 
 ## 启动
 
-服务端与客户端 API 网关均默认关闭且只监听本机回环（`127.0.0.1`），不把密钥写入 TOML 配置文件。
+工作站默认开启，两个 AI 网关默认关闭。只需选择一个入口。用本机游戏账号连接或操作遥控菜单，选客户端网关。要在服务器上单独限定玩家、猪咪和操作权限，选服务端网关。MCP 适配器和所选网关必须在同一台电脑上运行。
+
+先在游戏里激活一只猪咪。用 `python -c "import secrets; print(secrets.token_hex(32))"` 在本机生成随机密钥。网关接受 32–256 个可见 ASCII 字符，密钥单独保存。修改现有 TOML 中的同名配置项，避免重复添加表头。
 
 ### 方式一：通过配置文件启用（推荐）
 
@@ -20,8 +22,10 @@ credentialsFile = "pigmeecraft-workstation-credentials.json"
 在 `config/pigmeecraft-workstation-credentials.json` 写入凭据 JSON（相对路径默认解析至 `config/` 下）：
 
 ```json
-{"owners":[{"owner_id":"玩家的 UUID","token":"至少 32 字符的随机凭据"}]}
+{"owners":[{"owner_id":"玩家的完整 UUID","token":"替换为本机生成的密钥","operations":["pigmee.list","pigmee.status"]}]}
 ```
+
+这个示例仅授权列表和状态查询。使用玩家在当前存档中的 UUID，可由管理员用 `/pigmee_workstation list` 查看 `owner=` 字段。需要 AI 操作时，为 `operations` 增加对应操作及 `pigmee.acquire`、`pigmee.heartbeat`、`pigmee.release` 和 `pigmee.receipt`。保存后重启服务端。单人游戏重新进入存档即可重启内置服务端。
 
 客户端在 `config/pigmeecraft-client.toml` 的 `[workstation.api]` 启用（默认端口 `8766`）：
 
@@ -32,25 +36,38 @@ clientHttpPort = 8766
 tokenFile = "pigmeecraft-workstation-client-token.txt"
 ```
 
-在 `config/pigmeecraft-workstation-client-token.txt` 写入单行至少 32 位且不含空白字符的随机凭据（`#` 开头行忽略）。
+在 `config/pigmeecraft-workstation-client-token.txt` 写入一行随机密钥（`#` 开头行忽略）。
 
 ### 方式二：JVM 参数与环境变量覆盖（用于脚本与自动化测试）
 
 - 服务端：`-Dpigmeecraft.pigmeeServerHttp=true`、`-Dpigmeecraft.pigmeeServerHttpPort=8765` 与环境变量 `PIGMEE_HTTP_CREDENTIALS`（优先级高于配置文件）。
 - 客户端：`-Dpigmeecraft.pigmeeClientHttp=true`、`-Dpigmeecraft.pigmeeClientHttpPort=8766` 与环境变量 `PIGMEE_CLIENT_HTTP_TOKEN`（优先级高于 token 文件）。
 
-每个服务端凭据只能访问对应玩家拥有的猪咪。可添加 `controller_id` 指定唯一控制者、`actor_ids` 限定猪咪 UUID、`operations` 限定操作；省略两个范围字段时允许该所有者的全部猪咪及已实现操作，显式空数组会被拒绝。默认根据凭据生成控制者 ID。端口冲突、凭据缺失或格式无效时停用 HTTP 入口并打印明确路径提示（不输出密钥内容），正常游戏继续运行。
+每个服务端凭据只能访问对应玩家拥有的猪咪。可添加 `controller_id` 指定唯一控制者、`actor_ids` 限定猪咪 UUID、`operations` 限定操作；省略两个范围字段时允许该所有者的全部猪咪及已实现操作，显式空数组会被拒绝。默认根据凭据生成控制者 ID。端口冲突、凭据缺失或格式无效时，网关会停用并在日志中提示，游戏继续运行。
 
 服务端 API 默认要求所有者在线。无人在线作业需同时开启服务端配置 `workstation.allowOfflineTasks`，并为该凭据设置 `allow_offline: true`。离线读取授权状态仍可用；作业继续受租约、预算和停驻规则控制。HTTP 连接关闭保留已经完成的游戏结果，游戏客户端断线则撤销该连接的租约。客户端入口以当前游戏连接的真人身份发往服务端；离开世界或换服后，旧传输请求失效。
 
-为 MCP 建立 Python 环境并安装 `requirements.txt`，配置 MCP 客户端以该 Python 执行本目录 `server.py`。进程环境包括：
+## 启动并验证 MCP
+
+在 `tools/pigmee-mcp` 目录运行以下命令。示例使用 Windows PowerShell。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+在 AI 客户端添加 stdio 类型的 MCP 服务，将命令设为虚拟环境中 Python 的绝对路径，参数设为 `server.py` 的绝对路径。给该进程设置以下环境变量。
 
 ```text
 PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
 PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 ```
 
-切换到客户端入口时将端口设为 8766。适配器按配置使用一个入口。实际验证使用 MCP Python SDK 1.30.0。配套 [操作 skill](skills/pigmee-workstation/SKILL.md) 可复制到个人 skills 目录。
+使用客户端入口时，将端口改为 `8766` 并重新进入世界。先调用 `pigmee.capabilities`，确认 `status` 为 `COMPLETED`，再用 `{"request":{}}` 调用 `pigmee.list`。若列表为空，检查当前世界的玩家 UUID 和授权范围。若收到 `UNAUTHORIZED`，核对入口和密钥。遇到 `RESPONSE_UNKNOWN`，先核对网关监听日志和原请求回执。
+
+在工作站总览中点击「终止 AI」可释放当前控制。要关闭后续接入，关闭对应的 HTTP 开关并重启服务端或重新进入世界。
+
+实际验证使用 MCP Python SDK 1.30.0。配套 [操作 skill](skills/pigmee-workstation/SKILL.md) 可复制到个人 skills 目录。
 
 ### 客户端辅助菜单
 
