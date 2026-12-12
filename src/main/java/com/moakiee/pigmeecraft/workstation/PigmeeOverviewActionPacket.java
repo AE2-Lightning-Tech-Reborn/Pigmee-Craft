@@ -14,10 +14,12 @@ public record PigmeeOverviewActionPacket(int action, UUID actorId) implements Cu
     public static final int REFRESH = 1;
     public static final int BIND = 2;
     public static final int CONTROL = 3;
-    public static final int TOGGLE_PARK = 4;
     public static final int STOP_AI = 5;
     public static final int RECOVER = 6;
     public static final int UNBIND = 7;
+    // Leave the old toggle opcode (4) unused so mixed versions cannot invert a request.
+    public static final int PARK = 8;
+    public static final int WAKE = 9;
 
     public static final Type<PigmeeOverviewActionPacket> TYPE =
             new Type<>(ResourceLocation.parse("pigmeecraft:pigmee_overview_action"));

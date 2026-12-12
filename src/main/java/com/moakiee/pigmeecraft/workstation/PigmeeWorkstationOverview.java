@@ -116,19 +116,24 @@ public final class PigmeeWorkstationOverview {
                     deliver(owner, manager, false, PigmeeWorkstationFailure.message(failure));
                 }
             }
-            case PigmeeOverviewActionPacket.TOGGLE_PARK -> {
+            case PigmeeOverviewActionPacket.PARK, PigmeeOverviewActionPacket.WAKE -> {
                 UUID id = packet.actorId();
                 if (id == null || !manager.ownedBy(id, owner.getUUID())) {
                     deliver(owner, manager, false, Component.translatable("gui.pigmeecraft.workstation_overview.not_owned"));
                     return;
                 }
                 try {
-                    if (manager.active(id) == null) {
-                        manager.activate(id);
-                    } else {
-                        manager.deactivate(id);
+                    boolean wake = packet.action() == PigmeeOverviewActionPacket.WAKE;
+                    var state = manager.store.records.get(id).state;
+                    if (state != PigmeeActorStore.State.ACTIVE && state != PigmeeActorStore.State.DORMANT) {
+                        deliver(owner, manager, false, Component.translatable("gui.pigmeecraft.workstation_overview.state_updated"));
+                        return;
                     }
-                    deliver(owner, manager, false, Component.translatable("gui.pigmeecraft.workstation_overview.state_updated"));
+                    if (wake && state == PigmeeActorStore.State.DORMANT) manager.activate(id);
+                    if (!wake && state == PigmeeActorStore.State.ACTIVE) manager.deactivate(id);
+                    deliver(owner, manager, false, Component.translatable(wake
+                            ? "gui.pigmeecraft.workstation_overview.awake"
+                            : "gui.pigmeecraft.workstation_overview.parked", shortId(id)));
                 } catch (IllegalStateException failure) {
                     deliver(owner, manager, false, PigmeeWorkstationFailure.message(failure));
                 }

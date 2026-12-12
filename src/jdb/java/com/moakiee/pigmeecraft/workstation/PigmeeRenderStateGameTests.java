@@ -130,14 +130,17 @@ public final class PigmeeRenderStateGameTests {
             h.assertTrue(mine.getUUID().equals(PigmeeRemoteControlItem.bound(owner.getMainHandItem())),
                     "overview bind updates held remote");
 
-            // Park and wake via overview action.
-            PigmeeWorkstationOverview.handleAction(owner, manager,
-                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.TOGGLE_PARK, mine.getUUID()));
-            h.assertTrue(manager.active(mine.getUUID()) == null, "overview park deactivates active Pigmee");
-
-            PigmeeWorkstationOverview.handleAction(owner, manager,
-                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.TOGGLE_PARK, mine.getUUID()));
-            h.assertTrue(manager.active(mine.getUUID()) != null, "overview wake reactivates parked Pigmee");
+            // A second click may arrive after the state has already changed.
+            for (int attempt = 0; attempt < 2; attempt++) {
+                PigmeeWorkstationOverview.handleAction(owner, manager,
+                        new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.PARK, mine.getUUID()));
+                h.assertTrue(manager.active(mine.getUUID()) == null, "repeated park keeps Pigmee dormant");
+            }
+            for (int attempt = 0; attempt < 2; attempt++) {
+                PigmeeWorkstationOverview.handleAction(owner, manager,
+                        new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.WAKE, mine.getUUID()));
+                h.assertTrue(manager.active(mine.getUUID()) != null, "repeated wake keeps Pigmee active");
+            }
 
             // Unbind via overview action.
             PigmeeWorkstationOverview.handleAction(owner, manager,

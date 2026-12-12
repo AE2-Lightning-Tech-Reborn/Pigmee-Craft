@@ -401,6 +401,8 @@
   "screen.pigmeecraft.pigmee_action.curios_unavailable": "No curio slots are available",
   "screen.pigmeecraft.pigmee_action.actor_dead": "Pigmee died",
   "tooltip.pigmeecraft.remote.overview": "Press [%s] for the workstation overview",
+  "gui.pigmeecraft.workstation_overview.awake": "Pigmee %s is awake",
+  "gui.pigmeecraft.workstation_overview.parked": "Pigmee %s is parked",
   "tooltip.pigmeecraft.pigmee_remote_control.bound": "Bound to Pigmee %s (use to control; sneak-use to park or recover)",
   "tooltip.pigmeecraft.pigmee_remote_control.unbound": "Use to open workstation overview, or sneak-use on your Pigmee to bind",
   "gui.pigmeecraft.workstation_overview.title": "Pigmee Workstation Overview",
