@@ -34,6 +34,7 @@ public final class PigmeeClientSetup {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PigmeeClientKeybinds::onClientTick);
         if (com.moakiee.pigmeecraft.config.PigmeeWorkstationStartup.enabled()) {
             var forgeBus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            forgeBus.addListener(PigmeeClientKeybinds::onRemoteTooltip);
             forgeBus.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientAudio.class);
             forgeBus.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientHttpGateway.class);
             forgeBus.register(com.moakiee.pigmeecraft.client.workstation.PigmeeClientIdentity.class);
