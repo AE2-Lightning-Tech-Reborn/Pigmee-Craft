@@ -1,0 +1,61 @@
+{
+  "credit": "Made with Blockbench, made by TedXenon",
+  "parent": "block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "pigmeecraft:block/leviathan_pigmee_fumo",
+    "particle": "pigmeecraft:block/leviathan_pigmee_fumo",
+    "armor": "pigmeecraft:block/leviathan_pigmee_fumo"
+  },
+  "elements": [
+    {
+      "name": "tail",
+      "from": [7, 5, 14.6],
+      "to": [9, 7, 16.9],
+      "faces": {
+        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "fluke",
+      "from": [5.65, 5.15, 16],
+      "to": [7.8, 6.65, 18.5],
+      "rotation": {
+        "axis": "y",
+        "angle": -22.5,
+        "origin": [6.725, 5.9, 17.25]
+      },
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "fluke",
+      "from": [8.2, 5.15, 16],
+      "to": [10.35, 6.65, 18.5],
+      "rotation": {
+        "axis": "y",
+        "angle": 22.5,
+        "origin": [9.275, 5.9, 17.25]
+      },
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "credit": "Made with Blockbench, made by TedXenon",
+  "parent": "block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "pigmeecraft:block/scylla_pigmee_fumo",
+    "particle": "pigmeecraft:block/scylla_pigmee_fumo",
+    "armor": "pigmeecraft:block/scylla_pigmee_fumo"
+  },
+  "elements": [
+    {
+      "name": "leg",
+      "from": [4.5, 0, 4],
+      "to": [6.5, 2, 6],
+      "faces": {
+        "north": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "east": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "south": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "west": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
+        "down": {"uv": [12.5, 4, 13.5, 5], "texture": "#0", "tintindex": 0}
+      }
+    },
+    {
+      "name": "leg",
+      "from": [9.5, 0, 4],
+      "to": [11.5, 2, 6],
+      "faces": {
+        "north": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
+        "east": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "south": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
+        "west": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
+        "down": {"uv": [13.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0}
+      }
+    },
+    {
+      "name": "leg",
+      "from": [4.5, 0, 11],
+      "to": [6.5, 2, 13],
+      "faces": {
+        "north": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
+        "east": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
+        "south": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
+        "west": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "down": {"uv": [12.5, 5, 13.5, 4], "texture": "#0", "tintindex": 0}
+      }
+    },
+    {
+      "name": "leg",
+      "from": [9.5, 0, 11],
+      "to": [11.5, 2, 13],
+      "faces": {
+        "north": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "east": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
+        "south": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "west": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
+        "down": {"uv": [13.5, 5, 12.5, 4], "texture": "#0", "tintindex": 0}
+      }
+    },
+    {
+      "name": "body",
+      "from": [4, 2, 2],
+      "to": [12, 10, 15],
+      "faces": {
+        "north": {"uv": [0, 6.5, 4, 10.5], "texture": "#0", "tintindex": 0},
+        "east": {"uv": [8, 0, 14.5, 4], "texture": "#0", "tintindex": 0},
+        "south": {"uv": [4, 6.5, 8, 10.5], "texture": "#0", "tintindex": 0},
+        "west": {"uv": [14.5, 0, 8, 4], "texture": "#0", "tintindex": 0},
+        "up": {"uv": [0, 0, 4, 6.5], "texture": "#0", "tintindex": 0},
+        "down": {"uv": [4, 0, 8, 6.5], "texture": "#0", "tintindex": 0}
+      }
+    },
+    {
+      "name": "nose",
+      "from": [6, 3, 1],
+      "to": [10, 6, 2],
+      "faces": {
+        "north": {"uv": [8, 4, 10, 5.5], "texture": "#0", "tintindex": 0},
+        "east": {"uv": [10, 4, 10.5, 5.5], "texture": "#0", "tintindex": 0},
+        "west": {"uv": [10, 4, 10.5, 5.5], "texture": "#0", "tintindex": 0},
+        "up": {"uv": [8, 5.5, 10, 6], "texture": "#0", "tintindex": 0},
+        "down": {"uv": [8, 6, 10, 6.5], "texture": "#0", "tintindex": 0}
+      }
+    },
+    {
+      "name": "sea fin",
+      "from": [3.15, 7.5, 2.75],
+      "to": [4.4, 11.3, 4.75],
+      "rotation": {
+        "axis": "z",
+        "angle": 22.5,
+        "origin": [3.775, 9.4, 3.75]
+      },
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "sea fin",
+      "from": [11.6, 7.5, 2.75],
+      "to": [12.85, 11.3, 4.75],
+      "rotation": {
+        "axis": "z",
+        "angle": -22.5,
+        "origin": [12.225, 9.4, 3.75]
+      },
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
+        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "storm jewel",
+      "from": [7, 7.7, 1.65],
+      "to": [9, 10.3, 2.45],
+      "faces": {
+        "north": {"uv": [12, 12, 16, 16], "texture": "#armor"},
+        "south": {"uv": [12, 12, 16, 16], "texture": "#armor"},
+        "east": {"uv": [12, 12, 16, 16], "texture": "#armor"},
+        "west": {"uv": [12, 12, 16, 16], "texture": "#armor"},
+        "up": {"uv": [12, 12, 16, 16], "texture": "#armor"},
+        "down": {"uv": [12, 12, 16, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "wave fin",
+      "from": [3, 4, 8],
+      "to": [4.4, 6.6, 13],
+      "rotation": {
+        "axis": "x",
+        "angle": -22.5,
+        "origin": [3.7, 5.3, 10.5]
+      },
+      "faces": {
+        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+      }
+    },
+    {
+      "name": "wave fin",
+      "from": [11.6, 4, 8],
+      "to": [13.0, 6.6, 13],
+      "rotation": {
+        "axis": "x",
+        "angle": -22.5,
+        "origin": [12.3, 5.3, 10.5]
+      },
+      "faces": {
+        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
+        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
+        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+      }
+    }
+  ]
+}

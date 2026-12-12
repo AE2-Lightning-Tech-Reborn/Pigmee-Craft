@@ -1,3 +1,12 @@
 {
-  "parent": "pigmeecraft:item/pigmee_fumo"
+  "parent": "pigmeecraft:block/remnant_pigmee_fumo",
+  "display": {
+    "head": {
+      "translation": [
+        0,
+        14,
+        0
+      ]
+    }
+  }
 }

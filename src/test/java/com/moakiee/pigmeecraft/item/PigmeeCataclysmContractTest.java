@@ -3,10 +3,13 @@ package com.moakiee.pigmeecraft.item;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +35,7 @@ final class PigmeeCataclysmContractTest {
             "guardian-pigmee");
 
     @Test
-    void allCataclysmPigmeesReuseStandardPigmeeModelsAndHaveLootAndLang() throws Exception {
+    void allCataclysmPigmeesHaveBossModelsLootAndLang() throws Exception {
         JsonObject zh = JsonParser.parseString(Files.readString(
                 Path.of("src/main/resources/assets/pigmeecraft/lang/zh_cn.json"))).getAsJsonObject();
         JsonObject en = JsonParser.parseString(Files.readString(
@@ -41,12 +44,19 @@ final class PigmeeCataclysmContractTest {
         assertTrue(zh.has("pigmeecraft.guide.pack.cataclysm"));
         assertTrue(en.has("pigmeecraft.guide.pack.cataclysm"));
 
+        Path assets = Path.of("src/main/resources/assets/pigmeecraft");
         for (String id : IDS) {
-            String blockstate = Files.readString(Path.of("src/main/resources/assets/pigmeecraft/blockstates/" + id + ".json"));
-            assertTrue(blockstate.contains("pigmeecraft:block/pigmee_fumo"), "Blockstate must reuse pigmee_fumo: " + id);
-
-            String itemModel = Files.readString(Path.of("src/main/resources/assets/pigmeecraft/models/item/" + id + ".json"));
-            assertTrue(itemModel.contains("pigmeecraft:item/pigmee_fumo"), "Item model must reuse pigmee_fumo: " + id);
+            String model = "pigmeecraft:block/" + id;
+            JsonObject variants = readJson(assets.resolve("blockstates/" + id + ".json")).getAsJsonObject("variants");
+            for (String facing : List.of("north", "east", "south", "west")) {
+                assertEquals(model, variants.getAsJsonObject("facing=" + facing).get("model").getAsString());
+            }
+            JsonObject item = readJson(assets.resolve("models/item/" + id + ".json"));
+            assertEquals(model, item.get("parent").getAsString());
+            JsonObject block = readJson(assets.resolve("models/block/" + id + ".json"));
+            assertEquals(model, block.getAsJsonObject("textures").get("armor").getAsString());
+            assertTrue(block.getAsJsonArray("elements").size() > 6, id);
+            assertTrue(Files.isRegularFile(assets.resolve("textures/block/" + id + ".png")), id);
 
             String loot = Files.readString(Path.of("src/main/resources/data/pigmeecraft/loot_table/blocks/" + id + ".json"));
             assertTrue(loot.contains("\"pigmeecraft:" + id + "\""), "Loot table missing item id: " + id);
@@ -55,6 +65,28 @@ final class PigmeeCataclysmContractTest {
             assertTrue(en.has("block.pigmeecraft." + id), "Missing en_us name for " + id);
             assertTrue(zh.has("tooltip.pigmeecraft." + id), "Missing concise zh_cn tooltip for " + id);
             assertTrue(en.has("tooltip.pigmeecraft." + id), "Missing concise en_us tooltip for " + id);
+        }
+    }
+
+    @Test
+    void animatedPartsReassembleTheCompletePigmee() throws IOException {
+        Path models = Path.of("src/main/resources/assets/pigmeecraft/models/block");
+        for (String boss : List.of("scylla", "maledictus", "leviathan")) {
+            String id = boss + "_pigmee_fumo";
+            JsonObject whole = readJson(models.resolve(id + ".json"));
+            List<JsonElement> remaining = new ArrayList<>();
+            whole.getAsJsonArray("elements").forEach(remaining::add);
+            List<String> parts = boss.equals("leviathan")
+                    ? List.of("body", "tail") : List.of("body", "left", "right");
+            for (String part : parts) {
+                JsonObject piece = readJson(models.resolve(id).resolve(part + ".json"));
+                assertEquals(whole.get("textures"), piece.get("textures"), id);
+                assertTrue(piece.getAsJsonArray("elements").size() > 0, id + "/" + part);
+                for (JsonElement element : piece.getAsJsonArray("elements")) {
+                    assertTrue(remaining.remove(element), id + "/" + part);
+                }
+            }
+            assertTrue(remaining.isEmpty(), id);
         }
     }
 
@@ -76,5 +108,9 @@ final class PigmeeCataclysmContractTest {
             assertTrue(enPage.contains("pigmeecraft:" + id), "English guide page missing item id: " + slug);
             assertTrue(zhPage.contains("pigmeecraft:" + id), "Chinese guide page missing item id: " + slug);
         }
+    }
+
+    private static JsonObject readJson(Path path) throws IOException {
+        return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
     }
 }
