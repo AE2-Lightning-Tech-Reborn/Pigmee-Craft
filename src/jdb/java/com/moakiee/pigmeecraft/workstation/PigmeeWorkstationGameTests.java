@@ -56,6 +56,32 @@ public final class PigmeeWorkstationGameTests {
     }
 
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 60)
+    public static void repeatedOverviewRequestsKeepTargetState(GameTestHelper h) {
+        var level = h.getLevel();
+        var manager = PigmeeWorkstationRuntime.manager(level.getServer());
+        var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2)));
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        var owner = realOwner(level, pos.add(2, 0, 0));
+        var mine = manager.create(owner.getUUID(), level, pos, 0.0F);
+        try {
+            // A second click may arrive after the state has already changed.
+            for (int attempt = 0; attempt < 2; attempt++) {
+                PigmeeWorkstationOverview.handleAction(owner, manager,
+                        new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.PARK, mine.getUUID()));
+                h.assertTrue(manager.active(mine.getUUID()) == null, "repeated park keeps Pigmee dormant");
+            }
+            for (int attempt = 0; attempt < 2; attempt++) {
+                PigmeeWorkstationOverview.handleAction(owner, manager,
+                        new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.WAKE, mine.getUUID()));
+                h.assertTrue(manager.active(mine.getUUID()) != null, "repeated wake keeps Pigmee active");
+            }
+        } finally {
+            manager.deactivate(mine.getUUID());
+        }
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 60)
     public static void lifecycleParkAndReactivatePreservesInventory(GameTestHelper h) {
         var level = h.getLevel();
         var manager = PigmeeWorkstationRuntime.manager(level.getServer());

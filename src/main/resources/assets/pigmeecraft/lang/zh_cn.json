@@ -449,6 +449,8 @@
   "screen.pigmeecraft.pigmee_action.curios_unavailable": "当前没有可用的饰品槽",
   "screen.pigmeecraft.pigmee_action.actor_dead": "猪咪已死亡",
   "tooltip.pigmeecraft.remote.overview": "按 [%s] 打开工作站总览",
+  "gui.pigmeecraft.workstation_overview.awake": "猪咪 %s 已唤醒",
+  "gui.pigmeecraft.workstation_overview.parked": "猪咪 %s 已停驻",
   "tooltip.pigmeecraft.pigmee_remote_control.bound": "已绑定猪咪 %s（右键接管，潜行右键停驻/领取遗物）",
   "tooltip.pigmeecraft.pigmee_remote_control.unbound": "右键打开工作站总览，或潜行右键自己的猪咪以绑定",
   "gui.pigmeecraft.workstation_overview.title": "猪咪工作站总览",

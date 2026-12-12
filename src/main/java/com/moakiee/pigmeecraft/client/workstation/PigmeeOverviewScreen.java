@@ -125,7 +125,8 @@ public final class PigmeeOverviewScreen extends Screen {
         parkButton = addRenderableWidget(new PigmeeButton(
                 rx + 95, topPos + 146, 89, 18, text("park"), b -> {
                     var entry = findSelected();
-                    if (entry != null) sendAction(PigmeeOverviewActionPacket.TOGGLE_PARK, entry.actorId());
+                    if (entry != null) sendAction("ACTIVE".equals(entry.state())
+                            ? PigmeeOverviewActionPacket.PARK : PigmeeOverviewActionPacket.WAKE, entry.actorId());
                 }));
         bindButton = addRenderableWidget(new PigmeeButton(
                 rx, topPos + 168, 89, 18, text("bind"), b -> {
