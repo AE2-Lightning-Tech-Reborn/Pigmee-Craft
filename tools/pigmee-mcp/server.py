@@ -3,9 +3,8 @@ import asyncio
 import json
 import os
 from typing import Any
-from urllib.error import HTTPError, URLError
+from http.client import HTTPConnection, HTTPException
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, ImageContent, TextContent
@@ -28,13 +27,17 @@ OPERATIONS = (
 
 def call_http(operation: str, request: dict[str, Any]) -> dict[str, Any]:
     address = os.environ.get("PIGMEE_GATEWAY_URL", "http://127.0.0.1:8765/v1/command")
-    parsed = urlsplit(address)
-    if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
-            or parsed.path != "/v1/command" or parsed.username or parsed.password
+    try:
+        parsed = urlsplit(address)
+        port = parsed.port
+    except ValueError:
+        return {"status": "INVALID_GATEWAY_ADDRESS"}
+    if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not port
+            or parsed.path != "/v1/command" or parsed.username is not None
             or parsed.query or parsed.fragment):
         return {"status": "INVALID_GATEWAY_ADDRESS"}
     token = os.environ.get("PIGMEE_GATEWAY_TOKEN", "")
-    if len(token) < 32:
+    if not 32 <= len(token) <= 256 or not all("!" <= c <= "~" for c in token):
         return {"status": "CREDENTIAL_REQUIRED"}
     if "operation" in request and request["operation"] != operation:
         return {"status": "INVALID_REQUEST"}
@@ -43,15 +46,19 @@ def call_http(operation: str, request: dict[str, Any]) -> dict[str, Any]:
     body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
     if len(body) > 8192:
         return {"status": "REQUEST_TOO_LARGE"}
-    http = Request(address, data=body, headers={"Authorization": "Bearer " + token,
-                                               "Content-Type": "application/json"}, method="POST")
+    # Connect directly so proxy settings and HTTP redirects cannot forward the local token.
+    connection = HTTPConnection("127.0.0.1", port, timeout=7)
     try:
-        with urlopen(http, timeout=7) as response:
+        connection.request("POST", parsed.path, body, {"Authorization": "Bearer " + token,
+                                                       "Content-Type": "application/json"})
+        with connection.getresponse() as response:
+            if 300 <= response.status < 400:
+                return {"status": "INVALID_RESPONSE"}
             raw = response.read(131073)
-    except HTTPError as error:
-        raw = error.read(131073)
-    except (URLError, TimeoutError, OSError):
+    except (HTTPException, OSError):
         return {"status": "RESPONSE_UNKNOWN"}
+    finally:
+        connection.close()
     if len(raw) > 131072:
         return {"status": "INVALID_RESPONSE"}
     try:

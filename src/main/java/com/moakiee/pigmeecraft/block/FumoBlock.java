@@ -142,9 +142,12 @@ public class FumoBlock extends Block implements EntityBlock {
         }
         // The native game mode fires and resolves RightClickBlock before calling this method.
         if (player instanceof net.minecraft.server.level.ServerPlayer owner) {
-            try { com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.activateWithController(owner, pos, hand); }
-            catch (IllegalStateException | IllegalArgumentException failed) {
-                owner.displayClientMessage(net.minecraft.network.chat.Component.literal(failed.getMessage()), true);
+            try {
+                com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.activateWithController(owner, pos, hand);
+                owner.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        "message.pigmeecraft.workstation.activated"), true);
+            } catch (IllegalStateException | IllegalArgumentException failed) {
+                owner.displayClientMessage(com.moakiee.pigmeecraft.workstation.PigmeeWorkstationFailure.message(failed), true);
                 return net.minecraft.world.ItemInteractionResult.FAIL;
             }
         }

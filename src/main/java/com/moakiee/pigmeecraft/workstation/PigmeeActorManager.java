@@ -111,7 +111,7 @@ public final class PigmeeActorManager {
         if (store.records.values().stream().filter(record -> record.owner.equals(owner) && record.state != PigmeeActorStore.State.DEAD
                 && !confirmedControllerRollback(record)).count()
                 + preparingOwners.getOrDefault(owner, 0)
-                >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxOwnedWorkstationActors()) throw new IllegalStateException("Owner workstation identity limit reached");
+                >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxOwnedWorkstationActors()) throw new PigmeeWorkstationFailure("owned_limit", "Owner workstation identity limit reached");
         checkActiveCapacity();
         UUID id;
         do { id = UUID.randomUUID(); } while (id.equals(owner) || store.records.containsKey(id));
@@ -155,7 +155,7 @@ public final class PigmeeActorManager {
             throw new IllegalStateException("Cannot activate " + record.state + ": " + record.diagnostic);
         }
         if (record.state == PigmeeActorStore.State.CARRIED && deployment == null) {
-            throw new IllegalStateException("Deploy this Pigmee from its carrier");
+            throw new PigmeeWorkstationFailure("carried", "Deploy this Pigmee from its carrier");
         }
         checkActiveCapacity();
         activating.add(id);
@@ -166,7 +166,7 @@ public final class PigmeeActorManager {
             if (server.getPlayerList().getPlayer(id) != null) throw new IllegalStateException("UUID in login list");
             ServerLevel level = deployment == null ? server.getLevel(ResourceKey.create(Registries.DIMENSION,
                     ResourceLocation.parse(record.playerData.getString("Dimension")))) : deployment.level();
-            if (level == null) throw new IllegalStateException("Saved dimension unavailable");
+            if (level == null) throw new PigmeeWorkstationFailure("dimension", "Saved dimension unavailable");
             if (deployment != null) deployment.verify(null);
             if (record.origin != null) {
                 ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION,
@@ -263,7 +263,7 @@ public final class PigmeeActorManager {
                 || !actor.isAlive() || actor.isRemoved() || actor.isPassenger() || actor.isVehicle()
                 || actor.processingAction() || actor.processingBodyTick() || actor.processingDeath()
                 || !PigmeeCarrierItem.empty(stack) || !canPackAt(owner, actor, level)) {
-            throw new IllegalStateException("Only the owner can pack a nearby, available Pigmee with an empty carrier");
+            throw new PigmeeWorkstationFailure("pack", "Only the owner can pack a nearby, available Pigmee with an empty carrier");
         }
         deactivate(id);
         checkAdmission();
@@ -288,7 +288,7 @@ public final class PigmeeActorManager {
         var record = store.records.get(claim.actor());
         if (record == null || !record.owner.equals(deployment.owner().getUUID())
                 || record.state != PigmeeActorStore.State.CARRIED || !claim.token().equals(record.carrierToken)) {
-            throw new IllegalStateException("Carrier is out of date or belongs to another owner");
+            throw new PigmeeWorkstationFailure("invalid_carrier", "Carrier is out of date or belongs to another owner");
         }
         activate(record.id, false, deployment);
         deployment.clear();
@@ -335,11 +335,14 @@ public final class PigmeeActorManager {
     }
 
     private void checkActiveCapacity() {
-        if (store.live.size() + activating.size() >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxActiveWorkstationActors()) throw new IllegalStateException("Active workstation body limit reached");
+        if (store.live.size() + activating.size() >= com.moakiee.pigmeecraft.config.PigmeeCommonConfig.maxActiveWorkstationActors()) throw new PigmeeWorkstationFailure("active_limit", "Active workstation body limit reached");
     }
 
     PigmeeServerPlayer resumeForControl(ServerPlayer owner, UUID id) {
         var record = require(id);
+        if (record.state == PigmeeActorStore.State.CARRIED) {
+            throw new PigmeeWorkstationFailure("carried", "Pigmee is " + record.state);
+        }
         if (record.state != PigmeeActorStore.State.DORMANT) throw new IllegalStateException("Pigmee is " + record.state);
         var position = record.playerData.getList("Pos", net.minecraft.nbt.Tag.TAG_DOUBLE);
         boolean sameDimension = owner.level().dimension().location().toString().equals(record.playerData.getString("Dimension"));
@@ -347,7 +350,7 @@ public final class PigmeeActorManager {
                 ? owner.distanceToSqr(position.getDouble(0), position.getDouble(1), position.getDouble(2)) <= PigmeeControlLeases.controlRangeSquared()
                 : PigmeeCrossDimensionView.supported(owner);
         if (owner.server != server || !inRange) {
-            throw new IllegalStateException("Parked Pigmee is outside the current control range or a compatible remote view is unavailable");
+            throw new PigmeeWorkstationFailure("range", "Parked Pigmee is outside the current control range or a compatible remote view is unavailable");
         }
         return activate(id);
     }
@@ -549,7 +552,7 @@ public final class PigmeeActorManager {
     private void verifyRecoveryOwner(ServerPlayer owner, UUID id) {
         checkAdmission();
         if (owner.server != server || !controls.canControl(owner, id)) {
-            throw new IllegalStateException("Pigmee recovery requires its owner and the bound remote");
+            throw new PigmeeWorkstationFailure("recover_bind", "Pigmee recovery requires its owner and the bound remote");
         }
     }
 

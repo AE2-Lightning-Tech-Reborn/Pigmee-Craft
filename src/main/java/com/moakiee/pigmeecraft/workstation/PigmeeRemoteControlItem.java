@@ -42,7 +42,7 @@ public final class PigmeeRemoteControlItem extends Item {
                 || PigmeeWorkstationRuntime.manager(owner.server).active(actor.getUUID()) != actor
                 || owner.level() != actor.level() || !owner.canInteractWithEntity(actor.getBoundingBox(), 0)
                 || !PigmeeWorkstationRuntime.manager(owner.server).ownedBy(actor.getUUID(), owner.getUUID())) {
-            throw new IllegalStateException("Only the owner can bind a nearby active Pigmee");
+            throw new PigmeeWorkstationFailure("bind", "Only the owner can bind a nearby active Pigmee");
         }
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putUUID(ACTOR, actor.getUUID()));
     }
@@ -63,9 +63,9 @@ public final class PigmeeRemoteControlItem extends Item {
             bind(owner, held, actor);
             owner.getInventory().setChanged();
             owner.containerMenu.broadcastChanges();
-            owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_bound", actor.getUUID().toString()), true);
+            owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_bound", actor.getUUID().toString().substring(0, 8)), true);
         }
-        catch (IllegalStateException failure) { owner.displayClientMessage(Component.literal(failure.getMessage()), true); }
+        catch (IllegalStateException failure) { owner.displayClientMessage(PigmeeWorkstationFailure.message(failure), true); }
         return InteractionResult.CONSUME;
     }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -89,7 +89,7 @@ public final class PigmeeRemoteControlItem extends Item {
                     owner.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_recovered",
                             recovery.received(), recovery.remaining()), true);
                 } catch (IllegalStateException failure) {
-                    owner.displayClientMessage(Component.literal(failure.getMessage()), true);
+                    owner.displayClientMessage(PigmeeWorkstationFailure.message(failure), true);
                 }
             } else {
                 owner.displayClientMessage(manager.death(id).message(), false);
@@ -99,13 +99,16 @@ public final class PigmeeRemoteControlItem extends Item {
         }
         try {
             if (owner.isShiftKeyDown()) {
-                if (manager.active(id) == null) manager.activate(id); else manager.deactivate(id);
+                boolean waking = manager.active(id) == null;
+                if (waking) manager.activate(id); else manager.deactivate(id);
+                owner.displayClientMessage(Component.translatable(waking
+                        ? "message.pigmeecraft.workstation.awake"
+                        : "message.pigmeecraft.workstation.parked", id.toString().substring(0, 8)), true);
             } else {
                 var lease = manager.controls().acquire(owner, id);
                 manager.controls().open(lease);
             }
-            owner.displayClientMessage(Component.literal(manager.status(id)), true);
-        } catch (IllegalStateException failure) { owner.displayClientMessage(Component.literal(failure.getMessage()), true); }
+        } catch (IllegalStateException failure) { owner.displayClientMessage(PigmeeWorkstationFailure.message(failure), true); }
         return InteractionResultHolder.consume(stack);
     }
 }

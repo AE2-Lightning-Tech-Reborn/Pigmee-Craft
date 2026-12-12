@@ -23,14 +23,14 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
+@GameTestHolder("pigmeecraft_workstation_disabled")
 @PrefixGameTestTemplate(false)
 public final class PigmeeWorkstationDisabledGameTests {
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 40)
-    public static void defaultDisabledRegistersNoItemsRecipesCommandsOrMixins(GameTestHelper h) {
-        h.assertTrue(!PigmeeWorkstationStartup.enabled(), "workstation startup flag defaults to false");
-        h.assertTrue(!PigmeeCommonConfig.workstationEnabled(), "workstation common config defaults to false");
-        h.assertTrue(!PigmeeWorkstationRuntime.enabled(), "workstation runtime defaults to false");
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void explicitlyDisabledRegistersNoItemsRecipesCommandsOrMixins(GameTestHelper h) {
+        h.assertTrue(!PigmeeWorkstationStartup.enabled(), "workstation startup flag is disabled");
+        h.assertTrue(!PigmeeCommonConfig.workstationEnabled(), "workstation common config is disabled");
+        h.assertTrue(!PigmeeWorkstationRuntime.enabled(), "workstation runtime is disabled");
         h.assertTrue(!PigmeeRemoteView.enabled(), "workstation remoteView stays false when module is disabled");
 
         h.assertTrue(PigmeeItems.PIGMEE_REMOTE_CONTROL == null, "remote control holder stays null when disabled");

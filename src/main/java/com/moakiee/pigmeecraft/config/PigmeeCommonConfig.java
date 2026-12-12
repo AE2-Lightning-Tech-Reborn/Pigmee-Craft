@@ -154,9 +154,9 @@ public final class PigmeeCommonConfig {
             builder.push("workstation");
             workstationEnabled = builder.comment(
                             "Enable the Pigmee Remote Workstation module (items, recipes, network channels, commands, chunk tickets, and mixins).",
-                            "Disabled by default. Requires a full game/server restart to take effect.")
+                            "Enabled by default. Requires a full game/server restart to take effect.")
                     .gameRestart()
-                    .define("enabled", false);
+                    .define("enabled", PigmeeWorkstationStartup.DEFAULT_ENABLED);
             workstationRemoteView = builder.comment(
                             "Enable same-dimension and cross-dimension remote camera/chunk viewing while controlling a Pigmee workstation.",
                             "Applies when workstation.enabled = true. Requires a full game/server restart to take effect.")

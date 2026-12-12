@@ -5,6 +5,7 @@ import com.moakiee.pigmeecraft.client.gui.PigmeeButton;
 import com.moakiee.pigmeecraft.client.gui.PigmeeUi;
 import com.moakiee.pigmeecraft.workstation.PigmeeOverviewActionPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeOverviewPacket;
+import com.moakiee.pigmeecraft.workstation.PigmeeRemoteControlItem;
 import com.moakiee.pigmeecraft.workstation.PigmeeVariant;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,32 +62,27 @@ public final class PigmeeOverviewScreen extends Screen {
 
     private void applyUpdate(PigmeeOverviewPacket packet) {
         this.data = packet;
-        if (packet.notice() != null && !packet.notice().getString().isEmpty()) {
-            this.localNotice = packet.notice();
-        }
-        if (selectedId == null || findSelected() == null) {
-            selectInitial();
-        }
-        clampPage();
+        localNotice = packet.notice() == null ? Component.empty() : packet.notice();
+        if (findSelected() == null) selectInitial();
         refreshWidgets();
     }
 
     private void selectInitial() {
-        if (data.heldBoundActor() != null) {
-            for (var entry : data.entries()) {
-                if (entry.actorId().equals(data.heldBoundActor())) {
-                    selectedId = entry.actorId();
-                    return;
-                }
-            }
+        selectedId = data.heldBoundActor();
+        if (findSelected() == null) {
+            selectedId = data.entries().isEmpty() ? null : data.entries().getFirst().actorId();
         }
-        selectedId = data.entries().isEmpty() ? null : data.entries().get(0).actorId();
     }
 
-    private void clampPage() {
-        int maxPage = Math.max(0, (data.entries().size() - 1) / PAGE_SIZE);
-        if (page > maxPage) page = maxPage;
-        if (page < 0) page = 0;
+    private void changePage(int delta) {
+        int start = (page + delta) * PAGE_SIZE;
+        if (start >= 0 && start < data.entries().size()) selectIndex(start);
+    }
+
+    private void selectIndex(int index) {
+        selectedId = data.entries().get(index).actorId();
+        localNotice = Component.empty();
+        refreshWidgets();
     }
 
     private PigmeeOverviewPacket.Entry findSelected() {
@@ -112,19 +108,9 @@ public final class PigmeeOverviewScreen extends Screen {
                     leftPos + 8, topPos + 37 + i * 22, 104, 20, Component.empty(), b -> selectSlot(slot))));
         }
         prevButton = addRenderableWidget(new PigmeeButton(
-                leftPos + 8, topPos + 172, 34, 18, Component.literal("<"), b -> {
-                    if (page > 0) {
-                        page--;
-                        refreshWidgets();
-                    }
-                }));
+                leftPos + 8, topPos + 172, 34, 18, Component.literal("<"), b -> changePage(-1)));
         nextButton = addRenderableWidget(new PigmeeButton(
-                leftPos + 78, topPos + 172, 34, 18, Component.literal(">"), b -> {
-                    if ((page + 1) * PAGE_SIZE < data.entries().size()) {
-                        page++;
-                        refreshWidgets();
-                    }
-                }));
+                leftPos + 78, topPos + 172, 34, 18, Component.literal(">"), b -> changePage(1)));
         refreshButton = addRenderableWidget(new PigmeeButton(
                 leftPos + 8, topPos + 195, 104, 18, text("refresh"),
                 b -> sendAction(PigmeeOverviewActionPacket.REFRESH, null)));
@@ -173,8 +159,7 @@ public final class PigmeeOverviewScreen extends Screen {
     private void selectSlot(int slot) {
         int index = page * PAGE_SIZE + slot;
         if (index >= 0 && index < data.entries().size()) {
-            selectedId = data.entries().get(index).actorId();
-            refreshWidgets();
+            selectIndex(index);
         }
     }
 
@@ -183,7 +168,9 @@ public final class PigmeeOverviewScreen extends Screen {
     }
 
     private void refreshWidgets() {
-        clampPage();
+        // Parking or waking a Pigmee can change its position in the sorted list.
+        var selected = findSelected();
+        page = selected == null ? 0 : data.entries().indexOf(selected) / PAGE_SIZE;
         for (int i = 0; i < PAGE_SIZE; i++) {
             int index = page * PAGE_SIZE + i;
             PigmeeButton btn = rowButtons.get(i);
@@ -202,7 +189,6 @@ public final class PigmeeOverviewScreen extends Screen {
         prevButton.active = page > 0;
         nextButton.active = (page + 1) * PAGE_SIZE < data.entries().size();
 
-        var selected = findSelected();
         boolean hasSelected = selected != null;
         controlButton.visible = hasSelected;
         parkButton.visible = hasSelected;
@@ -243,11 +229,15 @@ public final class PigmeeOverviewScreen extends Screen {
         copyButton.active = true;
         copyButton.setTooltip(Tooltip.create(text("copy_coords_tip")));
 
-        recoverButton.active = isDead && selected.recoverable();
+        boolean hasItems = isDead && selected.recoverable();
+        boolean offhandBound = minecraft.player != null
+                && minecraft.player.getOffhandItem().getItem() instanceof PigmeeRemoteControlItem
+                && selected.actorId().equals(PigmeeRemoteControlItem.bound(minecraft.player.getOffhandItem()));
+        recoverButton.active = hasItems && (boundHere || offhandBound);
         recoverButton.setHighlighted(recoverButton.active);
-        recoverButton.setTooltip(Tooltip.create(recoverButton.active
-                ? text("recover_tip")
-                : text("recover_unavailable")));
+        recoverButton.setTooltip(Tooltip.create(!hasItems ? text("recover_unavailable")
+                : recoverButton.active ? text("recover_tip")
+                : data.holdingRemote() ? Component.translatable("message.pigmeecraft.workstation.recover_bind") : text("need_remote")));
     }
 
     private static String stateTag(PigmeeOverviewPacket.Entry entry) {
@@ -379,14 +369,21 @@ public final class PigmeeOverviewScreen extends Screen {
                                     : text("remote.unbound");
             drawClipped(graphics, text("info_remote", remoteStatus), rx, y + 119, 184, PigmeeUi.MUTED);
 
-            if (!selected.detail().isEmpty()) {
+            if ("QUARANTINED".equals(selected.state())) {
+                drawClipped(graphics, text("quarantined_hint"), rx, y + 132, 184, PigmeeUi.ACCENT_TEXT);
+            } else if (!selected.detail().isEmpty()) {
                 drawClipped(graphics, Component.literal(selected.detail()), rx, y + 132, 184, PigmeeUi.ACCENT_TEXT);
             }
         }
 
         // Bottom notice line
         if (localNotice != null && !localNotice.getString().isEmpty()) {
-            drawClipped(graphics, localNotice, rx, y + 219, 184, PigmeeUi.ACCENT_TEXT);
+            int lineY = y + 212;
+            for (var line : font.split(localNotice, 184)) {
+                graphics.drawString(font, line, rx, lineY, PigmeeUi.ACCENT_TEXT, false);
+                lineY += 10;
+                if (lineY > y + 222) break;
+            }
         }
     }
 
@@ -420,13 +417,11 @@ public final class PigmeeOverviewScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY < 0 && (page + 1) * PAGE_SIZE < data.entries().size()) {
-            page++;
-            refreshWidgets();
+            changePage(1);
             return true;
         }
         if (scrollY > 0 && page > 0) {
-            page--;
-            refreshWidgets();
+            changePage(-1);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);

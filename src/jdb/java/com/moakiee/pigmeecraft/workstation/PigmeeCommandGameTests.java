@@ -52,6 +52,7 @@ public final class PigmeeCommandGameTests {
         owner.getInventory().setItem(0, new ItemStack(com.moakiee.pigmeecraft.registry.PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
         PigmeeRemoteControlItem.bind(owner, owner.getMainHandItem(), actor);
         var manual = manager.controls().acquire(owner, actor.getUUID());
+        h.assertTrue(owner.notified, "manual takeover notifies the owner that AI control ended");
         h.assertTrue(!dispatcher.controlsActor(actor.getUUID()) && manager.controls().isCurrent(owner, manual.token), "manual control revokes AI");
         var stop = controlled(dispatcher, "pigmee.stop", actor.getUUID(), lease);
         h.assertTrue(status(dispatcher.execute(owner.getUUID(), stop)).equals("STALE_SESSION"), "late AI input cannot reclaim control");
@@ -97,6 +98,11 @@ public final class PigmeeCommandGameTests {
         dispatcher.shutdown(); manager.deactivate(actor.getUUID()); h.succeed();
     }
     private static final class Principal extends ServerPlayer {
+        boolean notified;
+        @Override public void displayClientMessage(net.minecraft.network.chat.Component message, boolean overlay) {
+            notified = overlay && message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                    && text.getKey().equals("message.pigmeecraft.pigmee_preempted_ai");
+        }
         Principal(ServerLevel level) { super(level.getServer(), level, new GameProfile(UUID.randomUUID(), "CommandsQA"), ClientInformation.createDefault()); }
         @Override public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos pos) { return pos; }
     }

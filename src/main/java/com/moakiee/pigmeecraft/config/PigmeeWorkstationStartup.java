@@ -14,6 +14,7 @@ import net.neoforged.fml.loading.FMLPaths;
  * Minecraft gameplay classes or ModConfigSpec.
  */
 public final class PigmeeWorkstationStartup {
+    static final boolean DEFAULT_ENABLED = true;
     public static final String CONFIG_FILE_NAME = "pigmeecraft-common.toml";
     public static final String LEGACY_ENABLE_PROPERTY = "pigmeecraft.pigmeeP0";
     public static final String LEGACY_REMOTE_VIEW_PROPERTY = "pigmeecraft.pigmeeRemoteView";
@@ -29,12 +30,7 @@ public final class PigmeeWorkstationStartup {
     }
 
     public static boolean remoteViewEnabled() {
-        Decision decision = startup();
-        if (!decision.enabled()) {
-            return false;
-        }
-        String override = System.getProperty(LEGACY_REMOTE_VIEW_PROPERTY);
-        return override != null ? Boolean.parseBoolean(override) : decision.remoteViewDefault();
+        return resolveRemoteView(startup(), System.getProperty(LEGACY_REMOTE_VIEW_PROPERTY));
     }
 
     private static Decision startup() {
@@ -50,28 +46,27 @@ public final class PigmeeWorkstationStartup {
     static Decision resolve(Path configFile, String enableProperty) {
         Boolean configEnabled = null;
         Boolean configRemoteView = null;
-        if (configFile != null && Files.isRegularFile(configFile)) {
+        if (configFile != null && !Files.notExists(configFile)) {
             try (var reader = Files.newBufferedReader(configFile)) {
                 Config parsed = new TomlParser().parse(reader);
                 configEnabled = readBoolean(parsed, "workstation.enabled");
                 configRemoteView = readBoolean(parsed, "workstation.remoteView");
             } catch (Exception error) {
+                configEnabled = false;
                 LogUtils.getLogger().warn(
                         "Failed to read {} during workstation startup gate; keeping workstation disabled",
                         configFile,
                         error);
             }
         }
-        boolean enabledByConfig = Boolean.TRUE.equals(configEnabled);
+        boolean enabledByConfig = configEnabled == null ? DEFAULT_ENABLED : configEnabled;
         boolean enabled = enableProperty != null ? Boolean.parseBoolean(enableProperty) : enabledByConfig;
         if (!enabled) {
             return new Decision(false, false);
         }
-        // Preserve legacy -Dpigmeecraft.pigmeeP0=true behavior (remoteView opt-in via property)
-        // while enabling remoteView by default when a player activates workstation.enabled = true.
-        boolean remoteViewDefault = enabledByConfig
-                ? (configRemoteView == null || configRemoteView)
-                : false;
+        // Legacy probes that force the module on without an explicit TOML opt-in start in local mode.
+        boolean legacyOnly = enableProperty != null && !Boolean.TRUE.equals(configEnabled);
+        boolean remoteViewDefault = !legacyOnly && !Boolean.FALSE.equals(configRemoteView);
         return new Decision(true, remoteViewDefault);
     }
 
@@ -86,7 +81,7 @@ public final class PigmeeWorkstationStartup {
 
     private static Boolean readBoolean(Config config, String path) {
         Object value = config.get(path);
-        return value instanceof Boolean flag ? flag : null;
+        return value == null ? null : Boolean.TRUE.equals(value);
     }
 
     private static Path defaultConfigPath() {

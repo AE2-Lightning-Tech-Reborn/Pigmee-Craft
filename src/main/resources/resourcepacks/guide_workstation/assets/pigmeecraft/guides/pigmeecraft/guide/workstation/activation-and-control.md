@@ -18,7 +18,7 @@ Use a <ItemLink id="pigmeecraft:pigmee_remote_control" /> to bind and operate yo
 
 ## Activating & Binding
 
-1. **Place a Plushie**: Place a <ItemLink id="pigmeecraft:pigmee_fumo" />, <ItemLink id="pigmeecraft:hyperdimensional_pigmee_fumo" />, or <ItemLink id="pigmeecraft:creative_pigmee_fumo" /> in the world.
+1. **Place a Plushie**: Place a <ItemLink id="pigmeecraft:pigmee_fumo" />, <ItemLink id="pigmeecraft:hyperdimensional_pigmee_fumo" />, or <ItemLink id="pigmeecraft:creative_pigmee_fumo" /> with two clear blocks above it.
 2. **Activate It**: Right-click the placed plushie with a <ItemLink id="pigmeecraft:pigmee_core" /> (consumes 1 core in survival; free in creative; refunded if blocked by claim protection). The plushie becomes a live Pigmee body with its own saved identity.
 3. **Bind the Remote**: Stand near your active Pigmee and **sneak-right-click** it with the <ItemLink id="pigmeecraft:pigmee_remote_control" />, or **right-click an unbound remote** to open the **Workstation Overview** panel and bind from the list.
 4. **Take Over**: **Right-click** the bound remote to enter first-person control. If the Pigmee is currently parked, right-clicking wakes it up automatically.
@@ -27,7 +27,7 @@ Use a <ItemLink id="pigmeecraft:pigmee_remote_control" /> to bind and operate yo
 ## Workstation Overview Panel
 
 - **How to Open**: **Right-click an unbound remote**, or assign any key to <KeyBind id="key.pigmeecraft.open_workstation_overview" /> (unbound by default) in Controls to open the overview anytime.
-- **What You Can Do**: View all of your owned Pigmees—variant, status (Active, Parked, In Carrier, Dead, AI Controlled), dimension, coordinates, and health—plus one-click **Take Over**, **Park / Wake**, **Bind / Unbind**, **Stop AI**, **Copy Coords**, and **Claim Items** for archived death recovery.
+- **What You Can Do**: View all of your owned Pigmees—variant, status (Active, Parked, In Carrier, Dead, AI Controlled), dimension, coordinates, and health—plus one-click **Take Over**, **Park / Wake**, **Bind / Unbind**, **Stop AI**, **Copy Coords**, and **Claim Items** for archived death recovery. To claim items, hold a remote bound to the deceased Pigmee.
 
 > **Range**: With `workstation.remoteView` enabled (default when the module is on), same-dimension control reaches **1,024 blocks** and supports **cross-dimension takeover** (up to 25 chunks around the Pigmee). With `remoteView = false`, same-dimension range is 32 blocks.
 

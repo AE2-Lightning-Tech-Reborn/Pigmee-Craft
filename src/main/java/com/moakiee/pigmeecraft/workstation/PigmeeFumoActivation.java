@@ -62,7 +62,7 @@ public final class PigmeeFumoActivation {
         var controllerSnapshot = controller.copy();
         if (entry == Entry.CONTROLLER && !isController(controller)) throw new IllegalStateException("A held workstation controller is required");
         if (!level.hasChunkAt(pos) || !level.mayInteract(owner, pos) || !owner.canInteractWithBlock(pos, 0)) {
-            throw new IllegalStateException("Activation target is unloaded, protected or out of reach");
+            throw new PigmeeWorkstationFailure("access", "Activation target is unloaded, protected or out of reach");
         }
         var source = level.getBlockState(pos);
         PigmeeVariant variant = PigmeeVariant.fromBlock(source);
@@ -70,10 +70,10 @@ public final class PigmeeFumoActivation {
         var feet = Vec3.atBottomCenterOf(pos.above());
         if (pos.getY() + 3 >= level.getMaxBuildHeight() || !level.getWorldBorder().isWithinBounds(pos)
                 || !level.noCollision(new AABB(feet.x - .3, feet.y, feet.z - .3, feet.x + .3, feet.y + 1.8, feet.z + .3))) {
-            throw new IllegalStateException("No safe player-sized activation space above Fumo");
+            throw new PigmeeWorkstationFailure("space", "No safe player-sized activation space above Fumo");
         }
         if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, source, owner)).isCanceled()) {
-            throw new IllegalStateException("Activation denied by block protection event");
+            throw new PigmeeWorkstationFailure("protected", "Activation denied by block protection event");
         }
         verifyOwner(owner, level, pos, entry, hand, controller, controllerSnapshot, creative);
         // Event handlers can change the source. Never overwrite that change.

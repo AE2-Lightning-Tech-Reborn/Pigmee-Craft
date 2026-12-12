@@ -14,7 +14,7 @@ The Pigmee Remote Workstation includes an opt-in **loopback HTTP / SSE gateway**
 
 - **Disabled by Default**: Both the server and client gateways are off by default and open no network ports.
 - **Loopback Only**: When enabled, listeners bind exclusively to `127.0.0.1` and reject browser requests carrying an `Origin` header.
-- **Separate Secret Files**: Tokens live in standalone local files rather than inside `pigmeecraft-common.toml` or `pigmeecraft-client.toml`, so config files remain safe to share. Every token must be **32–256** non-whitespace characters.
+- **Separate Secret Files**: Tokens live in standalone local files rather than inside `pigmeecraft-common.toml` or `pigmeecraft-client.toml`, so config files remain safe to share. Every token must be **32–256** visible ASCII characters.
 - **Ownership & Human Priority**: Each credential can only operate Pigmees owned by its configured player (and can optionally be scoped to specific `actor_ids` and `operations`). **Right-clicking your bound remote immediately reclaims manual control and terminates any active AI session.**
 - **Double Opt-In for Offline Work**: Server API commands require the owner to be online unless both `workstation.allowOfflineTasks = true` in `pigmeecraft-common.toml` and `allow_offline: true` on the credential entry are enabled.
 
@@ -26,6 +26,8 @@ The Pigmee Remote Workstation includes an opt-in **loopback HTTP / SSE gateway**
 | **Client Gateway** | `127.0.0.1:8766` | Acting as the connected player plus **client assistive UI** (inspecting the open remote menu, clicks/drags, and bounded PNG screenshots) | `[workstation.api]` in `config/pigmeecraft-client.toml` |
 
 ## Enabling via Config Files
+
+Activate a Pigmee and choose one gateway. Run the MCP adapter on the same computer as the gateway. Generate a token locally with `python -c "import secrets; print(secrets.token_hex(32))"`. Edit existing TOML entries in place.
 
 ### 1. Server Gateway
 
@@ -46,15 +48,14 @@ Then create `config/pigmeecraft-workstation-credentials.json` with a 32+ charact
     {
       "owner_id": "your-player-uuid",
       "token": "replace-with-a-32-plus-character-random-secret",
-      "actor_ids": ["optional: limit to specific Pigmee UUIDs"],
-      "operations": ["optional: limit to specific operation names"],
+      "operations": ["pigmee.list", "pigmee.status"],
       "allow_offline": false
     }
   ]
 }
 ```
 
-Omit `actor_ids` or `operations` to permit all owned Pigmees or all supported operations (empty arrays are rejected). `PIGMEE_HTTP_CREDENTIALS` and `-Dpigmeecraft.pigmeeServerHttp` / `-Dpigmeecraft.pigmeeServerHttpPort` still override config values when set.
+Admins can find the full owner UUID with `/pigmee_workstation list`. This example grants list and status access only. To enable AI control, add the actions you want plus `pigmee.acquire`, `pigmee.heartbeat`, `pigmee.release`, and `pigmee.receipt` to `operations`. Use `actor_ids` to restrict access to specific Pigmee UUIDs. Omitted scopes allow all. Empty arrays are rejected. Restart the server after saving.
 
 ### 2. Client Gateway
 
@@ -71,15 +72,17 @@ Write a single 32+ character secret token into `config/pigmeecraft-workstation-c
 
 ## Connecting the MCP Adapter & HTTP / SSE Overview
 
-To connect an MCP-compatible AI client, download the companion Python MCP adapter (`tools/pigmee-mcp`) and setup instructions from [Pigmee Craft GitHub](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft). Configure your MCP client to launch `server.py` with:
+Get `tools/pigmee-mcp` from [Pigmee Craft](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft) and run `python -m pip install -r requirements.txt` in that folder. Configure your AI client to start `server.py` as a stdio MCP server with the same Python interpreter and these environment variables.
 
 ```text
 PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
 PIGMEE_GATEWAY_TOKEN=matching-secret-token
 ```
 
-Switch the port to `8766` when targeting the client gateway. Both gateways expose:
+For the client gateway, use port `8766` and rejoin the world. Check that `pigmee.capabilities` returns `COMPLETED`. Call `pigmee.list` with `{"request":{}}` to see your authorized Pigmees. If you receive `UNAUTHORIZED`, check the port and token.
 
-- **Unified REST (`/api/v1/*`) & Legacy (`POST /v1/command`)**: Capability and actor queries, lease acquisition/heartbeat/transfer/release, and idempotent `request_id` actions and async tasks.
-- **Live SSE Stream (`GET /api/v1/events`)**: Scoped `lease`, `loading`, `task`, and `death` events with `Last-Event-ID` replay.
-- **Core Capabilities**: World observation (`pigmee.observe` / `inspect` / `hazards`), 64-block bounded pathfinding & building (`move_to` / `place` / `break` / `interact`), native containers & runtime recipes (`menu` / `transfer` / `recipes.query`), AE2 terminals/patterns/crafting/memory cards, Mekanism machine side config, and client assistive UI (`ui_inspect` / `ui_action`).
+Choose **Stop AI** in the overview to end the current control session. To disable access, turn the gateway off and restart the server or rejoin the world.
+
+- **Unified REST (`/api/v1/*`) & Commands (`POST /v1/command`)**: Capability and actor queries, lease acquisition/heartbeat/transfer/release, and idempotent `request_id` actions and async tasks.
+- **Live SSE Stream (`GET /api/v1/events`)**: Server-side `lease`, `loading`, `task`, and `death` events with `Last-Event-ID` replay.
+- **Core Capabilities**: World observation (`pigmee.observe` / `pigmee.inspect` / `pigmee.hazards`), 64-block bounded pathfinding & building (`pigmee.move_to` / `pigmee.place` / `pigmee.break` / `pigmee.interact`), native containers & runtime recipes (`pigmee.menu` / `pigmee.transfer` / `recipes.query`), AE2 terminals/patterns/crafting/memory cards, Mekanism machine side config, and client assistive UI (`pigmee.ui_inspect` / `pigmee.ui_action`).

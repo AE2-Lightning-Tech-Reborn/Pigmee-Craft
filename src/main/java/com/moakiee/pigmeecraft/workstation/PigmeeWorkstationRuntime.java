@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** Opt-in workstation runtime, server lifecycle, and control-session coordination. */
+/** Workstation runtime, server lifecycle, and control-session coordination. */
 public final class PigmeeWorkstationRuntime {
     private static final Map<MinecraftServer, PigmeeActorManager> MANAGERS = new IdentityHashMap<>();
 
@@ -131,7 +131,7 @@ public final class PigmeeWorkstationRuntime {
             if (owner.isFakePlayer()) return 0;
             var actor = manager(source.getServer()).create(owner.getUUID(), owner.serverLevel(),
                     owner.position().add(0, 0, 2), owner.getYRot());
-            source.sendSuccess(() -> Component.literal("P0 survival body: " + actor.getUUID()), false);
+            source.sendSuccess(() -> Component.literal("Survival Pigmee: " + actor.getUUID()), false);
             return 1;
         }));
         root.then(Commands.literal("activate_fumo").then(Commands.argument("pos", BlockPosArgument.blockPos())

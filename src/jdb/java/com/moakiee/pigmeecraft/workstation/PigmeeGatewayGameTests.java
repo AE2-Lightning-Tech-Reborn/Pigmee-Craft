@@ -22,6 +22,21 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeGatewayGameTests {
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void badPortOverrideLeavesGameRunning(GameTestHelper h) {
+        var prop = PigmeeGatewaySettings.SERVER_PORT_PROP;
+        String previous = System.setProperty(prop, "invalid");
+        try {
+            var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer());
+            manager.startGateway();
+            h.assertTrue(manager.httpPort() == -1, "invalid port disables only the gateway");
+            h.succeed();
+        } finally {
+            if (previous == null) System.clearProperty(prop);
+            else System.setProperty(prop, previous);
+        }
+    }
+
     private static final java.util.List<PigmeeHttpEndpoint> endpoints = new java.util.ArrayList<>();
     @SubscribeEvent public static void stopping(ServerStoppingEvent event) { for (var endpoint : endpoints) endpoint.close(); endpoints.clear(); }
     @GameTest(template = "empty", timeoutTicks = 1000)

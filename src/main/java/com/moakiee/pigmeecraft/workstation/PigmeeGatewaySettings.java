@@ -103,8 +103,8 @@ public final class PigmeeGatewaySettings {
         }
         for (int i = 0; i < token.length(); i++) {
             char c = token.charAt(i);
-            if (Character.isWhitespace(c) || Character.isISOControl(c)) {
-                throw new IllegalArgumentException("HTTP token must not contain whitespace or control characters");
+            if (c < 0x21 || c > 0x7e) {
+                throw new IllegalArgumentException("HTTP token must use visible ASCII characters");
             }
         }
         return token;

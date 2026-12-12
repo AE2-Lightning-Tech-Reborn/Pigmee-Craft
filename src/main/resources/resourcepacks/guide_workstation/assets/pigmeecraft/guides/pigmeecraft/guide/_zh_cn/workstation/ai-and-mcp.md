@@ -14,7 +14,7 @@ navigation:
 
 - **默认关闭**：服务端与客户端 API 网关默认均为关闭状态，不会监听任何端口。
 - **仅限本机回环**：开启后只绑定 `127.0.0.1`，拒绝带有浏览器 `Origin` 请求头的跨域访问，避免网页脚本越权调用。
-- **密钥与配置分离**：凭据保存在独立的本地文件中，不写入 `pigmeecraft-common.toml` 或 `pigmeecraft-client.toml`，方便分享整合包配置而不泄露密钥；所有 Token 须为 **32–256 位**无空白字符的随机串。
+- **密钥与配置分离**：凭据保存在独立的本地文件中，不写入 `pigmeecraft-common.toml` 或 `pigmeecraft-client.toml`，方便分享整合包配置而不泄露密钥；所有 Token 须为 **32–256 个可见 ASCII 字符**组成的随机串。
 - **严格所有权与人工优先**：每个凭据只能控制对应玩家的猪咪（可进一步限定具体猪咪 UUID 与允许的操作集合）；**玩家随时右键已绑定的遥控器即可立即夺回控制权并终止原 AI 会话**。
 - **离线作业双锁**：服务端入口默认要求所有者在线；如需无人在线作业，须同时在 `pigmeecraft-common.toml` 开启 `workstation.allowOfflineTasks = true` 并在对应凭据条目中显式设置 `allow_offline: true`。
 
@@ -26,6 +26,8 @@ navigation:
 | **客户端网关** | `127.0.0.1:8766` | 以当前在线玩家身份转发命令，并支持**客户端辅助界面**（读取当前遥控菜单、点击／拖动与低分辨率截图） | `config/pigmeecraft-client.toml` 中的 `[workstation.api]` |
 
 ## 通过配置文件启用
+
+先激活一只猪咪，选择上表中的一个入口。MCP 适配器与网关需要在同一台电脑上运行。可用 `python -c "import secrets; print(secrets.token_hex(32))"` 在本机生成密钥。直接修改已有配置项，避免重复添加表头。
 
 ### 1. 服务端网关
 
@@ -44,17 +46,16 @@ credentialsFile = "pigmeecraft-workstation-credentials.json"
 {
   "owners": [
     {
-      "owner_id": "你的玩家 UUID",
-      "token": "替换为至少32位随机安全密钥",
-      "actor_ids": ["可选：限定允许控制的猪咪 UUID"],
-      "operations": ["可选：限定允许的操作名"],
+      "owner_id": "当前存档中的玩家 UUID",
+      "token": "替换为本机生成的密钥",
+      "operations": ["pigmee.list", "pigmee.status"],
       "allow_offline": false
     }
   ]
 }
 ```
 
-省略 `actor_ids` 或 `operations` 表示允许该所有者的全部猪咪或全部已实现操作（不要传入空数组）。环境变量 `PIGMEE_HTTP_CREDENTIALS` 与 JVM 参数 `-Dpigmeecraft.pigmeeServerHttp` / `-Dpigmeecraft.pigmeeServerHttpPort` 仍可用作覆盖。
+管理员可以用 `/pigmee_workstation list` 查看所有者的完整 UUID。上例只允许查看列表和状态。要让 AI 操作猪咪，需在 `operations` 中加入具体操作及 `pigmee.acquire`、`pigmee.heartbeat`、`pigmee.release` 和 `pigmee.receipt`。可以用 `actor_ids` 数组限定猪咪 UUID。省略范围字段表示允许全部，空数组无效。保存后重启服务端。
 
 ### 2. 客户端网关
 
@@ -71,15 +72,17 @@ tokenFile = "pigmeecraft-workstation-client-token.txt"
 
 ## 连接 MCP 适配器与 HTTP / SSE 能力
 
-如需接入支持 MCP 的 AI 客户端，可前往 [Pigmee Craft GitHub](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft) 获取配套的 Python MCP 适配器（位于 `tools/pigmee-mcp`）与详细安装说明。配置 MCP 客户端启动 `server.py` 并设置环境变量：
+从 [Pigmee Craft](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft) 获取 `tools/pigmee-mcp`，在该目录用 `python -m pip install -r requirements.txt` 安装依赖。在 AI 客户端添加 stdio 类型的 MCP 服务，用同一 Python 解释器启动 `server.py`，设置以下环境变量。
 
 ```text
 PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
 PIGMEE_GATEWAY_TOKEN=与所选入口一致的密钥
 ```
 
-切换到客户端入口时，将端口改为 `8766`。网关同时暴露：
+选择客户端入口时将端口改为 `8766`，重新进入世界。调用 `pigmee.capabilities` 确认返回 `COMPLETED`，再用 `{"request":{}}` 调用 `pigmee.list`，核对授权的猪咪。出现 `UNAUTHORIZED` 时检查密钥和端口。
 
-- **统一 REST 接口（`/api/v1/*`）与兼容入口（`POST /v1/command`）**：查询能力与状态、申请／续期／转移／释放租约、提交带 `request_id` 去重的世界交互与异步任务。
-- **实时事件流（`GET /api/v1/events`）**：按主体与代理范围推送 `lease`、`loading`、`task`、`death` 等 SSE 事件，支持 `Last-Event-ID` 断线补取。
-- **核心工具范围**：环境与目标观察（`pigmee.observe` / `inspect` / `hazards`）、64 格有界寻路与施工（`move_to` / `place` / `break` / `interact`）、原生容器与运行时配方查询（`menu` / `transfer` / `recipes.query`）、AE2 终端／样板／合成与记忆卡配置、Mekanism 侧面配置，以及客户端菜单辅助（`ui_inspect` / `ui_action`）。
+在总览中点击**终止 AI**可结束当前控制。要关闭接入，请关闭对应网关并重启服务端或重新进入世界。
+
+- **REST 接口（`/api/v1/*`）与命令入口（`POST /v1/command`）**：查询能力与状态、申请／续期／转移／释放租约、提交带 `request_id` 去重的世界交互与异步任务。
+- **实时事件流（`GET /api/v1/events`）**：服务端按授权范围推送 `lease`、`loading`、`task`、`death` 等 SSE 事件，支持 `Last-Event-ID` 断线补取。
+- **核心工具范围**：环境与目标观察（`pigmee.observe` / `pigmee.inspect` / `pigmee.hazards`）、64 格有界寻路与施工（`pigmee.move_to` / `pigmee.place` / `pigmee.break` / `pigmee.interact`）、原生容器与运行时配方查询（`pigmee.menu` / `pigmee.transfer` / `recipes.query`）、AE2 终端／样板／合成与记忆卡配置、Mekanism 侧面配置，以及客户端菜单辅助（`pigmee.ui_inspect` / `pigmee.ui_action`）。

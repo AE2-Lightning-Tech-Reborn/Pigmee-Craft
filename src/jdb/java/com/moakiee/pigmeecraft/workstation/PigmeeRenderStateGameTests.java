@@ -113,6 +113,12 @@ public final class PigmeeRenderStateGameTests {
             var useUnbound = owner.getMainHandItem().use(level, owner, net.minecraft.world.InteractionHand.MAIN_HAND);
             h.assertTrue(useUnbound.getResult().consumesAction(), "unbound remote right-click opens overview");
 
+            owner.setPos(0, 100, 0);
+            PigmeeWorkstationOverview.handleAction(owner, manager,
+                    new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.CONTROL, mine.getUUID()));
+            h.assertTrue(PigmeeRemoteControlItem.bound(owner.getMainHandItem()) == null,
+                    "failed out-of-range control leaves the held remote unbound");
+
             // Bind via overview action, verify ownership check blocks outsider's Pigmee.
             PigmeeWorkstationOverview.handleAction(owner, manager,
                     new PigmeeOverviewActionPacket(PigmeeOverviewActionPacket.BIND, foreign.getUUID()));

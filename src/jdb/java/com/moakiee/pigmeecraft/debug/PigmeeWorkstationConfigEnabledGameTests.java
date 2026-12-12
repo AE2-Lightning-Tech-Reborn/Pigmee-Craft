@@ -24,6 +24,8 @@ public final class PigmeeWorkstationConfigEnabledGameTests {
         h.assertTrue(PigmeeWorkstationStartup.enabled(), "workstation startup flag enabled from config");
         h.assertTrue(PigmeeCommonConfig.workstationEnabled(), "common config reflects enabled = true");
         h.assertTrue(PigmeeWorkstationRuntime.enabled(), "workstation runtime active");
+        h.assertTrue(!PigmeeCommonConfig.serverHttpEnabled() && !PigmeeCommonConfig.allowOfflineWorkstationTasks(),
+                "default workstation keeps HTTP and offline tasks disabled");
         h.assertTrue(PigmeeRemoteView.enabled(), "remoteView defaults to true when enabled via config");
 
         h.assertTrue(PigmeeItems.PIGMEE_REMOTE_CONTROL != null, "remote control holder registered");

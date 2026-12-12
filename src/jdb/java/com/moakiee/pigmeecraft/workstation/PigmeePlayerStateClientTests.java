@@ -2,6 +2,9 @@ package com.moakiee.pigmeecraft.workstation;
 
 import com.moakiee.pigmeecraft.client.workstation.PigmeeControlScreen;
 import com.moakiee.pigmeecraft.client.workstation.PigmeeHandRenderAccess;
+import com.moakiee.pigmeecraft.client.workstation.PigmeeOverviewScreen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import java.nio.file.Files;
 import java.util.UUID;
@@ -169,6 +172,7 @@ public final class PigmeePlayerStateClientTests {
                 case 15 -> {
                     if (!(mc.screen instanceof com.moakiee.pigmeecraft.client.workstation.PigmeeOverviewScreen) || ticks - since < 20) return;
                     net.minecraft.client.Screenshot.grab(mc.gameDirectory, "pigmee-overview.png", mc.getMainRenderTarget(), message -> {});
+                    verifyOverviewSelection(mc);
                     mc.screen.onClose();
                     server(() -> { var target = owner().serverLevel().getEntity(targetId); if (target != null) target.discard(); manager().deactivate(actorId); manager().deactivate(otherId); });
                 }
@@ -177,6 +181,28 @@ public final class PigmeePlayerStateClientTests {
             phase++;
         } catch (Throwable failure) { finish(failure); }
     }
+    private static void verifyOverviewSelection(Minecraft mc) {
+        var entries = new java.util.ArrayList<PigmeeOverviewPacket.Entry>();
+        for (int i = 0; i < 7; i++) {
+            entries.add(new PigmeeOverviewPacket.Entry(UUID.randomUUID(), 0, i == 6 ? "DEAD" : "ACTIVE",
+                    "Pigmee " + i, "minecraft:overworld", 0, 100, 0, 20, 20, 0, i == 6, ""));
+        }
+        var dead = entries.getLast().actorId();
+        mc.setScreen(new PigmeeOverviewScreen(new PigmeeOverviewPacket(
+                entries, 8, 6, true, true, dead, true, Component.empty())));
+        var buttons = mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+        var recover = buttons.stream().filter(b -> b.getMessage().getString().equals(
+                Component.translatable("gui.pigmeecraft.workstation_overview.recover").getString())).findFirst().orElseThrow();
+        var prev = buttons.stream().filter(b -> b.getMessage().getString().equals("<")).findFirst().orElseThrow();
+        require(prev.active && recover.active, "bound Pigmee selected on second page");
+        prev.onPress();
+        require(!prev.active && !recover.active, "paging selects a visible Pigmee");
+        mc.screen.mouseScrolled(0, 0, 0, -1);
+        require(prev.active && recover.active, "scrolling selects the next page");
+        PigmeeOverviewScreen.receive(new PigmeeOverviewPacket(entries, 8, 6, true, true, null, false, Component.empty()));
+        require(!recover.active, "claiming requires a bound remote");
+    }
+
     private static net.minecraft.server.level.ServerPlayer owner() { return Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayer(ownerId); }
     private static com.moakiee.pigmeecraft.client.workstation.PigmeeRenderPlayer view() { return ((PigmeeHandRenderAccess) Minecraft.getInstance().gameRenderer.itemInHandRenderer).pigmeecraft$renderPlayer(); }
     private static PigmeeActorManager manager() { return PigmeeWorkstationRuntime.manager(owner().server); }

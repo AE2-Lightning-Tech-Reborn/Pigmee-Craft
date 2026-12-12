@@ -61,6 +61,10 @@ final class PigmeeGatewaySettingsTest {
         assertThrows(IllegalArgumentException.class,
                 () -> PigmeeGatewaySettings.validateToken("0123456789abcdef 0123456789abcdef"));
 
+        assertThrows(IllegalArgumentException.class, () -> PigmeeGatewaySettings.validateToken("x".repeat(257)));
+        assertThrows(IllegalArgumentException.class, () -> PigmeeGatewaySettings.validateToken(VALID_TOKEN + "密"));
+        assertEquals("x".repeat(256), PigmeeGatewaySettings.validateToken("x".repeat(256)));
+
         Path emptyFile = configDir.resolve("empty.txt");
         Files.writeString(emptyFile, "# comment only\n   \n");
         var cfg = PigmeeGatewaySettings.resolveClient(null, null, null, true, 8766, "empty.txt", configDir);

@@ -18,7 +18,7 @@ item_ids:
 
 ## 激活与绑定步骤
 
-1. **放置猪咪玩偶**：在世界中放下一只 <ItemLink id="pigmeecraft:pigmee_fumo" />、<ItemLink id="pigmeecraft:hyperdimensional_pigmee_fumo" /> 或 <ItemLink id="pigmeecraft:creative_pigmee_fumo" />。
+1. **放置猪咪玩偶**：放下一只 <ItemLink id="pigmeecraft:pigmee_fumo" />、<ItemLink id="pigmeecraft:hyperdimensional_pigmee_fumo" /> 或 <ItemLink id="pigmeecraft:creative_pigmee_fumo" />，在玩偶上方留出两格空间。
 2. **激活为工作站**：手持 <ItemLink id="pigmeecraft:pigmee_core" /> 右键该玩偶（生存模式消耗 1 个猪咪核心，创造模式免耗；若激活被保护插件拦截则不扣料）。原玩偶会转化为拥有独立身体与存档的猪咪。
 3. **绑定遥控器**：手持 <ItemLink id="pigmeecraft:pigmee_remote_control" /> 靠近自己的活动猪咪**潜行右键**绑定，或者**普通右键未绑定的遥控器**打开**工作站总览面板**一键绑定与管理。
 4. **进入接管**：**普通右键**已绑定的遥控器即可切入猪咪第一人称视角开始遥控；如果目标猪咪当前已停驻，普通右键会自动唤醒并接管。
@@ -27,7 +27,7 @@ item_ids:
 ## 工作站总览面板
 
 - **打开方式**：**普通右键未绑定的遥控器**，或在控制设置中为 <KeyBind id="key.pigmeecraft.open_workstation_overview" /> 绑定任意按键（默认未绑定）后随时按快捷键打开。
-- **支持操作**：集中查看名下全部猪咪的类型、状态（活动中／已停驻／携带袋中／已死亡／AI 控制中）、维度、坐标与生命值；支持一键**接管**、**停驻／唤醒**、**绑定／解绑手持遥控器**、**终止 AI 控制**、**复制坐标**以及**领取死亡存档遗物**。
+- **支持操作**：集中查看名下全部猪咪的类型、状态（活动中／已停驻／携带袋中／已死亡／AI 控制中）、维度、坐标与生命值；支持一键**接管**、**停驻／唤醒**、**绑定／解绑手持遥控器**、**终止 AI 控制**、**复制坐标**以及**领取死亡存档遗物**。领取前，请先将手持遥控器绑定到对应的猪咪。
 
 > **有效范围**：默认开启远端视野时，同维度最远 **1024 格** 且支持**跨维度实时接管**（跨维度显示猪咪周围最多 25 个区块）。关闭 `workstation.remoteView` 时，同维度遥控范围为 32 格。
 
