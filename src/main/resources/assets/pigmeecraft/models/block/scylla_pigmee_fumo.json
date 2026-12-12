@@ -3,7 +3,10 @@
   "credit": "Made with Blockbench, made by TedXenon",
   "parent": "block/block",
   "render_type": "cutout",
-  "texture_size": [32, 32],
+  "texture_size": [
+    64,
+    64
+  ],
   "textures": {
     "0": "pigmeecraft:block/scylla_pigmee_fumo",
     "particle": "pigmeecraft:block/scylla_pigmee_fumo",
@@ -12,238 +15,1217 @@
   "elements": [
     {
       "name": "leg",
-      "from": [4.5, 0, 4],
-      "to": [6.5, 2, 6],
+      "from": [
+        4.5,
+        0,
+        4
+      ],
+      "to": [
+        6.5,
+        2,
+        6
+      ],
       "faces": {
-        "north": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [12.5, 4, 13.5, 5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.25,
+            2.0,
+            6.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "leg",
-      "from": [9.5, 0, 4],
-      "to": [11.5, 2, 6],
+      "from": [
+        9.5,
+        0,
+        4
+      ],
+      "to": [
+        11.5,
+        2,
+        6
+      ],
       "faces": {
-        "north": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [13.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "leg",
-      "from": [4.5, 0, 11],
-      "to": [6.5, 2, 13],
+      "from": [
+        4.5,
+        0,
+        11
+      ],
+      "to": [
+        6.5,
+        2,
+        13
+      ],
       "faces": {
-        "north": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [11.5, 4, 10.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [12.5, 5, 13.5, 4], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.75,
+            2.0,
+            5.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.25,
+            2.5,
+            6.75,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "leg",
-      "from": [9.5, 0, 11],
-      "to": [11.5, 2, 13],
+      "from": [
+        9.5,
+        0,
+        11
+      ],
+      "to": [
+        11.5,
+        2,
+        13
+      ],
       "faces": {
-        "north": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [11.5, 4, 12.5, 5], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [10.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [12.5, 4, 11.5, 5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [13.5, 5, 12.5, 4], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5.75,
+            2.0,
+            6.25,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            6.25,
+            2.0,
+            5.75,
+            2.5
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6.75,
+            2.5,
+            6.25,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "body",
-      "from": [4, 2, 2],
-      "to": [12, 10, 15],
+      "from": [
+        4,
+        2,
+        2
+      ],
+      "to": [
+        12,
+        10,
+        15
+      ],
       "faces": {
-        "north": {"uv": [0, 6.5, 4, 10.5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [8, 0, 14.5, 4], "texture": "#0", "tintindex": 0},
-        "south": {"uv": [4, 6.5, 8, 10.5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [14.5, 0, 8, 4], "texture": "#0", "tintindex": 0},
-        "up": {"uv": [0, 0, 4, 6.5], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [4, 0, 8, 6.5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            0.0,
+            3.25,
+            2.0,
+            5.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            4.0,
+            0.0,
+            7.25,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            2.0,
+            3.25,
+            4.0,
+            5.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            7.25,
+            0.0,
+            4.0,
+            2.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            3.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            2.0,
+            0.0,
+            4.0,
+            3.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
       "name": "nose",
-      "from": [6, 3, 1],
-      "to": [10, 6, 2],
+      "from": [
+        6,
+        3,
+        1
+      ],
+      "to": [
+        10,
+        6,
+        2
+      ],
       "faces": {
-        "north": {"uv": [8, 4, 10, 5.5], "texture": "#0", "tintindex": 0},
-        "east": {"uv": [10, 4, 10.5, 5.5], "texture": "#0", "tintindex": 0},
-        "west": {"uv": [10, 4, 10.5, 5.5], "texture": "#0", "tintindex": 0},
-        "up": {"uv": [8, 5.5, 10, 6], "texture": "#0", "tintindex": 0},
-        "down": {"uv": [8, 6, 10, 6.5], "texture": "#0", "tintindex": 0}
+        "north": {
+          "uv": [
+            4.0,
+            2.0,
+            5.0,
+            2.75
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5.0,
+            2.0,
+            5.25,
+            2.75
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5.0,
+            2.0,
+            5.25,
+            2.75
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            4.0,
+            2.75,
+            5.0,
+            3.0
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            4.0,
+            3.0,
+            5.0,
+            3.25
+          ],
+          "texture": "#0",
+          "tintindex": 0
+        }
       }
     },
     {
-      "name": "serpent neck",
-      "from": [3.65, 8.5, 7],
-      "to": [5.15, 12.0, 8.5],
+      "name": "sea_fin_left",
+      "from": [
+        3.3,
+        7.6,
+        2.7
+      ],
+      "to": [
+        4.2,
+        11.1,
+        4.5
+      ],
       "rotation": {
         "axis": "z",
         "angle": 22.5,
-        "origin": [4.4, 10.25, 7.75]
+        "origin": [
+          3.75,
+          9.3,
+          3.6
+        ]
       },
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            4.0,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            4.0,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            4.0,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            4.0,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            4.0,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            4.0,
+            8.0,
+            4.5,
+            9.0
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "serpent neck",
-      "from": [10.85, 8.5, 7],
-      "to": [12.35, 12.0, 8.5],
+      "name": "sea_fin_right",
+      "from": [
+        11.8,
+        7.6,
+        2.7
+      ],
+      "to": [
+        12.7,
+        11.1,
+        4.5
+      ],
       "rotation": {
         "axis": "z",
         "angle": -22.5,
-        "origin": [11.6, 10.25, 7.75]
+        "origin": [
+          12.25,
+          9.3,
+          3.6
+        ]
       },
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            4.5,
+            8.0,
+            4.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            4.5,
+            8.0,
+            4.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            4.5,
+            8.0,
+            4.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            4.5,
+            8.0,
+            4.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            4.5,
+            8.0,
+            4.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            4.5,
+            8.0,
+            4.0,
+            9.0
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "serpent",
-      "from": [2.15, 11.35, 5.25],
-      "to": [5.15, 13.75, 8.75],
+      "name": "storm_bezel",
+      "from": [
+        6.85,
+        8.2,
+        1.75
+      ],
+      "to": [
+        9.15,
+        10.2,
+        2.3
+      ],
       "faces": {
-        "north": {"uv": [8, 12, 12, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            5.5,
+            8.0,
+            6.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            8.0,
+            6.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            5.5,
+            8.0,
+            6.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            5.5,
+            8.0,
+            6.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            5.5,
+            8.0,
+            6.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            8.0,
+            6.0,
+            8.75
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "serpent",
-      "from": [10.85, 11.35, 5.25],
-      "to": [13.85, 13.75, 8.75],
+      "name": "storm_pearl",
+      "from": [
+        7.25,
+        8.5,
+        1.55
+      ],
+      "to": [
+        8.75,
+        9.9,
+        1.9
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
-        "north": {"uv": [8, 12, 12, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "west": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            4.75,
+            8.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            4.75,
+            8.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            4.75,
+            8.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            4.75,
+            8.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            4.75,
+            8.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            4.75,
+            8.0,
+            5.25,
+            8.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "sea fin",
-      "from": [3.15, 7.5, 2.75],
-      "to": [4.4, 11.3, 4.75],
+      "name": "wave_fin_left",
+      "from": [
+        3.4,
+        4.4,
+        7.9
+      ],
+      "to": [
+        4.0,
+        6.7,
+        12.7
+      ],
+      "rotation": {
+        "axis": "x",
+        "angle": -22.5,
+        "origin": [
+          3.7,
+          5.5,
+          10.3
+        ]
+      },
+      "faces": {
+        "west": {
+          "uv": [
+            0.0,
+            9.75,
+            1.25,
+            10.5
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            1.25,
+            9.75,
+            0.0,
+            10.5
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            0.25,
+            9.75,
+            1.25,
+            10.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            10.25,
+            1.0,
+            10.5
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "wave_fin_right",
+      "from": [
+        12.0,
+        4.4,
+        7.9
+      ],
+      "to": [
+        12.6,
+        6.7,
+        12.7
+      ],
+      "rotation": {
+        "axis": "x",
+        "angle": -22.5,
+        "origin": [
+          12.3,
+          5.5,
+          10.3
+        ]
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            1.25,
+            9.75,
+            0.0,
+            10.5
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            9.75,
+            1.25,
+            10.5
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            0.25,
+            9.75,
+            1.25,
+            10.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            10.25,
+            1.0,
+            10.5
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "serpent_neck_left",
+      "from": [
+        3.7,
+        8.5,
+        7.0
+      ],
+      "to": [
+        5.1,
+        11.9,
+        8.4
+      ],
       "rotation": {
         "axis": "z",
         "angle": 22.5,
-        "origin": [3.775, 9.4, 3.75]
+        "origin": [
+          4.4,
+          10.2,
+          7.7
+        ]
       },
       "faces": {
-        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "sea fin",
-      "from": [11.6, 7.5, 2.75],
-      "to": [12.85, 11.3, 4.75],
+      "name": "serpent_head_left",
+      "from": [
+        2.25,
+        11.3,
+        5.2
+      ],
+      "to": [
+        5.15,
+        13.6,
+        8.7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            8.0,
+            0.75,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            8.0,
+            0.75,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            8.0,
+            2.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.0,
+            8.0,
+            1.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.25,
+            8.0,
+            3.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            2.25,
+            8.0,
+            3.0,
+            9.0
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "serpent_eyes_left",
+      "from": [
+        2.5,
+        12.2,
+        5.1
+      ],
+      "to": [
+        4.9,
+        13.0,
+        5.3
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.25
+          ],
+          "texture": "#armor"
+        }
+      }
+    },
+    {
+      "name": "serpent_neck_right",
+      "from": [
+        10.9,
+        8.5,
+        7.0
+      ],
+      "to": [
+        12.3,
+        11.9,
+        8.4
+      ],
       "rotation": {
         "axis": "z",
         "angle": -22.5,
-        "origin": [12.225, 9.4, 3.75]
+        "origin": [
+          11.6,
+          10.2,
+          7.7
+        ]
       },
       "faces": {
-        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            3.25,
+            8.0,
+            3.75,
+            9.0
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "storm jewel",
-      "from": [7, 7.7, 1.65],
-      "to": [9, 10.3, 2.45],
+      "name": "serpent_head_right",
+      "from": [
+        10.85,
+        11.3,
+        5.2
+      ],
+      "to": [
+        13.75,
+        13.6,
+        8.7
+      ],
       "faces": {
-        "north": {"uv": [12, 12, 16, 16], "texture": "#armor"},
-        "south": {"uv": [12, 12, 16, 16], "texture": "#armor"},
-        "east": {"uv": [12, 12, 16, 16], "texture": "#armor"},
-        "west": {"uv": [12, 12, 16, 16], "texture": "#armor"},
-        "up": {"uv": [12, 12, 16, 16], "texture": "#armor"},
-        "down": {"uv": [12, 12, 16, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            0.0,
+            8.0,
+            0.75,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            8.0,
+            0.75,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "east": {
+          "uv": [
+            2.0,
+            8.0,
+            1.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            1.0,
+            8.0,
+            2.0,
+            8.75
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            2.25,
+            8.0,
+            3.0,
+            9.0
+          ],
+          "texture": "#armor"
+        },
+        "down": {
+          "uv": [
+            2.25,
+            8.0,
+            3.0,
+            9.0
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "wave fin",
-      "from": [3, 4, 8],
-      "to": [4.4, 6.6, 13],
-      "rotation": {
-        "axis": "x",
-        "angle": -22.5,
-        "origin": [3.7, 5.3, 10.5]
+      "name": "serpent_eyes_right",
+      "from": [
+        11.1,
+        12.2,
+        5.1
+      ],
+      "to": [
+        13.5,
+        13.0,
+        5.3
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
       },
       "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
-      }
-    },
-    {
-      "name": "wave fin",
-      "from": [11.6, 4, 8],
-      "to": [13.0, 6.6, 13],
-      "rotation": {
-        "axis": "x",
-        "angle": -22.5,
-        "origin": [12.3, 5.3, 10.5]
-      },
-      "faces": {
-        "north": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "north": {
+          "uv": [
+            0.0,
+            9.0,
+            0.75,
+            9.25
+          ],
+          "texture": "#armor"
+        }
       }
     }
   ],
   "display": {
     "ground": {
-      "translation": [0, 2, 0],
-      "scale": [0.6, 0.6, 0.6]
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
     },
     "gui": {
-      "rotation": [23, -145, 0],
-      "translation": [0, 1.45, 0],
-      "scale": [0.91, 0.91, 0.91]
+      "rotation": [
+        23,
+        -145,
+        0
+      ],
+      "translation": [
+        0,
+        1.45,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
     },
     "fixed": {
-      "rotation": [-90, 0, 0],
-      "translation": [0, 0, -7]
+      "rotation": [
+        -90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        -7
+      ]
     }
   }
 }

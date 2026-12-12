@@ -7,14 +7,22 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.model.data.ModelData;
 
 final class CataclysmPigmeeRenderer {
+    private static final RandomSource RAND = RandomSource.create();
     // Pivots use the same 16-unit coordinates as the north-facing JSON models.
     private record Part(Variant variant, ResourceLocation model, Axis axis, float x, float y, float z,
                         int period, float amplitude, float phase) {
@@ -62,10 +70,45 @@ final class CataclysmPigmeeRenderer {
                 poses.mulPose(part.axis.rotationDegrees(angle));
                 poses.translate(-part.x / 16, -part.y / 16, -part.z / 16);
             }
-            FlyingPigmeeRendererHelper.renderModelQuads(models.getModel(part.model), poses.last(),
-                    vertices, light, overlay, false);
+            renderPartQuads(models.getModel(part.model), poses.last(), vertices, light, overlay);
             poses.popPose();
         }
         poses.popPose();
+    }
+
+    private static void renderPartQuads(BakedModel model, PoseStack.Pose pose, VertexConsumer vertices,
+                                        int packedLight, int overlay) {
+        if (model == Minecraft.getInstance().getModelManager().getMissingModel()) {
+            return;
+        }
+        RenderType rt = RenderType.cutout();
+        for (Direction dir : Direction.values()) {
+            RAND.setSeed(42L);
+            putQuads(pose, vertices, model.getQuads(null, dir, RAND, ModelData.EMPTY, rt), packedLight, overlay);
+        }
+        RAND.setSeed(42L);
+        putQuads(pose, vertices, model.getQuads(null, null, RAND, ModelData.EMPTY, rt), packedLight, overlay);
+    }
+
+    private static void putQuads(PoseStack.Pose pose, VertexConsumer vertices, List<BakedQuad> quads,
+                                 int packedLight, int overlay) {
+        for (BakedQuad quad : quads) {
+            boolean emissive = !quad.isShade();
+            float shade = emissive ? 1.0F : shadeFor(quad);
+            int quadLight = emissive ? LightTexture.FULL_BRIGHT : packedLight;
+            vertices.putBulkData(pose, quad, shade, shade, shade, quadLight, overlay);
+        }
+    }
+
+    private static float shadeFor(BakedQuad quad) {
+        if (quad.getDirection() == null) {
+            return 1.0F;
+        }
+        return switch (quad.getDirection()) {
+            case DOWN -> 0.55F;
+            case UP -> 1.0F;
+            case NORTH, SOUTH -> 0.85F;
+            case EAST, WEST -> 0.72F;
+        };
     }
 }

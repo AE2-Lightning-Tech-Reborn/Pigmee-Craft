@@ -2,6 +2,10 @@
   "credit": "Made with Blockbench, made by TedXenon",
   "parent": "block/block",
   "render_type": "cutout",
+  "texture_size": [
+    64,
+    64
+  ],
   "textures": {
     "0": "pigmeecraft:block/maledictus_pigmee_fumo",
     "particle": "pigmeecraft:block/maledictus_pigmee_fumo",
@@ -9,57 +13,180 @@
   },
   "elements": [
     {
-      "name": "ghost wing",
-      "from": [11.55, 6.9, 6],
-      "to": [13.55, 12.6, 10.5],
+      "name": "ghost_wing_right",
+      "from": [
+        12.15,
+        7.2,
+        5.6
+      ],
+      "to": [
+        12.65,
+        13.1,
+        10.4
+      ],
       "rotation": {
         "axis": "z",
         "angle": -22.5,
-        "origin": [12.55, 9.75, 8.25]
+        "origin": [
+          12.4,
+          9.5,
+          8.0
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
       },
       "faces": {
-        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "east": {
+          "uv": [
+            1.25,
+            9.0,
+            0.0,
+            10.5
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            9.0,
+            1.25,
+            10.5
+          ],
+          "texture": "#armor"
+        },
+        "north": {
+          "uv": [
+            4.0,
+            9.0,
+            4.25,
+            10.0
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            4.0,
+            9.0,
+            4.25,
+            9.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "feather",
-      "from": [11.5, 5.7, 8],
-      "to": [13.3, 10.1, 12.3],
+      "name": "feather_right",
+      "from": [
+        12.1,
+        6.0,
+        8.3
+      ],
+      "to": [
+        12.55,
+        10.7,
+        12.2
+      ],
       "rotation": {
         "axis": "z",
         "angle": -22.5,
-        "origin": [12.4, 7.9, 10.15]
+        "origin": [
+          12.32,
+          8.0,
+          10.2
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
       },
       "faces": {
-        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "south": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "east": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "west": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "up": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "down": {"uv": [0, 12, 4, 16], "texture": "#armor"}
+        "east": {
+          "uv": [
+            2.5,
+            9.0,
+            1.5,
+            10.25
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            1.5,
+            9.0,
+            2.5,
+            10.25
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            4.0,
+            9.0,
+            4.25,
+            9.5
+          ],
+          "texture": "#armor"
+        }
       }
     },
     {
-      "name": "pinion",
-      "from": [11.65, 4.65, 10.4],
-      "to": [13.1, 8.2, 13.6],
+      "name": "pinion_right",
+      "from": [
+        12.05,
+        4.9,
+        10.7
+      ],
+      "to": [
+        12.5,
+        8.6,
+        14.0
+      ],
       "rotation": {
         "axis": "z",
         "angle": -22.5,
-        "origin": [12.375, 6.425, 12.0]
+        "origin": [
+          12.28,
+          6.7,
+          12.2
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
       },
       "faces": {
-        "north": {"uv": [0, 12, 4, 16], "texture": "#armor"},
-        "south": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "east": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "west": {"uv": [12, 6.5, 16, 10.5], "texture": "#armor"},
-        "up": {"uv": [4, 12, 8, 16], "texture": "#armor"},
-        "down": {"uv": [4, 12, 8, 16], "texture": "#armor"}
+        "east": {
+          "uv": [
+            3.75,
+            9.0,
+            2.75,
+            10.0
+          ],
+          "texture": "#armor"
+        },
+        "west": {
+          "uv": [
+            2.75,
+            9.0,
+            3.75,
+            10.0
+          ],
+          "texture": "#armor"
+        },
+        "up": {
+          "uv": [
+            4.0,
+            9.0,
+            4.25,
+            9.5
+          ],
+          "texture": "#armor"
+        }
       }
     }
   ]
