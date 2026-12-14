@@ -72,8 +72,12 @@ public final class LegacyPigmeeIds {
         return remap(id, PATHS.get("registry_paths"));
     }
 
+    static Set<String> advancementPaths() {
+        return PATHS.get("advancement_paths");
+    }
+
     public static ResourceLocation advancementId(ResourceLocation id) {
-        return remap(id, PATHS.get("advancement_paths"));
+        return remap(id, advancementPaths());
     }
 
     public static ResourceLocation recipeId(ResourceLocation id) {

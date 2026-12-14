@@ -3,23 +3,25 @@ package com.moakiee.pigmeecraft.migration;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import net.minecraft.resources.ResourceLocation;
-
-import java.util.ArrayList;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Migrates loaded advancement JSON before vanilla discards unrecognized advancement IDs. */
 public final class LegacyProgressMigration {
+    private static final Map<String, String> ADVANCEMENT_IDS = LegacyPigmeeIds.advancementPaths().stream()
+            .collect(Collectors.toUnmodifiableMap(path -> "ae2lt:" + path, path -> "pigmeecraft:" + path));
+
     private LegacyProgressMigration() {}
 
     public static JsonElement migrate(JsonElement input) {
         if (!input.isJsonObject()) return input;
-        JsonObject result = input.getAsJsonObject().deepCopy();
-        for (String oldKey : new ArrayList<>(result.keySet())) {
-            ResourceLocation id = ResourceLocation.tryParse(oldKey);
-            if (id == null) continue;
-            String newKey = LegacyPigmeeIds.advancementId(id).toString();
-            if (oldKey.equals(newKey)) continue;
-            JsonElement oldProgress = result.remove(oldKey);
+        JsonObject original = input.getAsJsonObject();
+        JsonObject result = original;
+        for (var mapping : ADVANCEMENT_IDS.entrySet()) {
+            if (!original.has(mapping.getKey())) continue;
+            if (result == original) result = original.deepCopy();
+            String newKey = mapping.getValue();
+            JsonElement oldProgress = result.remove(mapping.getKey());
             if (!result.has(newKey)) {
                 result.add(newKey, oldProgress);
             } else if (oldProgress.isJsonObject() && result.get(newKey).isJsonObject()) {
