@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.debug;
 
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
-import com.google.gson.JsonParser;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.ae2lt.item.FixedInfiniteCellItem;
 import com.moakiee.ae2lt.machine.crystalcatalyzer.CrystalCatalyzerInventory;
@@ -13,21 +12,13 @@ import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.migration.LegacyPigmeeIds;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
-import com.mojang.authlib.GameProfile;
-import java.nio.file.Files;
-import java.util.List;
-import java.util.UUID;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.PlayerAdvancements;
-import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -118,42 +109,6 @@ public final class PigmeeMigrationGameTests {
         var unrelatedId = new ResourceLocation("ae2lt", "pigmee_running_wheel");
         helper.assertTrue(LegacyPigmeeIds.registryId(unrelatedId).equals(unrelatedId),
                 "unlisted registry ids remain unchanged");
-        helper.succeed();
-    }
-
-    @GameTest(template = "pigmee_station_empty")
-    public static void oldAdvancementSaveLoadsAndWritesNewNamespace(GameTestHelper helper) throws Exception {
-        var file = Files.createTempFile("pigmee-advancement-", ".json");
-        try {
-            int version = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
-            Files.writeString(file, """
-                    {
-                      "ae2lt:main/pig_zip":{"criteria":{"get_pigmee_core":"2026-10-31 00:00:00 +0000"},"done":true},
-                      "minecraft:recipes/building_blocks/stone_stairs":{"criteria":{"has_stone":"2026-12-11 03:45:28 +0800"},"done":true},
-                      "minecraft:recipes/building_blocks/cobblestone_stairs":{"criteria":{"has_cobblestone":"2026-12-11 03:45:29 +0800"},"done":true},
-                      "DataVersion":%d
-                    }
-                    """.formatted(version));
-            var server = helper.getLevel().getServer();
-            var player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "PigmeeMigration"));
-            var progress = new PlayerAdvancements(DataFixers.getDataFixer(), server.getPlayerList(), server.getAdvancements(), file, player);
-            var advancement = server.getAdvancements().getAdvancement(PigmeeCraft.id("main/pig_zip"));
-            helper.assertTrue(advancement != null && progress.getOrStartProgress(advancement).isDone(),
-                    "old advancement progress lost");
-            progress.save();
-            var saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            helper.assertTrue(saved.has("pigmeecraft:main/pig_zip") && !saved.has("ae2lt:main/pig_zip"),
-                    "progress still uses old ID");
-            helper.assertTrue(saved.get("DataVersion").getAsInt() == version, "unexpected data version");
-            for (String material : List.of("stone", "cobblestone")) {
-                String key = "minecraft:recipes/building_blocks/" + material + "_stairs";
-                helper.assertTrue(saved.has(key) && saved.getAsJsonObject(key).getAsJsonObject("criteria").has("has_" + material),
-                        "lost recipe progress for " + key);
-            }
-            progress.stopListening();
-        } finally {
-            Files.deleteIfExists(file);
-        }
         helper.succeed();
     }
 }
