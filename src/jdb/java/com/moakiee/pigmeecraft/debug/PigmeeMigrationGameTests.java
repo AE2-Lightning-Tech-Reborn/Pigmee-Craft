@@ -1,6 +1,5 @@
 package com.moakiee.pigmeecraft.debug;
 
-import com.google.gson.JsonParser;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Items;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.api.config.Actionable;
@@ -15,10 +14,7 @@ import com.moakiee.pigmeecraft.migration.LegacyPigmeeIds;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeecraft.logic.research.*;
 import com.moakiee.pigmeecraft.registry.*;
-import com.mojang.authlib.GameProfile;
-import java.nio.file.Files;
 import java.util.*;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,12 +22,9 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.PlayerAdvancements;
-import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.*;
 
 @GameTestHolder("pigmeecraft")
@@ -131,38 +124,6 @@ public final class PigmeeMigrationGameTests {
         h.assertTrue(data.recipeItems().get(0).equals(PigmeeCraft.id("pigmee_core"))
                 && data.recipeItems().get(1).equals(ResourceLocation.parse("ae2lt:module_overload_protection")), "raw note recipe IDs not migrated");
         h.assertTrue(data.descriptionKeys().get(0).equals("item.pigmeecraft.pigmee_core"), "old note translation missing");
-        h.succeed();
-    }
-
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
-    public static void oldAdvancementSaveLoadsAndWritesNewNamespace(GameTestHelper h) throws Exception {
-        var file = Files.createTempFile("pigmee-advancement-", ".json");
-        try {
-            int version = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
-            Files.writeString(file, """
-                    {
-                      "ae2lt:main/pig_zip":{"criteria":{"get_pigmee_core":"2026-10-31 00:00:00 +0000"},"done":true},
-                      "minecraft:recipes/building_blocks/stone_stairs":{"criteria":{"has_stone":"2026-12-11 03:45:28 +0800"},"done":true},
-                      "minecraft:recipes/building_blocks/cobblestone_stairs":{"criteria":{"has_cobblestone":"2026-12-11 03:45:29 +0800"},"done":true},
-                      "DataVersion":%d
-                    }
-                    """.formatted(version));
-            var server = h.getLevel().getServer();
-            var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "PigmeeMigration"));
-            var progress = new PlayerAdvancements(DataFixers.getDataFixer(), server.getPlayerList(), server.getAdvancements(), file, player);
-            var advancement = server.getAdvancements().get(PigmeeCraft.id("main/pig_zip"));
-            h.assertTrue(advancement != null && progress.getOrStartProgress(advancement).isDone(), "old advancement progress lost");
-            progress.save();
-            var saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            h.assertTrue(saved.has("pigmeecraft:main/pig_zip") && !saved.has("ae2lt:main/pig_zip"), "progress still uses old ID");
-            h.assertTrue(saved.get("DataVersion").getAsInt() == version, "unexpected data version");
-            for (String material : List.of("stone", "cobblestone")) {
-                String key = "minecraft:recipes/building_blocks/" + material + "_stairs";
-                h.assertTrue(saved.has(key) && saved.getAsJsonObject(key).getAsJsonObject("criteria").has("has_" + material),
-                        "lost recipe progress for " + key);
-            }
-            progress.stopListening();
-        } finally { Files.deleteIfExists(file); }
         h.succeed();
     }
 

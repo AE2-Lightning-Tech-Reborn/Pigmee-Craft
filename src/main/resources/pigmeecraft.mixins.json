@@ -33,7 +33,6 @@
     "RainbowPigmeeRecipeManagerMixin",
     "PigmeeRecipeTransferStorageMixin",
     "AdvancedPigmeeCellTypeLimitMixin",
-    "LegacyAdvancementProgressMixin",
     "LegacyRecipeLookupMixin",
     "PigmeeFlightSpeedMixin",
     "PigmeeTrialTeleportMixin",
