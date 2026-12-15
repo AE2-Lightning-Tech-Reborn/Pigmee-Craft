@@ -27,6 +27,7 @@ public final class Ae2Integration {
     public static void creativeItems(net.minecraft.world.item.CreativeModeTab.Output output) {
         if (PigmeeCompat.hasLightningTech()) output.accept(Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER);
         output.accept(Ae2Blocks.PIGMEE_MENTALMATH_UNIT);
+        if (PigmeeCompat.hasExactCpu()) output.accept(Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT);
         output.accept(Ae2Blocks.PIGMEE_PATTERN_PROVIDER);
         output.accept(Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER);
         output.accept(Ae2Blocks.PIGMEE_SYNTHESIS_STATION);
@@ -45,6 +46,13 @@ public final class Ae2Integration {
                 Capabilities.ItemHandler.BLOCK,
                 Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
                 (blockEntity, side) -> blockEntity.getExposedItemHandler(side));
+        if (PigmeeCompat.hasExactCpu()) {
+            event.registerBlockEntity(AECapabilities.ME_STORAGE,
+                    com.moakiee.pigmeecraft.registry.PigmeeBlockEntities.PIGMEE_BANK.get(),
+                    (bank, side) -> new MentalmathBankStorage(bank));
+            event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Ae2BlockEntities.BIG_PIGMEE_MENTALMATH_UNIT.get(),
+                    (blockEntity, context) -> (IInWorldGridNodeHost) blockEntity);
+        }
         event.registerBlockEntity(
                 AECapabilities.IN_WORLD_GRID_NODE_HOST,
                 Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get(),

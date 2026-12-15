@@ -21,6 +21,11 @@ public final class Ae2Blocks {
             registerBlock("pigmee_mentalmath_unit", () -> com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()
                     ? LightningTechIntegration.createMentalmathBlock() : new StandalonePigmeeMentalmathUnitBlock());
 
+    public static final DeferredBlock<appeng.block.AEBaseEntityBlock<?>> BIG_PIGMEE_MENTALMATH_UNIT =
+            com.moakiee.pigmeecraft.integration.PigmeeCompat.hasExactCpu()
+                    ? registerBlock("big_pigmee_mentalmath_unit", LightningTechIntegration::createMentalmathBlock)
+                    : null;
+
     public static final DeferredBlock<PigmeePatternProviderBlock> PIGMEE_PATTERN_PROVIDER =
             registerBlock("pigmee_pattern_provider", PigmeePatternProviderBlock::new);
 

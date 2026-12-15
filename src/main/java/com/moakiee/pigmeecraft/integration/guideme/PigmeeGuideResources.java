@@ -33,6 +33,7 @@ public final class PigmeeGuideResources {
         }
         if (hasAe2) addPack(event, "ae2");
         if (hasAe2lt) addPack(event, "ae2lt");
+        if (PigmeeCompat.hasExactCpu()) addPack(event, "big_mentalmath");
         if (hasCreate) addPack(event, "create");
         if (hasProductiveBees) addPack(event, "productivebees");
         if (hasCurios) addPack(event, "curios");

@@ -101,7 +101,7 @@ dependencies {
             runtimeOnly('dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6') { transitive = false }
         }
     }
-    // Use the matching extraction build; the ordinary 2.1.3 LT jar still owns this content.
+    // Compile against the standalone CPU API. Older compatible LT builds only expose the ordinary unit.
     if (providers.gradleProperty('lightningTechJar').isPresent()) {
         compileOnly files(providers.gradleProperty('lightningTechJar').get())
         if (withLightningTech) runtimeOnly files(providers.gradleProperty('lightningTechJar').get())
@@ -146,7 +146,7 @@ tasks.named('jar', Jar) {
 }
 
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    def replacements = [mod_version: project.version, lt_version: lt_version, guideme_version: guideme_version]
+    def replacements = [mod_version: project.version, lt_min_version: lt_min_version, guideme_version: guideme_version]
     inputs.properties replacements
     expand replacements
     from 'src/main/templates'

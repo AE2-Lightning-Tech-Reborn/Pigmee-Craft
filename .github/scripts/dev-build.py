@@ -9,7 +9,6 @@ from pathlib import Path
 import re
 import shutil
 import tomllib
-from urllib.request import urlopen
 from zipfile import ZipFile
 
 
@@ -45,26 +44,19 @@ def dependencies():
     if upstream_props['mod_version'] != props['lt_version']:
         raise ValueError('Pinned Lightning Tech commit does not match lt_version')
     version = props['thunderbolt_version']
-    if upstream_props['thunderbolt_version'] != version:
-        raise ValueError('Lightning Tech and Pigmee Craft require different Thunderbolt versions')
+    thunderbolt = ROOT / '.ci/thunderbolt'
+    if properties(thunderbolt)['mod_version'] != version:
+        raise ValueError('Pinned Thunderbolt commit does not match thunderbolt_version')
     filename = f'thunderbolt-{version}.jar'
-    url = ('https://github.com/AE2-Lightning-Tech-Reborn/Thunderbolt-Core-Reborn/'
-           f'releases/download/{version}/{filename}')
-    with urlopen(url, timeout=120) as response:
-        data = response.read()
-    if hashlib.sha256(data).hexdigest() != os.environ['THUNDERBOLT_SHA256']:
-        raise ValueError('Thunderbolt SHA-256 verification failed')
-    download = ROOT / '.ci/dependencies' / filename
-    download.parent.mkdir(parents=True, exist_ok=True)
-    download.write_bytes(data)
-    with ZipFile(download) as jar:
+    built_jar = thunderbolt / 'build/libs' / filename
+    with ZipFile(built_jar) as jar:
         mods = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode('utf-8'))['mods']
         if not any(mod['modId'] == 'thunderbolt' and mod['version'] == version for mod in mods):
             raise ValueError('Unexpected Thunderbolt mod ID or version')
     artifact = upstream_props['thunderbolt_artifact_id']
     repo = upstream / 'release-dependencies/maven/com/moakiee/thunderbolt' / artifact / version
     repo.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(download, repo / f'{artifact}-{version}.jar')
+    shutil.copyfile(built_jar, repo / f'{artifact}-{version}.jar')
     (repo / f'{artifact}-{version}.pom').write_text(
         '<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>'
         f'<groupId>com.moakiee.thunderbolt</groupId><artifactId>{artifact}</artifactId>'
@@ -101,7 +93,8 @@ def package():
             'built_at': datetime.now(timezone.utc).isoformat(),
             'run_url': f'https://github.com/{repository}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
             'minecraft': properties(ROOT)['minecraft_version'], 'loader': 'NeoForge',
-            'lightning_tech_commit': os.environ['LT_COMMIT'], 'sha256': checksum}
+            'lightning_tech_commit': os.environ['LT_COMMIT'],
+            'thunderbolt_commit': os.environ['THUNDERBOLT_COMMIT'], 'sha256': checksum}
     (destination / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
     notes = (f'Latest successful development build from `alpha`.\n\n'
              f'- Version: `{version}`\n- Minecraft: {info["minecraft"]} / NeoForge\n'

@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.integration.ae2;
 
 import appeng.client.gui.style.StyleManager;
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 
 import com.moakiee.pigmeecraft.client.machine.PigmeeMolecularAssemblerScreen;
 import com.moakiee.pigmeecraft.client.machine.PigmeeSynthesisStationScreen;
@@ -40,6 +41,10 @@ public final class Ae2ClientIntegration {
                 Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get());
     }
     public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        if (PigmeeCompat.hasExactCpu()) {
+            event.register(Ae2MenuTypes.BIG_MENTALMATH.get(),
+                    com.moakiee.pigmeecraft.client.machine.BigMentalmathScreen::new);
+        }
         event.register(
                 PigmeePatternProviderMenu.TYPE, Ae2ClientIntegration::createPigmeePatternProviderScreen);
         event.register(

@@ -1,13 +1,12 @@
 package com.moakiee.pigmeecraft.integration.lt;
 
-import org.jetbrains.annotations.Nullable;
-
 import com.moakiee.ae2lt.item.FixedInfiniteCellItem;
 import com.moakiee.ae2lt.registry.ModBlocks;
 import com.moakiee.ae2lt.registry.ModItems;
-
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 public final class PigmeeConversionLogic {
     private PigmeeConversionLogic() {
@@ -31,6 +30,7 @@ public final class PigmeeConversionLogic {
             case LIGHTNING_COLLAPSE_MATRIX -> FixedInfiniteCellItem.createDisplayedResultStack(
                     FixedInfiniteCellItem.CellOutcome.LIGHTNING_COLLAPSE_MATRIX);
             case INFINITE_STORAGE -> new ItemStack(ModItems.INFINITE_STORAGE_CELL.get());
+            case BIG_MENTALMATH -> Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.toStack();
             case MULTIDIMENSIONAL_SUPERCOMPUTER ->
                     new ItemStack(ModBlocks.MULTIDIMENSIONAL_SUPERCOMPUTING_UNIT.asItem());
             case MULTIDIMENSIONAL_MATRIX ->
@@ -44,6 +44,9 @@ public final class PigmeeConversionLogic {
 
     @Nullable
     private static Conversion identify(ItemStack target) {
+        if (Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT != null && target.is(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.asItem())) {
+            return Conversion.BIG_MENTALMATH;
+        }
         if (target.is(Items.LIGHTNING_ROD)) {
             return Conversion.HIGH_VOLTAGE;
         }
@@ -76,6 +79,7 @@ public final class PigmeeConversionLogic {
         EXTREME_HIGH_VOLTAGE,
         LIGHTNING_COLLAPSE_MATRIX,
         INFINITE_STORAGE,
+        BIG_MENTALMATH,
         MULTIDIMENSIONAL_SUPERCOMPUTER,
         MULTIDIMENSIONAL_MATRIX,
         MULTIDIMENSIONAL_EXECUTION,

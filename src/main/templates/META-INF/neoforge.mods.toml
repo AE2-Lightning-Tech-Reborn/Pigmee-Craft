@@ -32,7 +32,7 @@ side = "BOTH"
 [[dependencies.pigmeecraft]]
 modId = "ae2lt"
 type = "optional"
-versionRange = "[${lt_version},3.0.0)"
+versionRange = "[${lt_min_version},3.0.0)"
 ordering = "AFTER"
 side = "BOTH"
 

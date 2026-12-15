@@ -9,6 +9,25 @@ class PigmeeBankLedgerTest {
     private static final long SCALE = PigmeeBankLedger.DEFAULT_TIME_SCALE_TICKS;
     private static BigInteger units(long amount) { return PigmeeBankLedger.UNIT.multiply(BigInteger.valueOf(amount)); }
 
+    @Test void exchangesOnlyCompleteGroupsOfUnspentPrincipal() {
+        var bank = new PigmeeBankLedger();
+        assertTrue(bank.deposit(Long.MAX_VALUE - 1, 0, SCALE));
+        assertEquals(BigInteger.ZERO, bank.exchangePrincipal(Long.MAX_VALUE));
+        assertTrue(bank.deposit(1, 0, SCALE));
+        assertEquals(BigInteger.ONE, bank.exchangePrincipal(Long.MAX_VALUE));
+        assertTrue(bank.isEmpty());
+        assertTrue(bank.deposit(Long.MAX_VALUE, 1, SCALE));
+        assertTrue(bank.deposit(Long.MAX_VALUE, 1, SCALE));
+        assertTrue(bank.deposit(7, 1, SCALE));
+        assertEquals(BigInteger.TWO, bank.exchangePrincipal(Long.MAX_VALUE));
+        assertEquals(units(7), bank.principalUnits());
+        assertEquals(3, bank.available(1).intValueExact());
+        assertEquals(1, bank.withdraw(1, 1));
+        assertTrue(bank.deposit(Long.MAX_VALUE - 6, 1, SCALE));
+        assertEquals(BigInteger.ZERO, bank.exchangePrincipal(Long.MAX_VALUE));
+        assertFalse(new PigmeeBankLedger(100).deposit(Long.MAX_VALUE, 0, SCALE));
+    }
+
     @Test void tenDaysReachesEightyPercentAndNeverExceedsNinetyFive() {
         var bank = new PigmeeBankLedger();
         bank.deposit(100, 0, SCALE);

@@ -1,0 +1,11 @@
+// Run with -PpigmeeWithLightningTech=true and a build of LT with standalone exact CPU support.
+allprojects {
+    layout.buildDirectory.set(file('build/big-mentalmath'))
+    afterEvaluate {
+        sourceSets.jdb.java.srcDir('src/biTest/java')
+        sourceSets.jdb.java.setIncludes(['**/BigMentalmathGameTests.java', '**/BigMentalmathClientProbe.java',
+                '**/PigmeeBankGameTests.java', '**/PigmeeIndependenceGameTests.java'])
+        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('client', ['pigmee.biClientProbe': 'true'], 'PigmeeBiReview')
+    }
+}

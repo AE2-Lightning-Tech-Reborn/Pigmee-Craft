@@ -95,6 +95,12 @@ public final class PigmeeGuideClientProbe {
                 }
                 case 10 -> {
                     screenshot(mc, "zh-folders");
+                    if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasExactCpu()) {
+                        open(mc, "integrations/lightning-tech/big-mentalmath.md");
+                    }
+                }
+                case 11 -> {
+                    if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasExactCpu()) screenshot(mc, "zh-big-mentalmath");
                     report(mc, "PASS: independent guide, all pages compile in en_us/zh_cn, conditional navigation and text, "
                             + "conditional full-text search, item index, book recipe/components and screenshots; pages=" + guide().getPages().size());
                     done = true;
@@ -137,8 +143,18 @@ public final class PigmeeGuideClientProbe {
         optionalPage(guide, "ae2", "integrations/ae2/storage.md", "pigmee_storage_cell");
         optionalPage(guide, "ae2", "integrations/ae2/autocrafting.md", "pigmee_mentalmath_unit");
         optionalPage(guide, "ae2", "integrations/ae2/synthesis-station.md", "pigmee_synthesis_station");
+        var bi = guide.getIndex(ItemIndex.class).get(PigmeeCraft.id("big_pigmee_mentalmath_unit"));
+        var biPage = PigmeeCraft.id("integrations/lightning-tech/big-mentalmath.md");
+        boolean supported = com.moakiee.pigmeecraft.integration.PigmeeCompat.hasExactCpu();
+        require(guide.pageExists(biPage) == supported && (bi != null) == supported
+                && (!supported || bi.pageId().equals(biPage)), "BI guide registration and item index");
         optionalPage(guide, "ae2lt", "integrations/lightning-tech/crystal-catalyzer.md", "pigmee_crystal_catalyzer");
-        optionalPage(guide, "ae2lt", "integrations/lightning-tech/lightning-and-research.md", "research_note");
+        var lightning = PigmeeCraft.id("integrations/lightning-tech/lightning-and-research.md");
+        require(guide.pageExists(lightning) == loaded("ae2lt"), "Lightning perception page availability");
+        if (guide.pageExists(lightning)) require(guide.getParsedPage(lightning).getFrontmatter().navigationEntry()
+                .parent().equals(PigmeeCraft.id("integrations/lightning-tech/index.md")), "Lightning perception parent");
+        require(guide.getIndex(ItemIndex.class).get(PigmeeCraft.id("research_note")) == null,
+                "Lightning perception no longer indexes the research note");
         optionalPage(guide, "ae2lt", "hidden/hyperdimensional-pigmee.md", "hyperdimensional_pigmee_fumo");
         optionalPage(guide, "create", "integrations/create/running-wheel.md", "pigmee_running_wheel");
         optionalPage(guide, "anvilcraft", "integrations/anvilcraft/royal-pigmee.md", "royal_pigmee_fumo");

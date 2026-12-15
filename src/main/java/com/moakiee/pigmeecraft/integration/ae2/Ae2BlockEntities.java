@@ -29,6 +29,12 @@ public final class Ae2BlockEntities {
                                             Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get(), pos, state),
                             Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AENetworkedBlockEntity>> BIG_PIGMEE_MENTALMATH_UNIT =
+            Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT == null ? null :
+                    PigmeeBlockEntities.BLOCK_ENTITY_TYPES.register("big_pigmee_mentalmath_unit", () ->
+                            BlockEntityType.Builder.<AENetworkedBlockEntity>of(LightningTechIntegration::createBigMentalmathEntity,
+                                    Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.get()).build(null));
+
     public static final DeferredHolder<
                     BlockEntityType<?>, BlockEntityType<PigmeePatternProviderBlockEntity>>
             PIGMEE_PATTERN_PROVIDER =

@@ -207,6 +207,8 @@ public final class PigmeeOptionalAe2GameTests {
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void registrationsAndRecipesMatchInstalledIntegrations(GameTestHelper h) {
         boolean ae = PigmeeCompat.hasAe2();
+        h.assertTrue(BuiltInRegistries.ITEM.containsKey(PigmeeCraft.id("big_pigmee_mentalmath_unit"))
+                == PigmeeCompat.hasExactCpu(), "BI unit requires standalone exact LT support");
         var devCommands = h.getLevel().getServer().getCommands().getDispatcher().getRoot().getChild("ae2lt");
         h.assertTrue((devCommands != null && devCommands.getChild("giveRitual") != null)
                         == PigmeeCompat.hasLightningTech(),

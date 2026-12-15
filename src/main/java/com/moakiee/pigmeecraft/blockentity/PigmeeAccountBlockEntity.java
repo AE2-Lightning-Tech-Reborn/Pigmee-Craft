@@ -67,13 +67,15 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
         }
     }
 
+    protected boolean hasPendingOutput() { return false; }
+
     /** Breaking settles once, into the dropped block item instead of spawning unbounded entities. */
     public ItemStack settledDrop() {
         ItemStack stack = new ItemStack(getBlockState().getBlock());
         if (level == null) return stack;
         CompoundTag data = saveWithoutMetadata(level.registryAccess());
         var payout = available();
-        if (payout.signum() == 0 && data.getCompound("Input").isEmpty()) return stack;
+        if (payout.signum() == 0 && !hasPendingOutput()) return stack;
         data.remove("Ledger");
         data.remove("Deposits");
         data.putString("Payout", payout.toString());
@@ -140,7 +142,7 @@ public abstract class PigmeeAccountBlockEntity extends BlockEntity implements Me
         setChanged();
     }
 
-    private static BigInteger nonnegative(String value) {
+    protected static BigInteger nonnegative(String value) {
         try { return new BigInteger(value).max(BigInteger.ZERO); }
         catch (NumberFormatException ignored) { return BigInteger.ZERO; }
     }

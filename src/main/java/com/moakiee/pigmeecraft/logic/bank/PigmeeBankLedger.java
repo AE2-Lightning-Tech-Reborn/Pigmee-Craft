@@ -36,9 +36,22 @@ public final class PigmeeBankLedger {
                 .min(BigInteger.valueOf(amount)).intValue();
     }
     public boolean deposit(int amount, long now, long timeScale) {
-        if (amount <= 0 || roomUpTo(amount) != amount) return false;
+        return deposit((long) amount, now, timeScale);
+    }
+
+    /** A bulk deposit is one transaction even at the ME long limit. */
+    public boolean deposit(long amount, long now, long timeScale) {
+        if (amount <= 0 || capacityUnits != null && amount > roomUpTo(Integer.MAX_VALUE)) return false;
         addAtRate(UNIT.multiply(BigInteger.valueOf(amount)), INITIAL_RATE, now, timeScale);
         return true;
+    }
+
+    /** Exchange complete groups at face value. Leave fractional principal and its rate untouched. */
+    public BigInteger exchangePrincipal(long groupSize) {
+        if (groupSize <= 0) throw new IllegalArgumentException("Invalid exchange size");
+        var result = principalUnits.divideAndRemainder(UNIT.multiply(BigInteger.valueOf(groupSize)));
+        principalUnits = result[1];
+        return result[0];
     }
 
     /** Importing old independently aged deposits also uses their existing rate here. */

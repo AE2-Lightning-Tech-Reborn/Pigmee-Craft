@@ -32,7 +32,7 @@ public final class PigmeeTankRecipe extends CustomRecipe {
             else if (isEmptyTankIngredient(stack) && !tank) tank = true;
             else return false;
             var tag = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
-            if (!tag.getCompound("Input").isEmpty() || !tag.getCompound("tank").isEmpty()
+            if (tag.contains("BigPayout") || !tag.getCompound("Input").isEmpty() || !tag.getCompound("tank").isEmpty()
                     || !tag.getList("Deposits", Tag.TAG_COMPOUND).isEmpty()) return false;
             try {
                 String principal = tag.getCompound("Ledger").getString("Principal");
