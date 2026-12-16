@@ -6,6 +6,7 @@ allprojects {
         sourceSets.jdb.java.setIncludes(['**/BigMentalmathGameTests.java', '**/BigMentalmathClientProbe.java',
                 '**/PigmeeBankGameTests.java', '**/PigmeeDataPackGameTests.java', '**/PigmeeClientTestWorld.java'])
         pigmeeTest.server('gametest', ['forge.enabledGameTestNamespaces': 'pigmeecraft'])
-        pigmeeTest.client('client', ['pigmee.biClientProbe': 'true'], 'PigmeeBiReview')
+        pigmeeTest.client('client', ['pigmee.biClientProbe': 'true'])
+        pigmeeTest.verifyClientResult('pigmee-bi-client-result.txt')
     }
 }

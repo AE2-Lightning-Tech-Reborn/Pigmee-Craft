@@ -7,6 +7,7 @@ import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.menu.BigMentalmathMenu;
 import com.moakiee.pigmeecraft.menu.PigmeeBankMenu;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
+import java.nio.file.Files;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -30,6 +31,7 @@ public final class BigMentalmathClientProbe {
     private static final BlockPos CPU = new BlockPos(0, 101, 0);
     private static final BlockPos BANK = CPU.east();
     private static int ticks, phase;
+    private static boolean opening;
     private static volatile Throwable failure;
 
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
@@ -37,7 +39,9 @@ public final class BigMentalmathClientProbe {
         var mc = Minecraft.getInstance();
         mc.options.pauseOnLostFocus = false;
         mc.getToasts().clear();
-        if (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+        if (!opening && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+            opening = true;
+            mc.options.renderDistance().set(4);
             PigmeeClientTestWorld.open(mc, "PigmeeBiReview");
             return;
         }
@@ -115,14 +119,24 @@ public final class BigMentalmathClientProbe {
                 }
                 case 8 -> {
                     Screenshot.grab(mc.gameDirectory, "bi-tooltip.png", mc.getMainRenderTarget(), ignored -> {});
-                    System.out.println("PIGMEE_BI_CLIENT PASS");
-                    mc.stop();
+                    finish(mc, "PASS: pattern pagination and withdrawal, bank reward sync and withdrawal, tooltip rendering");
                 }
             }
             phase++;
         } catch (Throwable ex) {
             System.out.println("PIGMEE_BI_CLIENT FAIL phase=" + phase);
             ex.printStackTrace();
+            finish(mc, "FAIL: phase=" + phase + "; " + ex);
+        }
+    }
+
+    private static void finish(Minecraft mc, String result) {
+        System.out.println("PIGMEE_BI_CLIENT " + result);
+        try {
+            Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-bi-client-result.txt"), result);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Cannot write BI client result", ex);
+        } finally {
             mc.stop();
         }
     }

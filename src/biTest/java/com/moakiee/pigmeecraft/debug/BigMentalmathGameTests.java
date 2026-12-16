@@ -31,7 +31,6 @@ import com.moakiee.ae2lt.logic.tianshu.maintenance.InventoryMaintenanceStatus;
 import com.moakiee.ae2lt.logic.tianshu.terminal.TianshuEncodingMode;
 import com.moakiee.ae2lt.logic.tianshu.terminal.TianshuTerminalHost;
 import com.moakiee.ae2lt.logic.tianshu.terminal.TianshuTerminalTarget;
-import com.moakiee.ae2lt.menu.TianshuCraftingTermMenu;
 import com.moakiee.ae2lt.menu.TianshuPatternEncodingTermMenu;
 import com.moakiee.ae2lt.network.tianshu.SaveMaintenanceRulePacket;
 import com.moakiee.ae2lt.overload.runtime.pattern.SourcePatternSnapshot;
@@ -236,7 +235,7 @@ public final class BigMentalmathGameTests {
         var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "BiMixed"));
         var cable = h.absolutePos(POS.east());
         PartHelper.setPart(level, cable, null, player, AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT));
-        var terminal = PartHelper.setPart(level, cable, Direction.SOUTH, player, ModItems.TIANSHU_CRAFTING_TERMINAL.get());
+        var terminal = PartHelper.setPart(level, cable, Direction.SOUTH, player, ModItems.TIANSHU_PATTERN_ENCODING_TERMINAL.get());
         BigPigmeeMentalmathUnitBlockEntity cpu = (BigPigmeeMentalmathUnitBlockEntity) h.getBlockEntity(POS);
 
         // Keep the multiblock clear of adjacent tests and link its port with an explicit AE connection.
@@ -325,7 +324,7 @@ public final class BigMentalmathGameTests {
         var cable = h.absolutePos(POS.south());
         player.setPos(cable.getCenter());
         PartHelper.setPart(h.getLevel(), cable, null, player, AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT));
-        var terminal = PartHelper.setPart(h.getLevel(), cable, Direction.SOUTH, player, ModItems.TIANSHU_CRAFTING_TERMINAL.get());
+        var terminal = PartHelper.setPart(h.getLevel(), cable, Direction.SOUTH, player, ModItems.TIANSHU_PATTERN_ENCODING_TERMINAL.get());
         h.runAfterDelay(40, () -> {
             BigPigmeeMentalmathUnitBlockEntity cpu = (BigPigmeeMentalmathUnitBlockEntity) h.getBlockEntity(POS);
             var grid = cpu.getGrid();
@@ -337,10 +336,10 @@ public final class BigMentalmathGameTests {
             var log = AEItemKey.of(Items.OAK_LOG);
             var planks = AEItemKey.of(Items.OAK_PLANKS);
             h.assertTrue(storage.insert(log, 10, Actionable.MODULATE, source) == 10, "logs in ME");
-            var menu = new TianshuCraftingTermMenu(17, player.getInventory(), terminal);
+            var menu = new TianshuPatternEncodingTermMenu(17, player.getInventory(), terminal);
             player.containerMenu = menu;
             menu.broadcastChanges();
-            h.assertTrue(menu.isMaintenanceAvailable(), "maintenance enabled on crafting terminal");
+            h.assertTrue(menu.isMaintenanceAvailable(), "maintenance enabled on pattern terminal");
             menu.saveMaintenanceRule(new SaveMaintenanceRulePacket(menu.containerId, menu.getTianshuSelectionRevision(),
                     planks, null, false, 4, 8, 4, true, List.of()));
             var id = maintenance.repository().get(planks).id();
