@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.integration.jei;
 
+import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 
@@ -44,6 +45,13 @@ public final class PigmeeJeiPlugin implements IModPlugin {
             registration.addIngredientInfo(
                     PigmeeItems.CHARRED_RITUAL_FRAGMENT.get(),
                     Component.translatable("jei.pigmeecraft.charred_ritual_fragment.info"));
+        }
+        if (CataclysmPigmees.loaded()) {
+            for (CataclysmPigmees.Variant variant : CataclysmPigmees.Variant.values()) {
+                registration.addIngredientInfo(
+                        CataclysmPigmees.item(variant),
+                        Component.translatable("jei.pigmeecraft.cataclysm_pigmee.info"));
+            }
         }
     }
 

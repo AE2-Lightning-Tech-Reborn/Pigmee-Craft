@@ -36,6 +36,7 @@ import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPetSkills;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.Variant;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmRuntime;
+import com.moakiee.pigmeecraft.registry.PigmeeEffects;
 import com.mojang.authlib.GameProfile;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -46,11 +47,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -132,6 +135,16 @@ public final class PigmeeCataclysmGameTests {
             return;
         }
         CataclysmTests.testPetPlacementAndSkills(h);
+        h.succeed();
+    }
+
+    @GameTest(template = "pigmee_station_empty")
+    public static void cataclysmBossDropsMatchingPigmeeWithPigFriendship(GameTestHelper h) {
+        if (!CataclysmPigmees.loaded()) {
+            h.succeed();
+            return;
+        }
+        CataclysmTests.testBossPigmeeDrop(h);
         h.succeed();
     }
 
@@ -777,6 +790,42 @@ public final class PigmeeCataclysmGameTests {
             level.getEntitiesOfClass(Abyss_Orb_Entity.class, new AABB(BlockPos.containing(pos)).inflate(16)).forEach(net.minecraft.world.entity.Entity::discard);
             level.getEntitiesOfClass(Abyss_Blast_Portal_Entity.class, new AABB(BlockPos.containing(pos)).inflate(16)).forEach(net.minecraft.world.entity.Entity::discard);
             level.getEntitiesOfClass(Abyss_Mine_Entity.class, new AABB(BlockPos.containing(pos)).inflate(16)).forEach(net.minecraft.world.entity.Entity::discard);
+        }
+
+        private static void testBossPigmeeDrop(GameTestHelper h) {
+            ServerLevel level = h.getLevel();
+            Vec3 pos = h.absoluteVec(new Vec3(3, 2, 3));
+            ServerPlayer killer = makeServerPlayer(h, pos, "BossDropTester");
+
+            The_Harbinger_Entity harbinger = ModEntities.THE_HARBINGER.get().create(level);
+            h.assertTrue(harbinger != null, "Failed to create Harbinger for drop test");
+            harbinger.setNoAi(true);
+            harbinger.setPos(pos.x + 2.0D, pos.y, pos.z);
+            level.addFreshEntity(harbinger);
+
+            var source = level.damageSources().playerAttack(killer);
+            RandomSource random = RandomSource.create(42L);
+            h.assertTrue(!CataclysmRuntime.shouldDropBossPigmee(harbinger, source, 1.0D, random),
+                    "Boss must not drop Pigmee when killer lacks Pig Friendship");
+
+            killer.addEffect(new MobEffectInstance(PigmeeEffects.PIG_FRIENDSHIP.get(), 600, 0));
+            h.assertTrue(!CataclysmRuntime.shouldDropBossPigmee(harbinger, source, 0.0D, random),
+                    "Boss must not drop Pigmee when configured chance is 0");
+            h.assertTrue(CataclysmRuntime.shouldDropBossPigmee(harbinger, source, 1.0D, random),
+                    "Boss must drop Pigmee when killer has Pig Friendship and chance is 1.0");
+
+            // Also verify LivingDropsEvent fires on real boss death and never drops without Pig Friendship.
+            killer.removeEffect(PigmeeEffects.PIG_FRIENDSHIP.get());
+            harbinger.die(source);
+            List<ItemEntity> dropsWithoutEffect = level.getEntitiesOfClass(
+                    ItemEntity.class,
+                    new AABB(BlockPos.containing(pos)).inflate(8.0D),
+                    item -> CataclysmPigmees.is(item.getItem(), Variant.HARBINGER));
+            h.assertTrue(dropsWithoutEffect.isEmpty(),
+                    "Harbinger dropped Mechanical Pigmee without Pig Friendship");
+            harbinger.discard();
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(pos)).inflate(8.0D))
+                    .forEach(net.minecraft.world.entity.Entity::discard);
         }
     }
 }

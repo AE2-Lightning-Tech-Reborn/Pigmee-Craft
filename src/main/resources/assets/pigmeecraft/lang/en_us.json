@@ -195,6 +195,7 @@
   "jei.pigmeecraft.research_note.info": "A rare reward from AE2 Lightning Tech's Mysterious Storage Cell. Right-click to generate a nine-item ritual list, then drop the items in order above an Atmospheric Ionizer and trigger a Thunderstorm Condensate.",
   "jei.pigmeecraft.hyperdimensional_pigmee.info": "Yielded by completing a Research Note ritual above an Atmospheric Ionizer. Craft it with an eligible AE2 Lightning Tech progression item for a single conversion, returning an ordinary Pigmee.",
   "jei.pigmeecraft.charred_ritual_fragment.info": "A leftover byproduct when a Research Note ritual has the right nine materials but they are dropped in the wrong order.",
+  "jei.pigmeecraft.cataclysm_pigmee.info": "Has a fixed 25% chance to drop when killing the corresponding Cataclysm boss while under the Pig Friendship effect (granted by Honey-Glazed Carrot). Unaffected by Looting; configurable in common config.",
   "item.ae2lt.mysterious_cell.research_note": "Research Note Capsule",
   "tooltip.ae2lt.mysterious_cell.research_note": "UR - An unwritten research note; its cursor still hangs on an unresolved state.",
   "block.pigmeecraft.flying_pigmee_fumo": "Flying Pigmee",

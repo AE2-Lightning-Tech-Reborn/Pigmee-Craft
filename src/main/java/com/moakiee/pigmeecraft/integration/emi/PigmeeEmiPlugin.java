@@ -2,6 +2,7 @@ package com.moakiee.pigmeecraft.integration.emi;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import dev.emi.emi.api.EmiEntrypoint;
@@ -37,6 +38,12 @@ public final class PigmeeEmiPlugin implements EmiPlugin {
                     Component.translatable("jei.pigmeecraft.hyperdimensional_pigmee.info"));
             addInfo(registry, PigmeeItems.CHARRED_RITUAL_FRAGMENT.get(), "charred_ritual_fragment",
                     Component.translatable("jei.pigmeecraft.charred_ritual_fragment.info"));
+        }
+        if (CataclysmPigmees.loaded()) {
+            for (CataclysmPigmees.Variant variant : CataclysmPigmees.Variant.values()) {
+                addInfo(registry, CataclysmPigmees.item(variant), variant.id,
+                        Component.translatable("jei.pigmeecraft.cataclysm_pigmee.info"));
+            }
         }
     }
 

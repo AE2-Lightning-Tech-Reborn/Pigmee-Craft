@@ -15,6 +15,7 @@ import com.github.L_Ender.cataclysm.init.ModItems;
 import com.github.L_Ender.cataclysm.init.ModParticle;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.Variant;
 import com.moakiee.pigmeecraft.integration.curios.PigmeeCuriosIntegration;
+import com.moakiee.pigmeecraft.registry.PigmeeEffects;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +27,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
@@ -124,6 +126,37 @@ public final class CataclysmRuntime {
             }
         }
         return false;
+    }
+
+    public static boolean hasPigFriendshipKiller(LivingEntity boss, DamageSource source) {
+        return entityOrOwnerHasPigFriendship(source.getEntity())
+                || entityOrOwnerHasPigFriendship(source.getDirectEntity())
+                || entityOrOwnerHasPigFriendship(boss.getKillCredit());
+    }
+
+    public static boolean entityOrOwnerHasPigFriendship(@Nullable Entity entity) {
+        if (entity == null) return false;
+        if (entity instanceof LivingEntity living && living.hasEffect(PigmeeEffects.PIG_FRIENDSHIP.get())) {
+            return true;
+        }
+        if (entity instanceof OwnableEntity ownable) {
+            LivingEntity owner = ownable.getOwner();
+            if (owner != null && owner.hasEffect(PigmeeEffects.PIG_FRIENDSHIP.get())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean shouldDropBossPigmee(
+            LivingEntity boss, DamageSource source, double chance, RandomSource random) {
+        if (variantForBoss(boss) == null || chance <= 0.0D) {
+            return false;
+        }
+        if (!hasPigFriendshipKiller(boss, source)) {
+            return false;
+        }
+        return chance >= 1.0D || random.nextDouble() < chance;
     }
 
     public static boolean isEffectImmune(LivingEntity entity, MobEffect effect) {
