@@ -80,19 +80,23 @@ public final class BigMentalmathGameTests {
     private static final BlockPos POS = new BlockPos(1, 2, 2);
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
-    public static void bothPigmeesConvertOneOrdinaryUnit(GameTestHelper h) {
+    public static void ordinaryUnitHasNoMultidimensionalCraftingUpgrade(GameTestHelper h) {
         var ordinary = new ItemStack(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get());
-        for (boolean creative : new boolean[] { false, true }) {
-            var catalyst = creative ? PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM : PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM;
-            var input = craftingInput(h, List.of(new ItemStack(catalyst.get()), ordinary));
-            var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel())
-                    .orElseThrow();
-            var result = recipe.assemble(input, h.getLevel().registryAccess());
-            h.assertTrue(ItemStack.matches(result, new ItemStack(Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.get())), "exactly one BI unit");
-            var remainder = recipe.getRemainingItems(input);
-            h.assertTrue(remainder.get(0).is(creative ? catalyst.get() : PigmeeFumos.PIGMEE_FUMO_ITEM.get())
-                    && remainder.get(1).isEmpty(), "hyperdimensional spent, creative retained");
-        }
+        var hyperdimensional = craftingInput(h,
+                List.of(new ItemStack(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()), ordinary));
+        h.assertTrue(h.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, hyperdimensional, h.getLevel()).isEmpty(),
+                "hyperdimensional Pigmee cannot upgrade an ordinary unit");
+
+        var creative = craftingInput(h,
+                List.of(new ItemStack(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()), ordinary));
+        var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, creative, h.getLevel())
+                .orElseThrow();
+        h.assertTrue(ItemStack.matches(recipe.assemble(creative, h.getLevel().registryAccess()),
+                new ItemStack(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get(), 64)), "creative Pigmee duplicates ordinary units");
+        var remainder = recipe.getRemainingItems(creative);
+        h.assertTrue(remainder.get(0).is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())
+                && remainder.get(1).isEmpty(), "creative Pigmee is retained");
         h.succeed();
     }
 

@@ -14,14 +14,14 @@ item_ids:
 
 ## Autocrafting
 
-Connect the unit to a powered ME network with a free channel. It matches the Multidimensional Tianshu CPU's crafting storage, batch capacity and 16,384 dispatches per tick. It can run one exact BigInteger order. Providers and machines still determine throughput.
+Connect it to a powered ME network with a free channel to run **1 exact BigInteger order**. Crafting storage and batch size are unlimited, with up to **16,384 dispatches per tick**. Throughput depends on providers and machines.
 
 ## Closed loops and inventory maintenance
 
-Upload closed-loop patterns and refill seeds through the Tianshu Pattern Terminal. The unit has **576 closed-loop slots** and a private seed inventory. Keep the member patterns available on network providers.
+Upload closed-loop patterns and refill seeds through the Tianshu Pattern Terminal. The unit has **576 pattern slots** and a private seed inventory; network providers supply the loop's member patterns.
 
-Right-click the unit and click a stored pattern to return it to your inventory. Refill seeds at the terminal again to return excess seeds to the network.
+Right-click the unit, then click a pattern to retrieve it. Refilling seeds at the terminal returns excess seeds to the ME network.
 
-Use the Tianshu Crafting Terminal to set lower and upper stock thresholds and the amount per job for up to **2,048 rules**.
+Set lower and upper stock thresholds and the amount per job in the Tianshu Crafting Terminal, with up to **2,048 inventory maintenance rules**.
 
-Dismantling preserves patterns, seeds and rules on the original unit and returns ingredients to the network. If storage is unavailable, place the same unit again and reconnect storage to finish the refund.
+Dismantling preserves patterns, seeds and rules and returns ingredients to the ME network. Place the original unit again and reconnect storage to return any remaining ingredients.
