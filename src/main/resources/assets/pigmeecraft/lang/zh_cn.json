@@ -195,6 +195,7 @@
   "jei.pigmeecraft.research_note.info": "来自 AE2 Lightning Tech 神秘存储元件的稀有奖励。右键生成本次仪式的九种材料清单，按顺序在大气电离仪上方投入并触发雷暴凝核即可完成仪式。",
   "jei.pigmeecraft.hyperdimensional_pigmee.info": "按研究笔记清单在大气电离仪上方完成雷击仪式后析出。在工作台中与指定的 AE2 Lightning Tech 物品合成，可进行一次进阶转换并退回普通猪咪。",
   "jei.pigmeecraft.charred_ritual_fragment.info": "在研究笔记的大气电离仪仪式中，若材料种类正确但投入顺序有误，雷击后可能残留的失败副产物。",
+  "jei.pigmeecraft.cataclysm_pigmee.info": "在拥有「猪猪之友」效果（食用蜜渍胡萝卜获得）时击杀对应的灾变 Boss，有 25% 固定概率掉落（不受抢夺影响，可在配置中调整）。",
   "item.ae2lt.mysterious_cell.research_note": "研究笔记元件",
   "tooltip.ae2lt.mysterious_cell.research_note": "UR —— 一本空白的研究札记；指针悬停在未决形态。",
   "block.pigmeecraft.flying_pigmee_fumo": "飞天猪咪",

@@ -49,3 +49,9 @@ While **Pig Friendship** is active:
 - **Productive Bees Integration**: Used to breed **Pig Bees**, and centrifuging a **Pigbee Honeycomb** also has a **2%** chance to yield a Honey-Glazed Carrot; see [Pig Bee](../integrations/productive-bees/pig-bee.md).
 
 </OptionalSection>
+
+<OptionalSection modId="cataclysm">
+
+- **L_Ender's Cataclysm Integration**: Killing a Cataclysm boss while **Pig Friendship** is active has a fixed **25%** chance to drop its corresponding boss Pigmee; see [L_Ender's Cataclysm](../integrations/cataclysm/index.md).
+
+</OptionalSection>

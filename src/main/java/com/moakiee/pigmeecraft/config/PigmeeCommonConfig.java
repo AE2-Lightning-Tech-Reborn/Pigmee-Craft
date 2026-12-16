@@ -10,6 +10,7 @@ import java.util.Set;
 
 public final class PigmeeCommonConfig {
     public static final int MAX_ACTIVE_WORKSTATION_ACTORS = 1024;
+    public static final double DEFAULT_CATACLYSM_BOSS_PIGMEE_DROP_CHANCE = 0.25D;
     public static final ModConfigSpec SPEC;
     private static final Values VALUES;
 
@@ -115,6 +116,12 @@ public final class PigmeeCommonConfig {
         return VALUES.maxOwnedPigmeeDimensionsPerPlayer.get();
     }
 
+    public static double cataclysmBossPigmeeDropChance() {
+        return SPEC.isLoaded()
+                ? VALUES.cataclysmBossPigmeeDropChance.get()
+                : DEFAULT_CATACLYSM_BOSS_PIGMEE_DROP_CHANCE;
+    }
+
     private static boolean isEasterEggWeightEntry(Object value) {
         if (!(value instanceof String text)) {
             return false;
@@ -137,6 +144,7 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.IntValue easterEggWeight;
         private final ModConfigSpec.ConfigValue<List<? extends String>> easterEggWeights;
         private final ModConfigSpec.BooleanValue pigmeeFumoGiftOnFirstJoin;
+        private final ModConfigSpec.DoubleValue cataclysmBossPigmeeDropChance;
         private final ModConfigSpec.IntValue bankTimeScaleTicks;
         private final ModConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
         private final ModConfigSpec.BooleanValue workstationEnabled;
@@ -215,6 +223,18 @@ public final class PigmeeCommonConfig {
                                     "Controls whether players receive a Pigmee Fumo as a gift on"
                                         + " their first login.")
                             .define("giftOnFirstJoin", true);
+            builder.pop();
+            builder.push("cataclysm");
+            cataclysmBossPigmeeDropChance =
+                    builder.comment(
+                                    "Fixed drop chance (0.0 to 1.0, unaffected by Looting) for a"
+                                        + " Cataclysm boss to drop its corresponding Pigmee when"
+                                        + " killed by an entity with Pig Friendship.")
+                            .defineInRange(
+                                    "bossPigmeeDropChance",
+                                    DEFAULT_CATACLYSM_BOSS_PIGMEE_DROP_CHANCE,
+                                    0.0D,
+                                    1.0D);
             builder.pop();
         }
     }

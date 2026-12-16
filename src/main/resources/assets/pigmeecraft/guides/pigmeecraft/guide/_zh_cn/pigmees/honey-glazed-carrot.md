@@ -49,3 +49,9 @@ item_ids:
 - **Productive Bees 联动**：用于繁殖**猪bee**，离心**猪bee蜜脾**也有 **2%** 概率产出蜜渍胡萝卜，详见[猪bee](../integrations/productive-bees/pig-bee.md)。
 
 </OptionalSection>
+
+<OptionalSection modId="cataclysm">
+
+- **L_Ender 的灾变联动**：在**猪猪之友**生效期间击杀灾变 Boss，有 **25%** 固定概率掉落对应 Boss 的联动猪咪，详见[L_Ender 的灾变](../integrations/cataclysm/index.md)。
+
+</OptionalSection>

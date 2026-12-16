@@ -43,6 +43,8 @@ final class PigmeeCataclysmContractTest {
 
         assertTrue(zh.has("pigmeecraft.guide.pack.cataclysm"));
         assertTrue(en.has("pigmeecraft.guide.pack.cataclysm"));
+        assertTrue(zh.has("jei.pigmeecraft.cataclysm_pigmee.info"));
+        assertTrue(en.has("jei.pigmeecraft.cataclysm_pigmee.info"));
 
         Path assets = Path.of("src/main/resources/assets/pigmeecraft");
         for (String id : IDS) {

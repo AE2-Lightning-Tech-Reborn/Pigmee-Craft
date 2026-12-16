@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.integration.cataclysm;
 import com.github.L_Ender.cataclysm.entity.projectile.Tidal_Tentacle_Entity;
 import com.github.L_Ender.cataclysm.init.ModItems;
 import com.github.L_Ender.cataclysm.util.CMDamageTypes;
+import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.integration.cataclysm.CataclysmPigmees.Variant;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
@@ -163,6 +164,22 @@ public final class CataclysmEventHandler {
             event.setCancellationResult(result);
             event.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent
+    public static void onBossDrops(LivingDropsEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide()) return;
+        Variant variant = CataclysmRuntime.variantForBoss(entity);
+        if (variant == null) return;
+        double chance = PigmeeCommonConfig.cataclysmBossPigmeeDropChance();
+        if (!CataclysmRuntime.shouldDropBossPigmee(entity, event.getSource(), chance, entity.getRandom())) {
+            return;
+        }
+        ItemStack stack = new ItemStack(CataclysmPigmees.item(variant));
+        ItemEntity drop = new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(), stack);
+        drop.setDefaultPickUpDelay();
+        event.getDrops().add(drop);
     }
 
     @SubscribeEvent
