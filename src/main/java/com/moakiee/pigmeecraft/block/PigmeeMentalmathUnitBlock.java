@@ -58,10 +58,6 @@ public class PigmeeMentalmathUnitBlock extends AEBaseEntityBlock<PigmeeMentalmat
             TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
         if (Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT != null && this == Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.get()) {
-            tooltipComponents.add(Component.translatable("tooltip.pigmeecraft.big_pigmee_mentalmath_unit.1")
-                    .withStyle(ChatFormatting.LIGHT_PURPLE));
-            tooltipComponents.add(Component.translatable("tooltip.pigmeecraft.big_pigmee_mentalmath_unit.functions")
-                    .withStyle(ChatFormatting.AQUA));
             tooltipComponents.add(Component.translatable("tooltip.pigmeecraft.big_pigmee_mentalmath_unit.2")
                     .withStyle(ChatFormatting.GRAY));
             return;
