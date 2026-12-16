@@ -32,36 +32,7 @@ def metadata():
         raise ValueError('Invalid workflow run number or attempt')
     version = f"{props['mod_version']}-dev.{run}.{attempt}.{sha[:7]}"
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
-        for key, value in {'version': version, 'lt_version': props['lt_version'],
-                           'thunderbolt_version': props['thunderbolt_version']}.items():
-            output.write(f'{key}={value}\n')
-
-
-def dependencies():
-    props = properties(ROOT)
-    upstream = ROOT / '.ci/lightning-tech'
-    upstream_props = properties(upstream)
-    if upstream_props['mod_version'] != props['lt_version']:
-        raise ValueError('Pinned Lightning Tech commit does not match lt_version')
-    version = props['thunderbolt_version']
-    thunderbolt = ROOT / '.ci/thunderbolt'
-    if properties(thunderbolt)['mod_version'] != version:
-        raise ValueError('Pinned Thunderbolt commit does not match thunderbolt_version')
-    filename = f'thunderbolt-{version}.jar'
-    built_jar = thunderbolt / 'build/libs' / filename
-    with ZipFile(built_jar) as jar:
-        mods = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode('utf-8'))['mods']
-        if not any(mod['modId'] == 'thunderbolt' and mod['version'] == version for mod in mods):
-            raise ValueError('Unexpected Thunderbolt mod ID or version')
-    artifact = upstream_props['thunderbolt_artifact_id']
-    repo = upstream / 'release-dependencies/maven/com/moakiee/thunderbolt' / artifact / version
-    repo.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(built_jar, repo / f'{artifact}-{version}.jar')
-    (repo / f'{artifact}-{version}.pom').write_text(
-        '<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>'
-        f'<groupId>com.moakiee.thunderbolt</groupId><artifactId>{artifact}</artifactId>'
-        f'<version>{version}</version></project>\n', encoding='utf-8')
-    print(f'Verified {filename}; Lightning Tech source version {props["lt_version"]}')
+        output.write(f'version={version}\n')
 
 
 def package():
@@ -89,12 +60,13 @@ def package():
     (destination / 'SHA256SUMS').write_text(f'{checksum}  {jar.name}\n', encoding='utf-8')
     repository = os.environ['GITHUB_REPOSITORY']
     sha = os.environ['GITHUB_SHA']
+    props = properties(ROOT)
     info = {'version': version, 'commit': sha,
             'built_at': datetime.now(timezone.utc).isoformat(),
             'run_url': f'https://github.com/{repository}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
-            'minecraft': properties(ROOT)['minecraft_version'], 'loader': 'NeoForge',
-            'lightning_tech_commit': os.environ['LT_COMMIT'],
-            'thunderbolt_commit': os.environ['THUNDERBOLT_COMMIT'], 'sha256': checksum}
+            'minecraft': props['minecraft_version'], 'loader': 'NeoForge',
+            'lightning_tech_version': props['lt_version'],
+            'thunderbolt_version': props['thunderbolt_version'], 'sha256': checksum}
     (destination / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
     notes = (f'Latest successful development build from `alpha`.\n\n'
              f'- Version: `{version}`\n- Minecraft: {info["minecraft"]} / NeoForge\n'
@@ -109,6 +81,6 @@ def package():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('metadata', 'dependencies', 'package'))
+    parser.add_argument('command', choices=('metadata', 'package'))
     command = parser.parse_args().command
-    {'metadata': metadata, 'dependencies': dependencies, 'package': package}[command]()
+    {'metadata': metadata, 'package': package}[command]()

@@ -8,11 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  LT_REPOSITORY: AE2-Lightning-Tech-Reborn/AE2-Lightning-Tech-Reborn
-  LT_COMMIT: 4c4612581c93c82f113629a7f6c2ca555024759f
-  THUNDERBOLT_COMMIT: 8ee6b69c2a73e3ce3db378ff285f832bda6dd31e
-
 jobs:
   build:
     if: github.ref == 'refs/heads/alpha'
@@ -33,23 +28,6 @@ jobs:
       - name: Test release updates and recovery
         run: node --test .github/scripts/publish-dev.test.cjs
 
-      # The standalone CPU API and its planner dependency are only available together on alpha.
-      - name: Check out pinned Thunderbolt source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: AE2-Lightning-Tech-Reborn/Thunderbolt-Core-Reborn
-          ref: ${{ env.THUNDERBOLT_COMMIT }}
-          path: .ci/thunderbolt
-          persist-credentials: false
-
-      - name: Check out pinned Lightning Tech API source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: ${{ env.LT_REPOSITORY }}
-          ref: ${{ env.LT_COMMIT }}
-          path: .ci/lightning-tech
-          persist-credentials: false
-
       - name: Set up Java 21
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -59,29 +37,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
 
-      - name: Build pinned Thunderbolt API
-        working-directory: .ci/thunderbolt
-        run: ./gradlew --no-daemon --max-workers 2 jar
-
-      - name: Verify and stage Thunderbolt build API
-        run: python3 .github/scripts/dev-build.py dependencies
-
-      - name: Build pinned Lightning Tech API
-        working-directory: .ci/lightning-tech
-        env:
-          THUNDERBOLT_VERSION: ${{ steps.metadata.outputs.thunderbolt_version }}
-        run: ./gradlew --no-daemon --max-workers 2 --init-script .github/release-dependencies.init.gradle "-Pthunderbolt_version=$THUNDERBOLT_VERSION" jar
-
       - name: Build and test Pigmee Craft
         env:
           DEV_VERSION: ${{ steps.metadata.outputs.version }}
-          LT_VERSION: ${{ steps.metadata.outputs.lt_version }}
-          THUNDERBOLT_VERSION: ${{ steps.metadata.outputs.thunderbolt_version }}
-        run: |
-          ./gradlew --no-daemon --max-workers 2 build \
-            "-Pmod_version=$DEV_VERSION" \
-            "-PlightningTechJar=$GITHUB_WORKSPACE/.ci/lightning-tech/build/libs/ae2lt-$LT_VERSION.jar" \
-            "-PthunderboltJar=$GITHUB_WORKSPACE/.ci/thunderbolt/build/libs/thunderbolt-$THUNDERBOLT_VERSION.jar"
+        run: ./gradlew --no-daemon --max-workers 2 build "-Pmod_version=$DEV_VERSION"
 
       - name: Validate and package development build
         env:

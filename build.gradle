@@ -10,7 +10,20 @@ base { archivesName = 'pigmee-craft' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    mavenLocal()
+    // Resolve these two optional APIs only from their published NeoForge release assets.
+    ['ae2lt': 'AE2-Lightning-Tech-Reborn', 'thunderbolt': 'Thunderbolt-Core-Reborn'].each { id, repo ->
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = "${id}Releases"
+                    url = uri("https://github.com/AE2-Lightning-Tech-Reborn/${repo}/releases/download")
+                    patternLayout { artifact '[revision]/[module]-[revision].[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.moakiee.${id}", id) }
+        }
+    }
     mavenCentral()
     maven { url = 'https://modmaven.dev/' }
     maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
@@ -101,25 +114,14 @@ dependencies {
             runtimeOnly('dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6') { transitive = false }
         }
     }
-    // Compile against the standalone CPU API. Older compatible LT builds only expose the ordinary unit.
-    if (providers.gradleProperty('lightningTechJar').isPresent()) {
-        compileOnly files(providers.gradleProperty('lightningTechJar').get())
-        if (withLightningTech) runtimeOnly files(providers.gradleProperty('lightningTechJar').get())
-    } else {
-        compileOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
-        if (withLightningTech) runtimeOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
-    }
+    compileOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
+    if (withLightningTech) runtimeOnly "com.moakiee.ae2lt:ae2lt:${lt_version}"
     compileOnly 'curse.maven:applied-energistics-2-223794:7027323'
     if (withAe2) runtimeOnly 'curse.maven:applied-energistics-2-223794:7027323'
     compileOnly("org.appliedenergistics:guideme:${guideme_version}") { transitive = false }
     if (withGuideMe) runtimeOnly "org.appliedenergistics:guideme:${guideme_version}"
-    if (providers.gradleProperty('thunderboltJar').isPresent()) {
-        compileOnly files(providers.gradleProperty('thunderboltJar').get())
-        if (withLightningTech) runtimeOnly files(providers.gradleProperty('thunderboltJar').get())
-    } else {
-        compileOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
-        if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt-reborn:${thunderbolt_version}"
-    }
+    compileOnly "com.moakiee.thunderbolt:thunderbolt:${thunderbolt_version}"
+    if (withLightningTech) runtimeOnly "com.moakiee.thunderbolt:thunderbolt:${thunderbolt_version}"
     compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
     if (withUiMods) runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
     compileOnly 'mezz.jei:jei-1.21.1-neoforge:19.27.0.336'
