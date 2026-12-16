@@ -36,12 +36,13 @@
 * **Running and pollination:** Feed a Pigmee carrots to speed up Create’s Pigmee Running Wheel, or let Pigbees gather pollen with Productive Bees.
 
 <details>
-<summary><strong>Dolls, building blocks, and storage</strong></summary>
+<summary><strong>Dolls, building blocks, storage, and crafting</strong></summary>
 
 * **Craft a doll:** Surround a Pigmee Core with 8 pink wool blocks. You can reuse the core.
 * **Unlock flight:** Fit a Pigmee with Stick Wings and drop it from near the build limit to the bottom of the world in one uninterrupted fall. Wear the Flying Pigmee and double-tap jump to fly.
 * **Build in color:** Use a Rainbow Pigmee to recolor items or craft it with 8 cobblestone to make building blocks. Switch between styles and 16 colors in a stonecutter.
 * **Store supplies:** Each bank holds one item type, and each tank holds one fluid type. You can withdraw 50% immediately. By default, that rises to 80% after 10 in-game days and gradually approaches 95%.
+* With a compatible Lightning Tech build, the Multidimensional Pigmee Mental Arithmetic Unit supports BigInteger orders, closed-loop patterns and inventory maintenance.
 
 </details>
 

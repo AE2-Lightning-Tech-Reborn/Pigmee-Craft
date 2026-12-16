@@ -36,6 +36,7 @@ public final class PigmeeGuideResources {
         if (hasAe2 || hasLt || hasCreate || hasBees || hasCurios || hasAnvilCraft) addPack(event, modFile, "integrations");
         if (hasAe2) addPack(event, modFile, "ae2");
         if (hasLt) addPack(event, modFile, "ae2lt");
+        if (PigmeeCompat.hasExactCpu()) addPack(event, modFile, "big_mentalmath");
         if (hasCreate) addPack(event, modFile, "create");
         if (hasBees) addPack(event, modFile, "productivebees");
         if (hasCurios) addPack(event, modFile, "curios");

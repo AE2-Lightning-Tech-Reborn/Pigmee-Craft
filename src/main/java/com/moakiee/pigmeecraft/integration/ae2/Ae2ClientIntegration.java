@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.integration.ae2;
 
 import appeng.client.gui.style.StyleManager;
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 
 import com.moakiee.pigmeecraft.client.machine.PigmeeMolecularAssemblerScreen;
 import com.moakiee.pigmeecraft.client.machine.PigmeeSynthesisStationScreen;
@@ -38,6 +39,10 @@ public final class Ae2ClientIntegration {
                 Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get());
     }
     public static void screens() {
+        if (PigmeeCompat.hasExactCpu()) {
+            net.minecraft.client.gui.screens.MenuScreens.register(Ae2MenuTypes.BIG_MENTALMATH.get(),
+                    com.moakiee.pigmeecraft.client.machine.BigMentalmathScreen::new);
+        }
         net.minecraft.client.gui.screens.MenuScreens.register(
                 PigmeePatternProviderMenu.TYPE, Ae2ClientIntegration::createPigmeePatternProviderScreen);
         net.minecraft.client.gui.screens.MenuScreens.register(

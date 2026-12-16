@@ -32,7 +32,7 @@ public final class PigmeeTankRecipe extends CustomRecipe {
             else return false;
             CompoundTag tag = stack.getTagElement("BlockEntityTag");
             if (tag == null) tag = new CompoundTag();
-            if (!tag.getCompound("Input").isEmpty() || !tag.getCompound("tank").isEmpty()
+            if (tag.contains("BigPayout") || !tag.getCompound("Input").isEmpty() || !tag.getCompound("tank").isEmpty()
                     || !tag.getList("Deposits", Tag.TAG_COMPOUND).isEmpty()) return false;
             try {
                 String principal = tag.getCompound("Ledger").getString("Principal");

@@ -19,10 +19,13 @@ public final class Ae2Integration {
         Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.getId();
         Ae2MenuTypes.PIGMEE_SYNTHESIS_STATION.getId();
         bus.addListener(Ae2Integration::setup);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addGenericListener(
+                net.minecraft.world.level.block.entity.BlockEntity.class, MentalmathBankStorage::attach);
     }
     public static void creativeItems(net.minecraft.world.item.CreativeModeTab.Output output) {
         if (PigmeeCompat.hasLightningTech()) output.accept(Ae2Items.PIGMEE_CRYSTAL_CATALYZER.get());
         output.accept(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get().asItem());
+        if (PigmeeCompat.hasExactCpu()) output.accept(Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.get().asItem());
         output.accept(Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get().asItem());
         output.accept(Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get().asItem());
         output.accept(Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get().asItem());

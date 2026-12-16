@@ -11,6 +11,7 @@ import com.moakiee.ae2lt.util.NaturalLightningOrigin;
 import com.moakiee.pigmeecraft.block.PigmeeCrystalCatalyzerBlock;
 import com.moakiee.pigmeecraft.block.PigmeeMentalmathUnitBlock;
 import com.moakiee.pigmeecraft.blockentity.PigmeeCrystalCatalyzerBlockEntity;
+import com.moakiee.pigmeecraft.blockentity.BigPigmeeMentalmathUnitBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMentalmathUnitBlockEntity;
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.event.PigmeeLightningEvents;
@@ -39,6 +40,9 @@ public final class LightningTechIntegration {
     public static AENetworkBlockEntity createMentalmathEntity(BlockPos pos, BlockState state) {
         return new PigmeeMentalmathUnitBlockEntity(pos, state);
     }
+    public static AENetworkBlockEntity createBigMentalmathEntity(BlockPos pos, BlockState state) {
+        return new BigPigmeeMentalmathUnitBlockEntity(pos, state);
+    }
     public static boolean isNaturalLightning(LightningBolt bolt) {
         return bolt instanceof NaturalLightningOrigin origin && origin.ae2lt$isNaturalWeatherLightning();
     }
@@ -60,5 +64,12 @@ public final class LightningTechIntegration {
         var mentalType = (BlockEntityType<PigmeeMentalmathUnitBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_MENTALMATH_UNIT.get();
         mental.setBlockEntity(PigmeeMentalmathUnitBlockEntity.class, mentalType, null, null);
         AEBaseBlockEntity.registerBlockEntityItem(mentalType, mental.asItem());
+        if (Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT != null) {
+            var big = (PigmeeMentalmathUnitBlock) Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.get();
+            var type = (BlockEntityType<PigmeeMentalmathUnitBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.BIG_PIGMEE_MENTALMATH_UNIT.get();
+            big.setBlockEntity(PigmeeMentalmathUnitBlockEntity.class, type, null, (level, pos, state, unit) ->
+                    ((BigPigmeeMentalmathUnitBlockEntity) unit).serverTick());
+            AEBaseBlockEntity.registerBlockEntityItem(type, big.asItem());
+        }
     }
 }

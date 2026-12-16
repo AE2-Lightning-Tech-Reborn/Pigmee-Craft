@@ -45,6 +45,7 @@
     "anvilcraft.PigmeeVillagerMixin"
   ],
   "client": [
+    "client.BigMentalmathSlotMixin",
     "lt.LightningBoltRendererMixin",
     "client.IpnContainerClickerMixin",
     "client.PigmeeVerticalFlightSpeedMixin",

@@ -3,6 +3,8 @@ package com.moakiee.pigmeecraft.client.machine;
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.client.gui.PigmeeButton;
 import com.moakiee.pigmeecraft.client.gui.PigmeeUi;
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.menu.PigmeeBankMenu;
 import java.math.BigInteger;
 import java.util.Locale;
@@ -88,8 +90,11 @@ public final class PigmeeBankScreen extends AbstractContainerScreen<PigmeeBankMe
         } else {
             graphics.drawString(font, text("output"), 12, 23, PigmeeUi.TEXT, false);
             graphics.drawString(font, text("type"), 195, 23, PigmeeUi.TEXT, false);
-            graphics.drawCenteredString(font, text("fee"), imageWidth / 2, 34, PigmeeUi.MUTED);
-            graphics.drawCenteredString(font, text("cap"), imageWidth / 2, 47, PigmeeUi.MUTED);
+            boolean upgraded = PigmeeCompat.hasExactCpu()
+                    && menu.getSlot(0).getItem().is(Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.get().asItem())
+                    && menu.snapshot().item().is(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get().asItem());
+            graphics.drawCenteredString(font, text(upgraded ? "big_ready" : "fee"), imageWidth / 2, 34, PigmeeUi.MUTED);
+            graphics.drawCenteredString(font, text(upgraded ? "big_remainder" : "cap"), imageWidth / 2, 47, PigmeeUi.MUTED);
             graphics.drawString(font, text("shift_in"), 12, 119, PigmeeUi.TEXT, false);
             graphics.drawString(font, text("shift_out"), 12, 130, PigmeeUi.TEXT, false);
         }

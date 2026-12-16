@@ -104,6 +104,11 @@ public final class PigmeeGuideClientProbe {
                 }
             });
         }
+        var biPage = PigmeeCraft.id("integrations/lightning-tech/big-mentalmath.md");
+        var bi = guide.getIndex(ItemIndex.class).get(PigmeeCraft.id("big_pigmee_mentalmath_unit"));
+        boolean supported = PigmeeCompat.hasExactCpu();
+        require(guide.pageExists(biPage) == supported && (bi != null) == supported
+                && (!supported || bi.pageId().equals(biPage)), "BI guide visibility and item index");
         var rainbowPage = PigmeeCraft.id("pigmees/rainbow.md");
         validateFlyingPigmeeModels();
         var itemIndex = guide.getIndex(ItemIndex.class);

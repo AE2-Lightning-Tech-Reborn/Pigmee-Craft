@@ -41,6 +41,17 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class PigmeeDataPackGameTests {
     @GameTest(template = "pigmee_station_empty")
+    public static void bigMentalmathRegistrationFollowsStandaloneLtApi(GameTestHelper helper) {
+        var id = PigmeeCraft.id("big_pigmee_mentalmath_unit");
+        boolean supported = com.moakiee.pigmeecraft.integration.PigmeeCompat.hasExactCpu();
+        helper.assertTrue(BuiltInRegistries.BLOCK.containsKey(id) == supported
+                && BuiltInRegistries.ITEM.containsKey(id) == supported
+                && BuiltInRegistries.BLOCK_ENTITY_TYPE.containsKey(id) == supported
+                && BuiltInRegistries.MENU.containsKey(id) == supported, "BI registrations follow the standalone CPU API");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pigmee_station_empty")
     public static void pigBeeRecipesLoadOnlyWithProductiveBees(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         boolean loaded = ModList.get().isLoaded("productivebees");

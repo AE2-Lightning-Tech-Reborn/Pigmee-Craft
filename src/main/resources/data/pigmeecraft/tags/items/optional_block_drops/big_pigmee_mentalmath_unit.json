@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "pigmeecraft:big_pigmee_mentalmath_unit",
+      "required": false
+    }
+  ]
+}

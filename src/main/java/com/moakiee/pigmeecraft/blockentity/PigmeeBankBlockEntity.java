@@ -1,9 +1,12 @@
 package com.moakiee.pigmeecraft.blockentity;
 
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.pigmeecraft.logic.bank.PigmeeBankLedger;
 import com.moakiee.pigmeecraft.menu.PigmeeBankMenu;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
+import java.math.BigInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -14,6 +17,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
+    // Already exchanged. Never apply the bank's ordinary withdrawal fee to these again.
+    private BigInteger bigPayout = BigInteger.ZERO;
     private ItemStack storedType = ItemStack.EMPTY;
     // The previous bank had a staging slot. Preserve its contents without charging a fee on upgrade.
     private ItemStack legacyInput = ItemStack.EMPTY;
@@ -23,7 +28,9 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
     }
 
     public ItemStack storedType() { return storedType.copy(); }
+    @Override public boolean hasFunds() { return super.hasFunds() || bigPayout.signum() > 0; }
     @Override public boolean hasContents() { return hasFunds() || !legacyInput.isEmpty(); }
+    @Override protected boolean hasPendingOutput() { return !legacyInput.isEmpty() || bigPayout.signum() > 0; }
     public boolean accepts(ItemStack stack) {
         return !stack.isEmpty() && settled.signum() == 0
                 && (storedType.isEmpty() || ItemStack.isSameItemSameTags(storedType, stack))
@@ -32,19 +39,43 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
 
     /** Takes ownership of the stack only after the account accepted it. */
     public boolean deposit(ItemStack stack) {
-        if (level == null || level.isClientSide || isRemoved() || !accepts(stack)) return false;
-        principalUnits();
-        if (!ledger.deposit(stack.getCount(), now(), PigmeeCommonConfig.bankTimeScaleTicks())) return false;
-        storedType = stack.copyWithCount(1);
+        if (!deposit(stack, stack.getCount(), false)) return false;
         stack.setCount(0);
+        return true;
+    }
+
+    /** Called by the insert-only ME capability. The supplied stack is a key, never an item source. */
+    public long insertMentalmath(long amount, boolean simulate) {
+        if (!PigmeeCompat.hasExactCpu()) return 0;
+        return deposit(new ItemStack(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get()), amount, simulate) ? amount : 0;
+    }
+
+    private boolean deposit(ItemStack stack, long amount, boolean simulate) {
+        if (amount <= 0 || level == null || level.isClientSide || isRemoved() || !accepts(stack)) return false;
+        if (simulate) return true;
+        principalUnits();
+        if (!ledger.deposit(amount, now(), PigmeeCommonConfig.bankTimeScaleTicks())) return false;
+        storedType = stack.copyWithCount(1);
+        exchangeUnits();
         accountChanged();
         return true;
     }
 
+    private void exchangeUnits() {
+        if (PigmeeCompat.hasExactCpu() && storedType.is(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get().asItem())) {
+            bigPayout = bigPayout.add(ledger.exchangePrincipal(Long.MAX_VALUE));
+        }
+    }
+
     public ItemStack outputStack() {
         if (!legacyInput.isEmpty()) return legacyInput.copy();
+        if (bigPayout.signum() > 0 && PigmeeCompat.hasExactCpu()) {
+            ItemStack result = new ItemStack(Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.get());
+            result.setCount(bigPayout.min(BigInteger.valueOf(result.getMaxStackSize())).intValueExact());
+            return result;
+        }
         if (storedType.isEmpty()) return ItemStack.EMPTY;
-        int count = available().min(java.math.BigInteger.valueOf(storedType.getMaxStackSize())).intValue();
+        int count = available().min(BigInteger.valueOf(storedType.getMaxStackSize())).intValue();
         return count == 0 ? ItemStack.EMPTY : storedType.copyWithCount(count);
     }
 
@@ -52,6 +83,14 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
         if (level == null || level.isClientSide || isRemoved() || amount <= 0) return ItemStack.EMPTY;
         if (!legacyInput.isEmpty()) {
             ItemStack result = legacyInput.split(amount);
+            clearTypeIfEmpty();
+            accountChanged();
+            return result;
+        }
+        if (bigPayout.signum() > 0 && PigmeeCompat.hasExactCpu()) {
+            ItemStack result = outputStack();
+            result.setCount(Math.min(amount, result.getCount()));
+            bigPayout = bigPayout.subtract(BigInteger.valueOf(result.getCount()));
             clearTypeIfEmpty();
             accountChanged();
             return result;
@@ -70,14 +109,17 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
 
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        if (bigPayout.signum() > 0) tag.putString("BigPayout", bigPayout.toString());
         if (!storedType.isEmpty()) tag.put("StoredType", storedType.save(new CompoundTag()));
         if (!legacyInput.isEmpty()) tag.put("Input", legacyInput.save(new CompoundTag()));
     }
     @Override public void load(CompoundTag tag) {
         super.load(tag);
+        bigPayout = nonnegative(tag.getString("BigPayout"));
         storedType = ItemStack.of(tag.getCompound("StoredType"));
         if (!storedType.isEmpty()) storedType.setCount(1);
         legacyInput = ItemStack.of(tag.getCompound("Input"));
+        exchangeUnits();
     }
     @Override public Component getDisplayName() { return Component.translatable("block.pigmeecraft.pigmee_bank"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
