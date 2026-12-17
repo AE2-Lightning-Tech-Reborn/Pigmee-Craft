@@ -44,7 +44,9 @@ public final class LightningTechIntegration {
         return new BigPigmeeMentalmathUnitBlockEntity(pos, state);
     }
     public static boolean isNaturalLightning(LightningBolt bolt) {
-        return bolt instanceof NaturalLightningOrigin origin && origin.ae2lt$isNaturalWeatherLightning();
+        // Custom bolts can skip LightningBolt.defineSynchedData and lack AE2LT's origin flag.
+        return bolt instanceof NaturalLightningOrigin origin && bolt.getClass() == LightningBolt.class
+                && origin.ae2lt$isNaturalWeatherLightning();
     }
     public static void registerEvents() {
         MinecraftForge.EVENT_BUS.register(PigmeeLightningEvents.class);
