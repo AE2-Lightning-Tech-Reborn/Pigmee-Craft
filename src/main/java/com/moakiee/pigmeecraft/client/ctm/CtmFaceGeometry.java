@@ -1,31 +1,22 @@
 package com.moakiee.pigmeecraft.client.ctm;
 
+import com.mojang.blaze3d.platform.Transparency;
 import java.util.EnumMap;
-
-import org.joml.Vector3f;
-
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 /**
  * Per-face geometry for Mekanism-style compact CTM.
- *
- * <p>Face corners and the face-space neighbour directions are taken from AE2's
- * {@code GlassBakedModel}/{@code RenderHelper} so UV orientation matches vanilla
- * cube faces (no mirroring/flip). {@code CORNERS[side] = [TL, BL, BR, TR]} in
- * texture space; {@code NEIGHBORS[side] = [up, right, down, left]} world dirs.
- *
- * <p>The CTM sheet is a 4x4 grid of 8x8 submaps. Each face is split into four
- * quadrants; the selector picks one submap per quadrant from the edge and corner
- * connection masks.
  */
 public final class CtmFaceGeometry {
-
-    // Edge indices into NEIGHBORS[] and the edgeConnect bitmask.
     public static final int UP = 0;
     public static final int RIGHT = 1;
     public static final int DOWN = 2;
@@ -34,15 +25,12 @@ public final class CtmFaceGeometry {
     private static final EnumMap<Direction, Vector3f[]> CORNERS = buildCorners();
     private static final EnumMap<Direction, Direction[]> NEIGHBORS = buildNeighbors();
 
-    private CtmFaceGeometry() {
-    }
+    private CtmFaceGeometry() {}
 
-    /** World direction of the given face-space edge (UP/RIGHT/DOWN/LEFT). */
     public static Direction neighborDir(Direction face, int edge) {
         return NEIGHBORS.get(face)[edge];
     }
 
-    /** World position of the diagonal neighbour for the given face quadrant. */
     public static BlockPos cornerPos(BlockPos pos, Direction face, CtmTileSelector.Quadrant quadrant) {
         return switch (quadrant) {
             case TOP_LEFT -> pos.relative(neighborDir(face, UP)).relative(neighborDir(face, LEFT));
@@ -52,46 +40,45 @@ public final class CtmFaceGeometry {
         };
     }
 
-    /** Full-face quad moved outward along the face normal. */
-    public static BakedQuad fullFace(Direction side, TextureAtlasSprite sprite, float offset) {
-        return fullFace(side, sprite, offset, -1);
-    }
-
-    /** Full-face quad moved outward along the face normal with an optional tint index. */
-    public static BakedQuad fullFace(Direction side, TextureAtlasSprite sprite, float offset, int tintIndex) {
+    public static BakedQuad fullFace(Direction side, Material.Baked material, Transparency transparency,
+            float offset, int tintIndex, @Nullable SlabType slabType) {
         Vector3f[] c = CORNERS.get(side);
-        Vec3i n = side.getNormal();
+        Vec3i n = side.getUnitVec3i();
         return quad(
                 side,
-                offset(c[0], n, offset),
-                offset(c[1], n, offset),
-                offset(c[2], n, offset),
-                offset(c[3], n, offset),
-                sprite,
-                0f,
-                0f,
-                1f,
-                1f,
+                mapSlab(offset(c[0], n, offset), slabType),
+                mapSlab(offset(c[1], n, offset), slabType),
+                mapSlab(offset(c[2], n, offset), slabType),
+                mapSlab(offset(c[3], n, offset), slabType),
+                material,
+                transparency,
+                0f, 0f, 1f, 1f,
                 tintIndex);
     }
 
-    /** One quadrant sub-quad. {@code sq,tq} select the face quarter. */
     static BakedQuad quadrant(Direction side, int sq, int tq, CtmTileSelector.Tile tile,
-            TextureAtlasSprite sprite, int tintIndex) {
+            Material.Baked material, Transparency transparency, int tintIndex, @Nullable SlabType slabType) {
         Vector3f[] c = CORNERS.get(side);
         float s0 = sq * 0.5f, s1 = s0 + 0.5f;
         float t0 = tq * 0.5f, t1 = t0 + 0.5f;
-        Vector3f tl = lerp(c, s0, t0);
-        Vector3f bl = lerp(c, s0, t1);
-        Vector3f br = lerp(c, s1, t1);
-        Vector3f tr = lerp(c, s1, t0);
+        Vector3f tl = mapSlab(lerp(c, s0, t0), slabType);
+        Vector3f bl = mapSlab(lerp(c, s0, t1), slabType);
+        Vector3f br = mapSlab(lerp(c, s1, t1), slabType);
+        Vector3f tr = mapSlab(lerp(c, s1, t0), slabType);
         float step = 1f / tile.source().gridSize();
         float u0 = tile.x() * step, u1 = u0 + step;
         float v0 = tile.y() * step, v1 = v0 + step;
-        return quad(side, tl, bl, br, tr, sprite, u0, v0, u1, v1, tintIndex);
+        return quad(side, tl, bl, br, tr, material, transparency, u0, v0, u1, v1, tintIndex);
     }
 
-    // Bilinear point on the face: P = TL + s*(TR-TL) + t*(BL-TL). c = [TL, BL, BR, TR].
+    private static Vector3f mapSlab(Vector3f point, @Nullable SlabType slabType) {
+        if (slabType == null || slabType == SlabType.DOUBLE) {
+            return point;
+        }
+        float y = point.y * 0.5F + (slabType == SlabType.TOP ? 0.5F : 0.0F);
+        return new Vector3f(point.x, y, point.z);
+    }
+
     private static Vector3f lerp(Vector3f[] c, float s, float t) {
         Vector3f tl = c[0], bl = c[1], tr = c[3];
         return new Vector3f(
@@ -108,31 +95,21 @@ public final class CtmFaceGeometry {
     }
 
     private static BakedQuad quad(Direction side, Vector3f tl, Vector3f bl, Vector3f br, Vector3f tr,
-            TextureAtlasSprite sprite, float u0, float v0, float u1, float v1, int tintIndex) {
+            Material.Baked material, Transparency transparency, float u0, float v0, float u1, float v1,
+            int tintIndex) {
+        TextureAtlasSprite sprite = material.sprite();
         QuadBakingVertexConsumer builder = new QuadBakingVertexConsumer();
-        builder.setSprite(sprite);
+        builder.setSprite(material, transparency);
         builder.setDirection(side);
         builder.setTintIndex(tintIndex);
-        builder.setShade(true);
-        builder.setHasAmbientOcclusion(true);
-        Vec3i n = side.getNormal();
-        // Vanilla AO assigns light by FaceInfo corner index. The top face's
-        // texture corners start opposite its first AO corner; rotate UVs with positions.
-        if (side == Direction.UP) {
-            putVertex(builder, n, br, sprite, u1, v1);
-            putVertex(builder, n, tr, sprite, u1, v0);
-            putVertex(builder, n, tl, sprite, u0, v0);
-            putVertex(builder, n, bl, sprite, u0, v1);
-        } else {
-            putVertex(builder, n, tl, sprite, u0, v0);
-            putVertex(builder, n, bl, sprite, u0, v1);
-            putVertex(builder, n, br, sprite, u1, v1);
-            putVertex(builder, n, tr, sprite, u1, v0);
-        }
+        Vec3i n = side.getUnitVec3i();
+        putVertex(builder, n, tl, sprite, u0, v0);
+        putVertex(builder, n, bl, sprite, u0, v1);
+        putVertex(builder, n, br, sprite, u1, v1);
+        putVertex(builder, n, tr, sprite, u1, v0);
         return builder.bakeQuad();
     }
 
-    // Vertex element order must match the BLOCK vertex format declaration order.
     private static void putVertex(QuadBakingVertexConsumer builder, Vec3i normal, Vector3f pos,
             TextureAtlasSprite sprite, float u, float v) {
         builder.addVertex(pos.x, pos.y, pos.z);
@@ -141,7 +118,6 @@ public final class CtmFaceGeometry {
         builder.setUv(sprite.getU(u), sprite.getV(v));
     }
 
-    // Face corners [TL, BL, BR, TR] in texture space (ported from AE2 RenderHelper).
     private static EnumMap<Direction, Vector3f[]> buildCorners() {
         EnumMap<Direction, Vector3f[]> map = new EnumMap<>(Direction.class);
         for (Direction facing : Direction.values()) {
@@ -162,7 +138,6 @@ public final class CtmFaceGeometry {
         return map;
     }
 
-    // Face-space [up, right, down, left] world directions (ported from AE2 makeBitmask).
     private static EnumMap<Direction, Direction[]> buildNeighbors() {
         EnumMap<Direction, Direction[]> map = new EnumMap<>(Direction.class);
         map.put(Direction.DOWN, new Direction[] { Direction.SOUTH, Direction.EAST, Direction.NORTH, Direction.WEST });

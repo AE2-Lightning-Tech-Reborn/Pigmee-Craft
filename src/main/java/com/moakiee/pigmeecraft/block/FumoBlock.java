@@ -2,14 +2,17 @@ package com.moakiee.pigmeecraft.block;
 
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
+import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -23,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
@@ -35,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class FumoBlock extends Block implements EntityBlock {
 
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     private static final VoxelShape SHAPE_NORTH = Block.box(3.9, 0, 4, 12.2, 13.6, 14.7);
@@ -52,7 +55,7 @@ public class FumoBlock extends Block implements EntityBlock {
     }
 
     protected FumoBlock(BlockBehaviour.Properties properties) {
-        super(properties);
+        super(PigmeeBlocks.registeredProperties(properties));
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(WATERLOGGED, false));
@@ -78,7 +81,7 @@ public class FumoBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected int getLightBlock(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos) {
+    protected int getLightDampening(@NotNull BlockState state) {
         return 2;
     }
 
@@ -88,7 +91,7 @@ public class FumoBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected boolean propagatesSkylightDown(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos) {
+    protected boolean propagatesSkylightDown(@NotNull BlockState state) {
         return true;
     }
 
@@ -100,11 +103,13 @@ public class FumoBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected @NotNull BlockState updateShape(BlockState state, @NotNull Direction facing, @NotNull BlockState facingState, @NotNull LevelAccessor level, @NotNull BlockPos currentPos, @NotNull BlockPos facingPos) {
+    protected @NotNull BlockState updateShape(BlockState state, @NotNull LevelReader level,
+            @NotNull ScheduledTickAccess ticks, @NotNull BlockPos currentPos, @NotNull Direction facing,
+            @NotNull BlockPos facingPos, @NotNull BlockState facingState, @NotNull RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            level.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        return super.updateShape(state, facing, facingState, level, currentPos, facingPos);
+        return super.updateShape(state, level, ticks, currentPos, facing, facingPos, facingState, random);
     }
 
     @Override
@@ -128,11 +133,11 @@ public class FumoBlock extends Block implements EntityBlock {
 
     @Override
     protected @NotNull RenderShape getRenderShape(@NotNull BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.INVISIBLE;
     }
 
     @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,
+    protected net.minecraft.world.InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,
             BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
             BlockHitResult hit) {
         if (!com.moakiee.pigmeecraft.workstation.PigmeeWorkstationRuntime.enabled()
@@ -143,15 +148,15 @@ public class FumoBlock extends Block implements EntityBlock {
         // The native game mode fires and resolves RightClickBlock before calling this method.
         if (player instanceof net.minecraft.server.level.ServerPlayer owner) {
             if (!owner.isCreative()) {
-                owner.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.pigmeecraft.pigmee_activation_creative_only"), true);
+                owner.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.pigmeecraft.pigmee_activation_creative_only"));
             } else {
                 try { com.moakiee.pigmeecraft.workstation.PigmeeFumoActivation.activateCreative(owner, pos); }
                 catch (IllegalStateException | IllegalArgumentException failed) {
-                    owner.displayClientMessage(net.minecraft.network.chat.Component.literal(failed.getMessage()), true);
+                    owner.sendOverlayMessage(net.minecraft.network.chat.Component.literal(failed.getMessage()));
                 }
             }
         }
-        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide());
+        return net.minecraft.world.InteractionResult.SUCCESS;
     }
 
     private static boolean isExperimentalActivationItem(net.minecraft.world.item.ItemStack stack) {
@@ -169,7 +174,7 @@ public class FumoBlock extends Block implements EntityBlock {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof FumoBlockEntity be) {
             be.toggleSpinning();
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Nullable

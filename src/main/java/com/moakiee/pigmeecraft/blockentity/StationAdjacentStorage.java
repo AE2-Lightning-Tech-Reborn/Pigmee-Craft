@@ -138,7 +138,7 @@ final class StationAdjacentStorage implements MEStorage {
                 // handler, not a cached wrapper paired with a fresh identity.
                 if (entry.getValue() instanceof ForgeExternalStorageStrategy<?, ?>
                         && entry.getKey() == AEKeyType.items()) {
-                    var handler = level.getCapability(Capabilities.ItemHandler.BLOCK,
+                    var handler = level.getCapability(Capabilities.Item.BLOCK,
                             targetPos, targetState, target, side.getOpposite());
                     identity = handler;
                     var facade = handler == null ? null : HandlerStrategy.ITEMS.getFacade(handler);
@@ -149,7 +149,7 @@ final class StationAdjacentStorage implements MEStorage {
                     wrapper = facade;
                 } else if (entry.getValue() instanceof ForgeExternalStorageStrategy<?, ?>
                         && entry.getKey() == AEKeyType.fluids()) {
-                    var handler = level.getCapability(Capabilities.FluidHandler.BLOCK,
+                    var handler = level.getCapability(Capabilities.Fluid.BLOCK,
                             targetPos, targetState, target, side.getOpposite());
                     identity = handler;
                     var facade = handler == null ? null : HandlerStrategy.FLUIDS.getFacade(handler);
@@ -165,10 +165,10 @@ final class StationAdjacentStorage implements MEStorage {
                     // Multiple ports may expose the exact same handler. Count
                     // and simulate it only once, independently for each key type.
                     if (identity == null && entry.getKey() == AEKeyType.items()) {
-                        identity = level.getCapability(Capabilities.ItemHandler.BLOCK,
+                        identity = level.getCapability(Capabilities.Item.BLOCK,
                                 targetPos, targetState, target, side.getOpposite());
                     } else if (identity == null && entry.getKey() == AEKeyType.fluids()) {
-                        identity = level.getCapability(Capabilities.FluidHandler.BLOCK,
+                        identity = level.getCapability(Capabilities.Fluid.BLOCK,
                                 targetPos, targetState, target, side.getOpposite());
                     }
                     if (seenHandlers.computeIfAbsent(entry.getKey(), key ->

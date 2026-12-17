@@ -6,15 +6,16 @@ import appeng.menu.locator.MenuLocators;
 import appeng.util.InteractionUtil;
 import appeng.util.Platform;
 import com.moakiee.pigmeecraft.blockentity.PigmeePatternProviderBlockEntity;
+import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -25,7 +26,7 @@ public final class PigmeePatternProviderBlock extends AEBaseEntityBlock<PigmeePa
             EnumProperty.create("push_direction", PushDirection.class);
 
     public PigmeePatternProviderBlock() {
-        super(metalProps().forceSolidOn());
+        super(PigmeeBlocks.registeredProperties(metalProps(BlockBehaviour.Properties.of()).forceSolidOn()));
         registerDefaultState(defaultBlockState().setValue(PUSH_DIRECTION, PushDirection.ALL));
     }
 
@@ -36,7 +37,7 @@ public final class PigmeePatternProviderBlock extends AEBaseEntityBlock<PigmeePa
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack heldItem,
             BlockState state,
             Level level,
@@ -46,7 +47,7 @@ public final class PigmeePatternProviderBlock extends AEBaseEntityBlock<PigmeePa
             BlockHitResult hit) {
         if (InteractionUtil.canWrenchRotate(heldItem)) {
             setOutputSide(level, pos, hit.getDirection());
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return super.useItemOn(heldItem, state, level, pos, player, hand, hit);
     }
@@ -65,7 +66,7 @@ public final class PigmeePatternProviderBlock extends AEBaseEntityBlock<PigmeePa
         if (!level.isClientSide()) {
             blockEntity.openMenu(player, MenuLocators.forBlockEntity(blockEntity));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     private void setOutputSide(Level level, BlockPos pos, Direction clickedSide) {

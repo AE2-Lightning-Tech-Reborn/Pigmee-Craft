@@ -34,15 +34,21 @@ public final class AnvilPigmees {
     private static final Map<Variant, DeferredBlock<AnvilPigmeeBlock>> BLOCKS = new EnumMap<>(Variant.class);
     private static final Map<Variant, DeferredItem<AnvilPigmeeItem>> ITEMS = new EnumMap<>(Variant.class);
     public static final DeferredItem<Item> ENCHANTED_GOLDEN_CARROT = PigmeeItems.ITEMS.register(
-            "enchanted_golden_carrot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)
-                    .food(Foods.GOLDEN_CARROT).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)));
+            "enchanted_golden_carrot", id -> new Item(PigmeeItems.registeredProperties(
+                    new Item.Properties().rarity(Rarity.RARE)
+                            .food(Foods.GOLDEN_CARROT)
+                            .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true),
+                    id)));
 
     public static void register(IEventBus bus) {
         for (Variant variant : Variant.values()) {
-            var block = PigmeeBlocks.BLOCKS.register(variant.id, () -> new AnvilPigmeeBlock(variant));
+            var block = PigmeeBlocks.registerBareBlock(variant.id, () -> new AnvilPigmeeBlock(variant));
             BLOCKS.put(variant, block);
-            ITEMS.put(variant, PigmeeItems.ITEMS.register(variant.id, () -> new AnvilPigmeeItem(
-                    block.get(), new Item.Properties().rarity(variant.rarity).stacksTo(1), variant)));
+            ITEMS.put(variant, PigmeeItems.ITEMS.register(variant.id, id -> new AnvilPigmeeItem(
+                    block.get(),
+                    PigmeeItems.registeredProperties(new Item.Properties().rarity(variant.rarity).stacksTo(1), id)
+                            .useBlockDescriptionPrefix(),
+                    variant)));
         }
         if (loaded()) bus.addListener(AnvilCraftRuntime::addEternalComponent);
     }

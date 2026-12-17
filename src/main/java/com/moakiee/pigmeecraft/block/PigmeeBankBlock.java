@@ -3,15 +3,16 @@ package com.moakiee.pigmeecraft.block;
 import com.moakiee.pigmeecraft.blockentity.PigmeeAccountBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeBankBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeTankBlockEntity;
+import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +30,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -38,18 +39,18 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
-public class PigmeeBankBlock extends BaseEntityBlock {
+public class PigmeeBankBlock extends BaseEntityBlock implements PigmeeBlocks.TooltipBlock {
     public static final MapCodec<PigmeeBankBlock> CODEC = simpleCodec(PigmeeBankBlock::new);
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape BANK_SHAPE = Shapes.or(
             Block.box(1.5, 0.0, 1.0, 14.5, 1.5, 15.5),
             Block.box(3.0, 1.5, 1.5, 13.0, 13.5, 15.0));
 
     public PigmeeBankBlock() {
-        this(Properties.of().mapColor(MapColor.COLOR_PINK).strength(3.0F, 6.0F)
-                .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK).noOcclusion());
+        this(PigmeeBlocks.registeredProperties(Properties.of().mapColor(MapColor.COLOR_PINK).strength(3.0F, 6.0F)
+                .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK).noOcclusion()));
     }
     protected PigmeeBankBlock(Properties properties) {
         super(properties);
@@ -77,18 +78,18 @@ public class PigmeeBankBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
             Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof PigmeeAccountBlockEntity bank) player.openMenu(bank);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof PigmeeAccountBlockEntity bank) player.openMenu(bank);
+        return InteractionResult.SUCCESS;
     }
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
+    @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (isFluidBank() && FluidUtil.getFluidHandler(stack).isPresent()) {
-            if (!level.isClientSide && level.getBlockEntity(pos) instanceof PigmeeTankBlockEntity tank) {
-                if (!FluidUtil.interactWithFluidHandler(player, hand, tank)) player.openMenu(tank);
+        if (isFluidBank() && PigmeeTankBlockEntity.isFluidContainer(stack)) {
+            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof PigmeeTankBlockEntity tank) {
+                if (!FluidUtil.interactWithFluidHandler(player, hand, tank.resourceHandler())) player.openMenu(tank);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
     @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> drops = super.getDrops(state, builder);
@@ -98,17 +99,17 @@ public class PigmeeBankBlock extends BaseEntityBlock {
         return drops;
     }
     @Override public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative()
+        if (!level.isClientSide() && player.isCreative()
                 && level.getBlockEntity(pos) instanceof PigmeeAccountBlockEntity bank && bank.hasContents()) {
             popResource(level, pos, bank.settledDrop());
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
-    @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context,
-            List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.pigmeecraft.pigmee_bank.rules").withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable(isFluidBank() ? "tooltip.pigmeecraft.pigmee_tank.single"
+    @Override public void appendBlockTooltip(ItemStack stack, Item.TooltipContext context,
+            Consumer<Component> tooltip, TooltipFlag flag) {
+        tooltip.accept(Component.translatable("tooltip.pigmeecraft.pigmee_bank.rules").withStyle(ChatFormatting.GOLD));
+        tooltip.accept(Component.translatable(isFluidBank() ? "tooltip.pigmeecraft.pigmee_tank.single"
                 : "tooltip.pigmeecraft.pigmee_bank.single").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.pigmeecraft.pigmee_bank.break").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("tooltip.pigmeecraft.pigmee_bank.break").withStyle(ChatFormatting.GRAY));
     }
 }

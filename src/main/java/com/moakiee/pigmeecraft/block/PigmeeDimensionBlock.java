@@ -1,12 +1,15 @@
 package com.moakiee.pigmeecraft.block;
 
 import com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity;
-import com.moakiee.pigmeecraft.dimension.PigmeeDimensionTravel;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionKind;
+import com.moakiee.pigmeecraft.dimension.PigmeeDimensionTravel;
 import com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu;
-import java.util.List;
+import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
+import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,13 +28,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class PigmeeDimensionBlock extends Block implements EntityBlock {
+public final class PigmeeDimensionBlock extends Block implements EntityBlock, PigmeeBlocks.TooltipBlock {
     private final PigmeeDimensionKind kind;
     public PigmeeDimensionBlock(boolean even) {
         this(even ? PigmeeDimensionKind.EVEN : PigmeeDimensionKind.ODD);
     }
     public PigmeeDimensionBlock(PigmeeDimensionKind kind) {
-        super(Properties.of().mapColor(MapColor.COLOR_PINK).strength(3.0F, 6.0F));
+        super(PigmeeBlocks.registeredProperties(Properties.of().mapColor(MapColor.COLOR_PINK).strength(3.0F, 6.0F)));
         this.kind = kind;
     }
     public PigmeeDimensionKind kind() { return kind; }
@@ -43,8 +46,8 @@ public final class PigmeeDimensionBlock extends Block implements EntityBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level.getBlockEntity(pos) instanceof PigmeeDimensionBlockEntity be) {
             var saved = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            if (saved.contains("DimensionId")) be.bind(saved.getInt("DimensionId"));
-            if (saved.hasUUID("Placer")) be.setPlacer(saved.getUUID("Placer"));
+            if (saved.contains("DimensionId")) be.bind(saved.getIntOr("DimensionId", 0));
+            saved.read("Placer", UUIDUtil.CODEC).ifPresent(be::setPlacer);
             if (placer instanceof Player && be.placer() == null) be.setPlacer(placer.getUUID());
         }
     }
@@ -58,13 +61,13 @@ public final class PigmeeDimensionBlock extends Block implements EntityBlock {
                 PigmeeDimensionMenu.open(serverPlayer, pos);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.wip").withStyle(ChatFormatting.RED));
-        lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.use").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.owner").withStyle(ChatFormatting.GRAY));
+    public void appendBlockTooltip(ItemStack stack, Item.TooltipContext context, Consumer<Component> lines, TooltipFlag flag) {
+        lines.accept(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.wip").withStyle(ChatFormatting.RED));
+        lines.accept(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.use").withStyle(ChatFormatting.GRAY));
+        lines.accept(Component.translatable("tooltip.pigmeecraft.pigmee_dimension.owner").withStyle(ChatFormatting.GRAY));
     }
 }

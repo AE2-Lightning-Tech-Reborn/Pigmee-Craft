@@ -1,22 +1,27 @@
 package com.moakiee.pigmeecraft.blockentity;
 
 import com.moakiee.pigmeecraft.registry.PigmeeBlockEntities;
-
+import com.moakiee.pigmeecraft.util.PigmeeValueIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Nameable;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.Nameable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jetbrains.annotations.Nullable;
 
 public class FumoBlockEntity extends BlockEntity implements Nameable {
 
@@ -53,7 +58,7 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     }
 
     @Override
-    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
         customName = input.get(DataComponents.CUSTOM_NAME);
     }
@@ -65,9 +70,9 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
-        super.removeComponentsFromTag(tag);
-        tag.remove("CustomName");
+    public void removeComponentsFromTag(ValueOutput output) {
+        super.removeComponentsFromTag(output);
+        output.discard("CustomName");
     }
 
     public boolean isSpinning() {
@@ -95,23 +100,26 @@ public class FumoBlockEntity extends BlockEntity implements Nameable {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
-        tag.putBoolean(TAG_SPINNING, spinning);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (customName != null) output.store("CustomName", ComponentSerialization.CODEC, customName);
+        PigmeeValueIo.writableTag(output).putBoolean(TAG_SPINNING, spinning);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
-        spinning = tag.getBoolean(TAG_SPINNING);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        customName = input.read("CustomName", ComponentSerialization.CODEC).orElse(null);
+        spinning = PigmeeValueIo.readableTag(input).getBooleanOr(TAG_SPINNING, false);
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
-        if (customName != null) tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
+        if (customName != null) {
+            tag.put("CustomName", ComponentSerialization.CODEC
+                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), customName).getOrThrow());
+        }
         tag.putBoolean(TAG_SPINNING, spinning);
         return tag;
     }

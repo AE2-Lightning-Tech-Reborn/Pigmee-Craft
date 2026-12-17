@@ -29,7 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -45,7 +45,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class PigmeeSynthesisStationBlockEntity extends AEBaseBlockEntity
         implements ITerminalHost, InternalInventoryHost, IEnergySource {
-    public static final ResourceLocation INV_CRAFTING =
+    public static final Identifier INV_CRAFTING =
             CraftingTerminalPart.INV_CRAFTING;
 
     private static final String TAG_CRAFTING = "CraftingInventory";
@@ -88,7 +88,7 @@ public final class PigmeeSynthesisStationBlockEntity extends AEBaseBlockEntity
     }
 
     @Override
-    public InternalInventory getSubInventory(ResourceLocation id) {
+    public InternalInventory getSubInventory(Identifier id) {
         return INV_CRAFTING.equals(id)
                 ? craftingInventory
                 : InternalInventory.empty();
@@ -136,17 +136,17 @@ public final class PigmeeSynthesisStationBlockEntity extends AEBaseBlockEntity
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        craftingInventory.writeToNBT(tag, TAG_CRAFTING, registries);
-        configManager.writeToNBT(tag, registries);
+    public void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        craftingInventory.writeToNBT(output, TAG_CRAFTING);
+        configManager.writeToNBT(output);
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadTag(tag, registries);
-        craftingInventory.readFromNBT(tag, TAG_CRAFTING, registries);
-        configManager.readFromNBT(tag, registries);
+    public void loadTag(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadTag(input);
+        craftingInventory.readFromNBT(input, TAG_CRAFTING);
+        configManager.readFromNBT(input);
     }
 
     @Override

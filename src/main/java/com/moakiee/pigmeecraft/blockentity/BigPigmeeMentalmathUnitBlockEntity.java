@@ -33,7 +33,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -71,8 +71,8 @@ public final class BigPigmeeMentalmathUnitBlockEntity extends PigmeeMentalmathUn
                 .addService(ICraftingRequester.class, this);
     }
 
-    @Override public ResourceLocation getProvidedAlgorithm() { return ThunderboltV2PlanningEngine.ID; }
-    @Override public ResourceLocation getSelectedAlgorithm() { return getProvidedAlgorithm(); }
+    @Override public Identifier getProvidedAlgorithm() { return ThunderboltV2PlanningEngine.ID; }
+    @Override public Identifier getSelectedAlgorithm() { return getProvidedAlgorithm(); }
     @Override public int getPriority() { return 0; }
 
     public void serverTick() {
@@ -144,7 +144,7 @@ public final class BigPigmeeMentalmathUnitBlockEntity extends PigmeeMentalmathUn
     @Override
     protected void loadJobs(CompoundTag tag, HolderLookup.Provider registries) {
         functions.read(tag, registries);
-        exact.load(tag.getCompound(TAG_EXACT), registries);
+        exact.load(tag.getCompoundOrEmpty(TAG_EXACT), registries);
         super.loadJobs(tag, registries);
     }
 
@@ -177,7 +177,7 @@ public final class BigPigmeeMentalmathUnitBlockEntity extends PigmeeMentalmathUn
         super.exportSettings(from, builder, player);
         if (from == SettingsFrom.DISMANTLE_ITEM && (hasStoredState() || returnId != null)) {
             var tag = new CompoundTag();
-            tag.putUUID(TAG_RETURN, returnId());
+            tag.store(TAG_RETURN, net.minecraft.core.UUIDUtil.CODEC, returnId());
             builder.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         }
     }
@@ -188,8 +188,9 @@ public final class BigPigmeeMentalmathUnitBlockEntity extends PigmeeMentalmathUn
         if (from != SettingsFrom.DISMANTLE_ITEM || hasStoredState()
                 || !(level instanceof ServerLevel server)) return;
         var tag = components.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (!tag.hasUUID(TAG_RETURN)) return;
-        var pending = PigmeeCpuReturns.get(server).take(tag.getUUID(TAG_RETURN));
+        var id = tag.read(TAG_RETURN, net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        if (id == null) return;
+        var pending = PigmeeCpuReturns.get(server).take(id);
         if (pending != null) {
             loadJobs(pending, server.registryAccess());
             cpuPool.resolvePendingLoad();

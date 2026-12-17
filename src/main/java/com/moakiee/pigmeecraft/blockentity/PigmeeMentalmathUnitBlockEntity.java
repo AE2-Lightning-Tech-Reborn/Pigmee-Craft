@@ -113,9 +113,10 @@ public class PigmeeMentalmathUnitBlockEntity extends AENetworkedBlockEntity
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        saveJobs(tag, registries);
+    public void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        var registries = level != null ? level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
+        saveJobs(com.moakiee.pigmeecraft.util.PigmeeValueIo.writableTag(output), registries);
     }
 
     protected void saveJobs(CompoundTag tag, HolderLookup.Provider registries) {
@@ -128,16 +129,13 @@ public class PigmeeMentalmathUnitBlockEntity extends AENetworkedBlockEntity
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadTag(tag, registries);
-        loadJobs(tag, registries);
+    public void loadTag(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadTag(input);
+        loadJobs(com.moakiee.pigmeecraft.util.PigmeeValueIo.readableTag(input), input.lookup());
     }
 
     protected void loadJobs(CompoundTag tag, HolderLookup.Provider registries) {
-        cpuPool.readFromNBT(
-                tag.contains(TAG_CPU_POOL, Tag.TAG_COMPOUND)
-                        ? tag.getCompound(TAG_CPU_POOL) : new CompoundTag(),
-                registries);
+        cpuPool.readFromNBT(tag.getCompoundOrEmpty(TAG_CPU_POOL), registries);
     }
 
     @Override

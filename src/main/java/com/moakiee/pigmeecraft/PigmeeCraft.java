@@ -69,8 +69,6 @@ public final class PigmeeCraft {
                                                 output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION);
                                                 output.accept(PigmeeBlocks.PIGMEE_EVEN_DIMENSION);
                                                 output.accept(PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION);
-                                                if (PigmeeCompat.hasCreate())
-                                                    output.accept(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ITEM.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_BUILDING_BLOCK);
                                                 output.accept(PigmeeBlocks.PIGMEE_BUILDING_SLAB);
                                                 for (var color :
@@ -99,16 +97,14 @@ public final class PigmeeCraft {
                                             })
                                     .build());
 
-    public static net.minecraft.resources.ResourceLocation id(String path) {
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, path);
+    public static net.minecraft.resources.Identifier id(String path) {
+        return net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, path);
     }
 
     public PigmeeCraft(IEventBus bus, ModContainer container) {
         com.moakiee.pigmeecraft.config.PigmeeConfigMigration.runIfNeeded();
         PigmeeFumos.register();
         com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.register(bus);
-        if (PigmeeCompat.hasCreate())
-            com.moakiee.pigmeecraft.integration.create.CreateIntegration.register(bus);
         if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.initialize(bus);
         com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registerAliases();
         PigmeeBlocks.BLOCKS.register(bus);
@@ -131,8 +127,8 @@ public final class PigmeeCraft {
     }
 
     private void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PigmeeBlockEntities.PIGMEE_TANK.get(),
-                (blockEntity, side) -> blockEntity);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, PigmeeBlockEntities.PIGMEE_TANK.get(),
+                (blockEntity, side) -> blockEntity.resourceHandler());
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.capabilities(event);
     }
 }

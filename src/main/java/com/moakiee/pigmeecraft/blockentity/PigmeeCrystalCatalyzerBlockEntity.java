@@ -1,15 +1,15 @@
 package com.moakiee.pigmeecraft.blockentity;
 
-import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
 import com.moakiee.ae2lt.api.machine.CrystalCatalyzerSettings;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
 import com.moakiee.ae2lt.machine.crystalcatalyzer.recipe.CrystalCatalyzerLockedRecipe;
-
+import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.util.PigmeeValueIo;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public final class PigmeeCrystalCatalyzerBlockEntity extends CrystalCatalyzerBlockEntity {
     public static final int PROCESS_TICKS = 5 * 20;
@@ -38,9 +38,9 @@ public final class PigmeeCrystalCatalyzerBlockEntity extends CrystalCatalyzerBlo
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
-        data.putBoolean(TAG_PIGMEE_BASE_YIELD, true);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        PigmeeValueIo.writableTag(output).putBoolean(TAG_PIGMEE_BASE_YIELD, true);
     }
 
     @Override
@@ -54,12 +54,12 @@ public final class PigmeeCrystalCatalyzerBlockEntity extends CrystalCatalyzerBlo
         boolean legacyId = id.getNamespace().equals("ae2lt") && id.getPath().startsWith(oldPrefix);
         if (legacyId) {
             id =
-                    ResourceLocation.fromNamespaceAndPath(
+                    Identifier.fromNamespaceAndPath(
                             "ae2lt",
                             "crystal_catalyzer/" + id.getPath().substring(oldPrefix.length()));
         }
         // Shared IDs without the marker can still carry the old 16-item template.
-        if (legacyId || !data.getBoolean(TAG_PIGMEE_BASE_YIELD)) {
+        if (legacyId || !data.getBooleanOr(TAG_PIGMEE_BASE_YIELD, false)) {
             return new CrystalCatalyzerLockedRecipe(
                     id,
                     lockedRecipe.output().copyWithCount(1),

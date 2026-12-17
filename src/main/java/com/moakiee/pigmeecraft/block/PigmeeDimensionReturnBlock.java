@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.block;
 
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionTravel;
+import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -14,12 +15,12 @@ import net.minecraft.world.phys.BlockHitResult;
 /** An indestructible, itemless return point, rather than a renewable copy of an entry block. */
 public final class PigmeeDimensionReturnBlock extends Block {
     public PigmeeDimensionReturnBlock() {
-        super(Properties.of().strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK));
+        super(PigmeeBlocks.registeredProperties(Properties.of().strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK)));
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) PigmeeDimensionTravel.leave(serverPlayer);
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 }

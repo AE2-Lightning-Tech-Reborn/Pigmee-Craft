@@ -162,12 +162,14 @@ final class BigMentalmathFunctions {
     }
 
     void write(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putUUID("TianshuId", id);
+        tag.store("TianshuId", net.minecraft.core.UUIDUtil.CODEC, id);
         var data = new CompoundTag();
         patterns.writeTo(data, registries);
         tag.put("ClosedLoopPatterns", data);
         var inventory = new ListTag();
-        seeds.forEach((key, amount) -> inventory.add(GenericStack.writeTag(registries, new GenericStack(key, amount))));
+        var ops = registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        seeds.forEach((key, amount) -> GenericStack.CODEC
+                .encodeStart(ops, new GenericStack(key, amount)).result().ifPresent(inventory::add));
         tag.put("Seeds", inventory);
         var rules = new CompoundTag();
         maintenance.writeTo(rules, registries);
@@ -175,14 +177,15 @@ final class BigMentalmathFunctions {
     }
 
     void read(CompoundTag tag, HolderLookup.Provider registries) {
-        if (tag.hasUUID("TianshuId")) id = tag.getUUID("TianshuId");
-        patterns.readFrom(tag.getCompound("ClosedLoopPatterns"), registries);
+        tag.read("TianshuId", net.minecraft.core.UUIDUtil.CODEC).ifPresent(value -> id = value);
+        patterns.readFrom(tag.getCompoundOrEmpty("ClosedLoopPatterns"), registries);
         seeds.clear();
-        for (var entry : tag.getList("Seeds", Tag.TAG_COMPOUND)) {
-            var stack = GenericStack.readTag(registries, (CompoundTag) entry);
+        var ops = registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        for (var entry : tag.getListOrEmpty("Seeds")) {
+            var stack = GenericStack.CODEC.parse(ops, entry).result().orElse(null);
             if (stack != null && stack.amount() > 0) seeds.put(stack.what(), stack.amount());
         }
-        maintenance.readFrom(tag.getCompound("InventoryMaintenance"), registries);
+        maintenance.readFrom(tag.getCompoundOrEmpty("InventoryMaintenance"), registries);
         decoded.clear();
         candidates = List.of();
         published = List.of();

@@ -5,11 +5,13 @@ import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.moakiee.pigmeecraft.menu.PigmeeMolecularAssemblerMenu;
+import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -20,7 +22,7 @@ public final class PigmeeMolecularAssemblerBlock
     public static final BooleanProperty POWERED = BooleanProperty.create("powered");
 
     public PigmeeMolecularAssemblerBlock() {
-        super(metalProps().noOcclusion());
+        super(PigmeeBlocks.registeredProperties(metalProps(BlockBehaviour.Properties.of()).noOcclusion()));
         registerDefaultState(defaultBlockState().setValue(POWERED, false));
     }
 
@@ -55,6 +57,6 @@ public final class PigmeeMolecularAssemblerBlock
                     player,
                     MenuLocators.forBlockEntity(blockEntity));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 }

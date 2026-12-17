@@ -21,7 +21,7 @@ import appeng.api.stacks.KeyCounter;
 import appeng.api.util.AECableType;
 import appeng.blockentity.crafting.IMolecularAssemblerSupportedPattern;
 import appeng.blockentity.grid.AENetworkedInvBlockEntity;
-import appeng.client.render.crafting.AssemblerAnimationStatus;
+import appeng.blockentity.crafting.MolecularAssemblerAnimationStatus;
 import appeng.core.AELog;
 import appeng.crafting.CraftingEvent;
 import appeng.menu.AutoCraftingMenu;
@@ -37,7 +37,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
@@ -56,7 +56,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlockEntity
         implements IGridTickable, ICraftingMachine, IPowerChannelState {
-    public static final ResourceLocation INV_MAIN = ResourceLocation.fromNamespaceAndPath(
+    public static final Identifier INV_MAIN = Identifier.fromNamespaceAndPath(
             com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_molecular_assembler");
 
     private static final String TAG_AUTOMATIC_PATTERN = "automaticPattern";
@@ -88,7 +88,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     private boolean reboot = true;
 
     @OnlyIn(Dist.CLIENT)
-    private @Nullable AssemblerAnimationStatus animationStatus;
+    private @Nullable MolecularAssemblerAnimationStatus animationStatus;
 
     public PigmeeMolecularAssemblerBlockEntity(BlockPos pos, BlockState state) {
         super(Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(), pos, state);
@@ -145,7 +145,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     }
 
     @Override
-    public InternalInventory getSubInventory(ResourceLocation id) {
+    public InternalInventory getSubInventory(Identifier id) {
         if (INV_MAIN.equals(id)) {
             return combinedInventory;
         }
@@ -470,49 +470,45 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
+    public void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
         if (automaticJob) {
             var patternStack = activePattern != null
                     ? activePattern.getDefinition().toStack()
                     : savedAutomaticPattern;
             if (!patternStack.isEmpty()) {
-                data.put(TAG_AUTOMATIC_PATTERN, patternStack.save(registries));
+                output.store(TAG_AUTOMATIC_PATTERN, ItemStack.CODEC, patternStack);
             }
         }
         Direction destination = automaticJob ? pushDirection : bufferedOutputDirection;
         if (destination != null && (automaticJob || !itemInventory.getStackInSlot(OUTPUT_SLOT).isEmpty())) {
-            data.putInt(TAG_PUSH_DIRECTION, destination.get3DDataValue());
+            output.putInt(TAG_PUSH_DIRECTION, destination.get3DDataValue());
         }
     }
 
     @Override
-    public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
-        super.loadTag(data, registries);
+    public void loadTag(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadTag(input);
         clearAutomaticJob();
-        Direction destination = data.contains(TAG_PUSH_DIRECTION)
-                ? Direction.from3DDataValue(data.getInt(TAG_PUSH_DIRECTION)) : null;
+        Direction destination = input.getInt(TAG_PUSH_DIRECTION)
+                .map(Direction::from3DDataValue).orElse(null);
         bufferedOutputDirection = itemInventory.getStackInSlot(OUTPUT_SLOT).isEmpty() ? null : destination;
-        if (data.contains(TAG_AUTOMATIC_PATTERN)) {
-            var patternStack = ItemStack.parseOptional(
-                    registries,
-                    data.getCompound(TAG_AUTOMATIC_PATTERN));
-            if (!patternStack.isEmpty()) {
-                automaticJob = true;
-                savedAutomaticPattern = patternStack;
-                pushDirection = destination;
-            }
+        var patternStack = input.read(TAG_AUTOMATIC_PATTERN, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        if (!patternStack.isEmpty()) {
+            automaticJob = true;
+            savedAutomaticPattern = patternStack;
+            pushDirection = destination;
         }
         recalculatePattern();
     }
 
     @OnlyIn(Dist.CLIENT)
-    public @Nullable AssemblerAnimationStatus getAnimationStatus() {
+    public @Nullable MolecularAssemblerAnimationStatus getAnimationStatus() {
         return animationStatus;
     }
 
     @OnlyIn(Dist.CLIENT)
-    public void setAnimationStatus(@Nullable AssemblerAnimationStatus animationStatus) {
+    public void setAnimationStatus(@Nullable MolecularAssemblerAnimationStatus animationStatus) {
         this.animationStatus = animationStatus;
     }
 

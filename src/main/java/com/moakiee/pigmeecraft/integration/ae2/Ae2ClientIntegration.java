@@ -22,11 +22,11 @@ public final class Ae2ClientIntegration {
     public static void setup() {
         appeng.api.client.StorageCellModels.registerModel(
                 Ae2Items.PIGMEE_STORAGE_CELL.get(),
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(
                         "pigmeecraft", "block/drive/cells/pigmee_storage_cell"));
         appeng.api.client.StorageCellModels.registerModel(
                 Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get(),
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(
                         "pigmeecraft", "block/drive/cells/advanced_pigmee_storage_cell"));
     }
     public static void colors(RegisterColorHandlersEvent.Item event) {

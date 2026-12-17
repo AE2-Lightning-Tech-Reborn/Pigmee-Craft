@@ -1,49 +1,30 @@
 package com.moakiee.pigmeecraft.client.ctm;
 
-import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
-
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.state.properties.SlabType;
+import java.util.Locale;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.minecraft.world.level.block.state.properties.SlabType;
 
-/**
- * Loader for {@code "loader": "pigmeecraft:connected_texture"} models.
- *
- * <p>Recognised fields: {@code connection} (predicate id, default
- * {@code pigmeecraft:same_block}), {@code render_type} (default translucent),
- * {@code ambientocclusion}, {@code gui3d}, and {@code uses_block_light}.
- * Optional {@code slab_type} selects bottom, top or double slab geometry.
- * Textures come from the standard {@code textures} block (keys {@code base},
- * {@code ctm}, and optional transparent {@code overlay}).
- */
-public class ConnectedTextureLoader implements IGeometryLoader<ConnectedTextureGeometry> {
+/** Reads legacy CTM model JSON fields into {@link ConnectedTextureGeometry}. */
+public final class ConnectedTextureLoader {
+    private ConnectedTextureLoader() {}
 
-    @Override
-    public ConnectedTextureGeometry read(JsonObject json, JsonDeserializationContext context) {
-        ResourceLocation connection = ResourceLocation.parse(
-                GsonHelper.getAsString(json, "connection", "pigmeecraft:same_block"));
-        RenderType renderType = parseRenderType(GsonHelper.getAsString(json, "render_type", "minecraft:translucent"));
-        boolean ambientOcclusion = GsonHelper.getAsBoolean(json, "ambientocclusion", true);
-        boolean gui3d = GsonHelper.getAsBoolean(json, "gui3d", true);
-        boolean usesBlockLight = GsonHelper.getAsBoolean(json, "uses_block_light", true);
-        int tintIndex = GsonHelper.getAsInt(json, "tint_index", -1);
+    public static ConnectedTextureGeometry read(JsonObject json) {
+        var textures = GsonHelper.getAsJsonObject(json, "textures");
         var slabType = json.has("slab_type")
-                ? SlabType.valueOf(
-                        GsonHelper.getAsString(json, "slab_type").toUpperCase(java.util.Locale.ROOT)) : null;
-        return new ConnectedTextureGeometry(connection, ChunkRenderTypeSet.of(renderType),
-                ambientOcclusion, gui3d, usesBlockLight, slabType, tintIndex);
-    }
-
-    private static RenderType parseRenderType(String name) {
-        return switch (name) {
-            case "solid", "minecraft:solid" -> RenderType.solid();
-            case "cutout", "minecraft:cutout" -> RenderType.cutout();
-            case "cutout_mipped", "minecraft:cutout_mipped" -> RenderType.cutoutMipped();
-            default -> RenderType.translucent();
-        };
+                ? SlabType.valueOf(GsonHelper.getAsString(json, "slab_type").toUpperCase(Locale.ROOT))
+                : null;
+        return new ConnectedTextureGeometry(
+                Identifier.parse(GsonHelper.getAsString(json, "connection", "pigmeecraft:same_block")),
+                Identifier.parse(GsonHelper.getAsString(textures, "base")),
+                Identifier.parse(GsonHelper.getAsString(textures, "ctm")),
+                textures.has("overlay") ? Identifier.parse(GsonHelper.getAsString(textures, "overlay")) : null,
+                GsonHelper.getAsString(json, "render_type", "minecraft:translucent"),
+                GsonHelper.getAsBoolean(json, "ambientocclusion", true),
+                GsonHelper.getAsBoolean(json, "gui3d", true),
+                GsonHelper.getAsBoolean(json, "uses_block_light", true),
+                slabType,
+                GsonHelper.getAsInt(json, "tint_index", -1));
     }
 }

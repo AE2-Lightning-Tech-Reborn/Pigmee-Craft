@@ -7,7 +7,7 @@ public final class PigmeeCompat {
     private PigmeeCompat() {}
 
     public static boolean hasCreate() {
-        return ModList.get().isLoaded("create");
+        return false;
     }
 
     public static boolean hasAe2() {

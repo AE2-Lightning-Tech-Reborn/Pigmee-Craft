@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.client.ctm;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
@@ -17,7 +17,7 @@ public final class ConnectionPredicates {
     };
 
     private ConnectionPredicates() {}
-    public static ConnectionPredicate get(ResourceLocation id) {
+    public static ConnectionPredicate get(Identifier id) {
         if (id.equals(com.moakiee.pigmeecraft.PigmeeCraft.id("same_block"))) return SAME_BLOCK;
         throw new IllegalArgumentException("Unknown Pigmee connection predicate: " + id);
     }

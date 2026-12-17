@@ -43,7 +43,7 @@ public final class Ae2Integration {
     }
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
+                Capabilities.Item.BLOCK,
                 Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(),
                 (blockEntity, side) -> blockEntity.getExposedItemHandler(side));
         if (PigmeeCompat.hasExactCpu()) {

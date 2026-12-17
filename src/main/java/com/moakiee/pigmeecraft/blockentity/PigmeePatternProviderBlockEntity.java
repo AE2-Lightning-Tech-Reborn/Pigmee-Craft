@@ -313,48 +313,41 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkedBlockEnti
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        patternInventory.writeToNBT(tag, TAG_PATTERNS, registries);
-        returnInventory.writeToChildTag(tag, TAG_RETURN_INVENTORY, registries);
+    public void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        patternInventory.writeToNBT(output, TAG_PATTERNS);
+        returnInventory.writeToChildTag(output, TAG_RETURN_INVENTORY);
 
-        var pendingTag = new ListTag();
-        for (var stack : pendingDispatch) {
-            pendingTag.add(GenericStack.writeTag(registries, stack));
-        }
-        if (pendingTag.isEmpty()) {
-            tag.remove(TAG_PENDING_DISPATCH);
-            tag.remove(TAG_PENDING_DIRECTION);
-        } else {
-            tag.put(TAG_PENDING_DISPATCH, pendingTag);
+        if (!pendingDispatch.isEmpty()) {
+            var pendingList = output.childrenList(TAG_PENDING_DISPATCH);
+            for (var stack : pendingDispatch) {
+                GenericStack.writeTag(pendingList.addChild(), stack);
+            }
             if (pendingDirection != null) {
-                tag.putByte(TAG_PENDING_DIRECTION, (byte) pendingDirection.get3DDataValue());
-            } else {
-                tag.remove(TAG_PENDING_DIRECTION);
+                output.putByte(TAG_PENDING_DIRECTION, (byte) pendingDirection.get3DDataValue());
             }
         }
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadTag(tag, registries);
-        patternInventory.readFromNBT(tag, TAG_PATTERNS, registries);
-        returnInventory.readFromTag(tag.getList(TAG_RETURN_INVENTORY, Tag.TAG_COMPOUND), registries);
+    public void loadTag(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadTag(input);
+        patternInventory.readFromNBT(input, TAG_PATTERNS);
+        returnInventory.readFromTag(input.childrenListOrEmpty(TAG_RETURN_INVENTORY));
 
         pendingDispatch.clear();
-        var pendingTag = tag.getList(TAG_PENDING_DISPATCH, Tag.TAG_COMPOUND);
-        for (int i = 0; i < pendingTag.size(); i++) {
-            var stack = GenericStack.readTag(registries, pendingTag.getCompound(i));
+        for (var entry : input.childrenListOrEmpty(TAG_PENDING_DISPATCH)) {
+            var stack = GenericStack.readTag(entry);
             if (stack != null && stack.amount() > 0) {
                 pendingDispatch.add(stack);
             }
         }
         if (pendingDispatch.isEmpty()) {
             pendingDirection = null;
-        } else if (tag.contains(TAG_PENDING_DIRECTION, Tag.TAG_BYTE)) {
-            pendingDirection = Direction.from3DDataValue(tag.getByte(TAG_PENDING_DIRECTION));
         } else {
-            pendingDirection = null;
+            pendingDirection = input.getByteOr(TAG_PENDING_DIRECTION, (byte) -1) >= 0
+                    ? Direction.from3DDataValue(input.getByteOr(TAG_PENDING_DIRECTION, (byte) 0))
+                    : null;
         }
     }
 

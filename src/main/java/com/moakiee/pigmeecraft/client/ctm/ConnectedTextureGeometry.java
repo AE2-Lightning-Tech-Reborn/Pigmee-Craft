@@ -1,65 +1,75 @@
 package com.moakiee.pigmeecraft.client.ctm;
 
-import java.util.function.Function;
-
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvableModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.state.properties.SlabType;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+/** Unbaked 26.1 blockstate model for Pigmee Craft connected textures. */
+public record ConnectedTextureGeometry(
+        Identifier connection,
+        Identifier base,
+        Identifier ctm,
+        @Nullable Identifier overlay,
+        String renderType,
+        boolean ambientOcclusion,
+        boolean gui3d,
+        boolean usesBlockLight,
+        @Nullable SlabType slabType,
+        int tintIndex) implements CustomUnbakedBlockStateModel {
 
-/**
- * Unbaked geometry for {@code pigmeecraft:connected_texture}. Resolves the {@code base}
- * and {@code ctm} sprites from the model's {@code textures} block (so they are
- * stitched into the block atlas automatically) and binds the connection predicate.
- */
-public class ConnectedTextureGeometry implements IUnbakedGeometry<ConnectedTextureGeometry> {
+    public static final MapCodec<ConnectedTextureGeometry> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Identifier.CODEC.optionalFieldOf("connection", Identifier.fromNamespaceAndPath("pigmeecraft", "same_block"))
+                    .forGetter(ConnectedTextureGeometry::connection),
+            Identifier.CODEC.fieldOf("base").forGetter(ConnectedTextureGeometry::base),
+            Identifier.CODEC.fieldOf("ctm").forGetter(ConnectedTextureGeometry::ctm),
+            Identifier.CODEC.optionalFieldOf("overlay").forGetter(model -> Optional.ofNullable(model.overlay())),
+            Codec.STRING.optionalFieldOf("render_type", "minecraft:translucent")
+                    .forGetter(ConnectedTextureGeometry::renderType),
+            Codec.BOOL.optionalFieldOf("ambientocclusion", true)
+                    .forGetter(ConnectedTextureGeometry::ambientOcclusion),
+            Codec.BOOL.optionalFieldOf("gui3d", true)
+                    .forGetter(ConnectedTextureGeometry::gui3d),
+            Codec.BOOL.optionalFieldOf("uses_block_light", true)
+                    .forGetter(ConnectedTextureGeometry::usesBlockLight),
+            SlabType.CODEC.optionalFieldOf("slab_type")
+                    .forGetter(model -> Optional.ofNullable(model.slabType())),
+            Codec.INT.optionalFieldOf("tint_index", -1)
+                    .forGetter(ConnectedTextureGeometry::tintIndex))
+            .apply(instance, (connection, base, ctm, overlay, renderType, ambientOcclusion, gui3d,
+                    usesBlockLight, slabType, tintIndex) ->
+                    new ConnectedTextureGeometry(connection, base, ctm, overlay.orElse(null), renderType,
+                            ambientOcclusion, gui3d, usesBlockLight, slabType.orElse(null), tintIndex)));
 
-    private final ResourceLocation connectionId;
-    private final ChunkRenderTypeSet renderTypes;
-    private final boolean ambientOcclusion;
-    private final boolean gui3d;
-    private final boolean usesBlockLight;
-    @Nullable
-    private final SlabType slabType;
-    private final int tintIndex;
-
-    public ConnectedTextureGeometry(ResourceLocation connectionId, ChunkRenderTypeSet renderTypes,
-            boolean ambientOcclusion, boolean gui3d, boolean usesBlockLight,
-            @Nullable SlabType slabType, int tintIndex) {
-        this.connectionId = connectionId;
-        this.renderTypes = renderTypes;
-        this.ambientOcclusion = ambientOcclusion;
-        this.gui3d = gui3d;
-        this.usesBlockLight = usesBlockLight;
-        this.slabType = slabType;
-        this.tintIndex = tintIndex;
+    @Override
+    public void resolveDependencies(ResolvableModel.Resolver resolver) {
     }
 
     @Override
-    public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
-            Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides) {
-        TextureAtlasSprite base = spriteGetter.apply(context.getMaterial("base"));
-        TextureAtlasSprite ctm = spriteGetter.apply(context.getMaterial("ctm"));
-        @Nullable TextureAtlasSprite overlay = context.hasMaterial("overlay")
-                ? spriteGetter.apply(context.getMaterial("overlay"))
-                : null;
-        // Keep inherited display transforms for inventory, held and dropped block items.
-        var transforms = context.getTransforms();
+    public BlockStateModel bake(ModelBaker baker) {
+        var materials = baker.materials();
+        var baseMaterial = materials.get(new Material(base), () -> "pigmeecraft CTM base " + base);
+        var ctmMaterial = materials.get(new Material(ctm), () -> "pigmeecraft CTM sheet " + ctm);
+        var overlayMaterial = overlay == null ? null
+                : materials.get(new Material(overlay), () -> "pigmeecraft CTM overlay " + overlay);
         if (slabType != null) {
-            return new ConnectedSlabBakedModel(base, ctm, overlay, renderTypes,
-                    ambientOcclusion, gui3d, usesBlockLight, transforms, slabType, tintIndex);
+            return new ConnectedSlabBakedModel(baseMaterial, ctmMaterial, overlayMaterial, renderType,
+                    ambientOcclusion, gui3d, usesBlockLight, slabType, tintIndex);
         }
-        ConnectionPredicate predicate = ConnectionPredicates.get(connectionId);
-        return new ConnectedTextureBakedModel(base, ctm, overlay, predicate, renderTypes,
-                ambientOcclusion, gui3d, usesBlockLight, transforms, tintIndex);
+        return new ConnectedTextureBakedModel(baseMaterial, ctmMaterial, overlayMaterial,
+                ConnectionPredicates.get(connection), renderType, ambientOcclusion, gui3d, usesBlockLight, tintIndex);
+    }
+
+    @Override
+    public MapCodec<ConnectedTextureGeometry> codec() {
+        return CODEC;
     }
 }

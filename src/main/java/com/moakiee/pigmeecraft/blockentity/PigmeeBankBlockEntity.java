@@ -10,6 +10,7 @@ import java.math.BigInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -52,7 +53,7 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
     }
 
     private boolean deposit(ItemStack stack, long amount, boolean simulate) {
-        if (amount <= 0 || level == null || level.isClientSide || isRemoved() || !accepts(stack)) return false;
+        if (amount <= 0 || level == null || level.isClientSide() || isRemoved() || !accepts(stack)) return false;
         if (simulate) return true;
         principalUnits();
         if (!ledger.deposit(amount, now(), PigmeeCommonConfig.bankTimeScaleTicks())) return false;
@@ -81,7 +82,7 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
     }
 
     public ItemStack extract(int amount) {
-        if (level == null || level.isClientSide || isRemoved() || amount <= 0) return ItemStack.EMPTY;
+        if (level == null || level.isClientSide() || isRemoved() || amount <= 0) return ItemStack.EMPTY;
         if (!legacyInput.isEmpty()) {
             ItemStack result = legacyInput.split(amount);
             clearTypeIfEmpty();
@@ -108,20 +109,32 @@ public final class PigmeeBankBlockEntity extends PigmeeAccountBlockEntity {
         if (!hasFunds()) storedType = ItemStack.EMPTY;
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    @Override protected void saveAccountTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAccountTag(tag, registries);
         if (bigPayout.signum() > 0) tag.putString("BigPayout", bigPayout.toString());
-        if (!storedType.isEmpty()) tag.put("StoredType", storedType.save(registries));
-        if (!legacyInput.isEmpty()) tag.put("Input", legacyInput.save(registries));
+        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        if (!storedType.isEmpty()) {
+            ItemStack.CODEC.encodeStart(ops, storedType).result().ifPresent(encoded -> tag.put("StoredType", encoded));
+        }
+        if (!legacyInput.isEmpty()) {
+            ItemStack.CODEC.encodeStart(ops, legacyInput).result().ifPresent(encoded -> tag.put("Input", encoded));
+        }
     }
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        bigPayout = nonnegative(tag.getString("BigPayout"));
-        storedType = ItemStack.parseOptional(registries, tag.getCompound("StoredType"));
+
+    @Override protected void loadAccountTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAccountTag(tag, registries);
+        bigPayout = nonnegative(tag.getStringOr("BigPayout", "0"));
+        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        storedType = tag.getCompound("StoredType")
+                .flatMap(ct -> ItemStack.CODEC.parse(ops, ct).result())
+                .orElse(ItemStack.EMPTY);
         if (!storedType.isEmpty()) storedType.setCount(1);
-        legacyInput = ItemStack.parseOptional(registries, tag.getCompound("Input"));
+        legacyInput = tag.getCompound("Input")
+                .flatMap(ct -> ItemStack.CODEC.parse(ops, ct).result())
+                .orElse(ItemStack.EMPTY);
         exchangeUnits();
     }
+
     @Override public Component getDisplayName() { return Component.translatable("block.pigmeecraft.pigmee_bank"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return new PigmeeBankMenu(id, inventory, this);

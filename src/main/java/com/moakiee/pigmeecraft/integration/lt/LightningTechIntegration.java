@@ -47,10 +47,12 @@ public final class LightningTechIntegration {
         NeoForge.EVENT_BUS.register(PigmeeLightningEvents.class);
     }
     public static void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
-                (entity, side) -> ((CrystalCatalyzerBlockEntity) entity).getAutomationInventory());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
-                (entity, side) -> ((CrystalCatalyzerBlockEntity) entity).getFluidHandlerCapability(side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
+                (entity, side) -> com.moakiee.ae2lt.util.LegacyTransferBridge.items(
+                        ((CrystalCatalyzerBlockEntity) entity).getAutomationInventory()));
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get(),
+                (entity, side) -> com.moakiee.ae2lt.util.LegacyTransferBridge.fluids(
+                        ((CrystalCatalyzerBlockEntity) entity).getFluidHandlerCapability(side)));
     }
     @SuppressWarnings("unchecked")
     public static void setup() {
