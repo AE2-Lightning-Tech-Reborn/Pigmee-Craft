@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.registry;
 
 import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.client.render.FlyingPigmeeItemRenderer;
+import com.moakiee.pigmeecraft.client.render.HyperdimensionalPigmeeItemRenderer;
 import com.moakiee.pigmeecraft.item.FumoBlockItem;
 import com.moakiee.pigmeecraft.item.HakimiItem;
 
@@ -59,9 +60,7 @@ public final class PigmeeFumos {
                 PigmeeItems.ITEMS.register(
                         "rainbow_pigmee_fumo",
                         () ->
-                                new FumoBlockItem(
-                                        RAINBOW_PIGMEE_FUMO.get(),
-                                        new Item.Properties().rarity(Rarity.UNCOMMON),
+                                surfaceItem(RAINBOW_PIGMEE_FUMO.get(), Rarity.UNCOMMON,
                                         "tooltip.pigmeecraft.rainbow_pigmee_fumo"));
         CREATIVE_PIGMEE_FUMO = PigmeeBlocks.BLOCKS.register("creative_pigmee_fumo", FumoBlock::new);
         CREATIVE_PIGMEE_FUMO_ITEM =
@@ -78,9 +77,16 @@ public final class PigmeeFumos {
                 PigmeeItems.ITEMS.register(
                         "hyperdimensional_pigmee_fumo",
                         () ->
-                                new FumoBlockItem(
-                                        HYPERDIMENSIONAL_PIGMEE_FUMO.get(),
-                                        new Item.Properties().rarity(Rarity.EPIC),
+                                surfaceItem(HYPERDIMENSIONAL_PIGMEE_FUMO.get(), Rarity.EPIC,
                                         "tooltip.pigmeecraft.hyperdimensional_pigmee_fumo"));
+    }
+
+    private static FumoBlockItem surfaceItem(FumoBlock block, Rarity rarity, String tooltipKey) {
+        return new FumoBlockItem(block, new Item.Properties().rarity(rarity), tooltipKey) {
+            @Override
+            public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+                consumer.accept(HyperdimensionalPigmeeItemRenderer.EXTENSIONS);
+            }
+        };
     }
 }

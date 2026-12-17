@@ -12,12 +12,27 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /**
  * Shared Pigmee silhouette renderer: portal or rainbow surface, then the face markings.
  */
-final class HyperdimensionalPigmeeItemRenderer extends BlockEntityWithoutLevelRenderer {
-    HyperdimensionalPigmeeItemRenderer(
+public final class HyperdimensionalPigmeeItemRenderer extends BlockEntityWithoutLevelRenderer {
+    public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
+        private HyperdimensionalPigmeeItemRenderer renderer;
+
+        @Override
+        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+            if (renderer == null) {
+                Minecraft minecraft = Minecraft.getInstance();
+                renderer = new HyperdimensionalPigmeeItemRenderer(
+                        minecraft.getBlockEntityRenderDispatcher(), minecraft.getEntityModels());
+            }
+            return renderer;
+        }
+    };
+
+    private HyperdimensionalPigmeeItemRenderer(
             BlockEntityRenderDispatcher dispatcher, EntityModelSet entityModels) {
         super(dispatcher, entityModels);
     }
