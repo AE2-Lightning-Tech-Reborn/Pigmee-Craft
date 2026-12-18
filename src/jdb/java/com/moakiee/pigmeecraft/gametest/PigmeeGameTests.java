@@ -27,15 +27,33 @@ public final class PigmeeGameTests {
     private record Spec(String owner, String method, String id, String structure, int timeout, int setup,
             boolean required, boolean sky, int attempts, int successes, int rotation) {}
     private record Test(Spec spec, Consumer<GameTestHelper> function) {}
-    private static final List<Test> TESTS = load();
+    private static final List<Spec> SPECS = loadSpecs();
+    private static final List<Test> TESTS = bindTests();
     private PigmeeGameTests() {}
 
-    private static List<Test> load() {
-        var tests = new ArrayList<Test>();
+    private static List<Spec> loadSpecs() {
         var stream = PigmeeGameTests.class.getResourceAsStream("/pigmee-tests.json");
         if (stream == null) throw new IllegalStateException("Missing development test descriptors");
         try (var reader = new InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)) {
-            for (var spec : new Gson().fromJson(reader, Spec[].class)) {
+            return List.of(new Gson().fromJson(reader, Spec[].class));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot read development test descriptors", e);
+        }
+    }
+
+    private static void allStructuresLoad(GameTestHelper helper) {
+        var structures = helper.getLevel().getStructureManager();
+        for (var spec : SPECS) {
+            helper.assertTrue(structures.get(Identifier.parse(spec.structure())).isPresent(),
+                    spec.id() + " cannot load " + spec.structure());
+        }
+        helper.succeed();
+    }
+
+    private static List<Test> bindTests() {
+        var tests = new ArrayList<Test>();
+        try {
+            for (var spec : SPECS) {
                 Class<?> owner;
                 try { owner = Class.forName(spec.owner(), false, PigmeeGameTests.class.getClassLoader()); }
                 catch (ClassNotFoundException excluded) { continue; }
