@@ -19,11 +19,10 @@ import com.moakiee.ae2lt.me.key.LightningKey;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -36,28 +35,23 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.common.loot.LootModifier;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 /** Isolated reload suite; its temporary datapack never enters the published mod. */
-@GameTestHolder("ae2lt_harvest_reload")
-@PrefixGameTestTemplate(false)
 public final class CrystalHarvestReloadGameTests {
     private static final String RECIPE = "budding_amethyst";
     private static final String PACK = "ae2lt-harvest-test";
-    private static final ResourceLocation MODIFIER = ResourceLocation.parse("pigmeecraft:harvest_test");
+    private static final Identifier MODIFIER = Identifier.parse("pigmeecraft:harvest_test");
     private static final BlockPos POS = new BlockPos(2, 2, 2);
 
-    @GameTest(template = "empty", timeoutTicks = 800)
     public static void actualHarvestReloadAndClientSync(GameTestHelper h) throws Exception {
         var server = h.getLevel().getServer();
         var originalPacks = List.copyOf(server.getPackRepository().getSelectedIds());
         var original = recipe(h);
         var originalOutput = (CrystalHarvestOutput) original.outputSpec();
         check(original.getOutputTemplate().is(Items.AMETHYST_SHARD), "startup harvest was not resolved");
-        var stale = new CrystalCatalyzerLockedRecipe(ResourceLocation.parse("ae2lt:crystal_catalyzer/" + RECIPE),
+        var stale = new CrystalCatalyzerLockedRecipe(Identifier.parse("ae2lt:crystal_catalyzer/" + RECIPE),
                 original.getOutputTemplate(), 0, 1, 0, LightningKey.Tier.HIGH_VOLTAGE);
 
         var pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK);
@@ -75,7 +69,7 @@ public final class CrystalHarvestReloadGameTests {
         check(originalOutput.resolve().is(Items.QUARTZ), "harvest cache survived a loot reload");
 
         h.setBlock(POS, Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get());
-        CrystalCatalyzerBlockEntity host = h.getBlockEntity(POS);
+        CrystalCatalyzerBlockEntity host = h.getBlockEntity(POS, CrystalCatalyzerBlockEntity.class);
         var tag = new CompoundTag();
         host.saveAdditional(tag, h.getLevel().registryAccess());
         tag.put("LockedRecipe", stale.toTag(h.getLevel().registryAccess()));
@@ -118,7 +112,7 @@ public final class CrystalHarvestReloadGameTests {
 
     private static CrystalCatalyzerRecipe recipe(GameTestHelper h) {
         return CrystalCatalyzerRecipeService.findRecipeById(h.getLevel(),
-                ResourceLocation.parse("ae2lt:crystal_catalyzer/" + RECIPE)).orElseThrow().recipe().value();
+                Identifier.parse("ae2lt:crystal_catalyzer/" + RECIPE)).orElseThrow().recipe().value();
     }
 
     private static void verify(GameTestHelper h, Item expected) {
@@ -178,7 +172,7 @@ public final class CrystalHarvestReloadGameTests {
         if (!valid) throw new net.minecraft.gametest.framework.GameTestAssertException(message);
     }
 
-    @EventBusSubscriber(modid = "pigmeecraft", bus = EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = "pigmeecraft")
     public static final class TestLootModifier extends LootModifier {
         private static final MapCodec<TestLootModifier> CODEC = RecordCodecBuilder.mapCodec(
                 instance -> codecStart(instance).apply(instance, TestLootModifier::new));

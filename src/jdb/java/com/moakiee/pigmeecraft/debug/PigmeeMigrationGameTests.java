@@ -21,36 +21,32 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.*;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigmeeMigrationGameTests {
     private static final BlockPos POS = new BlockPos(2, 2, 2);
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void everyMovedItemKeepsCountComponentsAndWritesNewId(GameTestHelper h) {
         for (var entry : PigmeeItems.ITEMS.getEntries()) {
-            if (!LegacyPigmeeIds.registryId(ResourceLocation.fromNamespaceAndPath("ae2lt",
+            if (!LegacyPigmeeIds.registryId(Identifier.fromNamespaceAndPath("ae2lt",
                     entry.getId().getPath())).equals(entry.getId())) continue;
             var stack = new ItemStack(entry.get(), 1);
             stack.set(DataComponents.CUSTOM_NAME, Component.literal("legacy named item"));
             var old = legacy(stack.save(h.getLevel().registryAccess()));
             var loaded = ItemStack.parse(h.getLevel().registryAccess(), old).orElseThrow();
             h.assertTrue(ItemStack.matches(stack, loaded), "item/components lost: " + entry.getId());
-            h.assertTrue(((CompoundTag) loaded.save(h.getLevel().registryAccess())).getString("id")
+            h.assertTrue(((CompoundTag) loaded.save(h.getLevel().registryAccess())).getStringOr("id", "")
                     .equals(entry.getId().toString()), "did not write new item ID");
         }
-        h.assertTrue(BuiltInRegistries.ITEM.get(ResourceLocation.parse("ae2lt:pigmee_fumo"))
+        h.assertTrue(BuiltInRegistries.ITEM.getValue(Identifier.parse("ae2lt:pigmee_fumo"))
                 == PigmeeFumos.PIGMEE_FUMO_ITEM.get(), "ordinary pigmee must migrate to Pigmee Craft");
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void nestedContainerItemsMigrate(GameTestHelper h) {
         var box = new ItemStack(Items.SHULKER_BOX);
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
@@ -61,10 +57,9 @@ public final class PigmeeMigrationGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void blockPalettesAndEveryMachineTypeMigrate(GameTestHelper h) {
         for (var entry : PigmeeBlocks.BLOCKS.getEntries()) {
-            if (!LegacyPigmeeIds.registryId(ResourceLocation.fromNamespaceAndPath("ae2lt",
+            if (!LegacyPigmeeIds.registryId(Identifier.fromNamespaceAndPath("ae2lt",
                     entry.getId().getPath())).equals(entry.getId())) continue;
             for (var state : entry.get().getStateDefinition().getPossibleStates()) {
                 var tag = (CompoundTag) legacy(NbtUtils.writeBlockState(state));
@@ -79,16 +74,15 @@ public final class PigmeeMigrationGameTests {
                 var old = (CompoundTag) legacy(be.saveWithFullMetadata(h.getLevel().registryAccess()));
                 var loaded = BlockEntity.loadStatic(be.getBlockPos(), state, old, h.getLevel().registryAccess());
                 h.assertTrue(loaded != null && loaded.getType() == be.getType(), "block entity type lost: " + entry.getId());
-                h.assertTrue(loaded.getPersistentData().getInt("MigrationSentinel") == 91, "block entity data lost");
+                h.assertTrue(loaded.getPersistentData().getIntOr("MigrationSentinel", 0) == 91, "block entity data lost");
             }
         }
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void machineInventoryRetainsOldNestedItems(GameTestHelper h) {
         h.setBlock(POS, Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
-        PigmeeMolecularAssemblerBlockEntity be = h.getBlockEntity(POS);
+        PigmeeMolecularAssemblerBlockEntity be = h.getBlockEntity(POS, PigmeeMolecularAssemblerBlockEntity.class);
         var input = new ItemStack(Ae2Items.PIGMEE_STORAGE_COMPONENT.get(), 23);
         be.getInternalInventory().setItemDirect(0, input);
         var tag = (CompoundTag) legacy(be.saveWithFullMetadata(h.getLevel().registryAccess()));
@@ -97,7 +91,6 @@ public final class PigmeeMigrationGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void filledStorageCellRetainsAeKeys(GameTestHelper h) {
         var stack = Ae2Items.PIGMEE_STORAGE_CELL.toStack();
         var storage = StorageCells.getCellInventory(stack, null);
@@ -110,11 +103,10 @@ public final class PigmeeMigrationGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void oldResearchNoteKeepsSeedOrderAndConsumedFlag(GameTestHelper h) {
         var seed = UUID.randomUUID();
-        var ids = new ArrayList<ResourceLocation>(Collections.nCopies(9, ResourceLocation.parse("ae2lt:pigmee_core")));
-        ids.set(1, ResourceLocation.parse("ae2lt:module_undying"));
+        var ids = new ArrayList<Identifier>(Collections.nCopies(9, Identifier.parse("ae2lt:pigmee_core")));
+        ids.set(1, Identifier.parse("ae2lt:module_undying"));
         var note = PigmeeItems.RESEARCH_NOTE.toStack();
         new ResearchNoteData(seed, RitualGoal.HYPERDIMENSIONAL_PIGMEE, ids,
                 Collections.nCopies(9, "item.ae2lt.pigmee_core"), true).writeTo(note);
@@ -122,16 +114,15 @@ public final class PigmeeMigrationGameTests {
         var data = ResearchNoteData.read(loaded);
         h.assertTrue(data != null && data.ritualSeed().equals(seed) && data.consumed(), "note metadata lost");
         h.assertTrue(data.recipeItems().get(0).equals(PigmeeCraft.id("pigmee_core"))
-                && data.recipeItems().get(1).equals(ResourceLocation.parse("ae2lt:module_overload_protection")), "raw note recipe IDs not migrated");
+                && data.recipeItems().get(1).equals(Identifier.parse("ae2lt:module_overload_protection")), "raw note recipe IDs not migrated");
         h.assertTrue(data.descriptionKeys().get(0).equals("item.pigmeecraft.pigmee_core"), "old note translation missing");
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void legacyRecipeLookupAndOptionalRewardWork(GameTestHelper h) {
-        var manager = h.getLevel().getRecipeManager();
-        var current = manager.byKey(PigmeeCraft.id("pigmee_pattern_provider"));
-        h.assertTrue(current.isPresent() && manager.byKey(ResourceLocation.parse("ae2lt:pigmee_pattern_provider")).equals(current), "old encoded recipe ID lost");
+        var manager = h.getLevel().recipeAccess();
+        var current = manager.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_pattern_provider")));
+        h.assertTrue(current.isPresent() && manager.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("ae2lt:pigmee_pattern_provider"))).equals(current), "old encoded recipe ID lost");
         h.assertTrue(MysteriousCellRewards.hasRareReward(), "addon reward not registered");
         h.assertTrue(FixedInfiniteCellItem.createDisplayedResultStack(FixedInfiniteCellItem.CellOutcome.ADDON_REWARD).is(PigmeeItems.RESEARCH_NOTE.get()), "reward is not a research note");
         h.succeed();

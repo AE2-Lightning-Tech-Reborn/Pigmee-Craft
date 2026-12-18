@@ -11,13 +11,12 @@ import java.util.ArrayList;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.StonecutterMenu;
@@ -29,12 +28,8 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Native recipe loading, network serialization, consumption and returns; never packaged. */
-@GameTestHolder("ae2lt")
-@PrefixGameTestTemplate(false)
 public final class PigmeeBuildingGameTests {
     private static final BlockPos TABLE = new BlockPos(2, 2, 2);
 
@@ -62,7 +57,7 @@ public final class PigmeeBuildingGameTests {
     }
 
     private static int materials(ServerPlayer player) {
-        return player.getInventory().items.stream().filter(s -> s.is(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem()))
+        return player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem()))
                 .mapToInt(ItemStack::getCount).sum();
     }
 
@@ -72,11 +67,10 @@ public final class PigmeeBuildingGameTests {
         return CraftingInput.of(3, 3, items);
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void recipeLoadsIsVisibleAndSurvivesNetworkSync(GameTestHelper helper) {
         var level = helper.getLevel();
-        var recipe = (PigmeeBuildingRecipe) level.getRecipeManager()
-                .byKey(ResourceLocation.parse("pigmeecraft:pigmee_building_block")).orElseThrow().value();
+        var recipe = (PigmeeBuildingRecipe) level.recipeAccess()
+                .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:pigmee_building_block"))).orElseThrow().value();
         helper.assertTrue(recipe instanceof ShapedRecipe && !recipe.isSpecial(), "visible shaped recipe for recipe viewers");
         helper.assertTrue(recipe.getWidth() == 3 && recipe.getHeight() == 3, "3 by 3 layout");
         helper.assertTrue(recipe.matches(input(), level), "loaded recipe matches the cobblestone ring");
@@ -108,11 +102,10 @@ public final class PigmeeBuildingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void pickupAndShiftCraftPreserveNamedStackedPigmee(GameTestHelper helper) {
         var player = player(helper);
         var menu = table(helper, player, 2, 3);
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         helper.assertTrue(menu.getCarried().is(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem())
                 && menu.getCarried().getCount() == 8, "normal click yields eight blocks");
         helper.assertTrue(ItemStack.matches(menu.getSlot(5).getItem(), pigmee(3)), "stacked catalyst unchanged");
@@ -121,38 +114,36 @@ public final class PigmeeBuildingGameTests {
         }
         player.getInventory().add(menu.getCarried());
         menu.setCarried(ItemStack.EMPTY);
-        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
         helper.assertTrue(materials(player) == 16, "two crafts yield exactly sixteen blocks");
         helper.assertTrue(ItemStack.matches(menu.getSlot(5).getItem(), pigmee(3)), "Pigmee count and components survive repeated crafting");
         helper.assertTrue(menu.getSlot(0).getItem().isEmpty(), "crafting stops when cobblestone runs out");
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void shiftCraftStopsAtFullInventoryWithoutSpendingIngredients(GameTestHelper helper) {
         var player = player(helper);
         var menu = table(helper, player, 3, 1);
         for (int slot = 0; slot < 35; slot++) player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
         player.getInventory().setItem(35, new ItemStack(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem(), 56));
-        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
         helper.assertTrue(materials(player) == 64, "eight free spaces allow exactly one craft");
         helper.assertTrue(ItemStack.matches(menu.getSlot(5).getItem(), pigmee(1)), "full inventory does not lose Pigmee");
         for (int i = 1; i <= 9; i++) {
             if (i != 5) helper.assertTrue(menu.getSlot(i).getItem().getCount() == 2, "backpressure must not spend extra cobblestone");
         }
-        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
         helper.assertTrue(materials(player) == 64 && menu.getSlot(1).getItem().getCount() == 2, "blocked retry is inert");
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void otherPigmeeRecipesStillConsumePigmee(GameTestHelper helper) {
         var recipes = new ArrayList<String>();
         recipes.add("pigmee_bank");
         if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) recipes.add("pigmee_synthesis_station");
         for (String path : recipes) {
-            var recipe = (ShapedRecipe) helper.getLevel().getRecipeManager()
-                    .byKey(ResourceLocation.fromNamespaceAndPath("pigmeecraft", path)).orElseThrow().value();
+            var recipe = (ShapedRecipe) helper.getLevel().recipeAccess()
+                    .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.fromNamespaceAndPath("pigmeecraft", path))).orElseThrow().value();
             var items = recipe.getIngredients().stream()
                     .map(ingredient -> ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copy()).toList();
             var input = CraftingInput.of(recipe.getWidth(), recipe.getHeight(), items);
@@ -167,7 +158,6 @@ public final class PigmeeBuildingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void basicBlockHasSimplePlacementAndSelfDrop(GameTestHelper helper) {
         var block = PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get();
         var player = player(helper);
@@ -182,7 +172,6 @@ public final class PigmeeBuildingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void allThirtyTwoPanelsPlaceAndDropWithoutBlockEntities(GameTestHelper helper) {
         helper.assertTrue(PigmeeBlocks.PIGMEE_BUILDING_PANELS.size() == 16
                 && PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS.size() == 16, "exactly 16 colors of each style");
@@ -207,7 +196,6 @@ public final class PigmeeBuildingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void allInputsOfferAllThirtyTwoDyeFreeStonecuttingOutputs(GameTestHelper helper) {
         var player = player(helper);
         helper.setBlock(TABLE, Blocks.STONECUTTER);
@@ -240,7 +228,6 @@ public final class PigmeeBuildingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void finishedPanelsReturnOneBasicBlockInBothCraftingGrids(GameTestHelper helper) {
         var player = player(helper);
         helper.setBlock(TABLE, Blocks.CRAFTING_TABLE);
@@ -249,7 +236,7 @@ public final class PigmeeBuildingGameTests {
                     ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(TABLE)));
             player.containerMenu = table;
             table.getSlot(9).set(new ItemStack(block, 3));
-            table.clicked(0, 0, ClickType.PICKUP, player);
+            table.clicked(0, 0, ContainerInput.PICKUP, player);
             helper.assertTrue(table.getCarried().is(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem())
                             && table.getCarried().getCount() == 1 && table.getSlot(9).getItem().getCount() == 2,
                     "workbench consumes one finished panel and returns one basic block");
@@ -258,7 +245,7 @@ public final class PigmeeBuildingGameTests {
             player.containerMenu = inventory;
             for (int slot = 1; slot <= 4; slot++) inventory.getSlot(slot).set(ItemStack.EMPTY);
             inventory.getSlot(4).set(new ItemStack(block, 3));
-            inventory.clicked(0, 0, ClickType.PICKUP, player);
+            inventory.clicked(0, 0, ContainerInput.PICKUP, player);
             helper.assertTrue(inventory.getCarried().is(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem())
                             && inventory.getCarried().getCount() == 1 && inventory.getSlot(4).getItem().getCount() == 2,
                     "backpack 2x2 consumes one finished panel and returns one basic block");
@@ -267,13 +254,12 @@ public final class PigmeeBuildingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void conversionRecipesDoNotAcceptUnrelatedMaterials(GameTestHelper helper) {
         var player = player(helper);
         helper.setBlock(TABLE, Blocks.STONECUTTER);
         var panelItems = panels().stream().map(Block::asItem).collect(java.util.stream.Collectors.toSet());
-        var restoration = (net.minecraft.world.item.crafting.ShapelessRecipe) helper.getLevel().getRecipeManager()
-                .byKey(ResourceLocation.parse("pigmeecraft:pigmee_building_block_from_panels")).orElseThrow().value();
+        var restoration = (net.minecraft.world.item.crafting.ShapelessRecipe) helper.getLevel().recipeAccess()
+                .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:pigmee_building_block_from_panels"))).orElseThrow().value();
         for (var item : java.util.List.of(Items.COBBLESTONE, Items.STONE, Items.WHITE_CONCRETE, Items.RED_DYE,
                 PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem())) {
             helper.assertTrue(!restoration.matches(CraftingInput.of(1, 1, java.util.List.of(new ItemStack(item))),
@@ -317,7 +303,7 @@ public final class PigmeeBuildingGameTests {
         helper.assertTrue(selected >= 0 && menu.clickMenuButton(player, selected), "requested style is offered by the real stonecutter");
         helper.assertTrue(menu.getSlot(1).getItem().is(expected.asItem()) && menu.getSlot(1).getItem().getCount() == 1,
                 "cutting offers exactly 1 output of the expected color/style");
-        menu.clicked(1, 0, ClickType.PICKUP, player);
+        menu.clicked(1, 0, ContainerInput.PICKUP, player);
         helper.assertTrue(menu.getSlot(0).getItem().getCount() == 2 && menu.getCarried().is(expected.asItem())
                 && menu.getCarried().getCount() == 1, "one cut consumes exactly 1 input and delivers 1 output");
         menu.setCarried(ItemStack.EMPTY);

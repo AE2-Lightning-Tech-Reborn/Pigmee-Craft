@@ -4,7 +4,6 @@ import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
@@ -13,13 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft_pigmee_p2")
-@PrefixGameTestTemplate(false)
 public final class PigmeeControlGameTests {
-    @GameTest(template = "empty", timeoutTicks = 160)
     public static void ownershipLeaseReplayAndLoss(GameTestHelper h) {
         var level = h.getLevel(); var manager = PigmeeWorkstationRuntime.manager(level.getServer());
         h.assertTrue(manager.ids().isEmpty(), "fresh lease test world");

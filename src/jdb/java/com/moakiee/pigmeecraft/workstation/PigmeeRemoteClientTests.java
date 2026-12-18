@@ -13,7 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -57,7 +57,7 @@ public final class PigmeeRemoteClientTests {
                     String expectedIdentity = Boolean.getBoolean("pigmeecraft.pigmeeRemoteRestoreProbe") ? Files.readString(mc.gameDirectory.toPath().resolve("pigmee-remote-identity.txt")) : null;
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                        var manager = PigmeeWorkstationRuntime.manager(p.server); var level = p.serverLevel();
+                        var manager = PigmeeWorkstationRuntime.manager(p.server); var level = p.level();
                         id = PigmeeRemoteControlItem.bound(p.getMainHandItem());
                         require(id != null && manager.activeCount() == 3, "three-actor copied fixture with binding");
                         if (expectedIdentity != null) {
@@ -131,7 +131,7 @@ public final class PigmeeRemoteClientTests {
                         var actor = manager.active(id); var view = manager.controls().remoteView(p);
                         System.out.println("PIGMEE_REMOTE_SERVER leases=" + manager.controls().count() + " view=" + (view == null ? -1 : view.chunkCount())
                                 + " allowed=" + (actor != null && PigmeeRemoteView.allowed(p, actor)) + " held=" + p.getMainHandItem()
-                                + " chunk=" + (actor == null ? "no actor" : actor.serverLevel().getChunkSource().chunkMap.getChunkToSend(actor.chunkPosition().toLong())));
+                                + " chunk=" + (actor == null ? "no actor" : actor.level().getChunkSource().chunkMap.getChunkToSend(actor.chunkPosition().toLong())));
                     });
                     require(++loadingSamples < 7, "remote startup did not complete in 12 seconds");
                     if (!(mc.screen instanceof PigmeeControlScreen) || mc.level.getPlayerByUUID(id) == null
@@ -168,8 +168,8 @@ public final class PigmeeRemoteClientTests {
                     server(() -> {
                         var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var at = p.blockPosition();
                         for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
-                            p.serverLevel().setBlockAndUpdate(at.offset(dx, -1, dz), Blocks.AIR.defaultBlockState());
-                            p.serverLevel().setBlockAndUpdate(at.offset(dx, -7, dz), Blocks.STONE.defaultBlockState());
+                            p.level().setBlockAndUpdate(at.offset(dx, -1, dz), Blocks.AIR.defaultBlockState());
+                            p.level().setBlockAndUpdate(at.offset(dx, -7, dz), Blocks.STONE.defaultBlockState());
                         }
                         p.hurt(p.damageSources().generic(), 3); p.knockback(.4, 1, 0);
                     });

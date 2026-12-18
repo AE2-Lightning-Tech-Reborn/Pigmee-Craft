@@ -15,7 +15,6 @@ import com.moakiee.pigmeecraft.integration.ae2.Ae2Items;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -25,17 +24,12 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class AdvancedPigmeeCellGameTests {
     private static final BlockPos DRIVE = new BlockPos(2,2,2), POWER = DRIVE.west();
     private static final AEItemKey CARROT = AEItemKey.of(Items.CARROT), DIAMOND = AEItemKey.of(Items.DIAMOND);
     private static final IActionSource SOURCE = IActionSource.empty();
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void capacityReallySupports256TypesAndKeepsOtherCellsUnchanged(GameTestHelper h) {
         for (var entry : List.of(new Object[]{Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.toStack(),256},
                 new Object[]{Ae2Items.PIGMEE_STORAGE_CELL.toStack(),16}, new Object[]{AEItems.ITEM_CELL_256K.stack(),63})) {
@@ -55,12 +49,11 @@ public final class AdvancedPigmeeCellGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void recipeAndDisassembly(GameTestHelper h) {
-        var recipe=(CraftingRecipe)h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("advanced_pigmee_storage_cell")).orElseThrow().value();
+        var recipe=(CraftingRecipe)h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("advanced_pigmee_storage_cell"))).orElseThrow().value();
         var input=CraftingInput.of(3,1,List.of(Ae2Items.PIGMEE_ITEM_CELL_HOUSING.toStack(),Ae2Items.PIGMEE_STORAGE_COMPONENT.toStack(),AEItems.CELL_COMPONENT_256K.stack()));
         h.assertTrue(recipe.matches(input,h.getLevel()),"advanced recipe matches");
-        var crafted=recipe.assemble(input,h.getLevel().registryAccess());
+        var crafted=recipe.assemble(input);
         h.assertTrue(crafted.is(Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get()),"recipe result");
         var food=StorageCells.getCellInventory(crafted,null);
         h.assertTrue(count(food,CARROT)==8,"crafting supplies eight starter carrots");
@@ -74,7 +67,6 @@ public final class AdvancedPigmeeCellGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=240)
     public static void freshlyCraftedCellRunsForEightSecondsWithoutImmediateDeath(GameTestHelper h) {
         var drive=poweredDrive(h);
         h.runAfterDelay(40,()->{
@@ -86,7 +78,6 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=140)
     public static void driveEatsIndependentlyEvery20TicksAndInvalidatesNetworkCache(GameTestHelper h) {
         var drive=poweredDrive(h);
         h.runAfterDelay(40,()->{
@@ -107,7 +98,6 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=120)
     public static void namedCarrotsShareOneFoodLimitAndSafeRefillsUseLiveInventory(GameTestHelper h) {
         var drive=poweredDrive(h);
         h.runAfterDelay(40,()->{
@@ -124,7 +114,6 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=120)
     public static void starvationDestroysContentsWithoutBorrowingOrGhostInventory(GameTestHelper h) {
         var drive=poweredDrive(h);
         h.runAfterDelay(40,()->{
@@ -148,7 +137,6 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=120)
     public static void overfeedingCountsAllVariantsAndDestroysInsteadOfClamping(GameTestHelper h) {
         var drive=poweredDrive(h);
         h.runAfterDelay(40,()->{
@@ -176,9 +164,8 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=160)
     public static void overfedCellWaitsWhileUnpoweredThenDiesWhenRunning(GameTestHelper h) {
-        h.setBlock(DRIVE,AEBlocks.DRIVE.block());DriveBlockEntity drive=h.getBlockEntity(DRIVE);
+        h.setBlock(DRIVE,AEBlocks.DRIVE.block());DriveBlockEntity drive = h.getBlockEntity(DRIVE, DriveBlockEntity.class);
         drive.getInternalInventory().setItemDirect(0,cell(65,64));
         h.runAfterDelay(60,()->{
             var stack=drive.getInternalInventory().getStackInSlot(0);
@@ -189,7 +176,6 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=180)
     public static void removalAndItemReloadPreservePartialSecondWithoutOfflineCatchup(GameTestHelper h) {
         var drive=poweredDrive(h);
         h.runAfterDelay(40,()->{
@@ -207,9 +193,8 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=160)
     public static void unpoweredDrivePausesAndStartsOnlyWhenPowered(GameTestHelper h) {
-        h.setBlock(DRIVE,AEBlocks.DRIVE.block());DriveBlockEntity drive=h.getBlockEntity(DRIVE);
+        h.setBlock(DRIVE,AEBlocks.DRIVE.block());DriveBlockEntity drive = h.getBlockEntity(DRIVE, DriveBlockEntity.class);
         drive.getInternalInventory().setItemDirect(0,cell(64,0));
         h.runAfterDelay(60,()->{
             h.assertTrue(!drive.isPowered(),"no power fixture");
@@ -219,7 +204,6 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=300)
     public static void runningDrivePausesAfterPowerLossAndResumesWithoutCatchup(GameTestHelper h) {
         var drive=poweredDrive(h);
         h.runAfterDelay(40,()->{
@@ -241,9 +225,8 @@ public final class AdvancedPigmeeCellGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=140)
     public static void chestOnInternalBatteryEatsAndDiesWithoutNetworkPower(GameTestHelper h) {
-        h.setBlock(DRIVE,AEBlocks.ME_CHEST.block());MEChestBlockEntity chest=h.getBlockEntity(DRIVE);
+        h.setBlock(DRIVE,AEBlocks.ME_CHEST.block());MEChestBlockEntity chest = h.getBlockEntity(DRIVE, MEChestBlockEntity.class);
         h.runAfterDelay(40,()->{
             chest.injectAEPower(1000,Actionable.MODULATE);
             h.assertTrue(chest.isPowered(),"local battery powers chest");
@@ -271,7 +254,7 @@ public final class AdvancedPigmeeCellGameTests {
         inv.persist();return cell;
     }
     static ItemStack craftedCell(net.minecraft.server.level.ServerLevel level) {
-        var recipe=(CraftingRecipe)level.getRecipeManager().byKey(PigmeeCraft.id("advanced_pigmee_storage_cell")).orElseThrow().value();
+        var recipe=(CraftingRecipe)level.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("advanced_pigmee_storage_cell"))).orElseThrow().value();
         var input=CraftingInput.of(3,1,List.of(Ae2Items.PIGMEE_ITEM_CELL_HOUSING.toStack(),Ae2Items.PIGMEE_STORAGE_COMPONENT.toStack(),AEItems.CELL_COMPONENT_256K.stack()));
         return recipe.assemble(input,level.registryAccess());
     }

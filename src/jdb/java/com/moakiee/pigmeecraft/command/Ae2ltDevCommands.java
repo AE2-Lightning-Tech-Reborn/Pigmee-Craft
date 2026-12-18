@@ -29,7 +29,7 @@ public final class Ae2ltDevCommands {
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
-        if (FMLEnvironment.production || !com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) {
+        if (FMLEnvironment.isProduction() || !com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech()) {
             return;
         }
 

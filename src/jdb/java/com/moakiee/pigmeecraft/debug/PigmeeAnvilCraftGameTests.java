@@ -20,21 +20,18 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ClientInformation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.SmithingMenu;
@@ -58,28 +55,22 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigmeeAnvilCraftGameTests {
-    @GameTest(template = "pigmee_station_empty")
     public static void anvilsAndPigsPlusGateTheirRecipes(GameTestHelper h) {
         for (String path : List.of("royal_pigmee", "ember_pigmee", "frost_pigmee", "transcendent_pigmee",
                 "enchanted_golden_carrot", "feed_transcendent_pigmee", "transcendium_ingots_from_pigmee",
                 "transcendence_deco_block", "transcendence_deco_outline")) {
-            h.assertTrue(h.getLevel().getRecipeManager().byKey(recipeId(path)).isPresent() == AnvilPigmees.loaded(),
+            h.assertTrue(h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, recipeId(path))).isPresent() == AnvilPigmees.loaded(),
                     "Unexpected AnvilCraft recipe availability: " + path);
         }
         boolean pigsPlus = ModList.get().isLoaded("anvilcraft_pigsplus");
-        h.assertTrue(h.getLevel().getRecipeManager().byKey(recipeId("transcendent_pigmee_collision")).isPresent() == pigsPlus,
+        h.assertTrue(h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, recipeId("transcendent_pigmee_collision"))).isPresent() == pigsPlus,
                 "Collision recipe must require PigsPlus");
         if (pigsPlus) AnvilTests.testCollision(h);
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void pigmeesCraftFeedAndSmithInTheirMenus(GameTestHelper h) {
         if (!AnvilPigmees.loaded()) {
             h.succeed();
@@ -89,7 +80,6 @@ public final class PigmeeAnvilCraftGameTests {
         AnvilTests.checkRecipesAndMenus(h);
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void frostAndEmberAffectTheWorldAndKeepTheirData(GameTestHelper h) {
         var level = h.getLevel();
         var pos = new BlockPos(3, 2, 3);
@@ -101,7 +91,7 @@ public final class PigmeeAnvilCraftGameTests {
         frost.enchant(level.holderLookup(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 3);
         frost.enchant(level.holderLookup(Registries.ENCHANTMENT).getOrThrow(Enchantments.MENDING), 1);
         player.setItemSlot(EquipmentSlot.HEAD, frost);
-        h.assertTrue(PowderSnowBlock.canEntityWalkOnPowderSnow(player) && !player.hurt(level.damageSources().freeze(), 1),
+        h.assertTrue(PowderSnowBlock.canEntityWalkOnPowderSnow(player) && !player.hurtServer(level, level.damageSources().freeze(), 1),
                 "Frost equipment did not protect the wearer");
         h.assertTrue(AnvilPigmeeEffects.unarmedAttackBonus(player) == 4, "Unarmed damage did not count enchantment levels");
         player.setItemInHand(InteractionHand.MAIN_HAND, Items.STICK.getDefaultInstance());
@@ -119,7 +109,7 @@ public final class PigmeeAnvilCraftGameTests {
         transcendent = PigmeeStackData.feed(transcendent);
         var state = AnvilPigmees.block(Variant.TRANSCENDENT).projectileState(transcendent);
         h.setBlock(pos, state);
-        FumoBlockEntity doll = h.getBlockEntity(pos);
+        FumoBlockEntity doll = h.getBlockEntity(pos, FumoBlockEntity.class);
         doll.applyComponentsFromItemStack(transcendent);
         h.assertTrue(doll.getBlockState().getLightEmission(level, absolutePos) == 5, "Placed Ember mode must emit light level 5");
         var drops = Block.getDrops(state, level, absolutePos, doll);
@@ -129,7 +119,6 @@ public final class PigmeeAnvilCraftGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void railgunAndManualThrowRetainPigmeeComponents(GameTestHelper h) {
         if (!AnvilPigmees.loaded()) {
             h.succeed();
@@ -139,7 +128,6 @@ public final class PigmeeAnvilCraftGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 200)
     public static void piglinApproachesAndWearsEmberPigmee(GameTestHelper h) {
         for (int x = 0; x <= 4; x++) {
             for (int z = 1; z <= 3; z++) {
@@ -156,10 +144,9 @@ public final class PigmeeAnvilCraftGameTests {
                 "Piglin must walk to the Ember Pigmee and equip it"));
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void royalPigmeeDiscountsVillagerOffers(GameTestHelper h) {
         var villager = h.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 2));
-        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.LIBRARIAN));
+        villager.setVillagerData(villager.getVillagerData().withProfession(h.getLevel().registryAccess(), VillagerProfession.LIBRARIAN));
         var offer = new MerchantOffer(new ItemCost(Items.EMERALD, 10), Items.BOOK.getDefaultInstance(), 4, 1, 0.0F);
         villager.getOffers().clear();
         villager.getOffers().add(offer);
@@ -175,7 +162,6 @@ public final class PigmeeAnvilCraftGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void royalPigmeeIncreasesRiptideDamage(GameTestHelper h) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(40.0);
@@ -193,7 +179,6 @@ public final class PigmeeAnvilCraftGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void elementalPigmeesApplyBiomePenalties(GameTestHelper h) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var origin = h.absolutePos(new BlockPos(2, 2, 2));
@@ -208,16 +193,18 @@ public final class PigmeeAnvilCraftGameTests {
         withBiome(h.getLevel(), pos, Biomes.SNOWY_PLAINS, () -> {
             float before = player.getHealth();
             tickPigmeeEffects(player);
-            h.assertTrue(player.getHealth() == before - 1.0F && player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+            h.assertTrue(player.getHealth() == before - 1.0F && player.hasEffect(MobEffects.SLOWNESS),
                     "Carrying Frost Pigmee in a snowy biome must damage and slow the player");
         });
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void emberPigmeeBurnsItsCarrierInTheNether(GameTestHelper h) {
         var nether = h.getLevel().getServer().getLevel(Level.NETHER);
-        var player = new Player(nether, BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "NetherPigmeeQA")) {
+        var player = new Player(nether, new GameProfile(UUID.randomUUID(), "NetherPigmeeQA")) {
+            @Override
+            public GameType gameMode() { return GameType.SURVIVAL; }
+
             @Override
             public boolean isSpectator() {
                 return false;
@@ -235,7 +222,7 @@ public final class PigmeeAnvilCraftGameTests {
         tickPigmeeEffects(player);
         h.assertTrue(player.isOnFire(), "Ember Pigmee in the backpack must ignite its Nether carrier");
         float before = player.getHealth();
-        player.hurt(nether.damageSources().inFire(), 2.0F);
+        player.hurtServer(nether, nether.damageSources().inFire(), 2.0F);
         h.assertTrue(player.getHealth() == before - 4.0F, "Ember Pigmee carrier must receive double fire damage");
         h.succeed();
     }
@@ -265,10 +252,10 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     private static ItemStack craft(GameTestHelper h, String path, ItemStack... ingredients) {
-        var recipe = (CraftingRecipe) h.getLevel().getRecipeManager().byKey(recipeId(path)).orElseThrow().value();
+        var recipe = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, recipeId(path))).orElseThrow().value();
         var input = CraftingInput.of(ingredients.length, 1, List.of(ingredients));
         h.assertTrue(recipe.matches(input, h.getLevel()), "Recipe rejected inputs: " + path);
-        return recipe.assemble(input, h.getLevel().registryAccess());
+        return recipe.assemble(input);
     }
 
     private static ItemStack smith(GameTestHelper h, SmithingMenu menu, ItemStack template, ItemStack base, ItemStack addition) {
@@ -279,20 +266,20 @@ public final class PigmeeAnvilCraftGameTests {
         return menu.getSlot(3).getItem().copy();
     }
 
-    private static ResourceLocation recipeId(String path) {
+    private static Identifier recipeId(String path) {
         return PigmeeCraft.id("anvilcraft/" + path);
     }
 
     private static ItemStack anvilItem(String path) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("anvilcraft", path)).getDefaultInstance();
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("anvilcraft", path)).getDefaultInstance();
     }
 
     private static final class AnvilTests {
         private static void testCollision(GameTestHelper h) {
             var level = h.getLevel();
             var pos = h.absolutePos(new BlockPos(4, 6, 4));
-            Block alloy = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("anvilcraft:transcendium_block"));
-            Block pigAnvil = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("anvilcraft_pigsplus:pig_anvil"));
+            Block alloy = BuiltInRegistries.BLOCK.getValue(Identifier.parse("anvilcraft:transcendium_block"));
+            Block pigAnvil = BuiltInRegistries.BLOCK.getValue(Identifier.parse("anvilcraft_pigsplus:pig_anvil"));
             level.setBlockAndUpdate(pos, alloy.defaultBlockState());
             var falling = FallingBlockEntity.fall(level, pos.above(), pigAnvil.defaultBlockState());
             NeoForge.EVENT_BUS.post(new AnvilEvent.CollisionBlock(level, pos, falling, 32));
@@ -313,7 +300,7 @@ public final class PigmeeAnvilCraftGameTests {
                     royal.copy(), anvilItem("frost_metal_block"));
             h.assertTrue(ember.is(AnvilPigmees.item(Variant.EMBER)) && frost.is(AnvilPigmees.item(Variant.FROST)), "Elemental upgrade failed");
 
-            var forge = new EmberSmithingMenu(0, player.getInventory());
+            var forge = new EmberSmithingMenu(0, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.NULL);
             forge.getSlot(0).set(anvilItem("two_to_one_smithing_template"));
             forge.getSlot(1).set(anvilItem("multiphase_transcendium"));
             forge.getSlot(2).set(ember);
@@ -322,12 +309,12 @@ public final class PigmeeAnvilCraftGameTests {
             h.assertTrue(transcendent.is(AnvilPigmees.item(Variant.TRANSCENDENT)) && transcendent.has(ModComponents.ETERNAL),
                     "Two-to-one forge must yield the eternal pigmee");
 
-            checkForgeTemplate(h, new EmberSmithingMenu(0, player.getInventory()), transcendent.copy(),
+            checkForgeTemplate(h, new EmberSmithingMenu(0, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.NULL), transcendent.copy(),
                     anvilItem("two_to_one_smithing_template"), anvilItem("multiphase_transcendium"), transcendent, ember, frost);
-            checkForgeTemplate(h, new EmberSmithingMenu(0, player.getInventory()), transcendent.copy(),
+            checkForgeTemplate(h, new EmberSmithingMenu(0, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.NULL), transcendent.copy(),
                     anvilItem("four_to_one_smithing_template"), anvilItem("heavy_halberd_core"), anvilItem("ember_metal_heavy_halberd"),
-                    anvilItem("ember_metal_sword"), anvilItem("ember_metal_axe"), Items.TRIDENT.getDefaultInstance(), Items.MACE.getDefaultInstance());
-            checkForgeTemplate(h, new EmberSmithingMenu(0, player.getInventory()), transcendent.copy(),
+                    anvilItem("ember_metal_sword"), Items.NETHERITE_SPEAR.getDefaultInstance(), Items.TRIDENT.getDefaultInstance(), Items.MACE.getDefaultInstance());
+            checkForgeTemplate(h, new EmberSmithingMenu(0, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.NULL), transcendent.copy(),
                     anvilItem("eight_to_one_smithing_template"), anvilItem("multiphase_matter"), anvilItem("multitool"),
                     Items.SHEARS.getDefaultInstance(), Items.FLINT_AND_STEEL.getDefaultInstance(), Items.BRUSH.getDefaultInstance(),
                     Items.SPYGLASS.getDefaultInstance(), anvilItem("magnet"), Items.FISHING_ROD.getDefaultInstance(),
@@ -389,8 +376,9 @@ public final class PigmeeAnvilCraftGameTests {
 
         private static void fireRailgun(GameTestHelper h) {
             var level = h.getLevel();
-            var player = new ServerPlayer(level.getServer(), level,
-                    new GameProfile(UUID.randomUUID(), "RailgunTest"), ClientInformation.createDefault());
+            var player = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                    new GameProfile(UUID.randomUUID(), "RailgunTest"));
+            player.setGameMode(GameType.SURVIVAL);
             player.setPos(h.absoluteVec(new Vec3(2, 2, 2)));
             var pigmee = PigmeeStackData.feed(AnvilPigmees.item(Variant.TRANSCENDENT).getDefaultInstance());
             PigmeeStackData.toggleMode(pigmee);
@@ -408,7 +396,7 @@ public final class PigmeeAnvilCraftGameTests {
             ItemStack railgun = anvilItem("anvil_railgun");
             player.setItemInHand(InteractionHand.MAIN_HAND, railgun);
             player.setItemInHand(InteractionHand.OFF_HAND, expected.copy());
-            h.assertTrue(railgun.getItem().use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+            h.assertTrue(railgun.getItem().use(level, player, InteractionHand.MAIN_HAND).consumesAction(),
                     "Anvil railgun rejected Pigmee ammunition");
             railgun.getItem().releaseUsing(railgun, level, player, railgun.getUseDuration(player) - 80);
             if (level.getEntitiesOfClass(RailgunAnvilEntity.class, bounds).isEmpty() && player.getOffhandItem().isEmpty()) {

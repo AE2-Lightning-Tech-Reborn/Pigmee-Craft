@@ -15,7 +15,7 @@ class Ae2ltDevCommandsContractTest {
                 "src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java"));
         assertFalse(Files.exists(Path.of("src/main/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java")));
 
-        assertTrue(source.contains("if (FMLEnvironment.production ||"));
+        assertTrue(source.contains("if (FMLEnvironment.isProduction() ||"));
         assertTrue(source.contains("Commands.literal(\"ae2lt\")"));
         assertTrue(source.contains("Commands.literal(\"giveRitual\")"));
         assertTrue(source.contains("player.getMainHandItem()"));

@@ -10,7 +10,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -21,13 +20,24 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigmeeOptionalAe2GameTests {
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void advancedCellStartsWithEightCarrots(GameTestHelper h) {
+        if (!PigmeeCompat.hasAe2()) { h.succeed(); return; }
+        var input = CraftingInput.of(3, 1, List.of(
+                new ItemStack(BuiltInRegistries.ITEM.getValue(PigmeeCraft.id("pigmee_item_cell_housing"))),
+                new ItemStack(BuiltInRegistries.ITEM.getValue(PigmeeCraft.id("pigmee_storage_component"))),
+                new ItemStack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("ae2:cell_component_256k")))));
+        var recipe = h.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, h.getLevel()).orElseThrow();
+        var result = recipe.value().assemble(input);
+        var contents = result.get(appeng.api.ids.AEComponents.STORAGE_CELL_INV);
+        h.assertTrue(result.is(BuiltInRegistries.ITEM.getValue(PigmeeCraft.id("advanced_pigmee_storage_cell")))
+                && contents != null && contents.size() == 1 && contents.getFirst().amount() == 8
+                && contents.getFirst().what() instanceof appeng.api.stacks.AEItemKey key && key.getItem() == Items.CARROT,
+                "Crafting must seed eight carrots after registry components are bound");
+        h.succeed();
+    }
+
     public static void connectedTexturesRespectBlockIdentityAndSlabHeight(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);
         var absolute = h.absolutePos(pos);
@@ -64,29 +74,27 @@ public final class PigmeeOptionalAe2GameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void creativeDollCopiesWithoutLtAndConvertsWithLt(GameTestHelper h) {
-        var recipe = new com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
+        var recipe = new com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe();
         var named = new ItemStack(Items.DIAMOND); named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("named"));
         var input = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(), named));
-        var result = recipe.assemble(input,h.getLevel().registryAccess());
+        var result = recipe.assemble(input);
         h.assertTrue(result.getCount()==64 && ItemStack.isSameItemSameComponents(result,named), "copy must preserve components");
         h.assertTrue(recipe.getRemainingItems(input).get(0).is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()), "creative catalyst must remain");
         var rod = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(),new ItemStack(Items.LIGHTNING_ROD)));
-        var converted = recipe.assemble(rod,h.getLevel().registryAccess());
+        var converted = recipe.assemble(rod);
         h.assertTrue(PigmeeCompat.hasLightningTech() ? !converted.is(Items.LIGHTNING_ROD) && !converted.isEmpty()
                 : converted.is(Items.LIGHTNING_ROD) && converted.getCount()==64, "LT-only conversion boundary violated");
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void catalystRecipesRejectExtraSlotsAndPreserveInputData(GameTestHelper h) {
         for (String path : List.of("creative_pigmee_duplication", "rainbow_pigmee_color_cycle",
                 "hyperdimensional_pigmee_conversion")) {
             boolean conversion = path.equals("hyperdimensional_pigmee_conversion");
             if (conversion && !PigmeeCompat.hasLightningTech()) continue;
-            var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) h.getLevel().getRecipeManager()
-                    .byKey(PigmeeCraft.id(path)).orElseThrow().value();
+            var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) h.getLevel().recipeAccess()
+                    .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id(path))).orElseThrow().value();
             var catalyst = switch (path) {
                 case "creative_pigmee_duplication" -> PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(3);
                 case "rainbow_pigmee_color_cycle" -> PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.toStack(3);
@@ -105,12 +113,12 @@ public final class PigmeeOptionalAe2GameTests {
             slots.set(8, target);
             var input = CraftingInput.of(3, 3, slots);
             h.assertTrue(recipe.matches(input, h.getLevel()), "Valid scattered input rejected: " + path);
-            var result = recipe.assemble(input, h.getLevel().registryAccess());
+            var result = recipe.assemble(input);
             if (conversion) {
                 h.assertTrue(!result.isEmpty() && !result.is(Items.LIGHTNING_ROD), "Conversion failed");
                 var unsupported = CraftingInput.of(2, 1, List.of(catalyst, new ItemStack(Items.DIAMOND)));
                 h.assertTrue(!recipe.matches(unsupported, h.getLevel())
-                        && recipe.assemble(unsupported, h.getLevel().registryAccess()).isEmpty(),
+                        && recipe.assemble(unsupported).isEmpty(),
                         "Hyperdimensional recipe must not duplicate arbitrary items");
             } else {
                 var expected = path.equals("creative_pigmee_duplication")
@@ -127,7 +135,7 @@ public final class PigmeeOptionalAe2GameTests {
                     List.of(ItemStack.EMPTY))) {
                 var invalid = CraftingInput.of(invalidSlots.size(), 1, invalidSlots);
                 h.assertTrue(!recipe.matches(invalid, h.getLevel())
-                        && recipe.assemble(invalid, h.getLevel().registryAccess()).isEmpty(),
+                        && recipe.assemble(invalid).isEmpty(),
                         "Invalid occupied slots accepted: " + path);
             }
             h.assertTrue(ItemStack.matches(catalyst, originalCatalyst) && ItemStack.matches(target, originalTarget),
@@ -136,16 +144,14 @@ public final class PigmeeOptionalAe2GameTests {
         h.succeed();
     }
 
-
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void hyperdimensionalDollWorksWithoutLightningTech(GameTestHelper h) {
         var block = PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO.get();
         var item = PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get();
-        h.assertTrue(BuiltInRegistries.ITEM.get(PigmeeCraft.id("hyperdimensional_pigmee_fumo")) == item,
+        h.assertTrue(BuiltInRegistries.ITEM.getValue(PigmeeCraft.id("hyperdimensional_pigmee_fumo")) == item,
                 "Hyperdimensional Pigmee must always be registered");
         BlockPos pos = new BlockPos(2, 2, 2);
         h.setBlock(pos, block.defaultBlockState());
-        com.moakiee.pigmeecraft.blockentity.FumoBlockEntity doll = h.getBlockEntity(pos);
+        com.moakiee.pigmeecraft.blockentity.FumoBlockEntity doll = h.getBlockEntity(pos, com.moakiee.pigmeecraft.blockentity.FumoBlockEntity.class);
         doll.setCustomName(net.minecraft.network.chat.Component.literal("independent doll"));
         doll.toggleSpinning();
         var saved = doll.saveWithFullMetadata(h.getLevel().registryAccess());
@@ -161,8 +167,8 @@ public final class PigmeeOptionalAe2GameTests {
                 h.getLevel(), h.absolutePos(pos), doll);
         h.assertTrue(drops.stream().anyMatch(drop -> drop.is(item)),
                 "Hyperdimensional doll must drop its item without LT");
-        h.assertTrue(h.getLevel().getRecipeManager()
-                        .byKey(PigmeeCraft.id("hyperdimensional_pigmee_conversion")).isPresent()
+        h.assertTrue(h.getLevel().recipeAccess()
+                        .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("hyperdimensional_pigmee_conversion"))).isPresent()
                         == PigmeeCompat.hasLightningTech(),
                 "Hyperdimensional conversion must still require LT");
         h.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(PigmeeCraft.id("ritual_hyperdimensional_pigmee"))
@@ -171,7 +177,6 @@ public final class PigmeeOptionalAe2GameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void pigmeeTooltipsStayFixedAndLightningMixinFollowsLightningTech(GameTestHelper h) {
         boolean lt = PigmeeCompat.hasLightningTech();
         var plugin = new com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin();
@@ -184,7 +189,7 @@ public final class PigmeeOptionalAe2GameTests {
                 PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(),
                 PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get()));
         items.add(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
-        if (PigmeeCompat.hasAe2()) items.add(BuiltInRegistries.ITEM.get(PigmeeCraft.id("pigmee_mentalmath_unit")));
+        if (PigmeeCompat.hasAe2()) items.add(BuiltInRegistries.ITEM.getValue(PigmeeCraft.id("pigmee_mentalmath_unit")));
         for (var item : items) {
             var stack = new ItemStack(item);
             var keys = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(h.getLevel()),
@@ -204,7 +209,6 @@ public final class PigmeeOptionalAe2GameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void registrationsAndRecipesMatchInstalledIntegrations(GameTestHelper h) {
         boolean ae = PigmeeCompat.hasAe2();
         h.assertTrue(BuiltInRegistries.ITEM.containsKey(PigmeeCraft.id("big_pigmee_mentalmath_unit"))
@@ -224,22 +228,22 @@ public final class PigmeeOptionalAe2GameTests {
             h.assertTrue(BuiltInRegistries.ITEM.containsKey(PigmeeCraft.id(path)) == PigmeeCompat.hasLightningTech(),
                     "Incorrect LT registration: " + path);
         }
-        var recipes = h.getLevel().getRecipeManager();
-        h.assertTrue(recipes.byKey(PigmeeCraft.id("pigmee_guide")).isPresent()
+        var recipes = h.getLevel().recipeAccess();
+        h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_guide"))).isPresent()
                         == net.neoforged.fml.ModList.get().isLoaded("guideme"),
                 "The guide recipe must only load when GuideME is installed");
         for (String path : List.of("pigmee_fumo", "dye_base", "pigmee_bank", "pigmee_tank"))
-            h.assertTrue(recipes.byKey(PigmeeCraft.id(path)).isPresent(), "Missing core recipe: " + path);
+            h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id(path))).isPresent(), "Missing core recipe: " + path);
         for (String path : List.of("pigmee_item_cell_housing", "pigmee_storage_component",
                 "pigmee_storage_cell_from_housing", "pigmee_mentalmath_unit", "pigmee_pattern_provider",
                 "pigmee_molecular_assembler", "pigmee_synthesis_station", "cell_disassembly/pigmee_storage_cell",
                 "dye_base_from_silicon"))
-            h.assertTrue(recipes.byKey(PigmeeCraft.id(path)).isPresent() == ae, "Incorrect AE2 recipe: " + path);
+            h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id(path))).isPresent() == ae, "Incorrect AE2 recipe: " + path);
         var advancements = h.getLevel().getServer().getAdvancements();
         for (String path : List.of("thunderstorm_generator", "observable_black_hole", "multidimensional_expansion")) {
             h.assertTrue(advancements.get(PigmeeCraft.id("main/" + path)) == null,
                     "LT progression must not be owned by Pigmee: " + path);
-            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2lt", "main/" + path);
+            var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("ae2lt", "main/" + path);
             h.assertTrue((advancements.get(id) != null) == PigmeeCompat.hasLightningTech(),
                     "LT progression availability is incorrect: " + path);
             h.assertTrue(com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.advancementId(id).equals(id),
@@ -250,31 +254,28 @@ public final class PigmeeOptionalAe2GameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void quartzAndCauldronRecipesWorkWithoutOtherMods(GameTestHelper h) {
-        var recipes = h.getLevel().getRecipeManager();
+        var recipes = h.getLevel().recipeAccess();
         var input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.CLAY_BALL), new ItemStack(Items.QUARTZ)));
-        var dye = recipes.byKey(PigmeeCraft.id("dye_base")).orElseThrow().value();
+        var dye = recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("dye_base"))).orElseThrow().value();
         h.assertTrue(((net.minecraft.world.item.crafting.CraftingRecipe) dye).matches(input, h.getLevel()),
                 "Dye base must accept vanilla quartz");
-        var tankRecipe = new com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe(
-                net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
+        var tankRecipe = new com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe();
         var tankInput = CraftingInput.of(2, 1,
                 List.of(new ItemStack(PigmeeBlocks.PIGMEE_BANK.get()), new ItemStack(Items.CAULDRON)));
         h.assertTrue(tankRecipe.matches(tankInput, h.getLevel()), "Empty bank and cauldron must craft a tank");
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void coreCanBeAcquiredOnIronInEveryEnvironment(GameTestHelper h) {
         BlockPos floor = new BlockPos(2, 1, 2);
         h.setBlock(floor, Blocks.IRON_BLOCK);
         var pig = h.spawn(EntityType.PIG, floor.above());
         pig.setPos(h.absolutePos(floor).getX() + 0.5, h.absolutePos(floor).getY() + 1.0,
                 h.absolutePos(floor).getZ() + 0.5);
-        pig.hurt(new net.minecraft.world.damagesource.DamageSource(h.getLevel().registryAccess()
-                .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                .getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL), pig), 5);
+        pig.hurtServer(h.getLevel(), new net.minecraft.world.damagesource.DamageSource(h.getLevel().registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                .getOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL), pig), 5);
         h.assertTrue(pig.isRemoved(), "Pig must be converted");
         h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
                 new AABB(h.absolutePos(floor)).inflate(2),

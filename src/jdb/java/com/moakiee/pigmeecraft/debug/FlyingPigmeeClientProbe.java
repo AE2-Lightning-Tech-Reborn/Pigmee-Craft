@@ -7,13 +7,13 @@ import java.nio.file.Files;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.ModelIdentifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
@@ -113,7 +113,7 @@ public final class FlyingPigmeeClientProbe {
                         var advancement = mc.getSingleplayerServer().getAdvancements().get(
                                 com.moakiee.pigmeecraft.PigmeeCraft.id("main/this_can_fly"));
                         trialComplete = player.getAdvancements().getOrStartProgress(advancement).isDone();
-                        if (trialComplete) require(player.getInventory().items.stream().anyMatch(s ->
+                        if (trialComplete) require(player.getInventory().getNonEquipmentItems().stream().anyMatch(s ->
                                 s.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())
                                         && s.getHoverName().getString().equals("Activation Probe")),
                                 "Activated Pigmee was not returned");
@@ -143,7 +143,7 @@ public final class FlyingPigmeeClientProbe {
     private static void setup(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         var player = server.getPlayerList().getPlayer(mc.player.getUUID());
-        var level = player.serverLevel();
+        var level = player.level();
         level.setDayTime(6000);
         level.setWeatherParameters(6000, 0, false, false);
         level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
@@ -155,12 +155,12 @@ public final class FlyingPigmeeClientProbe {
         var advancement = server.getAdvancements().get(com.moakiee.pigmeecraft.PigmeeCraft.id("main/this_can_fly"));
         player.getAdvancements().revoke(advancement, "activate_wings");
         for (int x = 19; x <= 21; x++) for (int z = -1; z <= 1; z++) {
-            for (int y = level.getMinBuildHeight() + 1; y < level.getMaxBuildHeight(); y++) {
+            for (int y = level.getMinY() + 1; y < level.getMaxY() + 1; y++) {
                 level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
             }
-            level.setBlock(new BlockPos(x, level.getMinBuildHeight(), z), Blocks.BEDROCK.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x, level.getMinY(), z), Blocks.BEDROCK.defaultBlockState(), 3);
         }
-        player.teleportTo(level, 20.5, level.getMaxBuildHeight(), 0.5, Set.of(), 0, 90);
+        player.teleportTo(level, 20.5, level.getMaxY() + 1, 0.5, Set.of(), 0, 90);
         var trialStack = PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.toStack();
         trialStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                 net.minecraft.network.chat.Component.literal("Activation Probe"));
@@ -187,7 +187,7 @@ public final class FlyingPigmeeClientProbe {
             require(world.getParticleIcon().contents().name().toString().equals("pigmeecraft:block/pigmee_fumo"),
                     "Missing Flying Pigmee block particles");
         }
-        var item = mc.getModelManager().getModel(ModelResourceLocation.inventory(
+        var item = mc.getModelManager().getModel(ModelIdentifier.inventory(
                 com.moakiee.pigmeecraft.PigmeeCraft.id("flying_pigmee_fumo")));
         require(item.isCustomRenderer(), "Flying Pigmee item does not use its animation renderer");
         var leftWing = mc.getModelManager().getModel(FlyingPigmeeRendererHelper.WING_LEFT_MODEL);

@@ -4,11 +4,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -16,11 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft_pigmee_death")
-@PrefixGameTestTemplate(false)
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeDeathReentryTests {
     private static final Map<UUID, Probe> PROBES = new HashMap<>();
@@ -36,9 +31,9 @@ public final class PigmeeDeathReentryTests {
         p.fired = true;
         var actor = (PigmeeServerPlayer) event.getEntity();
         if (p.action.equals("reenter")) actor.die(event.getSource());
-        if (p.action.equals("stop")) PigmeeWorkstationRuntime.manager(actor.server).deactivate(actor.getUUID());
+        if (p.action.equals("stop")) PigmeeWorkstationRuntime.manager(actor.level().getServer()).deactivate(actor.getUUID());
         if (p.action.startsWith("cancelStop")) {
-            PigmeeWorkstationRuntime.manager(actor.server).deactivate(actor.getUUID());
+            PigmeeWorkstationRuntime.manager(actor.level().getServer()).deactivate(actor.getUUID());
             actor.setHealth(20); event.setCanceled(true);
             if (p.action.equals("cancelStopRemove")) actor.discard();
         }
@@ -49,7 +44,7 @@ public final class PigmeeDeathReentryTests {
         p.dropEvents++;
         var actor = (PigmeeServerPlayer) event.getEntity();
         if (p.action.equals("dropReenter")) actor.die(event.getSource());
-        if (p.action.equals("dropStop")) PigmeeWorkstationRuntime.manager(actor.server).deactivate(actor.getUUID());
+        if (p.action.equals("dropStop")) PigmeeWorkstationRuntime.manager(actor.level().getServer()).deactivate(actor.getUUID());
         p.diamonds += event.getDrops().stream().filter(e -> e.getItem().is(Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum();
     }
     @SubscribeEvent public static void experience(LivingExperienceDropEvent event) {
@@ -68,19 +63,12 @@ public final class PigmeeDeathReentryTests {
         PROBES.put(actor.getUUID(), new Probe(action));
         return actor;
     }
-    @GameTest(template="empty", timeoutTicks=100)
     public static void nativeControlSettlesOnce(GameTestHelper h) { run(h, "control", 20000); }
-    @GameTest(template="empty", timeoutTicks=100)
     public static void reentrantNativeDeathMustNotRepeatSettlement(GameTestHelper h) { run(h, "reenter", 20004); }
-    @GameTest(template="empty", timeoutTicks=100)
     public static void stopInsideNativeDeathMustNotHideTombstone(GameTestHelper h) { run(h, "stop", 20008); }
-    @GameTest(template="empty", timeoutTicks=100)
     public static void reentrantDropHookSettlesOnce(GameTestHelper h) { run(h, "dropReenter", 20012); }
-    @GameTest(template="empty", timeoutTicks=100)
     public static void stopInDropHookKeepsDeath(GameTestHelper h) { run(h, "dropStop", 20016); }
-    @GameTest(template="empty", timeoutTicks=100)
     public static void cancelledDeathDefersStopWithoutLoss(GameTestHelper h) { run(h, "cancelStop", 20020); }
-    @GameTest(template="empty", timeoutTicks=100)
     public static void cancelledRemovedBodyRemainsQuarantined(GameTestHelper h) { run(h, "cancelStopRemove", 20024); }
     private static void run(GameTestHelper h, String action, int x) {
         var actor = fixture(h, action, x);

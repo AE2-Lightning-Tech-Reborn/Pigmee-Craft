@@ -15,7 +15,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +56,7 @@ public final class PigmeeIpnClientProbe {
                 mc.options.pauseOnLostFocus = false;
                 mc.getSingleplayerServer().execute(() -> {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    var level = player.serverLevel();
+                    var level = player.level();
                     player.getInventory().clearContent();
                     player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
                     player.containerMenu.setCarried(ItemStack.EMPTY);
@@ -77,7 +77,7 @@ public final class PigmeeIpnClientProbe {
                 }
                 mc.getSingleplayerServer().execute(() -> {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    var host = (PigmeeSynthesisStationBlockEntity) player.serverLevel().getBlockEntity(POS);
+                    var host = (PigmeeSynthesisStationBlockEntity) player.level().getBlockEntity(POS);
                     MenuOpener.open(PigmeeSynthesisStationMenu.TYPE, player, MenuLocators.forBlockEntity(host));
                 });
             } else {
@@ -104,10 +104,10 @@ public final class PigmeeIpnClientProbe {
                         }
                         require(mc.player.getInventory().getItem(0).getCount() == 7 && amount(menu, Items.DIAMOND) == 0,
                                 "Virtual swipe must preserve hotbar diamonds");
-                        var click = MEStorageScreen.class.getDeclaredMethod("slotClicked", Slot.class, int.class, int.class, ClickType.class);
+                        var click = MEStorageScreen.class.getDeclaredMethod("slotClicked", Slot.class, int.class, int.class, ContainerInput.class);
                         click.setAccessible(true);
                         var virtual = repoSlot(menu, Items.IRON_INGOT);
-                        click.invoke(screen, virtual, virtual.index, 0, ClickType.QUICK_MOVE);
+                        click.invoke(screen, virtual, virtual.index, 0, ContainerInput.QUICK_MOVE);
                     }
                     case 4 -> {
                         require(amount(menu, Items.IRON_INGOT) == 0 && mc.player.getInventory().countItem(Items.IRON_INGOT) == 64,

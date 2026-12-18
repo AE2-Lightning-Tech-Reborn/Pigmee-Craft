@@ -212,7 +212,7 @@ public final class PigmeeGuideClientProbe {
             }
         }
 
-        var recipe = mc.level.getRecipeManager().byKey(PigmeeCraft.id("pigmee_guide")).orElseThrow();
+        var recipe = mc.level.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_guide"))).orElseThrow();
         var input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.BOOK), new ItemStack(Items.PINK_DYE)));
         require(((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).matches(input, mc.level), "Book recipe input");
         var result = ((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).assemble(input, mc.level.registryAccess());

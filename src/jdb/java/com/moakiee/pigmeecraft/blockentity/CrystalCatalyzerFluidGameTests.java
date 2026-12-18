@@ -23,23 +23,18 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Native recipes, codecs, AE lightning storage, machine ticks and persistence. Not shipped. */
-@GameTestHolder("ae2lt_catalyzer")
-@PrefixGameTestTemplate(false)
 public final class CrystalCatalyzerFluidGameTests {
     private static final BlockPos POS = new BlockPos(2, 2, 2);
     private static final int CATALYST = CrystalCatalyzerInventory.SLOT_CATALYST;
@@ -60,7 +55,7 @@ public final class CrystalCatalyzerFluidGameTests {
 
     private static Optional<CrystalCatalyzerRecipeCandidate> find(GameTestHelper h, String path) {
         return CrystalCatalyzerRecipeService.findRecipeById(h.getLevel(),
-                ResourceLocation.parse("ae2lt:crystal_catalyzer/" + path));
+                Identifier.parse("ae2lt:crystal_catalyzer/" + path));
     }
 
     private static CrystalCatalyzerBlockEntity machine(GameTestHelper h, boolean pigmee) {
@@ -78,7 +73,7 @@ public final class CrystalCatalyzerFluidGameTests {
         check(storage.insert(LightningKey.HIGH_VOLTAGE, lightning, Actionable.MODULATE,
                 IActionSource.ofMachine(host)) == lightning, "could not seed lightning storage");
         storage.persist();
-        DriveBlockEntity drive = h.getBlockEntity(POS.east());
+        DriveBlockEntity drive = h.getBlockEntity(POS.east(), DriveBlockEntity.class);
         drive.getInternalInventory().setItemDirect(0, cell);
         return host;
     }
@@ -97,7 +92,6 @@ public final class CrystalCatalyzerFluidGameTests {
         host.getEnergyStorage().receiveEnergy(100_000, false);
     }
 
-    @GameTest(template = "empty")
     public static void optionalRecipeDataAndCodecs(GameTestHelper h) {
         var serializer = new CrystalCatalyzerRecipe.Serializer();
         var ops = h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
@@ -121,7 +115,7 @@ public final class CrystalCatalyzerFluidGameTests {
                     && recipe.getOutputTemplate().getCount() == 1 && recipe.energyPerCycle() == 100_000
                     && recipe.lightningCost() == 1 && recipe.lightningTier() == LightningKey.Tier.HIGH_VOLTAGE,
                     "per-cycle costs changed " + route.path());
-            check(recipe.catalystMatches(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(route.catalyst())))),
+            check(recipe.catalystMatches(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(route.catalyst())))),
                     "wrong catalyst " + route.path());
             check(BuiltInRegistries.ITEM.getKey(recipe.getOutputTemplate().getItem()).toString().equals(route.output()),
                     "wrong output " + route.path());
@@ -136,7 +130,7 @@ public final class CrystalCatalyzerFluidGameTests {
                 var wire = serializer.streamCodec().decode(buffer);
                 check(FluidStack.matches(wire.fluidInput(), recipe.fluidInput()), "recipe sync changed fluid");
             } finally { buffer.release(); }
-            var lock = new CrystalCatalyzerLockedRecipe(ResourceLocation.parse("ae2lt:test"),
+            var lock = new CrystalCatalyzerLockedRecipe(Identifier.parse("ae2lt:test"),
                     recipe.getOutputTemplate(), recipe.energyPerCycle(), 1024, 1,
                     LightningKey.Tier.HIGH_VOLTAGE, recipe.fluidInput());
             var saved = lock.toTag(h.getLevel().registryAccess());
@@ -156,17 +150,16 @@ public final class CrystalCatalyzerFluidGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty")
     public static void sameCatalystDifferentFluidsSelectCorrectOutput(GameTestHelper h) {
         var host = machine(h, false);
         var water = find(h, WATER).orElseThrow().recipe().value();
         var lava = new CrystalCatalyzerRecipe(water.catalyst(), 1,
                 CrystalCatalyzerOutput.ofItem(new ItemStack(net.minecraft.world.item.Items.DIAMOND)),
                 100_000, 1, LightningKey.Tier.HIGH_VOLTAGE, Mode.CRYSTAL, new FluidStack(Fluids.LAVA, 1000));
-        var manager = h.getLevel().getRecipeManager();
+        var manager = h.getLevel().recipeAccess();
         var original = new ArrayList<>(manager.getRecipes());
         var modified = new ArrayList<>(original);
-        var lavaId = ResourceLocation.parse("ae2lt_catalyzer:test_lava");
+        var lavaId = Identifier.parse("ae2lt_catalyzer:test_lava");
         modified.add(new RecipeHolder<>(lavaId, lava));
         try {
             manager.replaceRecipes(modified);
@@ -220,16 +213,11 @@ public final class CrystalCatalyzerFluidGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void legacyWater2048(GameTestHelper h) { fullCycle(h, WATER); }
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void fluxite2048(GameTestHelper h) { fullCycle(h, "fluxite_block"); }
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void uranium2048(GameTestHelper h) { fullCycle(h, "uranium_crystal"); }
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void timeCrystal2048(GameTestHelper h) { fullCycle(h, "time_crystal_block"); }
 
-    @GameTest(template = "empty", timeoutTicks = 300)
     public static void savedCycleWaitsForFluidAndOutput(GameTestHelper h) {
         var recipe = find(h, "time_crystal_block").orElseGet(() -> find(h, WATER).orElseThrow()).recipe().value();
         var host = powered(h, 10);
@@ -265,7 +253,6 @@ public final class CrystalCatalyzerFluidGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void pigmeeRejectsSpecialFluidsAndLegacyFluxite(GameTestHelper h) {
         var host = machine(h, true);
         h.runAfterDelay(15, () -> {
@@ -302,7 +289,6 @@ public final class CrystalCatalyzerFluidGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
     public static void changedRecipeFluidDoesNotStrandSavedCycle(GameTestHelper h) {
         var host = machine(h, false);
         h.runAfterDelay(15, () -> {
@@ -329,45 +315,36 @@ public final class CrystalCatalyzerFluidGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 350)
     public static void pigmeeStillNeeds100DistinctTicks(GameTestHelper h) {
         PigmeeCrystalCatalyzerGameTests.pigmeeRepeatedTicksDoNotAccelerate(h);
     }
-    @GameTest(template = "empty", timeoutTicks = 500)
     public static void pigmeeLegacyProgressStillResumes(GameTestHelper h) {
         PigmeeCrystalCatalyzerGameTests.pigmeeSavedProgressAndLegacyRecipeIdResume(h);
     }
-    @GameTest(template = "empty", timeoutTicks = 900)
     public static void pigmeeOutputCapacityStillPausesAndResumes(GameTestHelper h) {
         PigmeeCrystalCatalyzerGameTests.pigmeeOutputBackpressurePausesAndResumes(h);
     }
-    @GameTest(template = "empty", timeoutTicks = 400)
     public static void normalStillRequiresEnergyAndLightning(GameTestHelper h) {
         PigmeeCrystalCatalyzerGameTests.normalCatalyzerDoesNotGainFreeProcessing(h);
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void amethystMotherRockProducesSixteen(GameTestHelper h) {
         singleMotherRockCycle(h, "budding_amethyst");
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void flawlessQuartzMotherRockProducesSixteen(GameTestHelper h) {
         singleMotherRockCycle(h, "flawless_budding_quartz");
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void flawlessOverloadMotherRockProducesSixteen(GameTestHelper h) {
         singleMotherRockCycle(h, "flawless_budding_overload_crystal");
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void motherRockMatrixBatchFitsOutputCapacity(GameTestHelper h) {
         // 256 * 16 * 8 exceeds the output slot: cap parallelism at 128, keep all catalysts.
         fullCycle(h, "flawless_budding_quartz", 16384);
     }
 
-    @GameTest(template = "empty")
     public static void degradingMotherRocksAreNotCatalysts(GameTestHelper h) {
         for (var id : List.of("ae2:flawed_budding_quartz", "ae2:chipped_budding_quartz",
                 "ae2:damaged_budding_quartz", "ae2lt:flawed_budding_overload_crystal",
@@ -378,15 +355,14 @@ public final class CrystalCatalyzerFluidGameTests {
                 "appgen:budding_ember_chipped", "appgen:budding_ember_damaged",
                 "neoecoae:flawed_budding_energized_crystal", "neoecoae:chipped_budding_energized_crystal",
                 "neoecoae:damaged_budding_energized_crystal")) {
-            var key = ResourceLocation.parse(id);
+            var key = Identifier.parse(id);
             if (!BuiltInRegistries.ITEM.containsKey(key)) continue;
             check(!CrystalCatalyzerRecipeService.isKnownCatalyst(h.getLevel(),
-                    new ItemStack(BuiltInRegistries.ITEM.get(key))), "degrading mother rock accepted: " + id);
+                    new ItemStack(BuiltInRegistries.ITEM.getValue(key))), "degrading mother rock accepted: " + id);
         }
         h.succeed();
     }
 
-    @GameTest(template = "empty")
     public static void reusableMotherRocksMatchNaturalHarvest(GameTestHelper h) {
         var host = machine(h, false);
         host.getTank().setFluid(new FluidStack(Fluids.WATER, 1000));
@@ -399,22 +375,21 @@ public final class CrystalCatalyzerFluidGameTests {
                 new String[]{"flawless_budding_energized_crystal", "neoecoae:flawless_budding_energized_crystal",
                         "neoecoae:energized_crystal_cluster"})) {
             checkMotherRock(h, host, route[0], route[1], route[2],
-                    BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(route[1])));
+                    BuiltInRegistries.ITEM.containsKey(Identifier.parse(route[1])));
         }
         h.succeed();
     }
 
     /** Compare the actual block-drop path, including modpack global loot modifiers and Entro. */
-    @GameTest(template = "empty")
     public static void ae2csMotherRocksMatchNaturalHarvest(GameTestHelper h) {
         var host = machine(h, false);
         host.getTank().setFluid(new FluidStack(Fluids.WATER, 1000));
         for (var family : List.of("nether_quartz", "energized_certus_quartz", "ender_quartz",
                 "energized_fluix", "fluix", "redstone", "resonating", "quantum", "link", "meteor", "entro")) {
-            var catalystId = ResourceLocation.parse("ae2cs:" + family + "_mother_rock");
+            var catalystId = Identifier.parse("ae2cs:" + family + "_mother_rock");
             boolean available = BuiltInRegistries.ITEM.containsKey(catalystId)
                     && (!family.equals("entro") || ModList.get().isLoaded("extendedae"));
-            var clusterId = ResourceLocation.parse(family.equals("entro")
+            var clusterId = Identifier.parse(family.equals("entro")
                     ? "extendedae:entro_cluster" : "ae2cs:" + family + "_crystal_cluster");
             checkMotherRock(h, host, "ae2cs/" + family + "_mother_rock", catalystId.toString(),
                     clusterId.toString(), available);
@@ -428,10 +403,10 @@ public final class CrystalCatalyzerFluidGameTests {
         check(candidate.isPresent() == available, "incorrect optional recipe presence: " + path);
         if (!available) return;
         var recipe = candidate.orElseThrow().recipe().value();
-        var clusterId = ResourceLocation.parse(cluster);
+        var clusterId = Identifier.parse(cluster);
         check(BuiltInRegistries.BLOCK.containsKey(clusterId), "upstream cluster is missing: " + path);
         var drops = net.minecraft.world.level.block.Block.getDrops(
-                BuiltInRegistries.BLOCK.get(clusterId).defaultBlockState(), h.getLevel(),
+                BuiltInRegistries.BLOCK.getValue(clusterId).defaultBlockState(), h.getLevel(),
                 h.absolutePos(POS), null, net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(h.getLevel()),
                 new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
         check(!recipe.getOutputTemplate().isEmpty()
@@ -439,7 +414,7 @@ public final class CrystalCatalyzerFluidGameTests {
                 "actual mature harvest differs from catalyzer output: " + path + " drops=" + drops);
 
         host.getInventory().setItemDirect(CATALYST,
-                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(catalyst))));
+                new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(catalyst))));
         check(host.findProcessableRecipe().orElseThrow().recipe().id().equals(candidate.get().recipe().id()),
                 "machine did not select the mother rock recipe: " + path);
         check(recipe.catalystCount() == 1 && recipe.getOutputTemplate().getCount() == 16,
@@ -448,7 +423,6 @@ public final class CrystalCatalyzerFluidGameTests {
                 "mother rock must retain the standard water cost: " + path);
     }
 
-    @GameTest(template = "empty")
     public static void harvestRecipeJsonAndNetworkRoundTrip(GameTestHelper h) {
         var serializer = new CrystalCatalyzerRecipe.Serializer();
         var ops = h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
@@ -460,7 +434,7 @@ public final class CrystalCatalyzerFluidGameTests {
         ((CrystalHarvestOutput) restored.outputSpec()).resolveHarvest(h.getLevel());
         check(ItemStack.matches(source.getOutputTemplate(), restored.getOutputTemplate()), "JSON harvest changed");
         for (var recipe : List.of(restored, new CrystalCatalyzerRecipe(source.catalyst(), 1,
-                new CrystalHarvestOutput(ResourceLocation.parse("ae2lt:missing_cluster"), 16),
+                new CrystalHarvestOutput(Identifier.parse("ae2lt:missing_cluster"), 16),
                 100000, 1, LightningKey.Tier.HIGH_VOLTAGE, Mode.CRYSTAL))) {
             var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
             try {
@@ -474,16 +448,15 @@ public final class CrystalCatalyzerFluidGameTests {
                         "empty harvest did not disable the client recipe");
             } finally { buffer.release(); }
         }
-        var missing = new CrystalHarvestOutput(ResourceLocation.parse("ae2lt:missing_cluster"), 16);
+        var missing = new CrystalHarvestOutput(Identifier.parse("ae2lt:missing_cluster"), 16);
         missing.resolveHarvest(h.getLevel());
         check(missing.resolve().isEmpty(), "missing cluster substituted another item");
-        var noDrops = new CrystalHarvestOutput(ResourceLocation.parse("minecraft:bedrock"), 16);
+        var noDrops = new CrystalHarvestOutput(Identifier.parse("minecraft:bedrock"), 16);
         noDrops.resolveHarvest(h.getLevel());
         check(noDrops.resolve().isEmpty(), "empty loot substituted another item");
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
     public static void changedHarvestDoesNotFinishSavedCycle(GameTestHelper h) {
         var host = machine(h, false);
         h.runAfterDelay(15, () -> {
@@ -509,12 +482,10 @@ public final class CrystalCatalyzerFluidGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void ae2csMotherRock16384(GameTestHelper h) {
         fullCycle(h, "ae2cs/quantum_mother_rock", 16384);
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void ae2csSingleMotherRockProducesSixteen(GameTestHelper h) {
         singleMotherRockCycle(h, "ae2cs/quantum_mother_rock");
     }
@@ -539,12 +510,10 @@ public final class CrystalCatalyzerFluidGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void pigmeeAe2csMotherRockRemainsReusable(GameTestHelper h) {
         pigmeeMotherRockCycle(h, "ae2cs/quantum_mother_rock");
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void pigmeeAmethystMotherRockRemainsReusable(GameTestHelper h) {
         pigmeeMotherRockCycle(h, "budding_amethyst");
     }
@@ -566,7 +535,7 @@ public final class CrystalCatalyzerFluidGameTests {
             check(host.hasLockedRecipe() && host.getProcessingTicksSpent() > 0, "Pigmee cycle did not start");
             var tag = new CompoundTag();
             host.saveAdditional(tag, h.getLevel().registryAccess());
-            tag.getCompound("LockedRecipe").putInt("OutputMultiplier", 64);
+            tag.getCompoundOrEmpty("LockedRecipe").putInt("OutputMultiplier", 64);
             host.clearContent();
             host.loadTag(tag, h.getLevel().registryAccess());
             check(host.getLockedRecipe().orElseThrow().output().getCount() == 16, "reload lost the base yield");

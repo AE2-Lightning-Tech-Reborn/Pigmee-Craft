@@ -46,7 +46,7 @@ public final class PigmeeCatalyzerJadeClientProbe {
             switch (phase) {
                 case 0 -> onServer(() -> {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    var level = player.serverLevel();
+                    var level = player.level();
                     level.setDayTime(6000);
                     level.setWeatherParameters(0, 6000, false, false);
                     for (int x = -3; x <= 5; x++) for (int z = -2; z <= 5; z++) {
@@ -72,7 +72,7 @@ public final class PigmeeCatalyzerJadeClientProbe {
                     record("Pigmee Jade: " + tooltip.getMessage());
                     onServer(() -> {
                         var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                        player.teleportTo(player.serverLevel(), 2.5, 100, 3, java.util.Set.of(), 180, 25);
+                        player.teleportTo(player.level(), 2.5, 100, 3, java.util.Set.of(), 180, 25);
                     });
                 }
                 case 2 -> {
@@ -128,7 +128,7 @@ public final class PigmeeCatalyzerJadeClientProbe {
             var mc = Minecraft.getInstance();
             var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
             MenuOpener.open(CrystalCatalyzerMenu.TYPE, player, MenuLocators.forBlockEntity(
-                    player.serverLevel().getBlockEntity(pos)));
+                    player.level().getBlockEntity(pos)));
         });
     }
 

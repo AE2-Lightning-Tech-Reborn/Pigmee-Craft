@@ -8,7 +8,6 @@ import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
@@ -18,9 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -30,11 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigmeeDimensionGameTests {
     private static ServerPlayer owner(GameTestHelper helper) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "PigmeeWorldQA"));
@@ -48,13 +42,12 @@ public final class PigmeeDimensionGameTests {
         return entry;
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
     public static void actualOddAndEvenTerrainAndHeight(GameTestHelper helper) {
         var player = owner(helper);
-        var odd = PigmeeDimensions.getOrCreate(player.server, create(helper, player, false));
-        var even = PigmeeDimensions.getOrCreate(player.server, create(helper, player, true));
+        var odd = PigmeeDimensions.getOrCreate(player.level().getServer(), create(helper, player, false));
+        var even = PigmeeDimensions.getOrCreate(player.level().getServer(), create(helper, player, true));
         for (var level : new ServerLevel[] {odd, even}) {
-            helper.assertTrue(level.getMinBuildHeight() == -64 && level.getMaxBuildHeight() == 320, "overworld vertical bounds");
+            helper.assertTrue(level.getMinY() == -64 && level.getMaxY() + 1 == 320, "overworld vertical bounds");
             helper.assertTrue(level.dimensionType().ambientLight() == 0.0F, "visual brightness must not alter server monster pathfinding/spawn rules");
             int stone = 0, dirt = 0;
             for (int y = -64; y <= 20; y++) {
@@ -84,12 +77,11 @@ public final class PigmeeDimensionGameTests {
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
     public static void ownerQuotaIsSeparateAndCoOwnershipConsumesQuota(GameTestHelper helper) {
         var owner = owner(helper);
         var guest = owner(helper);
         var third = owner(helper);
-        var data = PigmeeDimensionData.get(owner.server);
+        var data = PigmeeDimensionData.get(owner.level().getServer());
         var first = create(helper, owner, false);
         var second = create(helper, owner, false);
         first.access().enrollAsUser(guest);
@@ -108,12 +100,11 @@ public final class PigmeeDimensionGameTests {
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
     public static void paletteChangesOnlyNewChunksAndSurvivesReload(GameTestHelper helper) {
         var player = owner(helper);
-        var data = PigmeeDimensionData.get(player.server);
+        var data = PigmeeDimensionData.get(player.level().getServer());
         var entry = create(helper, player, false);
-        var level = PigmeeDimensions.getOrCreate(player.server, entry);
+        var level = PigmeeDimensions.getOrCreate(player.level().getServer(), entry);
         var old = new BlockPos(15, 20, 0);
         helper.assertTrue(level.getBlockState(old).equals(palette().frame()), "original palette loaded");
         var replacement = new PigmeeChunkGenerator.Palette(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get().defaultBlockState(),
@@ -129,10 +120,9 @@ public final class PigmeeDimensionGameTests {
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
     public static void customPatternRepeatsPersistsAndSharesOwnerQuota(GameTestHelper helper) {
         var player = owner(helper);
-        var data = PigmeeDimensionData.get(player.server);
+        var data = PigmeeDimensionData.get(player.level().getServer());
         var red = PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.RED).get().defaultBlockState();
         var blue = PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.BLUE).get().defaultBlockState();
         var green = PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.LIME).get().defaultBlockState();
@@ -147,7 +137,7 @@ public final class PigmeeDimensionGameTests {
                 && data.create(player, "too many", PigmeeDimensionKind.CUSTOM, custom, false) == null, "custom and preset dimensions share owner quota");
         cells.set(0, green);
         helper.assertTrue(custom.cells().getFirst().equals(red), "pattern retains an immutable copy of submitted cells");
-        var level = PigmeeDimensions.getOrCreate(player.server, entry);
+        var level = PigmeeDimensions.getOrCreate(player.level().getServer(), entry);
         for (int offset : new int[] {0, -16, 16}) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
             helper.assertTrue(level.getBlockState(new BlockPos(offset + x, 20, offset + z)).equals(custom.cells().get(z * 16 + x)),
                     "all 256 custom cells repeat at negative and positive chunk coordinates");
@@ -170,7 +160,6 @@ public final class PigmeeDimensionGameTests {
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 100)
     public static void customPatternPayloadIsBoundedAndValidatesEveryCell(GameTestHelper helper) {
         var pattern = PigmeeDimensionPattern.encode(PigmeeDimensionPattern.template(false, palette().frame(), palette().center()));
         var request = new com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket(12, 0, 0, "custom", 0, 0, false, "", (byte) 0, pattern);
@@ -190,27 +179,25 @@ public final class PigmeeDimensionGameTests {
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
     public static void spawnPolicyAllowsSpawnersAndOtherExplicitSources(GameTestHelper helper) {
         var player = owner(helper);
-        var level = PigmeeDimensions.getOrCreate(player.server, create(helper, player, true));
-        for (var reason : MobSpawnType.values()) {
+        var level = PigmeeDimensions.getOrCreate(player.level().getServer(), create(helper, player, true));
+        for (var reason : EntitySpawnReason.values()) {
             var check = new MobSpawnEvent.SpawnPlacementCheck(EntityType.ZOMBIE, level, reason,
                     new BlockPos(5, 21, 5), RandomSource.create(1), true);
             NeoForge.EVENT_BUS.post(check);
-            boolean blocked = reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION
-                    || reason == MobSpawnType.PATROL || reason == MobSpawnType.STRUCTURE;
+            boolean blocked = reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION
+                    || reason == EntitySpawnReason.PATROL || reason == EntitySpawnReason.STRUCTURE;
             helper.assertTrue(check.getResult() == (blocked ? MobSpawnEvent.SpawnPlacementCheck.Result.FAIL
                     : MobSpawnEvent.SpawnPlacementCheck.Result.DEFAULT), "spawn reason policy: " + reason);
         }
-        var overworld = new MobSpawnEvent.SpawnPlacementCheck(EntityType.ZOMBIE, helper.getLevel(), MobSpawnType.NATURAL,
+        var overworld = new MobSpawnEvent.SpawnPlacementCheck(EntityType.ZOMBIE, helper.getLevel(), EntitySpawnReason.NATURAL,
                 helper.absolutePos(BlockPos.ZERO), RandomSource.create(1), true);
         NeoForge.EVENT_BUS.post(overworld);
         helper.assertTrue(overworld.getResult() == MobSpawnEvent.SpawnPlacementCheck.Result.DEFAULT, "other dimensions unaffected");
         helper.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
     public static void actualSpawnerCanSpawnDespiteVisualBrightness(GameTestHelper helper) {
         var creator = owner(helper);
         var level = PigmeeDimensions.getOrCreate(creator.server, create(helper, creator, false));
@@ -242,7 +229,7 @@ public final class PigmeeDimensionGameTests {
                 var spawnPos = new BlockPos(5, 21, 4);
                 helper.assertTrue(level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL, "spawner non-peaceful difficulty");
                 helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(EntityType.ZOMBIE, level,
-                        MobSpawnType.SPAWNER, spawnPos, level.random), "ordinary spawner rules; sky=" + level.getBrightness(LightLayer.SKY, spawnPos));
+                        EntitySpawnReason.SPAWNER, spawnPos, level.random), "ordinary spawner rules; sky=" + level.getBrightness(LightLayer.SKY, spawnPos));
                 helper.assertTrue(level.noCollision(EntityType.ZOMBIE.getSpawnAABB(5.5, 21, 4.5)), "spawner spawn box clear");
                 spawner.serverTick(level, pos);
                 helper.assertTrue(!level.getEntities(EntityType.ZOMBIE, new AABB(1, 21, 1, 7, 25, 7), entity1 -> true).isEmpty(), "real spawner produces a zombie");
@@ -252,7 +239,6 @@ public final class PigmeeDimensionGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
     public static void entranceDropsRetainBinding(GameTestHelper helper) {
         var player = owner(helper);
         var pos = helper.absolutePos(new BlockPos(2, 2, 2));
@@ -263,7 +249,7 @@ public final class PigmeeDimensionGameTests {
         var entry = create(helper, player, false);
         be.setPlacer(player.getUUID()); be.bind(entry.id());
         var drops = Block.getDrops(be.getBlockState(), origin, pos, be);
-        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.CUSTOM_DATA).copyTag().getInt("DimensionId") == entry.id(), "dropped entrance retains dimension ID");
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.CUSTOM_DATA).copyTagWithoutId().getIntOr("DimensionId", 0) == entry.id(), "dropped entrance retains dimension ID");
         var replacement = pos.east();
         origin.setBlockAndUpdate(replacement, PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().defaultBlockState());
         PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().setPlacedBy(origin, replacement, origin.getBlockState(replacement), player, drops.getFirst());

@@ -15,7 +15,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -80,7 +80,7 @@ public final class BigMentalmathClientProbe {
                     var menu = (BigMentalmathMenu) mc.player.containerMenu;
                     if (menu.page() != 1 || !menu.getSlot(3).getItem().isEmpty()) throw new AssertionError("page sync");
                     Screenshot.grab(mc.gameDirectory, "bi-patterns.png", mc.getMainRenderTarget(), ignored -> {});
-                    mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ClickType.PICKUP, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ContainerInput.PICKUP, mc.player);
                 }
                 case 4 -> {
                     if (!(mc.player.getInventory().getItem(8).getItem() instanceof ClosedLoopPatternItem))
@@ -93,7 +93,7 @@ public final class BigMentalmathClientProbe {
                     if (!menu.getSlot(0).getItem().is(Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.asItem()))
                         throw new AssertionError("bank reward sync");
                     Screenshot.grab(mc.gameDirectory, "bi-bank.png", mc.getMainRenderTarget(), ignored -> {});
-                    mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ClickType.QUICK_MOVE, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ContainerInput.QUICK_MOVE, mc.player);
                 }
                 case 7 -> {
                     if (mc.player.getInventory().countItem(Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.asItem()) != 1)

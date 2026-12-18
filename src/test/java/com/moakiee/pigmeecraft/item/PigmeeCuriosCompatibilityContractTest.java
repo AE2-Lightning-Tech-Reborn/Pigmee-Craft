@@ -58,8 +58,8 @@ final class PigmeeCuriosCompatibilityContractTest {
 
         assertTrue(clientSetup.contains("ModList.get().isLoaded(\"curios\")"));
         assertTrue(clientSetup.contains("PigmeeCuriosClientBridge.registerRenderers()"));
-        assertEquals(8, countOccurrences(bridge, "CuriosRendererRegistry.register("));
-        assertTrue(bridge.contains("CuriosRendererRegistry.register(AnvilPigmees.item(variant)"));
+        assertEquals(8, countOccurrences(bridge, "ICurioRenderer.register("));
+        assertTrue(bridge.contains("ICurioRenderer.register(AnvilPigmees.item(variant)"));
         assertTrue(bridge.contains("PigmeeFumos.HAKIMI_FUMO_ITEM.get()"));
         assertTrue(bridge.contains("PigmeeFumos.PIGMEE_FUMO_ITEM.get()"));
         assertTrue(bridge.contains("PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get()"));

@@ -20,7 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -118,7 +118,7 @@ public final class AdvancedPigmeeCellClientProbe {
                     mc.player.closeContainer();
                     server(()->{
                         var player=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                        player.getInventory().setItem(0,AdvancedPigmeeCellGameTests.craftedCell(player.serverLevel()));
+                        player.getInventory().setItem(0,AdvancedPigmeeCellGameTests.craftedCell(player.level()));
                     });
                 }
                 case 10 -> {
@@ -153,7 +153,7 @@ public final class AdvancedPigmeeCellClientProbe {
         }
     }
     private static void setup(Minecraft mc) {
-        var player=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());var level=player.serverLevel();
+        var player=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());var level=player.level();
         level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false,level.getServer());level.setDayTime(1000);
         for(int x=-3;x<=3;x++)for(int z=-4;z<=3;z++) {
             level.setBlockAndUpdate(new BlockPos(x,100,z),Blocks.QUARTZ_BLOCK.defaultBlockState());

@@ -4,7 +4,6 @@ import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
@@ -17,11 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft_pigmee_actions")
-@PrefixGameTestTemplate(false)
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeActionGameTests {
     private static UUID deniedActor;
@@ -31,7 +26,6 @@ public final class PigmeeActionGameTests {
         if (event.getEntity() instanceof PigmeeServerPlayer) { nativeHooks++; if (onUse != null) onUse.run(); }
         if (event.getEntity().getUUID().equals(deniedActor)) event.setCanceled(true);
     }
-    @GameTest(template = "empty", timeoutTicks = 160)
     public static void nativeActionsRespectInventoryHooksReplayAndView(GameTestHelper h) {
         var level = h.getLevel(); var manager = PigmeeWorkstationRuntime.manager(level.getServer());
         var base = new BlockPos(24008, 100, 24008);

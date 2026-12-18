@@ -59,7 +59,7 @@ public final class PigmeeFireworkClientProbe {
                         Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
                 mc.createWorldOpenFlows().createFreshLevel("PigmeeFirework-" + System.currentTimeMillis(), settings,
                         new WorldOptions(0, false, false),
-                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
+                        access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
                                 .createWorldDimensions(), mc.screen);
                 return;
             }

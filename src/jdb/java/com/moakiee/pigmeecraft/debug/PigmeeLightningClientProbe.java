@@ -18,7 +18,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
@@ -101,7 +101,7 @@ public final class PigmeeLightningClientProbe {
         var mc = Minecraft.getInstance();
         var server = mc.getSingleplayerServer();
         var player = server.getPlayerList().getPlayer(mc.player.getUUID());
-        var level = player.serverLevel();
+        var level = player.level();
         level.setDayTime(18000);
         level.setWeatherParameters(6000, 0, false, false);
         level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);

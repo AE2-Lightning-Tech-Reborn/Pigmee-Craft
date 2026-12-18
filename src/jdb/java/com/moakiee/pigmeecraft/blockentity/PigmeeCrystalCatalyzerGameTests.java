@@ -19,7 +19,6 @@ import com.moakiee.ae2lt.registry.ModRecipeTypes;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -27,12 +26,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Real world ticks/capabilities, plus repeated ticker calls to emulate external accelerators. */
-@GameTestHolder("ae2lt")
-@PrefixGameTestTemplate(false)
 public final class PigmeeCrystalCatalyzerGameTests {
     private static final BlockPos POS = new BlockPos(2, 2, 2);
     private static final int CATALYST = CrystalCatalyzerInventory.SLOT_CATALYST;
@@ -58,7 +53,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         if (!value) throw new net.minecraft.gametest.framework.GameTestAssertException(message);
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 160)
     public static void pigmeeRejectsRedstoneCardsAndKeepsWorking(GameTestHelper helper) {
         var host = machine(helper);
         var card = AEItems.REDSTONE_CARD.stack();
@@ -72,7 +66,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         helper.succeedWhen(() -> require(output(host) == 1, "Pigmee must finish without a redstone signal"));
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 100)
     public static void pigmeeCapabilitiesAndSharedRecipe(GameTestHelper helper) {
         var host = machine(helper);
         helper.runAfterDelay(10, () -> {
@@ -113,14 +106,13 @@ public final class PigmeeCrystalCatalyzerGameTests {
             require(pigmee.value().energyPerCycle() == 100_000 && pigmee.value().lightningCost() == 1
                             && pigmee.value().catalystCount() == 1 && pigmee.value().getOutputTemplate().getCount() == 1,
                     "machine overrides must not rewrite shared recipe costs or quantities");
-            var loaded = level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.CRYSTAL_CATALYZER_TYPE.get());
+            var loaded = level.recipeAccess().getAllRecipesFor(ModRecipeTypes.CRYSTAL_CATALYZER_TYPE.get());
             require(loaded.stream().noneMatch(r -> r.id().getPath().startsWith("crystal_catalyzer/pigmee_")),
                     "duplicate Pigmee recipes must not be registered");
             helper.succeed();
         });
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 350)
     public static void pigmeeRepeatedTicksDoNotAccelerate(GameTestHelper helper) {
         var host = machine(helper);
         long[] firstGameTime = {-1};
@@ -150,7 +142,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         });
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 100)
     public static void pigmeeDropsLegacyWirelessBindingOnLoad(GameTestHelper helper) {
         var host = machine(helper);
         var level = helper.getLevel();
@@ -176,7 +167,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         });
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 700)
     public static void pigmeeRunsTwoWaterOnlyCyclesWithoutNetworkPower(GameTestHelper helper) {
         var host = machine(helper);
         long[] firstProgress = {-1};
@@ -207,7 +197,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         });
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 800)
     public static void pigmeeWaitsForFullCatalystStackAndWater(GameTestHelper helper) {
         var host = machine(helper);
         helper.runAfterDelay(20, () -> supply(host, 63, 1000));
@@ -230,7 +219,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         });
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 900)
     public static void pigmeeOutputBackpressurePausesAndResumes(GameTestHelper helper) {
         var host = machine(helper);
         require(host.getInventory().getSlotLimit(OUTPUT) == 64, "Pigmee output must hold only 64 items");
@@ -270,7 +258,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         });
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 500)
     public static void pigmeeSavedProgressAndLegacyRecipeIdResume(GameTestHelper helper) {
         var host = machine(helper);
         helper.runAfterDelay(20, () -> supply(host, 64, 1000));
@@ -279,9 +266,9 @@ public final class PigmeeCrystalCatalyzerGameTests {
             int progress = host.getProcessingTicksSpent();
             var tag = new CompoundTag();
             host.saveAdditional(tag, helper.getLevel().registryAccess());
-            tag.getCompound("LockedRecipe").putString("RecipeId", "ae2lt:crystal_catalyzer/pigmee_quartz_block");
-            tag.getCompound("LockedRecipe").putInt("Energy", 400_000);
-            tag.getCompound("LockedRecipe").put("Output", AEItems.CERTUS_QUARTZ_CRYSTAL.stack(16)
+            tag.getCompoundOrEmpty("LockedRecipe").putString("RecipeId", "ae2lt:crystal_catalyzer/pigmee_quartz_block");
+            tag.getCompoundOrEmpty("LockedRecipe").putInt("Energy", 400_000);
+            tag.getCompoundOrEmpty("LockedRecipe").put("Output", AEItems.CERTUS_QUARTZ_CRYSTAL.stack(16)
                     .save(helper.getLevel().registryAccess(), new CompoundTag()));
             tag.putLong("ConsumedEnergy", 123_456);
             host.clearContent();
@@ -294,12 +281,12 @@ public final class PigmeeCrystalCatalyzerGameTests {
                     "legacy ID migration must preserve cost/progress, normalize yield and bypass FE");
             var migratedSave = tag.copy();
             migratedSave.remove("PigmeeBaseYield");
-            migratedSave.getCompound("LockedRecipe").putString("RecipeId", "ae2lt:crystal_catalyzer/quartz_block");
+            migratedSave.getCompoundOrEmpty("LockedRecipe").putString("RecipeId", "ae2lt:crystal_catalyzer/quartz_block");
             host.loadTag(migratedSave, helper.getLevel().registryAccess());
             require(host.getLockedRecipe().orElseThrow().output().getCount() == 1
                             && host.getProcessingTicksSpent() == progress,
                     "already-migrated legacy snapshot revived the retired 16-item yield");
-            tag.getCompound("LockedRecipe").putInt("Energy", 0);
+            tag.getCompoundOrEmpty("LockedRecipe").putInt("Energy", 0);
             host.loadTag(tag, helper.getLevel().registryAccess());
             require(host.getProcessingTicksSpent() == progress
                             && host.getLockedRecipe().orElseThrow().recipeId().toString()
@@ -322,7 +309,6 @@ public final class PigmeeCrystalCatalyzerGameTests {
         });
     }
 
-    @GameTest(template = "pigmee_station_empty", timeoutTicks = 400)
     public static void normalCatalyzerDoesNotGainFreeProcessing(GameTestHelper helper) {
         helper.setBlock(POS, ModBlocks.CRYSTAL_CATALYZER.get());
         CrystalCatalyzerBlockEntity host = helper.getBlockEntity(POS);

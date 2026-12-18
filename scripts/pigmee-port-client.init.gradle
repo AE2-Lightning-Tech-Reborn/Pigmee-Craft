@@ -1,0 +1,6 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeIndependenceClientProbe.java'])
+        pigmeeTest.client('port-client', ['pigmee.independenceClientProbe': 'true'])
+    }
+}

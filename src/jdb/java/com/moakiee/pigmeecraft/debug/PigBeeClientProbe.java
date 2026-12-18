@@ -14,7 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -66,12 +66,12 @@ public final class PigBeeClientProbe {
                 case 3 -> shot(mc,"pig-bee-wings");
                 case 4 -> mc.getSingleplayerServer().execute(()->{
                     var player=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    player.teleportTo(player.serverLevel(),3.5,101,3.5,Set.of(),135,13);
+                    player.teleportTo(player.level(),3.5,101,3.5,Set.of(),135,13);
                 });
                 case 5 -> shot(mc,"pig-bee-back");
                 case 6 -> mc.getSingleplayerServer().execute(()->{
                     var player=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    player.teleportTo(player.serverLevel(),-3.5,101,-3.5,Set.of(),-45,9);
+                    player.teleportTo(player.level(),-3.5,101,-3.5,Set.of(),-45,9);
                 });
                 case 7 -> shot(mc,"pig-bee-other-side");
                 case 8 -> {

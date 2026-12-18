@@ -132,9 +132,9 @@ class PigmeeRecipeContractTest {
         assertEquals("HCH", carrot.getAsJsonArray("pattern").get(1).getAsString());
         assertEquals("HHH", carrot.getAsJsonArray("pattern").get(2).getAsString());
         assertEquals("minecraft:honey_bottle",
-                carrot.getAsJsonObject("key").getAsJsonObject("H").get("item").getAsString());
+                carrot.getAsJsonObject("key").get("H").getAsString());
         assertEquals("minecraft:carrot",
-                carrot.getAsJsonObject("key").getAsJsonObject("C").get("item").getAsString());
+                carrot.getAsJsonObject("key").get("C").getAsString());
         assertEquals(1, carrot.getAsJsonObject("result").get("count").getAsInt());
 
         JsonObject hakimi = readRecipe("hakimi_fumo.json");
@@ -144,7 +144,7 @@ class PigmeeRecipeContractTest {
         assertFalse(hakimiJson.contains("minecraft:honey_bottle"));
 
         JsonObject pigBeeData = JsonParser.parseString(Files.readString(
-                Path.of("src/main/resources/data/pigmeecraft/productivebees/pig_bee.json"))).getAsJsonObject();
+                Path.of("src/main/resources/data/pigmeecraft/productivebees/bee_data/pig_bee.json"))).getAsJsonObject();
         assertTrue(pigBeeData.get("createComb").getAsBoolean());
         assertEquals("pigmeecraft:honey_glazed_carrot", pigBeeData.get("breedingItem").getAsString());
 

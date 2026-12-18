@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -38,7 +38,7 @@ public final class PigmeeWorldMigrationProbe {
             String ns = mode.equals("create") ? "ae2lt" : "pigmeecraft";
             for (var element : manifest) {
                 String path = element.getAsString();
-                var id = ResourceLocation.fromNamespaceAndPath(ns, path);
+                var id = Identifier.fromNamespaceAndPath(ns, path);
                 if (BuiltInRegistries.ITEM.containsKey(id)) items.add(path);
                 if (BuiltInRegistries.BLOCK.containsKey(id)) blocks.add(path);
             }
@@ -49,18 +49,18 @@ public final class PigmeeWorldMigrationProbe {
                     var chestPos = new BlockPos(i / 27 * 2, 80, 0);
                     level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
                     var chest = (ChestBlockEntity) level.getBlockEntity(chestPos);
-                    var stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(ns, items.get(i))));
+                    var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(ns, items.get(i))));
                     stack.set(DataComponents.CUSTOM_NAME, Component.literal("old-world-" + i));
                     if (items.get(i).equals("pigmee_storage_cell")) {
                         var inv = StorageCells.getCellInventory(stack, null);
-                        var key = AEItemKey.of(BuiltInRegistries.ITEM.get(ResourceLocation.parse("ae2lt:pigmee_storage_component")));
+                        var key = AEItemKey.of(BuiltInRegistries.ITEM.getValue(Identifier.parse("ae2lt:pigmee_storage_component")));
                         require(inv != null && inv.insert(key, 83, Actionable.MODULATE, IActionSource.empty()) == 83, "cell fixture");
                     }
                     chest.setItem(i % 27, stack);
                 }
                 for (int i = 0; i < blocks.size(); i++) {
                     var pos = blockPos(i);
-                    var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(ns, blocks.get(i)));
+                    var block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(ns, blocks.get(i)));
                     var states = block.getStateDefinition().getPossibleStates();
                     var state = block.defaultBlockState();
                     level.setBlockAndUpdate(pos, state);
@@ -80,22 +80,22 @@ public final class PigmeeWorldMigrationProbe {
                     var chest = (ChestBlockEntity) level.getBlockEntity(new BlockPos(i / 27 * 2, 80, 0));
                     require(chest != null, "chest missing");
                     var stack = chest.getItem(i % 27);
-                    require(!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(ResourceLocation.fromNamespaceAndPath(ns, items.get(i))), "item lost: " + items.get(i));
+                    require(!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(Identifier.fromNamespaceAndPath(ns, items.get(i))), "item lost: " + items.get(i));
                     require(stack.getHoverName().getString().equals("old-world-" + i), "item component lost");
                     if (items.get(i).equals("pigmee_storage_cell")) {
                         var inv = StorageCells.getCellInventory(stack, null);
-                        var key = AEItemKey.of(BuiltInRegistries.ITEM.get(ResourceLocation.parse("pigmeecraft:pigmee_storage_component")));
+                        var key = AEItemKey.of(BuiltInRegistries.ITEM.getValue(Identifier.parse("pigmeecraft:pigmee_storage_component")));
                         require(inv != null && inv.extract(key, 100, Actionable.SIMULATE, IActionSource.empty()) == 83, "cell content lost");
                     }
                 }
                 for (int i = 0; i < blocks.size(); i++) {
                     var pos = blockPos(i);
-                    var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(ns, blocks.get(i)));
+                    var block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(ns, blocks.get(i)));
                     var states = block.getStateDefinition().getPossibleStates();
                     require(level.getBlockState(pos).equals(block.defaultBlockState()), "placed block/state lost: " + blocks.get(i));
                     var be = level.getBlockEntity(pos);
                     if (block.defaultBlockState().hasBlockEntity())
-                        require(be != null && be.getPersistentData().getInt("PigmeeMigrationSentinel") == i + 100, "placed block entity data lost: " + blocks.get(i));
+                        require(be != null && be.getPersistentData().getIntOr("PigmeeMigrationSentinel", 0) == i + 100, "placed block entity data lost: " + blocks.get(i));
                 }
             }
             server.saveEverything(true, true, true);

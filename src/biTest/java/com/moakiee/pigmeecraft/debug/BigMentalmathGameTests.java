@@ -56,10 +56,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -122,11 +122,11 @@ public final class BigMentalmathGameTests {
         player.setPos(bank.getBlockPos().getCenter());
         var menu = new PigmeeBankMenu(1, player.getInventory(), bank);
         for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
-        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
         h.assertTrue(ItemStack.matches(bank.outputStack(), Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.toStack(2)),
                 "full inventory cannot debit a reward");
         player.getInventory().setItem(2, ItemStack.EMPTY);
-        menu.clicked(0, 2, ClickType.SWAP, player);
+        menu.clicked(0, 2, ContainerInput.SWAP, player);
         h.assertTrue(ItemStack.matches(player.getInventory().getItem(2), Ae2Blocks.BIG_PIGMEE_MENTALMATH_UNIT.toStack(2)),
                 "number key collects exactly both BI units");
         h.assertTrue(ItemStack.matches(bank.extract(64), ordinary.toStack(3)) && bank.extract(64).isEmpty(),
@@ -203,7 +203,7 @@ public final class BigMentalmathGameTests {
         drive.getInternalInventory().setItemDirect(0, new ItemStack(ModItems.INFINITE_STORAGE_CELL.get()));
         if (processing) return drive;
         PigmeePatternProviderBlockEntity provider = h.getBlockEntity(providerPos);
-        var raw = h.getLevel().getRecipeManager().byKey(ResourceLocation.withDefaultNamespace("oak_planks")).orElseThrow();
+        var raw = h.getLevel().getRecipeManager().byKey(Identifier.withDefaultNamespace("oak_planks")).orElseThrow();
         var inputs = new ItemStack[9];
         Arrays.fill(inputs, ItemStack.EMPTY);
         inputs[0] = new ItemStack(Items.OAK_LOG);
@@ -303,14 +303,14 @@ public final class BigMentalmathGameTests {
         var expected = ((ClosedLoopPatternItem) ModItems.CLOSED_LOOP_PATTERN.get()).createStack(last, h.getLevel().registryAccess());
         h.assertTrue(menu.page() == 1 && ItemStack.matches(menu.getSlot(0).getItem(), expected), "second page");
         for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         h.assertTrue(repo.size() == 37, "full inventory must not remove a pattern");
         player.getInventory().setItem(0, ItemStack.EMPTY);
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         h.assertTrue(repo.size() == 36 && menu.page() == 0 && ItemStack.matches(player.getInventory().getItem(0), expected),
                 "exact pattern returned and empty page removed");
         repo.add(loop(h.getLevel(), Items.GOLD_INGOT));
-        stale.clicked(0, 0, ClickType.QUICK_MOVE, other);
+        stale.clicked(0, 0, ContainerInput.QUICK_MOVE, other);
         h.assertTrue(repo.size() == 37 && other.getInventory().isEmpty(), "stale click must not take a replacement");
         h.succeed();
     }

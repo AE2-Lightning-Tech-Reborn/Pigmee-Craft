@@ -24,7 +24,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -37,27 +37,23 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.*;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigmeeIndependenceGameTests {
     private static final BlockPos POS = new BlockPos(2, 2, 2);
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void optionalRegistrationsMatchInstalledMods(GameTestHelper h) {
         boolean lt = PigmeeCompat.hasLightningTech();
         for (String path : List.of("pigmee_crystal_catalyzer", "research_note", "charred_ritual_fragment")) {
             h.assertTrue(BuiltInRegistries.ITEM.containsKey(PigmeeCraft.id(path)) == lt, "wrong optional registration: " + path);
         }
-        h.assertTrue(BuiltInRegistries.ITEM.get(PigmeeCraft.id("pigmee_fumo")) == PigmeeFumos.PIGMEE_FUMO_ITEM.get(), "ordinary Pigmee must belong to this mod");
+        h.assertTrue(BuiltInRegistries.ITEM.getValue(PigmeeCraft.id("pigmee_fumo")) == PigmeeFumos.PIGMEE_FUMO_ITEM.get(), "ordinary Pigmee must belong to this mod");
         h.assertTrue(BuiltInRegistries.ITEM.getKey(PigmeeFumos.PIGMEE_FUMO_ITEM.get()).equals(PigmeeCraft.id("pigmee_fumo")), "ordinary Pigmee canonical ID must migrate");
         if (!lt) h.assertTrue(!ModList.get().isLoaded("thunderbolt"), "standalone fixture must not contain Thunderbolt");
-        var recipes = h.getLevel().getRecipeManager();
-        h.assertTrue(recipes.byKey(PigmeeCraft.id("pigmee_fumo")).isPresent(), "ordinary Pigmee recipe must load");
-        h.assertTrue(recipes.byKey(PigmeeCraft.id("pigmee_crystal_catalyzer")).isPresent() == lt, "optional catalyst recipe must follow registration");
+        var recipes = h.getLevel().recipeAccess();
+        h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_fumo"))).isPresent(), "ordinary Pigmee recipe must load");
+        h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_crystal_catalyzer"))).isPresent() == lt, "optional catalyst recipe must follow registration");
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void oldOrdinaryDollAndSharedEntityIdPreserveData(GameTestHelper h) {
         var stack = PigmeeFumos.PIGMEE_FUMO_ITEM.toStack(7);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("old pig"));
@@ -67,19 +63,18 @@ public final class PigmeeIndependenceGameTests {
         h.assertTrue(ItemStack.matches(migrated, stack), "ordinary item count/name must migrate");
         for (var block : List.of(PigmeeFumos.PIGMEE_FUMO.get(), PigmeeFumos.RAINBOW_PIGMEE_FUMO.get(), PigmeeFumos.FLYING_PIGMEE_FUMO.get())) {
             h.setBlock(POS, block.defaultBlockState());
-            FumoBlockEntity doll = h.getBlockEntity(POS);
+            FumoBlockEntity doll = h.getBlockEntity(POS, FumoBlockEntity.class);
             doll.setCustomName(Component.literal("old placed pig")); doll.toggleSpinning();
             var saved = doll.saveWithFullMetadata(h.getLevel().registryAccess()); saved.putString("id", "ae2lt:fumo");
             var loaded = BlockEntity.loadStatic(doll.getBlockPos(), doll.getBlockState(), saved, h.getLevel().registryAccess());
             h.assertTrue(loaded instanceof FumoBlockEntity, "shared LT entity ID must migrate for Pigmee blocks");
             var copy = (FumoBlockEntity) loaded;
             h.assertTrue(copy.isSpinning() && copy.getCustomName().getString().equals("old placed pig"), "placed name/spin lost");
-            h.assertTrue(saved.getString("id").equals("ae2lt:fumo"), "migration must not mutate caller's original NBT");
+            h.assertTrue(saved.getStringOr("id", "").equals("ae2lt:fumo"), "migration must not mutate caller's original NBT");
         }
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void firstJoinGiftBelongsToPigmeeAndKeepsOldReceipt(GameTestHelper h) {
         var player = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), new GameProfile(UUID.randomUUID(),"GiftTest"),ClientInformation.createDefault());
         com.moakiee.pigmeecraft.event.PigmeeFumoGiftHandler.onPlayerLoggedIn(new PlayerEvent.PlayerLoggedInEvent(player));
@@ -92,13 +87,12 @@ public final class PigmeeIndependenceGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=60)
     public static void fullInventoryGiftRespectsDropCapture(GameTestHelper h) {
         var player = new ServerPlayer(h.getLevel().getServer(), h.getLevel(),
                 new GameProfile(UUID.randomUUID(), "FullGift"), ClientInformation.createDefault());
         var pos = h.absolutePos(POS);
         player.setPos(pos.getCenter());
-        for (int i = 0; i < player.getInventory().items.size(); i++) {
+        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
             player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
         }
         var captured = new ArrayList<ItemEntity>();
@@ -117,19 +111,18 @@ public final class PigmeeIndependenceGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=60)
     public static void coreRejectsFormerModdedFoundations(GameTestHelper h) {
         var foundations = new ArrayList<net.minecraft.world.level.block.Block>();
         foundations.add(AEBlocks.FLUIX_BLOCK.block());
         if (PigmeeCompat.hasLightningTech())
-            foundations.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse("ae2lt:overload_crystal_block")));
+            foundations.add(BuiltInRegistries.BLOCK.getValue(Identifier.parse("ae2lt:overload_crystal_block")));
         for (var foundation : foundations) {
             h.setBlock(POS.below(), foundation);
             var pig = h.spawn(EntityType.PIG,POS);
             pig.setPos(h.absolutePos(POS).getX()+0.5,h.absolutePos(POS).getY(),h.absolutePos(POS).getZ()+0.5);
             pig.hurt(new net.minecraft.world.damagesource.DamageSource(h.getLevel().registryAccess()
-                    .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                    .getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL),pig),5);
+                    .lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                    .getOrThrow(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL),pig),5);
             h.assertTrue(!pig.isRemoved() && pig.isAlive(),"modded foundation must not convert the pig: " + foundation);
             var bounds = new AABB(h.absolutePos(POS)).inflate(1);
             var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class,bounds);
@@ -139,14 +132,13 @@ public final class PigmeeIndependenceGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=300)
     public static void blockedAutomaticOutputWaitsForOriginalSideAfterReload(GameTestHelper h) {
         var registries = h.getLevel().registryAccess();
         h.setBlock(POS, Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
         h.setBlock(POS.above(), AEBlocks.CREATIVE_ENERGY_CELL.block());
         h.setBlock(POS.below(), net.minecraft.world.level.block.Blocks.BARREL);
-        com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity machine = h.getBlockEntity(POS);
-        var raw = h.getLevel().getRecipeManager().byKey(ResourceLocation.withDefaultNamespace("oak_planks")).orElseThrow();
+        com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity machine = h.getBlockEntity(POS, com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity.class);
+        var raw = h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.withDefaultNamespace("oak_planks"))).orElseThrow();
         var inputs = new ItemStack[9];
         Arrays.fill(inputs, ItemStack.EMPTY);
         inputs[0] = new ItemStack(Items.OAK_LOG);
@@ -162,19 +154,18 @@ public final class PigmeeIndependenceGameTests {
                 var saved = machine.saveWithoutMetadata(registries);
                 machine.loadWithComponents(saved, registries);
             }).thenIdle(5).thenExecute(() -> {
-                net.minecraft.world.level.block.entity.BarrelBlockEntity wrong = h.getBlockEntity(POS.below());
+                net.minecraft.world.level.block.entity.BarrelBlockEntity wrong = h.getBlockEntity(POS.below(), net.minecraft.world.level.block.entity.BarrelBlockEntity.class);
                 h.assertTrue(wrong.isEmpty() && machine.getInternalInventory().getStackInSlot(9).getCount() == 4,
                         "reload or retry must not redirect an automatic result to another side");
                 h.setBlock(POS.east(), net.minecraft.world.level.block.Blocks.BARREL);
             }).thenWaitUntil(() -> {
-                net.minecraft.world.level.block.entity.BarrelBlockEntity target = h.getBlockEntity(POS.east());
+                net.minecraft.world.level.block.entity.BarrelBlockEntity target = h.getBlockEntity(POS.east(), net.minecraft.world.level.block.entity.BarrelBlockEntity.class);
                 h.assertTrue(target.countItem(Items.OAK_PLANKS) == 4 && machine.getInternalInventory().getStackInSlot(9).isEmpty(),
                         "all four planks delivered exactly once to original side");
             }).thenSucceed();
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=300)
     public static void mentalmathCraftsThroughSelectedCpuBackend(GameTestHelper h) {
         var cpuPos = new BlockPos(1,2,2); var providerPos = new BlockPos(2,2,2);
         h.setBlock(new BlockPos(0,2,2),AEBlocks.CREATIVE_ENERGY_CELL.block());
@@ -182,15 +173,15 @@ public final class PigmeeIndependenceGameTests {
         h.setBlock(providerPos,Ae2Blocks.PIGMEE_PATTERN_PROVIDER.get());
         h.setBlock(new BlockPos(3,2,2),Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
         h.setBlock(new BlockPos(2,2,1),AEBlocks.DRIVE.block());
-        DriveBlockEntity drive = h.getBlockEntity(new BlockPos(2,2,1));
+        DriveBlockEntity drive = h.getBlockEntity(new BlockPos(2,2,1), DriveBlockEntity.class);
         drive.getInternalInventory().setItemDirect(0,Ae2Items.PIGMEE_STORAGE_CELL.toStack());
-        PigmeePatternProviderBlockEntity provider = h.getBlockEntity(providerPos);
-        var raw = h.getLevel().getRecipeManager().byKey(ResourceLocation.withDefaultNamespace("oak_planks")).orElseThrow();
+        PigmeePatternProviderBlockEntity provider = h.getBlockEntity(providerPos, PigmeePatternProviderBlockEntity.class);
+        var raw = h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.withDefaultNamespace("oak_planks"))).orElseThrow();
         var recipe = new RecipeHolder<CraftingRecipe>(raw.id(),(CraftingRecipe)raw.value());
         var inputs = new ItemStack[9]; Arrays.fill(inputs,ItemStack.EMPTY); inputs[0]=new ItemStack(Items.OAK_LOG);
         provider.getPatternInventory().setItemDirect(0,PatternDetailsHelper.encodeCraftingPattern(recipe,inputs,new ItemStack(Items.OAK_PLANKS,4),false,false));
         h.runAfterDelay(40,()->{
-            AENetworkedBlockEntity cpu = h.getBlockEntity(cpuPos);
+            AENetworkedBlockEntity cpu = h.getBlockEntity(cpuPos, AENetworkedBlockEntity.class);
             h.assertTrue((cpu.getClass()==CraftingBlockEntity.class) != PigmeeCompat.hasLightningTech(),"wrong CPU backend selected");
             var grid = provider.getMainNode().getGrid();
             h.assertTrue(grid!=null && provider.getMainNode().isActive(),"fixture grid active");

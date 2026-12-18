@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -91,7 +91,7 @@ public final class PigmeeBuildingClientProbe {
     private static void buildFixture() {
         var mc = Minecraft.getInstance();
         var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-        var level = player.serverLevel();
+        var level = player.level();
         level.setDayTime(6000);
         level.setWeatherParameters(0, 6000, false, false);
         level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, mc.getSingleplayerServer());
@@ -230,7 +230,7 @@ public final class PigmeeBuildingClientProbe {
         onServer(() -> {
             var mc = Minecraft.getInstance();
             var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-            player.teleportTo(player.serverLevel(), x, y, z, Set.of(), yaw, pitch);
+            player.teleportTo(player.level(), x, y, z, Set.of(), yaw, pitch);
         });
     }
 

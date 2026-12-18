@@ -13,7 +13,6 @@ import cy.jdkdigital.productivebees.util.BeeHelper;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -30,11 +29,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigBeeGameTests {
     private static final BlockPos POS = new BlockPos(2,2,2);
 
@@ -46,7 +41,6 @@ public final class PigBeeGameTests {
         return bee;
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void feedOrdinaryBeeExactlyOnePigmee(GameTestHelper h) {
         h.assertTrue(BeeReloadListener.INSTANCE.getData(PigBeeIntegration.BEE_TYPE) != null, "Pigbee data must load");
         var player=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"PigBeeQA"));
@@ -64,7 +58,6 @@ public final class PigBeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void coreIsAFlowerOnlyThroughAFeedingSlab(GameTestHelper h) {
         var bee=bee(h);
         h.setBlock(POS,ModBlocks.FEEDER.get());
@@ -83,7 +76,6 @@ public final class PigBeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty", timeoutTicks=1200)
     public static void beePollinatesCoreWithoutConsumingIt(GameTestHelper h) {
         h.getLevel().setDayTime(6000);
         h.getLevel().setWeatherParameters(6000,0,false,false);
@@ -109,18 +101,17 @@ public final class PigBeeGameTests {
         });
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     @SuppressWarnings("unchecked")
     public static void beeTypeSurvivesSaveAndExposesLowChanceCombAndCentrifuge(GameTestHelper h) throws Exception {
         var original=bee(h);
         var tag=new CompoundTag();original.save(tag);
         var restored=EntityType.loadEntityRecursive(tag,h.getLevel(),e->e);
         h.assertTrue(restored instanceof ConfigurableBee b && PigBeeIntegration.BEE_TYPE.equals(b.getBeeType()),"saved bee type must survive");
-        h.assertTrue(original.getNBTData().getBoolean("createComb"),"Pigbee must register its configurable comb");
+        h.assertTrue(original.getNBTData().getBooleanOr("createComb", false),"Pigbee must register its configurable comb");
         h.assertTrue(original.isFood(PigmeeItems.HONEY_GLAZED_CARROT.toStack()),"Pigbee must breed with honey-glazed carrot");
         h.assertTrue(!original.isFood(new ItemStack(Items.DANDELION)),"ordinary flowers must not breed Pigbee");
         var comb = PigBeeIntegration.createCombStack();
-        var produceHolder = h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("bee_produce/pig_bee")).orElseThrow();
+        var produceHolder = h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("bee_produce/pig_bee"))).orElseThrow();
         var produceOutputs = (Map<ItemStack, ?>) produceHolder.value().getClass().getMethod("getRecipeOutputs").invoke(produceHolder.value());
         h.assertTrue(produceOutputs.size() == 1,"Pigbee hive recipe must output only its comb");
         var combEntry = produceOutputs.entrySet().iterator().next();
@@ -137,7 +128,7 @@ public final class PigBeeGameTests {
             }
         }
         h.assertTrue(produced > 0 && produced < 80, "low-chance produce should occasionally emit combs, got " + produced + "/1000");
-        var centHolder = h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("centrifuge/honeycomb_pig_bee")).orElseThrow();
+        var centHolder = h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("centrifuge/honeycomb_pig_bee"))).orElseThrow();
         var centRecipe = (Recipe<RecipeInput>) centHolder.value();
         var centInput = new RecipeInput() {
             @Override public ItemStack getItem(int index) { return index == 1 ? comb : ItemStack.EMPTY; }

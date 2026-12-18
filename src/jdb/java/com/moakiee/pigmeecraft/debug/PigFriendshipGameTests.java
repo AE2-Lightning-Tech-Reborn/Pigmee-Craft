@@ -12,7 +12,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,7 +20,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -31,13 +30,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder(PigmeeCraft.MODID)
-@PrefixGameTestTemplate(false)
 public final class PigFriendshipGameTests {
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void commandsApplyAndClearRegisteredEffect(GameTestHelper h) throws Exception {
         var player = player(h, 8, 2, 2);
         try {
@@ -57,15 +51,14 @@ public final class PigFriendshipGameTests {
         }
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void honeyGlazedCarrotCraftsGrantsFriendshipCuresPoisonAndFeedsPigs(GameTestHelper h) {
         var honey = new ItemStack(Items.HONEY_BOTTLE);
         var input = CraftingInput.of(3, 3, List.of(
                 honey.copy(), honey.copy(), honey.copy(),
                 honey.copy(), new ItemStack(Items.CARROT), honey.copy(),
                 honey.copy(), honey.copy(), honey.copy()));
-        var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow().value();
-        var crafted = recipe.assemble(input, h.getLevel().registryAccess());
+        var recipe = h.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow().value();
+        var crafted = recipe.assemble(input);
         h.assertTrue(crafted.is(PigmeeItems.HONEY_GLAZED_CARROT) && crafted.getCount() == 1,
                 "8 honey bottles around 1 carrot must craft 1 honey-glazed carrot");
         var remaining = recipe.getRemainingItems(input);
@@ -92,7 +85,6 @@ public final class PigFriendshipGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void emptyHandsAndBuildingItemsAttractAdultsAndBabies(GameTestHelper h) {
         withPlayer(h, player -> {
             var pig = pig(h);
@@ -112,7 +104,6 @@ public final class PigFriendshipGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void vanillaRangeAndPlayerEligibilityRemainInForce(GameTestHelper h) {
         withPlayer(h, player -> {
             var pig = pig(h);
@@ -137,7 +128,6 @@ public final class PigFriendshipGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void otherAnimalsAndNonPlayerEffectCarriersKeepVanillaBehavior(GameTestHelper h) {
         withPlayer(h, player -> {
             befriend(player);
@@ -156,7 +146,6 @@ public final class PigFriendshipGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void nearestEffectPlayerBecomesNavigationTarget(GameTestHelper h) {
         floor(h);
         var far = player(h, 10, 2, 2);
@@ -185,7 +174,6 @@ public final class PigFriendshipGameTests {
         }
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", batch = "pig_friendship_movement", timeoutTicks = 80)
     public static void actualPigGroupWalksToPlayerAndStopsTemptationWhenCleared(GameTestHelper h) {
         floor(h);
         var player = player(h, 10, 2, 2);
@@ -215,7 +203,6 @@ public final class PigFriendshipGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void pigFriendshipAllowsHorseLikeRidingWithoutCarrotStick(GameTestHelper h) throws Exception {
         floor(h);
         var player = h.makeMockPlayer(GameType.SURVIVAL);

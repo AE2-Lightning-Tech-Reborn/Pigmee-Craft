@@ -9,7 +9,6 @@ import com.moakiee.ae2lt.registry.ModAttachmentTypes;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.UUID;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -23,15 +22,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.bundle.PacketAndPayloadAcceptor;
 import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
 
-@GameTestHolder("ae2lt_pigmee_lightning")
-@PrefixGameTestTemplate(false)
 public final class PigmeeLightningSenseGameTests {
-    @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
     public static void tintRequiresBothEquipmentAndNaturalOrigin(GameTestHelper h) {
         var player = player(h);
         var natural = bolt(h, true);
@@ -50,7 +44,6 @@ public final class PigmeeLightningSenseGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
     public static void naturalOriginTravelsInTheSpawnBundle(GameTestHelper h) {
         var bolt = bolt(h, true);
         h.assertTrue(Boolean.TRUE.equals(bolt.getExistingDataOrNull(ModAttachmentTypes.NATURAL_LIGHTNING)),
@@ -76,7 +69,6 @@ public final class PigmeeLightningSenseGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
     public static void artificialLightningWithoutPlayerCauseStaysArtificial(GameTestHelper h) {
         var bolt = bolt(h, false);
         h.assertTrue(bolt.getCause() == null, "Command-like fixture must have no player cause");
@@ -85,7 +77,6 @@ public final class PigmeeLightningSenseGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
     public static void allPigmeesWorkOnlyWhenWorn(GameTestHelper h) {
         var player = player(h);
         for (var item : new net.minecraft.world.item.Item[] {PigmeeFumos.PIGMEE_FUMO_ITEM.get(),
@@ -106,7 +97,6 @@ public final class PigmeeLightningSenseGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "ae2lt_collector", template = "empty")
     public static void curiosHeadSlotWorksWhenInstalled(GameTestHelper h) {
         if (ModList.get().isLoaded("curios")) CuriosChecks.run(h);
         h.succeed();

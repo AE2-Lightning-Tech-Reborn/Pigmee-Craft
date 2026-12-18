@@ -55,7 +55,7 @@ class CreativePigmeeDuplicationRecipeContractTest {
                 .getAsJsonObject();
 
         assertTrue(registry.contains("CREATIVE_PIGMEE_DUPLICATION_SERIALIZER"));
-        assertTrue(registry.replaceAll("\\s+", "").contains("newSimpleCraftingRecipeSerializer<>("
+        assertTrue(registry.replaceAll("\\s+", "").contains("custom("
                 + "CreativePigmeeDuplicationRecipe::new)"));
         assertEquals("pigmeecraft:creative_pigmee_duplication", recipe.get("type").getAsString());
         assertFalse(Files.exists(Path.of(

@@ -20,7 +20,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -52,7 +52,7 @@ public final class PigmeeCatalyzerClientProbe {
             switch (phase) {
                 case 0 -> onServer(() -> {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    var level = player.serverLevel();
+                    var level = player.level();
                     player.getInventory().clearContent();
                     level.setDayTime(6000);
                     level.setWeatherParameters(0, 6000, false, false);
@@ -121,14 +121,14 @@ public final class PigmeeCatalyzerClientProbe {
                     require(menu.getSlots(Ae2ltSlotSemantics.CRYSTAL_CATALYZER_CATALYST).getFirst().getItem().getCount() == 64,
                             "catalysts must remain in the client inventory");
                     capture("pigmee-catalyzer-complete-gui.png");
-                    var recipe = EmiApi.getRecipeManager().getRecipe(ResourceLocation.fromNamespaceAndPath(
+                    var recipe = EmiApi.recipeAccess().getRecipe(Identifier.fromNamespaceAndPath(
                             "ae2lt", "crystal_catalyzer/quartz_block"));
                     require(recipe != null, "shared recipe missing from live EMI index");
-                    require(EmiApi.getRecipeManager().getRecipe(ResourceLocation.fromNamespaceAndPath(
+                    require(EmiApi.recipeAccess().getRecipe(Identifier.fromNamespaceAndPath(
                             "ae2lt", "crystal_catalyzer/pigmee_quartz_block")) == null,
                             "EMI must not contain a separate zero-cost Pigmee recipe");
-                    var shared = (CrystalCatalyzerRecipe) mc.level.getRecipeManager().byKey(
-                            ResourceLocation.fromNamespaceAndPath("ae2lt", "crystal_catalyzer/quartz_block"))
+                    var shared = (CrystalCatalyzerRecipe) mc.level.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                            Identifier.fromNamespaceAndPath("ae2lt", "crystal_catalyzer/quartz_block")))
                             .orElseThrow().value();
                     require(shared.energyPerCycle() == 100_000 && shared.lightningCost() == 1
                                     && shared.catalystCount() == 1 && shared.getOutputTemplate().getCount() == 1,
@@ -142,14 +142,14 @@ public final class PigmeeCatalyzerClientProbe {
                     onServer(() -> {
                         var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                         player.setGameMode(GameType.SPECTATOR);
-                        player.teleportTo(player.serverLevel(), .5, 102.2, .5, java.util.Set.of(), 180, 90);
+                        player.teleportTo(player.level(), .5, 102.2, .5, java.util.Set.of(), 180, 90);
                     });
                 }
                 case 8 -> {
                     capture("pigmee-catalyzer-top.png");
                     onServer(() -> {
                         var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                        player.teleportTo(player.serverLevel(), 2.6, 101.8, 3.2, java.util.Set.of(), 142, 43);
+                        player.teleportTo(player.level(), 2.6, 101.8, 3.2, java.util.Set.of(), 142, 43);
                     });
                 }
                 case 9 -> {
@@ -158,7 +158,7 @@ public final class PigmeeCatalyzerClientProbe {
                     onServer(() -> {
                         var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                         player.setGameMode(GameType.SURVIVAL);
-                        player.teleportTo(player.serverLevel(), 2.6, 100, 4.3, java.util.Set.of(), 151, 18);
+                        player.teleportTo(player.level(), 2.6, 100, 4.3, java.util.Set.of(), 151, 18);
                     });
                     report("PASS: real world model and screen loaded; item capability insertion, water-bucket client packet, "
                             + "empty-bucket return, hidden matrix slot, crystal-mode lock, zero FE, synchronized progress, "
@@ -185,7 +185,7 @@ public final class PigmeeCatalyzerClientProbe {
     private static void openMenu() {
         var mc = Minecraft.getInstance();
         var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-        var host = (CrystalCatalyzerBlockEntity) player.serverLevel().getBlockEntity(POS);
+        var host = (CrystalCatalyzerBlockEntity) player.level().getBlockEntity(POS);
         MenuOpener.open(CrystalCatalyzerMenu.TYPE, player, MenuLocators.forBlockEntity(host));
     }
 

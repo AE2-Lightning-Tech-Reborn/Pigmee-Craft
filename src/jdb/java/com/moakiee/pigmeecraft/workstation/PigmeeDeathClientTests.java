@@ -12,7 +12,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -72,10 +72,10 @@ public final class PigmeeDeathClientTests {
                     var manager = PigmeeWorkstationRuntime.manager(p.server);
                     id = PigmeeRemoteControlItem.bound(p.getMainHandItem());
                     require(id != null && manager.activeCount() == 3 && manager.active(id) != null, "copied live fixture with held binding");
-                    var level = p.serverLevel();
+                    var level = p.level();
                     level.getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, p.server);
                     level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(false, p.server);
-                    level.getGameRules().getRule(GameRules.RULE_SHOWDEATHMESSAGES).set(true, p.server);
+                    level.getGameRules().getRule(GameRules.SHOW_DEATH_MESSAGES).set(true, p.server);
                     for (int x = -8; x <= 12; x++) for (int z = -8; z <= 8; z++) {
                         level.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.STONE.defaultBlockState());
                         for (int y = 100; y < 104; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
@@ -120,8 +120,8 @@ public final class PigmeeDeathClientTests {
                         require(p.position().distanceToSqr(BODY) < .01 && p.getHealth() == 20 && p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && p.getInventory().save(new ListTag()).equals(inventory), "body position/health/mode/inventory independent of proxy death");
                         death = manager.death(id);
                         require(death.actorId().equals(id) && death.ownerId().equals(p.getUUID()) && death.ownerName().equals("PigmeeQA") && death.name().getString().equals("Death QA"), "persistent actor/owner/name identity");
-                        require(death.dimension().equals(p.level().dimension().location()) && death.position().equals(new BlockPos(-3, 100, -4)) && death.exactPosition().distanceToSqr(TARGET) < .0001, "actual proxy negative block and precise coordinates");
-                        int diamonds = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(-15, 90, -15, 15, 110, 15)).stream().filter(e -> e.getItem().is(Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum();
+                        require(death.dimension().equals(p.level().dimension().identifier()) && death.position().equals(new BlockPos(-3, 100, -4)) && death.exactPosition().distanceToSqr(TARGET) < .0001, "actual proxy negative block and precise coordinates");
+                        int diamonds = p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(-15, 90, -15, 15, 110, 15)).stream().filter(e -> e.getItem().is(Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum();
                         require(diamonds == 7 && dropEvents == 1 && droppedDiamonds == 7, "single native item drop despite repeated callback: world=" + diamonds + " events=" + dropEvents + " drops=" + droppedDiamonds);
                         var snapshot = manager.store.save(new CompoundTag(), p.registryAccess());
                         var loaded = PigmeeActorStore.FACTORY.deserializer().apply(snapshot, p.registryAccess());
@@ -129,7 +129,7 @@ public final class PigmeeDeathClientTests {
                         var bad = snapshot.copy();
                         for (var row : bad.getList("Actors", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                             var tag = (CompoundTag) row;
-                            if (tag.getUUID("Id").equals(id)) tag.getCompound("Death").putDouble("X", Double.NaN);
+                            if (tag.read("Id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow().equals(id)) tag.getCompoundOrEmpty("Death").putDouble("X", Double.NaN);
                         }
                         var invalid = PigmeeActorStore.FACTORY.deserializer().apply(bad, p.registryAccess());
                         require(!invalid.writable() && invalid.save(new CompoundTag(), p.registryAccess()).equals(bad), "malformed death preserves full raw store");

@@ -17,7 +17,6 @@ import com.moakiee.pigmeecraft.menu.PigmeeSynthesisStationMenu;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -25,12 +24,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Real-world regression tests; jdb sources are excluded from the published jar. */
-@GameTestHolder("ae2lt")
-@PrefixGameTestTemplate(false)
 public final class PigmeeSynthesisStationGameTests {
     private static final BlockPos STATION = new BlockPos(2, 2, 2);
     private static final BlockPos SOURCE = STATION.below();
@@ -40,7 +35,6 @@ public final class PigmeeSynthesisStationGameTests {
         return helper.getBlockEntity(STATION);
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void liveStorageAndPower(GameTestHelper helper) {
         var host = station(helper);
         var inventory = host.getInventory(); // Open before attaching storage.
@@ -67,7 +61,6 @@ public final class PigmeeSynthesisStationGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void rejectsMeInterface(GameTestHelper helper) {
         var host = station(helper);
         helper.setBlock(SOURCE, AEBlocks.INTERFACE.block());
@@ -84,7 +77,6 @@ public final class PigmeeSynthesisStationGameTests {
         });
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void menuCraftingAndPersistence(GameTestHelper helper) {
         var host = station(helper);
         var matrix = host.getSubInventory(CraftingTerminalPart.INV_CRAFTING);

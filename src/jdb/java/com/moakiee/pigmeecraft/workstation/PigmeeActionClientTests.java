@@ -38,7 +38,7 @@ public final class PigmeeActionClientTests {
                     mc.getWindow().setWindowed(1100, 800); mc.options.guiScale().set(2); mc.resizeDisplay();
                     mc.options.gamma().set(1.0); mc.options.renderDistance().set(4);
                     server(() -> {
-                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var level = p.serverLevel();
+                        var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var level = p.level();
                         var manager = PigmeeWorkstationRuntime.manager(p.server);
                         for (var existing : manager.ids()) manager.deactivate(existing);
                         for (int x = -10; x <= 10; x++) for (int z = -5; z <= 8; z++) {

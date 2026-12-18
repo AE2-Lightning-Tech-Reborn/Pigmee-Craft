@@ -11,7 +11,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -29,25 +28,20 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigmeeWingActivationGameTests {
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void fourStonesAndStickMakeWingsAndInstallOnPigmee(GameTestHelper h) {
         var empty = ItemStack.EMPTY;
         var stone = new ItemStack(Items.STONE);
         var input = CraftingInput.of(3, 3, List.of(empty, stone, empty, stone,
                 new ItemStack(Items.STICK), stone, empty, stone, empty));
-        var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow();
-        var wings = recipe.value().assemble(input, h.getLevel().registryAccess());
+        var recipe = h.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow();
+        var wings = recipe.value().assemble(input);
         h.assertTrue(wings.is(PigmeeItems.WOODEN_PIGMEE_WINGS.get()) && wings.getCount() == 1, "Wrong wing recipe result");
         var pos = new BlockPos(2, 2, 2);
         h.setBlock(pos, PigmeeFumos.PIGMEE_FUMO.get().defaultBlockState()
                 .setValue(FumoBlock.FACING, Direction.EAST).setValue(FumoBlock.WATERLOGGED, true));
-        FumoBlockEntity original = h.getBlockEntity(pos);
+        FumoBlockEntity original = h.getBlockEntity(pos, FumoBlockEntity.class);
         original.setCustomName(Component.literal("Test Pigmee"));
         original.toggleSpinning();
         var player = player(h);
@@ -59,22 +53,21 @@ public final class PigmeeWingActivationGameTests {
         h.assertTrue(state.is(PigmeeFumos.WINGED_PIGMEE_FUMO.get())
                 && state.getValue(FumoBlock.FACING) == Direction.EAST && state.getValue(FumoBlock.WATERLOGGED),
                 "Installation lost block properties");
-        FumoBlockEntity converted = h.getBlockEntity(pos);
+        FumoBlockEntity converted = h.getBlockEntity(pos, FumoBlockEntity.class);
         h.assertTrue(converted.isSpinning() && converted.getCustomName().getString().equals("Test Pigmee"),
                 "Installation lost name/spinning state");
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 600)
     public static void realFullHeightFallActivatesAndReturns(GameTestHelper h) {
         var level = h.getLevel();
         var column = h.absolutePos(new BlockPos(2, 1, 2));
-        for (int y = level.getMinBuildHeight() + 1; y < level.getMaxBuildHeight(); y++) {
+        for (int y = level.getMinY() + 1; y < level.getMaxY() + 1; y++) {
             level.setBlock(new BlockPos(column.getX(), y, column.getZ()), Blocks.AIR.defaultBlockState(), 3);
         }
-        level.setBlock(new BlockPos(column.getX(), level.getMinBuildHeight(), column.getZ()), Blocks.BEDROCK.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(column.getX(), level.getMinY(), column.getZ()), Blocks.BEDROCK.defaultBlockState(), 3);
         var player = player(h);
-        var item = toss(h, player, level.getMaxBuildHeight() + 0.5);
+        var item = toss(h, player, level.getMaxY() + 1 + 0.5);
         item.setPos(column.getX() + 0.5, item.getY(), column.getZ() + 0.5);
         // Re-arm at the real start position; all subsequent ticks are vanilla item physics.
         NeoForge.EVENT_BUS.post(new ItemTossEvent(item, player));
@@ -82,7 +75,7 @@ public final class PigmeeWingActivationGameTests {
         level.addFreshEntity(item);
         h.succeedWhen(() -> {
             h.assertTrue(item.isRemoved(), "Trial has not finished yet");
-            var result = player.getInventory().items.stream()
+            var result = player.getInventory().getNonEquipmentItems().stream()
                     .filter(s -> s.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())).findFirst().orElseThrow();
             h.assertTrue(result.getCount() == 1 && result.getHoverName().getString().equals("Trial Pigmee"),
                     "Activation lost item count/name");
@@ -91,31 +84,29 @@ public final class PigmeeWingActivationGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void lowDropsAndTeleportingCannotActivate(GameTestHelper h) {
         var player = player(h);
-        var low = toss(h, player, h.getLevel().getMinBuildHeight() + 2);
-        low.setPos(low.getX(), h.getLevel().getMinBuildHeight() + 1, low.getZ());
+        var low = toss(h, player, h.getLevel().getMinY() + 2);
+        low.setPos(low.getX(), h.getLevel().getMinY() + 1, low.getZ());
         postTick(low);
         h.assertTrue(low.getItem().is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get()), "Low drop activated wings");
-        var teleported = toss(h, player, h.getLevel().getMaxBuildHeight());
-        teleported.setPos(teleported.getX(), h.getLevel().getMinBuildHeight() + 1, teleported.getZ());
+        var teleported = toss(h, player, h.getLevel().getMaxY() + 1);
+        teleported.setPos(teleported.getX(), h.getLevel().getMinY() + 1, teleported.getZ());
         postTick(teleported);
         h.assertTrue(teleported.getItem().is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get()), "Teleport bypassed fall trial");
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void landingAndPickupResetTheTrial(GameTestHelper h) {
         var player = player(h);
-        var item = toss(h, player, h.getLevel().getMaxBuildHeight());
+        var item = toss(h, player, h.getLevel().getMaxY() + 1);
         item.setOnGround(true);
         postTick(item);
         item.setOnGround(false);
         stepToBottom(item, h);
         h.assertTrue(item.getItem().is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get()), "Landing preserved trial progress");
-        var pickedUp = toss(h, player, h.getLevel().getMaxBuildHeight());
-        var redropped = new ItemEntity(h.getLevel(), pickedUp.getX(), h.getLevel().getMaxBuildHeight() - 10,
+        var pickedUp = toss(h, player, h.getLevel().getMaxY() + 1);
+        var redropped = new ItemEntity(h.getLevel(), pickedUp.getX(), h.getLevel().getMaxY() + 1 - 10,
                 pickedUp.getZ(), pickedUp.getItem().copy());
         NeoForge.EVENT_BUS.post(new ItemTossEvent(redropped, player));
         stepToBottom(redropped, h);
@@ -123,15 +114,14 @@ public final class PigmeeWingActivationGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void evenShortSameDimensionTeleportsInterruptTheTrial(GameTestHelper h) {
         var player = player(h);
-        var item = toss(h, player, h.getLevel().getMaxBuildHeight());
+        var item = toss(h, player, h.getLevel().getMaxY() + 1);
         item.teleportTo(item.getX() + 0.25, item.getY(), item.getZ());
         stepToBottom(item, h);
         h.assertTrue(item.getItem().is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get()),
                 "Short teleport must interrupt even when it does not reduce the fall distance");
-        var repositioned = toss(h, player, h.getLevel().getMaxBuildHeight());
+        var repositioned = toss(h, player, h.getLevel().getMaxY() + 1);
         repositioned.setPos(repositioned.getX(), repositioned.getY() - 0.25, repositioned.getZ());
         NeoForge.EVENT_BUS.post(new EntityTickEvent.Pre(repositioned));
         stepToBottom(repositioned, h);
@@ -140,15 +130,14 @@ public final class PigmeeWingActivationGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void dimensionTeleportCannotCarryTrialProgress(GameTestHelper h) {
-        var item = toss(h, player(h), h.getLevel().getMaxBuildHeight());
+        var item = toss(h, player(h), h.getLevel().getMaxY() + 1);
         var destination = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END);
-        var moved = (ItemEntity) item.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(
-                destination, new Vec3(0.5, destination.getMaxBuildHeight(), 0.5), Vec3.ZERO,
-                0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        var moved = (ItemEntity) item.teleport(new net.minecraft.world.level.portal.TeleportTransition(
+                destination, new Vec3(0.5, destination.getMaxY() + 1, 0.5), Vec3.ZERO,
+                0, 0, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
         h.assertTrue(moved != null, "Teleport did not preserve the entity");
-        while (moved.getY() > destination.getMinBuildHeight() + 1 && !moved.isRemoved()) {
+        while (moved.getY() > destination.getMinY() + 1 && !moved.isRemoved()) {
             moved.setPos(moved.getX(), moved.getY() - 1, moved.getZ());
             postTick(moved);
         }
@@ -159,7 +148,7 @@ public final class PigmeeWingActivationGameTests {
     }
 
     private static void stepToBottom(ItemEntity item, GameTestHelper h) {
-        while (item.getY() > h.getLevel().getMinBuildHeight() + 1 && !item.isRemoved()) {
+        while (item.getY() > h.getLevel().getMinY() + 1 && !item.isRemoved()) {
             item.setPos(item.getX(), item.getY() - 1, item.getZ());
             postTick(item);
         }

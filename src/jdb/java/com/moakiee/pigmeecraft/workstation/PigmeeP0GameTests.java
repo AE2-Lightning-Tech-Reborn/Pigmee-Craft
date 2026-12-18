@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -15,18 +14,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft_pigmee_p0")
-@PrefixGameTestTemplate(false)
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeP0GameTests {
     private static final Map<UUID, Integer> PLAYER_TICKS = new HashMap<>();
@@ -36,7 +31,6 @@ public final class PigmeeP0GameTests {
         if (event.getEntity() instanceof PigmeeServerPlayer actor) PLAYER_TICKS.merge(actor.getUUID(), 1, Integer::sum);
     }
 
-    @GameTest(template = "empty", timeoutTicks = 900)
     public static void remoteBodyLifecycle(GameTestHelper helper) {
         var level = helper.getLevel();
         var server = level.getServer();
@@ -135,10 +129,10 @@ public final class PigmeeP0GameTests {
     private static void verifyStoreFailures(GameTestHelper helper, PigmeeActorManager manager) {
         var registries = helper.getLevel().registryAccess();
         CompoundTag snapshot = manager.store.save(new CompoundTag(), registries);
-        helper.assertTrue(snapshot.getInt("Schema") == 3, "death-capable snapshots use a schema old code will preserve");
+        helper.assertTrue(snapshot.getIntOr("Schema", 0) == 3, "death-capable snapshots use a schema old code will preserve");
         for (int schema : new int[] {1, 2}) {
             var legacy = snapshot.copy(); legacy.putInt("Schema", schema);
-            for (Tag entry : legacy.getList("Actors", Tag.TAG_COMPOUND)) {
+            for (Tag entry : legacy.getListOrEmpty("Actors")) {
                 var row = (CompoundTag) entry; row.remove("OwnerName"); row.remove("Death");
                 if (schema == 1) row.remove("Variant");
             }
@@ -149,7 +143,7 @@ public final class PigmeeP0GameTests {
         helper.assertTrue(dirty.writable() && dirty.records.size() == manager.ids().size() && dirty.records.values().stream().allMatch(r -> r.state == PigmeeActorStore.State.QUARANTINED), "unclean active snapshots fail closed");
         for (String fault : new String[] {"missingActors", "wrongActors", "wrongInventory", "unknownItem", "nonFinitePos", "duplicateSlot", "invalidSlot"}) {
             CompoundTag bad = snapshot.copy();
-            var player = bad.getList("Actors", Tag.TAG_COMPOUND).getCompound(0).getCompound("Player");
+            var player = bad.getListOrEmpty("Actors").getCompoundOrEmpty(0).getCompoundOrEmpty("Player");
             switch (fault) {
                 case "missingActors" -> bad.remove("Actors");
                 case "wrongActors" -> bad.putString("Actors", "damaged");
@@ -159,18 +153,18 @@ public final class PigmeeP0GameTests {
                     var inventory = new net.minecraft.nbt.ListTag(); inventory.add(item); player.put("Inventory", inventory);
                 }
                 case "duplicateSlot" -> {
-                    var inventory = player.getList("Inventory", Tag.TAG_COMPOUND);
-                    inventory.add(inventory.getCompound(0).copy());
+                    var inventory = player.getListOrEmpty("Inventory");
+                    inventory.add(inventory.getCompoundOrEmpty(0).copy());
                 }
-                case "invalidSlot" -> player.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).putByte("Slot", (byte) 99);
-                case "nonFinitePos" -> player.getList("Pos", Tag.TAG_DOUBLE).set(0, net.minecraft.nbt.DoubleTag.valueOf(Double.NaN));
+                case "invalidSlot" -> player.getListOrEmpty("Inventory").getCompoundOrEmpty(0).putByte("Slot", (byte) 99);
+                case "nonFinitePos" -> player.getListOrEmpty("Pos").set(0, net.minecraft.nbt.DoubleTag.valueOf(Double.NaN));
             }
             var failed = PigmeeActorStore.FACTORY.deserializer().apply(bad, registries);
             helper.assertTrue(!failed.writable() && failed.save(new CompoundTag(), registries).equals(bad), "malformed save preserves original: " + fault);
         }
         CompoundTag duplicate = snapshot.copy();
-        var rows = duplicate.getList("Actors", Tag.TAG_COMPOUND);
-        rows.add(rows.getCompound(0).copy());
+        var rows = duplicate.getListOrEmpty("Actors");
+        rows.add(rows.getCompoundOrEmpty(0).copy());
         var corrupt = PigmeeActorStore.FACTORY.deserializer().apply(duplicate, registries);
         helper.assertTrue(!corrupt.writable() && corrupt.save(new CompoundTag(), registries).equals(duplicate), "duplicate identity preserves quarantined source");
         CompoundTag future = snapshot.copy();

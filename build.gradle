@@ -55,6 +55,7 @@ apply from: 'scripts/pigmee-test-common.gradle'
 tasks.named('compileJdbJava', JavaCompile) {
     // Keep development commands available even when a probe selects a narrower source set.
     source('src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java')
+    source('src/jdb/java/com/moakiee/pigmeecraft/gametest/PigmeeGameTests.java')
 }
 
 // Create and EMI have not yet published 26.1.2 NeoForge builds; exclude their modules until upstream ships.
@@ -184,7 +185,9 @@ publishing { publications { mavenJava(MavenPublication) { from components.java }
 if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     if (!withLightningTech) throw new GradleException('pigmeeMigrationTest requires -PpigmeeWithLightningTech=true')
     sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
-} else if (!withAe2) {
+} else if (providers.gradleProperty('pigmeeClientProbe').isPresent()) {
+    sourceSets.jdb.java.setIncludes(["**/${providers.gradleProperty('pigmeeClientProbe').get()}.java"])
+} else {
     sourceSets.jdb.java.setIncludes(['**/PigmeeOptionalAe2GameTests.java', '**/PigmeeBankGameTests.java',
             '**/FlyingPigmeeGameTests.java', '**/PigmeeWingActivationGameTests.java',
             '**/PigmeeAnvilCraftGameTests.java'])

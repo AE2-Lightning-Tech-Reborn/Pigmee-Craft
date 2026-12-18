@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
@@ -56,8 +56,8 @@ public final class PigmeeDimensionClientProbe {
                     mc.createWorldOpenFlows().createFreshLevel(WORLD,
                             new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
                             new WorldOptions(71231, false, false),
-                            registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
-                                    .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+                            registries -> registries.lookupOrThrow(Registries.WORLD_PRESET)
+                                    .getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
                 }
                 return;
             }
@@ -68,16 +68,16 @@ public final class PigmeeDimensionClientProbe {
                 if (phase == 0) {
                     onServer(() -> {
                         var player = player();
-                        var data = PigmeeDimensionData.get(player.server);
+                        var data = PigmeeDimensionData.get(player.level().getServer());
                         require(data.countOwned(player.getUUID()) == 3, "owner identities persisted with test-only quota 3");
-                        require(player.server.getLevel(PigmeeDimensions.key(1)) != null, "odd restored before login");
-                        var even = player.server.getLevel(PigmeeDimensions.key(2));
-                        var custom = player.server.getLevel(PigmeeDimensions.key(3));
-                        require(custom != null && player.serverLevel() == custom, "login restores custom dimension without calling getOrCreate");
+                        require(player.level().getServer().getLevel(PigmeeDimensions.key(1)) != null, "odd restored before login");
+                        var even = player.level().getServer().getLevel(PigmeeDimensions.key(2));
+                        var custom = player.level().getServer().getLevel(PigmeeDimensions.key(3));
+                        require(custom != null && player.level() == custom, "login restores custom dimension without calling getOrCreate");
                         require(even.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK), "player building survived restart");
                         require(custom.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK), "custom building survived restart");
                         verifyCustom(data.find(3).palette());
-                        require(((PigmeeDimensionBlockEntity) player.server.overworld().getBlockEntity(EVEN)).dimensionId() == 2, "entrance binding persisted");
+                        require(((PigmeeDimensionBlockEntity) player.level().getServer().overworld().getBlockEntity(EVEN)).dimensionId() == 2, "entrance binding persisted");
                         require(PigmeeDimensionTravel.leave(player), "persistent return point works after restart");
                         require(player.level().dimension() == Level.OVERWORLD && player.blockPosition().equals(new BlockPos(0, -59, 3)), "original return position restored");
                         PigmeeDimensionMenu.open(player, CUSTOM);
@@ -101,8 +101,8 @@ public final class PigmeeDimensionClientProbe {
                     mc.resizeDisplay();
                     onServer(() -> {
                         var player = player();
-                        var level = player.serverLevel();
-                        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, player.server);
+                        var level = player.level();
+                        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, player.level().getServer());
                         level.setBlockAndUpdate(ODD.below(), Blocks.STONE.defaultBlockState());
                         level.setBlockAndUpdate(EVEN.below(), Blocks.STONE.defaultBlockState());
                         level.setBlockAndUpdate(CUSTOM.below(), Blocks.STONE.defaultBlockState());
@@ -146,11 +146,11 @@ public final class PigmeeDimensionClientProbe {
                         var player = player();
                         require(player.blockPosition().getY() == 21, "safe natural surface arrival");
                         player.setGameMode(GameType.SPECTATOR);
-                        player.teleportTo(player.serverLevel(), 24, 93, 24, 180, 90);
-                        if (id >= 2) player.serverLevel().setBlockAndUpdate(MARKER, Blocks.EMERALD_BLOCK.defaultBlockState());
+                        player.teleportTo(player.level(), 24, 93, 24, 180, 90);
+                        if (id >= 2) player.level().setBlockAndUpdate(MARKER, Blocks.EMERALD_BLOCK.defaultBlockState());
                         if (id == 3) {
-                            verifyCustom(PigmeeDimensionData.get(player.server).find(3).palette());
-                            require(player.serverLevel().getBlockState(new BlockPos(-14, 20, -14))
+                            verifyCustom(PigmeeDimensionData.get(player.level().getServer()).find(3).palette());
+                            require(player.level().getBlockState(new BlockPos(-14, 20, -14))
                                     .is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(net.minecraft.world.item.DyeColor.LIME).get()), "custom pattern repeats in negative chunks");
                         }
                     });

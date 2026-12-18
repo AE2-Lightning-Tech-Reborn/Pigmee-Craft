@@ -24,11 +24,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -50,7 +50,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
     private static volatile boolean ready;
     private static volatile Throwable serverFailure;
 
-    @Override public ResourceLocation getPluginUid() { return ResourceLocation.parse("pigmeecraft:rainbow_qa"); }
+    @Override public Identifier getPluginUid() { return Identifier.parse("pigmeecraft:rainbow_qa"); }
     @Override public void onRuntimeAvailable(IJeiRuntime value) { runtime = value; }
 
     @SubscribeEvent
@@ -101,7 +101,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
                     require(mc.getItemRenderer().getModel(new ItemStack(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()),
                             mc.level,mc.player,0).isCustomRenderer(), "Rainbow item must use flowing surface renderer");
                     require(mc.getItemRenderer().getModel(new ItemStack(PigmeeItems.DYE_BASE.get()), mc.level,mc.player,0)
-                            .getParticleIcon().contents().name().equals(ResourceLocation.parse("pigmeecraft:item/dye_base")),
+                            .getParticleIcon().contents().name().equals(Identifier.parse("pigmeecraft:item/dye_base")),
                             "Dye base is still using a placeholder sprite");
 
                 }
@@ -117,14 +117,14 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
                     mc.options.hideGui = false;
                     var focus = runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT,
                             VanillaTypes.ITEM_STACK, new ItemStack(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()));
-                    var info = runtime.getRecipeManager().createRecipeLookup(RecipeTypes.INFORMATION).limitFocus(List.of(focus)).get().toList();
-                    runtime.getRecipesGui().showRecipes(runtime.getRecipeManager().getRecipeCategory(RecipeTypes.INFORMATION), info, List.of(focus));
+                    var info = runtime.recipeAccess().createRecipeLookup(RecipeTypes.INFORMATION).limitFocus(List.of(focus)).get().toList();
+                    runtime.getRecipesGui().showRecipes(runtime.recipeAccess().getRecipeCategory(RecipeTypes.INFORMATION), info, List.of(focus));
                 }
                 case 4 -> {
                     capture("rainbow-pigmee-jei-hint.png");
-                    var recipes = runtime.getRecipeManager().createRecipeLookup(RecipeTypes.CRAFTING).get()
+                    var recipes = runtime.recipeAccess().createRecipeLookup(RecipeTypes.CRAFTING).get()
                             .filter(h -> h.id().getNamespace().equals("pigmeecraft") && h.id().getPath().startsWith("rainbow_dye/")).toList();
-                    runtime.getRecipesGui().showRecipes(runtime.getRecipeManager().getRecipeCategory(RecipeTypes.CRAFTING), recipes, List.of());
+                    runtime.getRecipesGui().showRecipes(runtime.recipeAccess().getRecipeCategory(RecipeTypes.CRAFTING), recipes, List.of());
                 }
                 case 5 -> {
                     capture("rainbow-pigmee-jei-dyes.png");
@@ -215,7 +215,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
     }
 
     private static void checkJei() {
-        var mc=Minecraft.getInstance();var manager=runtime.getRecipeManager();
+        var mc=Minecraft.getInstance();var manager=runtime.recipeAccess();
         var recipes=manager.createRecipeLookup(RecipeTypes.CRAFTING).get().filter(h->h.id().getNamespace().equals("pigmeecraft")&&h.id().getPath().startsWith("rainbow_dye/")).toList();
         require(recipes.size()==16,"JEI is missing dyes: "+recipes.size());
         for(var recipe:recipes) require(manager.createRecipeLayoutDrawable(manager.getRecipeCategory(RecipeTypes.CRAFTING),recipe,
@@ -228,7 +228,7 @@ public final class RainbowPigmeeClientProbe implements IModPlugin {
         require(manager.createRecipeLookup(RecipeTypes.CRAFTING).get().anyMatch(h->h.value().getResultItem(mc.level.registryAccess()).is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())),"Rainbow Pigmee crafting recipe missing");
     }
 
-    private static void move(double x,double y,double z,float yaw,float pitch) {var mc=Minecraft.getInstance();mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());p.teleportTo(p.serverLevel(),x,y,z,Set.of(),yaw,pitch);});}
+    private static void move(double x,double y,double z,float yaw,float pitch) {var mc=Minecraft.getInstance();mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());p.teleportTo(p.level(),x,y,z,Set.of(),yaw,pitch);});}
     private static ItemStack namedPigmee() {
         var stack = new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("jeb_"));

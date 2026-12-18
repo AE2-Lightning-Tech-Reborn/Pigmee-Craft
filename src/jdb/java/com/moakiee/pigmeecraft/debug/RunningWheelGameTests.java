@@ -15,7 +15,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -30,16 +29,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class RunningWheelGameTests {
     private static final BlockPos POS = new BlockPos(2, 2, 2);
     private static final BlockPos SHAFT = POS.east();
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 100)
     public static void baseOutputDrivesAnActualCreateShaft(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(h, wheel, player);
         h.runAfterDelay(5, () -> {
@@ -49,7 +43,6 @@ public final class RunningWheelGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void carrotsChangeSpeedAndCapacityInTheKineticNetwork(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(h, wheel, player);
         feed(h, wheel, player, Items.CARROT);
@@ -77,7 +70,6 @@ public final class RunningWheelGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void goldenCarrotSupportsThirtyTwoStressPerRpm(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         var press = AllBlocks.MECHANICAL_PRESS.getDefaultState()
@@ -103,7 +95,6 @@ public final class RunningWheelGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void refillRefreshesButDoesNotStackOrDowngrade(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(h, wheel, player);
         feed(h, wheel, player, Items.GOLDEN_CARROT);
@@ -120,7 +111,6 @@ public final class RunningWheelGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void boostExpiresAtTheSavedDeadlineAndNetworkReturnsToBase(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(h, wheel, player);
         feed(h, wheel, player, Items.GOLDEN_CARROT);
@@ -136,7 +126,6 @@ public final class RunningWheelGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void saveLoadPreservesItemComponentsAndDoesNotRestartTheTimer(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         var named = new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), 2);
@@ -159,7 +148,6 @@ public final class RunningWheelGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void insertingAndRemovingUsesOneItemAndStopsGeneration(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(h, wheel, player);
         interact(wheel, player);
@@ -178,7 +166,6 @@ public final class RunningWheelGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void fullInventoryDropsThePigmeeWithoutLoss(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(h, wheel, player);
         for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
@@ -191,7 +178,6 @@ public final class RunningWheelGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void breakingDropsWheelAndTheNamedPigmeeExactlyOnce(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         var named = new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
@@ -208,7 +194,6 @@ public final class RunningWheelGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void emptyWheelWrongItemsAndCreativeFoodAreHandled(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CARROT, 2)); interact(wheel, player);
@@ -224,7 +209,6 @@ public final class RunningWheelGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void horizontalOrientationsConnectOnlyTheirAxleSides(GameTestHelper h) {
         var block = CreateIntegration.RUNNING_WHEEL.get();
         for (var direction : Direction.Plane.HORIZONTAL) {
@@ -235,13 +219,12 @@ public final class RunningWheelGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void survivalRecipeProducesAnEmptyWheel(GameTestHelper h) {
-        var recipe = (CraftingRecipe) h.getLevel().getRecipeManager().byKey(PigmeeCraft.id("pigmee_running_wheel")).orElseThrow().value();
+        var recipe = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_running_wheel"))).orElseThrow().value();
         var planks = new ItemStack(Items.OAK_PLANKS); var shaft = new ItemStack(AllBlocks.SHAFT.get()); var iron = new ItemStack(Items.IRON_INGOT);
         var input = CraftingInput.of(3, 3, List.of(planks, planks, planks, shaft, ItemStack.EMPTY, shaft,
                 iron, new ItemStack(AllItems.ANDESITE_ALLOY.get()), iron));
-        h.assertTrue(recipe.matches(input, h.getLevel()) && recipe.assemble(input, h.getLevel().registryAccess())
+        h.assertTrue(recipe.matches(input, h.getLevel()) && recipe.assemble(input)
                 .is(CreateIntegration.RUNNING_WHEEL_ITEM.get()), "The normal survival recipe must craft a wheel");
         h.succeed();
     }

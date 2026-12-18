@@ -22,9 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -38,15 +37,11 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Opt-in real-world regressions; never included in the published jar. */
-@GameTestHolder("ae2lt_pigmee_storage")
-@PrefixGameTestTemplate(false)
-@EventBusSubscriber(modid = "pigmeecraft", bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeAdjacentStorageGameTests {
     private static final BlockPos STATION = new BlockPos(2, 2, 2);
     private static final IActionSource ACTION = IActionSource.empty();
@@ -93,22 +88,18 @@ public final class PigmeeAdjacentStorageGameTests {
         }
     }
 
-    @GameTest(template = "empty")
     public static void existingStorageAndPowerContract(GameTestHelper helper) {
         PigmeeSynthesisStationGameTests.liveStorageAndPower(helper);
     }
 
-    @GameTest(template = "empty")
     public static void existingMeExclusionContract(GameTestHelper helper) {
         PigmeeSynthesisStationGameTests.rejectsMeInterface(helper);
     }
 
-    @GameTest(template = "empty")
     public static void existingCraftingAndPersistenceContract(GameTestHelper helper) {
         PigmeeSynthesisStationGameTests.menuCraftingAndPersistence(helper);
     }
 
-    @GameTest(template = "empty")
     public static void allSixSidesAndSplitItemTransfers(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
@@ -140,11 +131,10 @@ public final class PigmeeAdjacentStorageGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
     public static void cuttingBoardAndNativeRecipeFill(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
-        var board = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("farmersdelight:cutting_board"));
+        var board = BuiltInRegistries.BLOCK.getValue(Identifier.parse("farmersdelight:cutting_board"));
         helper.assertTrue(board != Blocks.AIR, "This suite requires the real Farmer's Delight jar");
         var north = barrel(helper, Direction.NORTH, new ItemStack(Items.OAK_PLANKS, 2));
         var east = barrel(helper, Direction.EAST, new ItemStack(Items.OAK_PLANKS, 1));
@@ -179,7 +169,7 @@ public final class PigmeeAdjacentStorageGameTests {
         for (int slot : new int[] {3, 5, 6, 8}) template.set(slot, new ItemStack(Items.COBBLESTONE));
         template.set(4, new ItemStack(Items.IRON_INGOT));
         template.set(7, new ItemStack(Items.REDSTONE));
-        new FillCraftingGridFromRecipePacket(ResourceLocation.parse("minecraft:piston"), template, false).handleOnServer(player);
+        new FillCraftingGridFromRecipePacket(Identifier.parse("minecraft:piston"), template, false).handleOnServer(player);
         for (int slot = 0; slot < 9; slot++) {
             helper.assertTrue(ItemStack.isSameItemSameComponents(matrix.getStackInSlot(slot), template.get(slot))
                     && matrix.getStackInSlot(slot).getCount() == 1, "Native recipe fill slot " + slot);
@@ -196,7 +186,6 @@ public final class PigmeeAdjacentStorageGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
     public static void liveRemovalAndReplacement(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
@@ -215,7 +204,6 @@ public final class PigmeeAdjacentStorageGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
     public static void sharedHandlersCountAndSimulateOnce(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
@@ -252,7 +240,6 @@ public final class PigmeeAdjacentStorageGameTests {
         }
     }
 
-    @GameTest(template = "empty")
     public static void silentMultiblockHandlerReplacementAndRemoval(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
@@ -306,7 +293,6 @@ public final class PigmeeAdjacentStorageGameTests {
         }
     }
 
-    @GameTest(template = "empty")
     public static void removedHostAndRemovedNeighbourRejectAccess(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
@@ -329,7 +315,6 @@ public final class PigmeeAdjacentStorageGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
     public static void independentFluidTanksCombine(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();

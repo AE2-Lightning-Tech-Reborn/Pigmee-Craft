@@ -8,7 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -39,20 +39,20 @@ public final class PigmeeDollWorldMigrationProbe {
             for (int i = 0; i < DOLLS.size(); i++) {
                 String path = DOLLS.get(i);
                 String ns = create && path.equals("pigmee_fumo") ? "ae2lt" : "pigmeecraft";
-                var id = ResourceLocation.fromNamespaceAndPath(ns, path);
+                var id = Identifier.fromNamespaceAndPath(ns, path);
                 require(BuiltInRegistries.BLOCK.containsKey(id), "missing block " + id);
-                var block = BuiltInRegistries.BLOCK.get(id);
+                var block = BuiltInRegistries.BLOCK.getValue(id);
                 var state = block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
                 var pos = new BlockPos(i * 2, 80, 4);
                 if (create) {
-                    var stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
+                    var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(id));
                     stack.set(DataComponents.CUSTOM_NAME, Component.literal("item-" + path));
                     chest.setItem(i, stack);
                     level.setBlockAndUpdate(pos, state);
                     var be = level.getBlockEntity(pos);
                     require(be != null, "fixture entity missing");
                     var tag = be.saveWithFullMetadata(level.registryAccess());
-                    require(tag.getString("id").equals("ae2lt:fumo"), "fixture must use the old shared entity type");
+                    require(tag.getStringOr("id", "").equals("ae2lt:fumo"), "fixture must use the old shared entity type");
                     tag.putString("CustomName", Component.Serializer.toJson(Component.literal("placed-" + path), level.registryAccess()));
                     tag.putBoolean("Spinning", true);
                     be.loadWithComponents(tag, level.registryAccess());
@@ -65,9 +65,9 @@ public final class PigmeeDollWorldMigrationProbe {
                     var be = level.getBlockEntity(pos);
                     require(be != null, "placed entity lost: " + path);
                     var tag = be.saveWithFullMetadata(level.registryAccess());
-                    require(tag.getString("id").equals("pigmeecraft:fumo"), "entity ownership did not migrate: " + path);
-                    require(tag.getBoolean("Spinning"), "spin lost: " + path);
-                    var name = Component.Serializer.fromJson(tag.getString("CustomName"), level.registryAccess());
+                    require(tag.getStringOr("id", "").equals("pigmeecraft:fumo"), "entity ownership did not migrate: " + path);
+                    require(tag.getBooleanOr("Spinning", false), "spin lost: " + path);
+                    var name = Component.Serializer.fromJson(tag.getStringOr("CustomName", ""), level.registryAccess());
                     require(name != null && name.getString().equals("placed-" + path), "placed name lost: " + path);
                 }
             }

@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -29,16 +28,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class RunningWheelLureGameTests {
     private static final BlockPos POS = new BlockPos(2, 2, 2);
     private static final String CYCLE = "pigmeecraft:running_wheel_lure";
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void lureCostsOneDurabilityAndCannotRefreshOrBeOverwritten(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(wheel, player);
         var rod = new ItemStack(Items.CARROT_ON_A_STICK);
@@ -50,7 +44,7 @@ public final class RunningWheelLureGameTests {
         h.assertTrue(wheel.getGeneratedSpeed() == 128 && wheel.calculateAddedStressCapacity() == 32,
                 "Lure must grant the golden-carrot output");
         var cycle = cycle(wheel.pigmeeStack());
-        h.assertTrue(cycle.getLong("StrikeEndsAt") - cycle.getLong("WorkEndsAt") == 12000,
+        h.assertTrue(cycle.getLongOr("StrikeEndsAt", 0L) - cycle.getLongOr("WorkEndsAt", 0L) == 12000,
                 "The scheduled strike must last ten minutes");
         h.runAfterDelay(5, () -> {
             long remaining = wheel.remainingBoostTicks();
@@ -66,7 +60,6 @@ public final class RunningWheelLureGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 100)
     public static void strikeConsumesActualNetworkCapacityAndCanOverloadIt(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(wheel, player);
         use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
@@ -104,7 +97,6 @@ public final class RunningWheelLureGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void loneWheelStopsDuringStrikeThenRestartsAtBaseSpeed(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(wheel, player);
         use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
@@ -129,7 +121,6 @@ public final class RunningWheelLureGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void carrotEndsStrikeWithoutBoostAndPersistsRecovery(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(wheel, player);
         use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
@@ -171,7 +162,6 @@ public final class RunningWheelLureGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void honeyGlazedCarrotEndsStrikeWithBoost(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(wheel, player);
         use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
@@ -196,7 +186,6 @@ public final class RunningWheelLureGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void unloadedDeadlinesResumeTheRemainingStrikeWithoutExtendingIt(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(wheel, player);
         use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
@@ -214,7 +203,6 @@ public final class RunningWheelLureGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void retrievalPlacementAndDollDropsPreserveThePendingCycle(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         var pigmee = new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
@@ -228,7 +216,7 @@ public final class RunningWheelLureGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, returned);
         returned.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(h.absolutePos(support)).add(0, .5, 0), Direction.UP, h.absolutePos(support), false)));
-        var doll = h.getBlockEntity(support.above());
+        var doll = h.getBlockEntity(support.above(), var.class);
         h.assertTrue(doll != null, "Real BlockItem placement must create the doll");
         doll.loadWithComponents(doll.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
         h.getLevel().destroyBlock(h.absolutePos(support.above()), true);
@@ -237,7 +225,7 @@ public final class RunningWheelLureGameTests {
         var dropped = item.getItem().copy(); item.discard();
         h.assertTrue(cycle(dropped).equals(expected)
                 && dropped.get(DataComponents.CUSTOM_NAME).getString().equals("Patient Runner")
-                && dropped.get(DataComponents.CUSTOM_DATA).copyTag().getString("Unrelated").equals("keep"),
+                && dropped.get(DataComponents.CUSTOM_DATA).copyTagWithoutId().getStringOr("Unrelated", "").equals("keep"),
                 "Doll placement, save and loot must preserve the cycle, name and unrelated data");
         use(wheel, player, dropped);
         h.assertTrue(wheel.boost() == WheelBoost.LURED && cycle(wheel.pigmeeStack()).equals(expected),
@@ -245,7 +233,6 @@ public final class RunningWheelLureGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void breakingTheWheelKeepsTheStrikeOnItsPigmeeDrop(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h); insert(wheel, player);
         use(wheel, player, new ItemStack(Items.CARROT_ON_A_STICK));
@@ -262,7 +249,6 @@ public final class RunningWheelLureGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void unbreakingIsAppliedByActualRepeatedRodInteractions(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         var rod = new ItemStack(Items.CARROT_ON_A_STICK);
@@ -281,7 +267,6 @@ public final class RunningWheelLureGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void emptyWheelCreativeAndBothHandsUseDurabilityRules(GameTestHelper h) {
         var wheel = wheel(h); var player = player(h);
         var unused = new ItemStack(Items.CARROT_ON_A_STICK); use(wheel, player, unused);
@@ -307,7 +292,7 @@ public final class RunningWheelLureGameTests {
     public static void setCycleTimes(RunningWheelBlockEntity wheel, long workEndsAt, long strikeEndsAt) {
         var registries = wheel.getLevel().registryAccess();
         var tag = wheel.saveWithoutMetadata(registries);
-        var pigmee = ItemStack.parseOptional(registries, tag.getCompound("Pigmee"));
+        var pigmee = ItemStack.parseOptional(registries, tag.getCompoundOrEmpty("Pigmee"));
         CustomData.update(DataComponents.CUSTOM_DATA, pigmee, data -> {
             var cycle = new CompoundTag(); cycle.putLong("WorkEndsAt", workEndsAt); cycle.putLong("StrikeEndsAt", strikeEndsAt);
             data.put(CYCLE, cycle);
@@ -315,7 +300,7 @@ public final class RunningWheelLureGameTests {
         tag.put("Pigmee", pigmee.saveOptional(registries));
         wheel.loadWithComponents(tag, registries); wheel.initialize();
     }
-    private static CompoundTag cycle(ItemStack pigmee) { return pigmee.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(CYCLE); }
+    private static CompoundTag cycle(ItemStack pigmee) { return pigmee.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTagWithoutId().getCompoundOrEmpty(CYCLE); }
     private static RunningWheelBlockEntity wheel(GameTestHelper h) {
         h.setBlock(POS, CreateIntegration.RUNNING_WHEEL.get());
         h.setBlock(POS.east(), AllBlocks.SHAFT.getDefaultState().setValue(RotatedPillarKineticBlock.AXIS, Direction.Axis.X));

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -18,7 +17,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.LlamaSpit;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -28,20 +26,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class HakimiGameTests {
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void honeyGlazedCarrotRecipeWorksInEitherOrder(GameTestHelper h) {
         for (boolean reverse : new boolean[]{false, true}) {
             var carrot = PigmeeItems.HONEY_GLAZED_CARROT.toStack();
             var pigmee = PigmeeFumos.PIGMEE_FUMO_ITEM.toStack();
             var input = CraftingInput.of(2, 1, reverse ? List.of(pigmee, carrot) : List.of(carrot, pigmee));
-            var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow().value();
-            var output = recipe.assemble(input, h.getLevel().registryAccess());
+            var recipe = h.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow().value();
+            var output = recipe.assemble(input);
             h.assertTrue(output.is(PigmeeFumos.HAKIMI_FUMO_ITEM) && output.getCount() == 1, "Recipe must produce one Hakimi");
             var remaining = recipe.getRemainingItems(input);
             h.assertTrue(remaining.stream().allMatch(ItemStack::isEmpty), "Neither ingredient should leave a remainder");
@@ -49,7 +42,6 @@ public final class HakimiGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void spitUsesVanillaProjectileAndSharedCooldown(GameTestHelper h) {
         var player = player(h);
         var item = PigmeeFumos.HAKIMI_FUMO_ITEM.get();
@@ -69,7 +61,6 @@ public final class HakimiGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void normalBlockClickSpitsAndSneakPlacesRecoverableDoll(GameTestHelper h) {
         var player = player(h);
         var pos = new BlockPos(4, 1, 4);
@@ -92,7 +83,6 @@ public final class HakimiGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 40)
     public static void realSpitHitsTargetForHalfHeart(GameTestHelper h) {
         var player = player(h);
         var target = h.spawn(EntityType.COW, new BlockPos(2, 2, 3));
@@ -112,7 +102,6 @@ public final class HakimiGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 40)
     public static void spitStopsAtWalls(GameTestHelper h) {
         var player = player(h);
         for (int x = 1; x <= 3; x++) for (int y = 1; y <= 5; y++) h.setBlock(new BlockPos(x, y, 4), Blocks.STONE);
@@ -121,7 +110,6 @@ public final class HakimiGameTests {
         h.succeedWhen(() -> h.assertTrue(spit.isRemoved(), "Spit must be discarded at the wall"));
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void sneakInAirDoesNotShootAndHelmetRetainsPigmeeIdentity(GameTestHelper h) {
         var player = player(h);
         player.setShiftKeyDown(true);

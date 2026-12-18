@@ -6,24 +6,18 @@ import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.crafting.*;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class PigmeeFireworkGameTests {
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void vanillaRecipeAcceptsPigmeeAndAllModifiers(GameTestHelper h) {
         var input = input(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), Items.GUNPOWDER,
                 Items.PINK_DYE, Items.LIGHT_BLUE_DYE, Items.DIAMOND, Items.GLOWSTONE_DUST);
         var recipe = recipe(h, input);
         h.assertTrue(recipe.getSerializer() == RecipeSerializer.FIREWORK_STAR, "Must use vanilla star recipe");
-        var star = recipe.assemble(input, h.getLevel().registryAccess());
+        var star = recipe.assemble(input);
         var explosion = star.get(DataComponents.FIREWORK_EXPLOSION);
         h.assertTrue(star.is(Items.FIREWORK_STAR) && star.getCount() == 1, "Expected one vanilla star");
         h.assertTrue(explosion.shape() == PigmeeFireworks.shape(), "Pigmee shape missing");
@@ -35,21 +29,20 @@ public final class PigmeeFireworkGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void fadeAndRocketKeepPigmeeShape(GameTestHelper h) {
         var basic = input(Items.GUNPOWDER, Items.RED_DYE, PigmeeFumos.PIGMEE_FUMO_ITEM.get());
-        var star = recipe(h, basic).assemble(basic, h.getLevel().registryAccess());
+        var star = recipe(h, basic).assemble(basic);
         var fadeInput = CraftingInput.of(2, 1, List.of(star, new ItemStack(Items.BLUE_DYE)));
-        var faded = recipe(h, fadeInput).assemble(fadeInput, h.getLevel().registryAccess());
+        var faded = recipe(h, fadeInput).assemble(fadeInput);
         var explosion = faded.get(DataComponents.FIREWORK_EXPLOSION);
         h.assertTrue(explosion.shape() == PigmeeFireworks.shape(), "Fade reset shape");
-        h.assertTrue(explosion.fadeColors().getInt(0) == DyeColor.BLUE.getFireworkColor(), "Fade color missing");
+        h.assertTrue(explosion.fadeColors().getIntOr(0, 0) == DyeColor.BLUE.getFireworkColor(), "Fade color missing");
         for (int flight = 1; flight <= 3; flight++) {
             var ingredients = new ArrayList<ItemStack>();
             ingredients.add(new ItemStack(Items.PAPER)); ingredients.add(faded);
             for (int i = 0; i < flight; i++) ingredients.add(new ItemStack(Items.GUNPOWDER));
             var rocketInput = padded(ingredients);
-            var rockets = recipe(h, rocketInput).assemble(rocketInput, h.getLevel().registryAccess());
+            var rockets = recipe(h, rocketInput).assemble(rocketInput);
             var fireworks = rockets.get(DataComponents.FIREWORKS);
             h.assertTrue(rockets.is(Items.FIREWORK_ROCKET) && rockets.getCount() == 3, "Expected three rockets");
             h.assertTrue(fireworks.flightDuration() == flight && fireworks.explosions().equals(List.of(explosion)),
@@ -58,7 +51,6 @@ public final class PigmeeFireworkGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void invalidIngredientsAndDuplicateShapesStayRejected(GameTestHelper h) {
         var pigmee = PigmeeFumos.PIGMEE_FUMO_ITEM.get();
         var vanilla = new FireworkStarRecipe(CraftingBookCategory.MISC);
@@ -77,24 +69,22 @@ public final class PigmeeFireworkGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void vanillaShapesRemainAvailable(GameTestHelper h) {
         Item[] materials = {Items.FIRE_CHARGE, Items.FEATHER, Items.GOLD_NUGGET, Items.CREEPER_HEAD};
         FireworkExplosion.Shape[] shapes = {FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.BURST,
                 FireworkExplosion.Shape.STAR, FireworkExplosion.Shape.CREEPER};
         for (int i = 0; i < materials.length; i++) {
             var input = input(materials[i], Items.GUNPOWDER, Items.WHITE_DYE);
-            h.assertTrue(recipe(h, input).assemble(input, h.getLevel().registryAccess())
+            h.assertTrue(recipe(h, input).assemble(input)
                     .get(DataComponents.FIREWORK_EXPLOSION).shape() == shapes[i], "Vanilla shape changed");
         }
         var input = input(Items.GUNPOWDER, Items.WHITE_DYE);
-        h.assertTrue(recipe(h, input).assemble(input, h.getLevel().registryAccess())
+        h.assertTrue(recipe(h, input).assemble(input)
                 .get(DataComponents.FIREWORK_EXPLOSION).shape() == FireworkExplosion.Shape.SMALL_BALL,
                 "Default shape changed");
         h.succeed();
     }
 
-    @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void diskAndNetworkRoundTripsKeepCustomShape(GameTestHelper h) {
         var star = PigmeeFireworks.displayStar();
         var saved = star.save(h.getLevel().registryAccess());
@@ -111,7 +101,7 @@ public final class PigmeeFireworkGameTests {
     }
 
     private static CraftingRecipe recipe(GameTestHelper h, CraftingInput input) {
-        return h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel())
+        return h.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel())
                 .orElseThrow(() -> new AssertionError("Missing recipe for " + input.items())).value();
     }
 

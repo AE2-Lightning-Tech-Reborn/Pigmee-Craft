@@ -17,12 +17,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.ModelIdentifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -30,7 +30,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -113,7 +113,7 @@ public final class PigmeeAnvilCraftClientProbe {
                     Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel("AnvilCraftProbe-" + System.currentTimeMillis(), settings,
                     new WorldOptions(0L, false, false),
-                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
+                    access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
                             .createWorldDimensions(), mc.screen);
             phase = Phase.JOIN;
         }
@@ -121,7 +121,7 @@ public final class PigmeeAnvilCraftClientProbe {
         private static void setup(Minecraft mc) {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             onServer(mc, player -> {
-                var level = player.serverLevel();
+                var level = player.level();
                 level.setDayTime(6000);
                 for (BlockPos pos : BlockPos.betweenClosed(-3, 80, -3, 3, 80, 3)) {
                     level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
@@ -151,12 +151,12 @@ public final class PigmeeAnvilCraftClientProbe {
             require(mc.player.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "Frost Pigmee should be wearing through Curios");
             if (++visibleTicks < 10) return;
             var models = mc.getModelManager();
-            var original = models.getModel(ModelResourceLocation.inventory(BuiltInRegistries.ITEM.getKey(PigmeeFumos.PIGMEE_FUMO_ITEM.get())));
+            var original = models.getModel(ModelIdentifier.inventory(BuiltInRegistries.ITEM.getKey(PigmeeFumos.PIGMEE_FUMO_ITEM.get())));
             var headTransform = original.getTransforms().getTransform(ItemDisplayContext.HEAD);
             for (Variant variant : Variant.values()) {
                 var item = AnvilPigmees.item(variant);
                 require(CuriosRendererRegistry.getRenderer(item).isPresent(), "Missing Curios renderer for " + variant);
-                var model = models.getModel(ModelResourceLocation.inventory(BuiltInRegistries.ITEM.getKey(item)));
+                var model = models.getModel(ModelIdentifier.inventory(BuiltInRegistries.ITEM.getKey(item)));
                 require(model != models.getMissingModel()
                                 && model.getTransforms().getTransform(ItemDisplayContext.HEAD).equals(headTransform),
                         "Incorrect head model for " + variant);
@@ -207,11 +207,11 @@ public final class PigmeeAnvilCraftClientProbe {
         }
 
         private static ItemStack anvilItem(String path) {
-            return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("anvilcraft", path)).getDefaultInstance();
+            return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("anvilcraft", path)).getDefaultInstance();
         }
 
         private static Block forgeBlock() {
-            return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("anvilcraft", "ember_smithing_table"))
+            return BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("anvilcraft", "ember_smithing_table"))
                     .orElseThrow();
         }
 

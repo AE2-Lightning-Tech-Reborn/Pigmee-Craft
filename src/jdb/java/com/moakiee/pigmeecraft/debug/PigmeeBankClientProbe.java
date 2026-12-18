@@ -11,15 +11,15 @@ import java.nio.file.Files;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.ModelIdentifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
@@ -53,32 +53,32 @@ public final class PigmeeBankClientProbe {
                     Screenshot.grab(mc.gameDirectory,"pigmee-bank-and-tank-world.png",mc.getMainRenderTarget(),ignored->{});
                     open(mc,BANK);
                 }
-                case 2 -> {require(!menu(mc).isFluid(),"Expected item bank");click(mc,29,0,ClickType.QUICK_MOVE);}
+                case 2 -> {require(!menu(mc).isFluid(),"Expected item bank");click(mc,29,0,ContainerInput.QUICK_MOVE);}
                 case 3 -> {
                     require(menu(mc).principalText().equals("64.000")&&menu(mc).availableText().equals("32"),"Shift deposit must immediately charge half");
-                    click(mc,30,0,ClickType.QUICK_MOVE);
+                    click(mc,30,0,ContainerInput.QUICK_MOVE);
                 }
                 case 4 -> {
                     require(menu(mc).principalText().equals("100.000"),"Second stack must deposit directly");
-                    click(mc,0,1,ClickType.PICKUP);
+                    click(mc,0,1,ContainerInput.PICKUP);
                 }
                 case 5 -> {
                     require(menu(mc).getCarried().getCount()==25,"Right click must withdraw 25 from the 50-item output");
                     double principal=new BigDecimal(menu(mc).principalText()).doubleValue();
                     require(principal>=50&&principal<50.1,"Expected about 50 principal after live-time withdrawal, got "+principal);
-                    click(mc,2,0,ClickType.PICKUP);
+                    click(mc,2,0,ContainerInput.PICKUP);
                     org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(),10,10);
                 }
-                case 6 -> {require(menu(mc).getCarried().isEmpty(),"Withdrawn stack must move into inventory");click(mc,31,0,ClickType.QUICK_MOVE);}
+                case 6 -> {require(menu(mc).getCarried().isEmpty(),"Withdrawn stack must move into inventory");click(mc,31,0,ContainerInput.QUICK_MOVE);}
                 case 7 -> {
                     require(mc.player.getInventory().getItem(2).is(Items.GOLD_INGOT),"Other item type must be rejected");
                     Screenshot.grab(mc.gameDirectory,"pigmee-bank-partial.png",mc.getMainRenderTarget(),ignored->{});
                     onServer(()->{
                         var bank=(PigmeeBankBlockEntity)mc.getSingleplayerServer().overworld().getBlockEntity(BANK);
                         var tag=bank.saveWithoutMetadata(bank.getLevel().registryAccess());
-                        tag.getCompound("Ledger").putString("RateNumerator","4");
-                        tag.getCompound("Ledger").putString("RateDenominator","5");
-                        tag.getCompound("Ledger").putLong("Time",bank.getLevel().getGameTime());
+                        tag.getCompoundOrEmpty("Ledger").putString("RateNumerator","4");
+                        tag.getCompoundOrEmpty("Ledger").putString("RateDenominator","5");
+                        tag.getCompoundOrEmpty("Ledger").putLong("Time",bank.getLevel().getGameTime());
                         bank.loadWithComponents(tag,bank.getLevel().registryAccess());
                         mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()).getInventory().setItem(0,new ItemStack(Items.DIAMOND,64));
                     });
@@ -86,7 +86,7 @@ public final class PigmeeBankClientProbe {
                 case 8 -> {
                     require(menu(mc).returnRate()>=800_000,"Aged account rate must synchronize");
                     Screenshot.grab(mc.gameDirectory,"pigmee-bank-live.png",mc.getMainRenderTarget(),ignored->{});
-                    click(mc,29,0,ClickType.QUICK_MOVE);
+                    click(mc,29,0,ContainerInput.QUICK_MOVE);
                 }
                 case 9 -> {
                     require(menu(mc).returnRate()>500_000&&menu(mc).returnRate()<800_000,"New deposit must lower the visible overall rate");
@@ -94,10 +94,10 @@ public final class PigmeeBankClientProbe {
                     mc.player.closeContainer();
                 }
                 case 10 -> open(mc,TANK);
-                case 11 -> {require(menu(mc).isFluid(),"Expected tank screen");click(mc,32,0,ClickType.QUICK_MOVE);}
+                case 11 -> {require(menu(mc).isFluid(),"Expected tank screen");click(mc,32,0,ContainerInput.QUICK_MOVE);}
                 case 12 -> {
                     require(menu(mc).principalText().equals("1.000 B")&&mc.player.getInventory().getItem(3).is(Items.BUCKET),"Shift bucket must deposit one B");
-                    click(mc,32,0,ClickType.QUICK_MOVE);
+                    click(mc,32,0,ContainerInput.QUICK_MOVE);
                 }
                 case 13 -> {
                     require(mc.player.getInventory().getItem(3).is(Items.BUCKET),"Insufficient fluid must not consume the empty bucket");
@@ -108,7 +108,7 @@ public final class PigmeeBankClientProbe {
                 }
                 case 14 -> {
                     require(menu(mc).principalText().equals("8192.000 B"),"Full tank capacity must sync without integer overflow");
-                    click(mc,32,0,ClickType.QUICK_MOVE);
+                    click(mc,32,0,ContainerInput.QUICK_MOVE);
                 }
                 case 15 -> {
                     require(mc.player.getInventory().getItem(3).is(Items.WATER_BUCKET),"Shift empty bucket must withdraw");
@@ -132,10 +132,10 @@ public final class PigmeeBankClientProbe {
         }catch(Throwable failure){failure.printStackTrace();report(mc,"FAIL phase="+phase+": "+failure);done=true;mc.stop();}
     }
     private static PigmeeBankMenu menu(Minecraft mc){require(mc.screen instanceof PigmeeBankScreen,"Expected account screen, got "+mc.screen);return ((PigmeeBankScreen)mc.screen).getMenu();}
-    private static void click(Minecraft mc,int slot,int button,ClickType type){mc.gameMode.handleInventoryMouseClick(menu(mc).containerId,slot,button,type,mc.player);}
+    private static void click(Minecraft mc,int slot,int button,ContainerInput type){mc.gameMode.handleInventoryMouseClick(menu(mc).containerId,slot,button,type,mc.player);}
     private static void open(Minecraft mc,BlockPos pos){mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,new BlockHitResult(pos.getCenter(),Direction.NORTH,pos,false));}
     private static void setup(Minecraft mc){
-        var server=mc.getSingleplayerServer();var player=server.getPlayerList().getPlayer(mc.player.getUUID());var level=player.serverLevel();
+        var server=mc.getSingleplayerServer();var player=server.getPlayerList().getPlayer(mc.player.getUUID());var level=player.level();
         level.setDayTime(6000);level.setWeatherParameters(6000,0,false,false);
         level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false,server);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,server);
@@ -147,12 +147,12 @@ public final class PigmeeBankClientProbe {
         player.getInventory().setItem(2,new ItemStack(Items.GOLD_INGOT,64));player.getInventory().setItem(3,new ItemStack(Items.WATER_BUCKET));
         player.getInventory().selected=8;player.setGameMode(GameType.SURVIVAL);
         player.teleportTo(level,0.5,101,-2.5,Set.of(),0,16);
-        require(level.getRecipeManager().byKey(PigmeeCraft.id("pigmee_tank")).isPresent(),"Tank recipe missing");
+        require(level.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_tank"))).isPresent(),"Tank recipe missing");
     }
     private static void checkModels(Minecraft mc,String name){
         var block=name.equals("pigmee_bank")?PigmeeBlocks.PIGMEE_BANK.get():PigmeeBlocks.PIGMEE_TANK.get();
         var state=block.defaultBlockState();var world=mc.getBlockRenderer().getBlockModel(state);
-        var item=mc.getModelManager().getModel(ModelResourceLocation.inventory(PigmeeCraft.id(name)));
+        var item=mc.getModelManager().getModel(ModelIdentifier.inventory(PigmeeCraft.id(name)));
         for(var model:new net.minecraft.client.resources.model.BakedModel[]{world,item}){
             require(model!=mc.getModelManager().getMissingModel(),"Missing model: "+name);
             var quads=new java.util.ArrayList<>(model.getQuads(state,null,RandomSource.create(42)));

@@ -5,7 +5,7 @@ import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.api.stacks.AEItemKey;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.handler.EmiCraftContext;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import appeng.core.network.serverbound.InventoryActionPacket;
 import appeng.helpers.InventoryAction;
 import appeng.menu.MenuOpener;
@@ -48,7 +48,7 @@ public final class PigmeeStationClientProbe {
             if (phase == 0) {
                 mc.getSingleplayerServer().execute(() -> {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    var level = player.serverLevel();
+                    var level = player.level();
                     player.getInventory().clearContent();
                     player.containerMenu.setCarried(ItemStack.EMPTY);
                     for (int x = -3; x <= 3; x++) {
@@ -78,7 +78,7 @@ public final class PigmeeStationClientProbe {
                 }
                 mc.getSingleplayerServer().execute(() -> {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-                    var host = (PigmeeSynthesisStationBlockEntity) player.serverLevel().getBlockEntity(POS);
+                    var host = (PigmeeSynthesisStationBlockEntity) player.level().getBlockEntity(POS);
                     MenuOpener.open(PigmeeSynthesisStationMenu.TYPE, player, MenuLocators.forBlockEntity(host));
                 });
             } else {
@@ -117,7 +117,7 @@ public final class PigmeeStationClientProbe {
                     }
                     case 6 -> {
                         require(amount(menu, Items.OAK_PLANKS) == 4, "Crafted planks must be inserted");
-                        var recipe = EmiApi.getRecipeManager().getRecipe(ResourceLocation.withDefaultNamespace("crafting_table"));
+                        var recipe = EmiApi.recipeAccess().getRecipe(Identifier.withDefaultNamespace("crafting_table"));
                         require(recipe != null, "EMI crafting-table recipe must be loaded");
                         require((boolean) Class.forName("dev.emi.emi.registry.EmiRecipeFiller")
                                 .getMethod("performFill", dev.emi.emi.api.recipe.EmiRecipe.class,

@@ -10,7 +10,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.function.UnaryOperator;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class LegacyPigmeeIdsTest {
@@ -25,7 +25,7 @@ class LegacyPigmeeIdsTest {
     }
 
     private static void verify(String key, int count, String fingerprint,
-            UnaryOperator<ResourceLocation> remap) throws Exception {
+            UnaryOperator<Identifier> remap) throws Exception {
         try (var stream = LegacyPigmeeIdsTest.class.getResourceAsStream("/pigmeecraft-migration.json")) {
             assertNotNull(stream);
             var manifest = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
@@ -34,10 +34,10 @@ class LegacyPigmeeIdsTest {
             for (var entry : manifest.getAsJsonArray(key)) {
                 String path = entry.getAsString();
                 paths.add(path);
-                assertEquals(ResourceLocation.fromNamespaceAndPath("pigmeecraft", path),
-                        remap.apply(ResourceLocation.fromNamespaceAndPath("ae2lt", path)), path);
+                assertEquals(Identifier.fromNamespaceAndPath("pigmeecraft", path),
+                        remap.apply(Identifier.fromNamespaceAndPath("ae2lt", path)), path);
                 for (String namespace : new String[] {"pigmeecraft", "minecraft", "another_mod"}) {
-                    var id = ResourceLocation.fromNamespaceAndPath(namespace, path);
+                    var id = Identifier.fromNamespaceAndPath(namespace, path);
                     assertEquals(id, remap.apply(id));
                 }
             }
@@ -48,7 +48,7 @@ class LegacyPigmeeIdsTest {
         }
         for (String path : new String[] {"unrelated_content", "pigmee_running_wheel", "advanced_pigmee_storage_cell",
                 "main/thunderstorm_generator", "main/observable_black_hole", "main/multidimensional_expansion"}) {
-            var id = ResourceLocation.fromNamespaceAndPath("ae2lt", path);
+            var id = Identifier.fromNamespaceAndPath("ae2lt", path);
             assertEquals(id, remap.apply(id));
         }
     }

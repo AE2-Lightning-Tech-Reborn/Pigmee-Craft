@@ -3,7 +3,6 @@ package com.moakiee.pigmeecraft.workstation;
 import com.moakiee.pigmeecraft.client.workstation.PigmeeClientIdentity;
 import com.moakiee.pigmeecraft.registry.PigmeeItems;
 import java.nio.file.Files;
-import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -48,14 +47,14 @@ public final class PigmeeClientProbe {
                     mc.getWindow().setWindowed(1100, 800); mc.resizeDisplay();
                     mc.options.gamma().set(1.0); mc.options.fov().set(65); mc.options.renderDistance().set(4);
                     server(() -> {
-                        var srv = mc.getSingleplayerServer(); var p = srv.getPlayerList().getPlayer(mc.player.getUUID()); var level = p.serverLevel();
+                        var srv = mc.getSingleplayerServer(); var p = srv.getPlayerList().getPlayer(mc.player.getUUID()); var level = p.level();
                         require(PigmeeWorkstationRuntime.manager(srv).ids().isEmpty(), "requires a fresh actor store");
                         for (int x = -5; x <= 12; x++) for (int z = -5; z <= 40; z++) {
                             level.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.STONE.defaultBlockState());
                             for (int y = 100; y < 105; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                         }
                         level.setDayTime(6000);
-                        for (var v : PigmeeVariant.values()) level.setBlockAndUpdate(BASE.offset(v.ordinal() * 2, 0, 0), BuiltInRegistries.BLOCK.get(v.blockId()).defaultBlockState());
+                        for (var v : PigmeeVariant.values()) level.setBlockAndUpdate(BASE.offset(v.ordinal() * 2, 0, 0), BuiltInRegistries.BLOCK.getValue(v.blockId()).defaultBlockState());
                         p.setGameMode(GameType.CREATIVE); p.getInventory().clearContent();
                         p.getInventory().setItem(0, new ItemStack(PigmeeItems.PIGMEE_CORE.get()));
                         p.getInventory().setItem(1, new ItemStack(PigmeeItems.PIGMEE_REMOTE_CONTROL.get()));
@@ -90,11 +89,11 @@ public final class PigmeeClientProbe {
                 }
                 case 7 -> {
                     require(mc.level.getPlayerByUUID(bound) != null && PigmeeClientIdentity.variant(bound) == PigmeeVariant.HYPERDIMENSIONAL, "start restores same client identity");
-                    server(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); p.teleportTo(p.serverLevel(), 600.5, 100, .5, java.util.Set.of(), 0, 5); });
+                    server(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); p.teleportTo(p.level(), 600.5, 100, .5, java.util.Set.of(), 0, 5); });
                 }
                 case 8 -> {
                     require(mc.level.getPlayerByUUID(bound) == null, "out-of-range stops entity tracking");
-                    server(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); p.teleportTo(p.serverLevel(), 3.5, 100, .5, java.util.Set.of(), 0, 5); });
+                    server(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); p.teleportTo(p.level(), 3.5, 100, .5, java.util.Set.of(), 0, 5); });
                 }
                 case 9 -> {
                     if (mc.level.getPlayerByUUID(bound) == null) return;
@@ -136,8 +135,8 @@ public final class PigmeeClientProbe {
                         require(p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && p.getInventory().save(new net.minecraft.nbt.ListTag()).equals(ownerInventory), "real mode/inventory unchanged");
                         var at = p.blockPosition();
                         for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
-                            p.serverLevel().setBlockAndUpdate(at.offset(dx, -1, dz), Blocks.AIR.defaultBlockState());
-                            p.serverLevel().setBlockAndUpdate(at.offset(dx, -7, dz), Blocks.STONE.defaultBlockState());
+                            p.level().setBlockAndUpdate(at.offset(dx, -1, dz), Blocks.AIR.defaultBlockState());
+                            p.level().setBlockAndUpdate(at.offset(dx, -7, dz), Blocks.STONE.defaultBlockState());
                         }
                         p.hurt(p.damageSources().generic(), 3);
                         p.knockback(.4, 1, 0);
@@ -175,8 +174,8 @@ public final class PigmeeClientProbe {
                 require(manager.ids().size() == 3 && manager.activeCount() == 3, "three saved proxies restored before real client joined");
                 require(manager.controls().count() == 0, "no persisted control leases");
                 for (var id : manager.ids()) require(manager.activate(id) == manager.active(id), "restart identity is unique");
-                p.serverLevel().setBlockAndUpdate(new BlockPos(3, 99, 0), Blocks.STONE.defaultBlockState());
-                p.teleportTo(p.serverLevel(), 3.5, 100, .5, java.util.Set.of(), 0, 5);
+                p.level().setBlockAndUpdate(new BlockPos(3, 99, 0), Blocks.STONE.defaultBlockState());
+                p.teleportTo(p.level(), 3.5, 100, .5, java.util.Set.of(), 0, 5);
             });
             phase = 1;
         } else {

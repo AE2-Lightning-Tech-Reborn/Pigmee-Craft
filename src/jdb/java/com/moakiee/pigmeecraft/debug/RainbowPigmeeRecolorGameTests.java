@@ -20,12 +20,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.DyeColor;
@@ -44,14 +43,10 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("ae2lt")
-@PrefixGameTestTemplate(false)
 public final class RainbowPigmeeRecolorGameTests {
     private static Item item(String id) {
-        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).orElseThrow();
+        return BuiltInRegistries.ITEM.getOptional(Identifier.parse(id)).orElseThrow();
     }
 
     private static ItemStack named(Item item, int count) {
@@ -66,7 +61,7 @@ public final class RainbowPigmeeRecolorGameTests {
     }
 
     private static RecipeHolder<CraftingRecipe> recipe(GameTestHelper h, String path) {
-        var holder = h.getLevel().getRecipeManager().byKey(ResourceLocation.parse("ae2lt:" + path)).orElseThrow();
+        var holder = h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("ae2lt:" + path))).orElseThrow();
         return new RecipeHolder<>(holder.id(), (CraftingRecipe) holder.value());
     }
 
@@ -85,7 +80,6 @@ public final class RainbowPigmeeRecolorGameTests {
                 CraftingInput.of(2, 1, List.of(pigmee(1), source)), h.getLevel().registryAccess());
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void everyVanillaAndModFamilyCyclesInDyeIdOrder(GameTestHelper h) {
         var cycle = recipe(h, "rainbow_pigmee_color_cycle").value();
         for (String family : List.of("minecraft:%s_wool", "minecraft:%s_carpet", "minecraft:%s_concrete",
@@ -101,7 +95,7 @@ public final class RainbowPigmeeRecolorGameTests {
                 var input = CraftingInput.of(2, 2, List.of(ItemStack.EMPTY, source, pigmee(3), ItemStack.EMPTY));
                 h.assertTrue(cycle.matches(input, h.getLevel()), "Cannot cycle " + family + " " + color);
                 var expected = source.transmuteCopy(item(family.formatted(DyeColor.byId((color.getId() + 1) % 16).getName())), 1);
-                h.assertTrue(ItemStack.matches(cycle.assemble(input, h.getLevel().registryAccess()), expected),
+                h.assertTrue(ItemStack.matches(cycle.assemble(input), expected),
                         "Wrong next color or lost components: " + family + " " + color);
                 h.assertTrue(ItemStack.matches(source, original), "Recipe mutated its input");
                 h.assertTrue(cycle.getRemainingItems(input).stream().filter(s -> !s.isEmpty()).count() == 1,
@@ -111,7 +105,6 @@ public final class RainbowPigmeeRecolorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void uncoloredItemsStartWhiteAndContainersKeepContents(GameTestHelper h) {
         for (String[] pair : List.of(new String[] {"minecraft:glass", "minecraft:white_stained_glass"},
                 new String[] {"minecraft:glass_pane", "minecraft:white_stained_glass_pane"},
@@ -131,7 +124,6 @@ public final class RainbowPigmeeRecolorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void componentColorsCycleWithoutLosingEquipmentData(GameTestHelper h) {
         var armor = named(Items.LEATHER_CHESTPLATE, 1);
         armor.setDamageValue(31);
@@ -159,7 +151,6 @@ public final class RainbowPigmeeRecolorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void allExistingLayoutsRecolorFourItemsAndSurviveNetworkCodec(GameTestHelper h) {
         for (var color : DyeColor.values()) {
             var recipe = (com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe) recipe(h, "rainbow_dye/" + color.getName()).value();
@@ -168,8 +159,8 @@ public final class RainbowPigmeeRecolorGameTests {
                 PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().encode(buffer, recipe);
                 var copy = PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().decode(buffer);
                 var synced = new net.minecraft.world.item.crafting.RecipeManager(h.getLevel().registryAccess());
-                var syncedRecipes = new ArrayList<RecipeHolder<?>>(h.getLevel().getRecipeManager().getRecipes());
-                var id = ResourceLocation.parse("ae2lt:rainbow_dye/" + color.getName());
+                var syncedRecipes = new ArrayList<RecipeHolder<?>>(h.getLevel().recipeAccess().getRecipes());
+                var id = Identifier.parse("ae2lt:rainbow_dye/" + color.getName());
                 syncedRecipes.removeIf(holder -> holder.id().equals(id));
                 syncedRecipes.add(new RecipeHolder<>(id, copy));
                 synced.replaceRecipes(syncedRecipes);
@@ -181,7 +172,7 @@ public final class RainbowPigmeeRecolorGameTests {
                             : material == Items.GLASS ? item("minecraft:" + color.getName() + "_stained_glass")
                             : item("ae2lt:overloaded_cable_" + color.getName());
                     var expected = named(outputItem, 4);
-                    h.assertTrue(ItemStack.matches(copy.assemble(input, h.getLevel().registryAccess()), expected),
+                    h.assertTrue(ItemStack.matches(copy.assemble(input), expected),
                             "Layout output changed " + color);
                     h.assertTrue(ItemStack.matches(copy.getRemainingItems(input).get(4), pigmee(1)), "Catalyst lost data");
                 }
@@ -196,7 +187,7 @@ public final class RainbowPigmeeRecolorGameTests {
             serializer.streamCodec().encode(buffer, (com.moakiee.pigmeecraft.recipe.RainbowPigmeeColorCycleRecipe) cycle);
             var copy = serializer.streamCodec().decode(buffer);
             var input = CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(Items.BLACK_WOOL)));
-            h.assertTrue(copy.matches(input, h.getLevel()) && copy.assemble(input, h.getLevel().registryAccess()).is(Items.WHITE_WOOL),
+            h.assertTrue(copy.matches(input, h.getLevel()) && copy.assemble(input).is(Items.WHITE_WOOL),
                     "Network cycle recipe changed");
         } finally {
             buffer.release();
@@ -204,9 +195,8 @@ public final class RainbowPigmeeRecolorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void exhaustiveLayoutsAndInvalidInputsHaveNoAmbiguities(GameTestHelper h) {
-        var recipes = h.getLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
+        var recipes = h.getLevel().recipeAccess().getAllRecipesFor(RecipeType.CRAFTING);
         int[] outer = {0, 1, 2, 3, 5, 6, 7, 8};
         int accepted = 0;
         for (int mask = 0; mask < 256; mask++) {
@@ -229,7 +219,7 @@ public final class RainbowPigmeeRecolorGameTests {
         for (var wrong : List.of(Items.STONE, Items.DIAMOND_SWORD, PigmeeItems.DYE_BASE.get(),
                 PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.PIGMEE_FUMO_ITEM.get())) {
             var input = CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(wrong)));
-            h.assertTrue(!cycle.matches(input, h.getLevel()) && cycle.assemble(input, h.getLevel().registryAccess()).isEmpty(),
+            h.assertTrue(!cycle.matches(input, h.getLevel()) && cycle.assemble(input).isEmpty(),
                     "Unsupported item accepted");
         }
         var dye = recipe(h, "rainbow_dye/white").value();
@@ -245,7 +235,6 @@ public final class RainbowPigmeeRecolorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void nativeCraftingConsumesExactCountsAndReturnsNamedPigmee(GameTestHelper h) {
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "RecolorQA"));
         var pos = new BlockPos(3, 2, 3);
@@ -254,12 +243,12 @@ public final class RainbowPigmeeRecolorGameTests {
         player.containerMenu = menu;
         var input = layout(h, DyeColor.BLUE, named(Items.GLASS, 3));
         for (int slot = 0; slot < 9; slot++) menu.getSlot(slot + 1).set(input.getItem(slot).copy());
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         h.assertTrue(ItemStack.matches(menu.getCarried(), named(Items.BLUE_STAINED_GLASS, 4)), "Manual output incorrect");
         player.getInventory().add(menu.getCarried());
         menu.setCarried(ItemStack.EMPTY);
-        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
-        h.assertTrue(player.getInventory().items.stream().filter(s -> s.is(Items.BLUE_STAINED_GLASS)).mapToInt(ItemStack::getCount).sum() == 12,
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+        h.assertTrue(player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Items.BLUE_STAINED_GLASS)).mapToInt(ItemStack::getCount).sum() == 12,
                 "Shift crafting must consume 12 glass and output 12 colored glass");
         h.assertTrue(ItemStack.matches(menu.getSlot(5).getItem(), pigmee(2)), "Catalyst count/data changed");
         h.assertTrue(menu.getSlot(0).getItem().isEmpty(), "Output remains after input consumed");
@@ -268,14 +257,13 @@ public final class RainbowPigmeeRecolorGameTests {
         player.containerMenu = player.inventoryMenu;
         player.inventoryMenu.getSlot(1).set(pigmee(2));
         player.inventoryMenu.getSlot(4).set(named(Items.BLACK_WOOL, 3));
-        player.inventoryMenu.clicked(0, 0, ClickType.QUICK_MOVE, player);
-        h.assertTrue(player.getInventory().items.stream().filter(s -> s.is(Items.WHITE_WOOL)).mapToInt(ItemStack::getCount).sum() == 3,
+        player.inventoryMenu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+        h.assertTrue(player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Items.WHITE_WOOL)).mapToInt(ItemStack::getCount).sum() == 3,
                 "2x2 crafting did not cycle three wool");
         h.assertTrue(ItemStack.matches(player.inventoryMenu.getSlot(1).getItem(), pigmee(2)), "2x2 catalyst changed");
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void ae2PatternsAssembleActualColoredItemsAndReturnPigmee(GameTestHelper h) {
         for (var color : DyeColor.values()) {
             verifyPattern(h, recipe(h, "rainbow_dye/" + color.getName()), layout(h, color, named(Items.GLASS, 1)));
@@ -287,7 +275,7 @@ public final class RainbowPigmeeRecolorGameTests {
     }
 
     private static void verifyPattern(GameTestHelper h, RecipeHolder<CraftingRecipe> holder, CraftingInput input) {
-        var expected = holder.value().assemble(input, h.getLevel().registryAccess());
+        var expected = holder.value().assemble(input);
         var grid = new ItemStack[9];
         java.util.Arrays.fill(grid, ItemStack.EMPTY);
         for (int y = 0; y < input.height(); y++) {
@@ -314,19 +302,18 @@ public final class RainbowPigmeeRecolorGameTests {
     private static RecipeHolder<CraftingRecipe> fixture(String id, Item output, int count, Item... inputs) {
         var ingredients = NonNullList.<Ingredient>create();
         for (var item : inputs) ingredients.add(Ingredient.of(item));
-        return new RecipeHolder<>(ResourceLocation.parse("ae2lt:recolor_test/" + id),
+        return new RecipeHolder<>(Identifier.parse("ae2lt:recolor_test/" + id),
                 new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(output, count), ingredients));
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void uncoloredInferenceUsesEqualQuantityRecipesAndReloads(GameTestHelper h) {
         var manager = new RecipeManager(h.getLevel().registryAccess());
         var cycle = new RainbowPigmeeColorCycleRecipe(CraftingBookCategory.MISC);
-        var holder = new RecipeHolder<CraftingRecipe>(ResourceLocation.parse("pigmeecraft:rainbow_pigmee_color_cycle"), cycle);
+        var holder = new RecipeHolder<CraftingRecipe>(Identifier.parse("pigmeecraft:rainbow_pigmee_color_cycle"), cycle);
         var input = CraftingInput.of(2, 1, List.of(pigmee(1), named(Items.STONE, 3)));
         var valid = fixture("valid", Items.RED_WOOL, 2, Items.STONE, Items.STONE, Items.RED_DYE);
         manager.replaceRecipes(List.of(holder, valid));
-        h.assertTrue(ItemStack.matches(cycle.assemble(input, h.getLevel().registryAccess()), named(Items.WHITE_WOOL, 1)),
+        h.assertTrue(ItemStack.matches(cycle.assemble(input), named(Items.WHITE_WOOL, 1)),
                 "Actual 2 stone + red dye -> 2 red wool recipe must infer the base, regardless of its name");
 
         for (var invalid : List.of(
@@ -336,7 +323,7 @@ public final class RainbowPigmeeRecolorGameTests {
                 fixture("extra_dye", Items.RED_WOOL, 2, Items.STONE, Items.STONE, Items.RED_DYE, Items.RED_DYE),
                 fixture("not_colored", Items.DIAMOND, 2, Items.STONE, Items.STONE, Items.RED_DYE))) {
             manager.replaceRecipes(List.of(holder, invalid));
-            h.assertTrue(!cycle.matches(input, h.getLevel()) && cycle.assemble(input, h.getLevel().registryAccess()).isEmpty(),
+            h.assertTrue(!cycle.matches(input, h.getLevel()) && cycle.assemble(input).isEmpty(),
                     "Invalid dye recipe inferred a base: " + invalid.id());
         }
         manager.replaceRecipes(List.of(holder, valid,

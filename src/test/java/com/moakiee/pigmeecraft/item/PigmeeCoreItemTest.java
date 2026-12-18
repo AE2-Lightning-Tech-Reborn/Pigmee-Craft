@@ -13,10 +13,9 @@ class PigmeeCoreItemTest {
         String source = Files.readString(Path.of(
                 "src/main/java/com/moakiee/pigmeecraft/item/PigmeeCoreItem.java"));
 
-        assertTrue(source.contains("boolean hasCraftingRemainingItem(ItemStack stack)"));
-        assertTrue(source.contains("ItemStack getCraftingRemainingItem(ItemStack stack)"));
-        assertTrue(source.contains("ItemStack remainder = stack.copy()"));
-        assertTrue(source.contains("remainder.setCount(1)"));
-        assertTrue(source.contains("return remainder"));
+        assertTrue(source.contains("getCraftingRemainder(net.minecraft.world.item.ItemInstance instance)"));
+        assertTrue(source.contains("stack.copyWithCount(1)"));
+        assertTrue(source.contains("ItemStackTemplate.fromNonEmptyStack"));
+        assertTrue(source.contains(".withCount(1)"));
     }
 }

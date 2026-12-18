@@ -7,7 +7,6 @@ import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.crafting.pattern.AECraftingPattern;
-import com.moakiee.pigmeecraft.block.FumoBlock;
 import com.moakiee.pigmeecraft.blockentity.FumoBlockEntity;
 import com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe;
 import com.mojang.authlib.GameProfile;
@@ -18,13 +17,12 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
@@ -40,17 +38,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("ae2lt")
-@PrefixGameTestTemplate(false)
 public final class RainbowPigmeeGameTests {
     private static final BlockPos POS = new BlockPos(3, 2, 3);
 
     private static RecipeHolder<CraftingRecipe> recipe(GameTestHelper h, DyeColor color) {
-        var holder = h.getLevel().getRecipeManager().byKey(
-                ResourceLocation.parse("ae2lt:rainbow_dye/" + color.getName())).orElseThrow();
+        var holder = h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                Identifier.parse("ae2lt:rainbow_dye/" + color.getName()))).orElseThrow();
         return new RecipeHolder<>(holder.id(), (CraftingRecipe) holder.value());
     }
 
@@ -65,7 +59,6 @@ public final class RainbowPigmeeGameTests {
         return recipe.getIngredients().stream().map(i -> i.isEmpty() ? ItemStack.EMPTY : i.getItems()[0].copy()).toList();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void allLayoutsAreUniqueAndNetworkSerializable(GameTestHelper h) {
         var recipes = new ArrayList<RainbowPigmeeDyeRecipe>();
         for (var color : DyeColor.values()) {
@@ -77,7 +70,7 @@ public final class RainbowPigmeeGameTests {
             try {
                 PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().encode(buffer, recipe);
                 var copy = PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().decode(buffer);
-                h.assertTrue(copy.matches(input, h.getLevel()) && copy.assemble(input, h.getLevel().registryAccess()).getCount() == 4,
+                h.assertTrue(copy.matches(input, h.getLevel()) && copy.assemble(input).getCount() == 4,
                         "Network recipe changed " + color);
             } finally { buffer.release(); }
         }
@@ -101,7 +94,6 @@ public final class RainbowPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void allDyesCraftAndShiftCraftWithReusableNamedCatalyst(GameTestHelper h) {
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "RainbowQA"));
         h.setBlock(POS, Blocks.CRAFTING_TABLE);
@@ -114,12 +106,12 @@ public final class RainbowPigmeeGameTests {
             for (int i = 0; i < 9; i++) menu.getSlot(i + 1).set(i == 4 ? named(true, 2, "My catalyst")
                     : items.get(i).isEmpty() ? ItemStack.EMPTY : items.get(i).copyWithCount(3));
             var output = recipe.getResultItem(h.getLevel().registryAccess());
-            menu.clicked(0, 0, ClickType.PICKUP, player);
+            menu.clicked(0, 0, ContainerInput.PICKUP, player);
             h.assertTrue(ItemStack.matches(menu.getCarried(), output), "Native crafting result " + color);
             player.getInventory().add(menu.getCarried());
             menu.setCarried(ItemStack.EMPTY);
-            menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
-            h.assertTrue(player.getInventory().items.stream().filter(s -> s.is(output.getItem())).mapToInt(ItemStack::getCount).sum() == 12,
+            menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+            h.assertTrue(player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(output.getItem())).mapToInt(ItemStack::getCount).sum() == 12,
                     "Three crafts must yield twelve dyes " + color);
             h.assertTrue(ItemStack.matches(menu.getSlot(5).getItem(), named(true, 2, "My catalyst")), "Catalyst count/components changed");
             h.assertTrue(menu.getSlot(0).getItem().isEmpty(), "Crafting must stop when bases run out");
@@ -127,14 +119,13 @@ public final class RainbowPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void ae2PatternsPreserveEveryColourAndReturnTheCatalyst(GameTestHelper h) {
         for (var color : DyeColor.values()) {
             var holder = recipe(h, color);
             var items = new ArrayList<>(ingredients(holder.value()));
             items.set(4, named(true, 1, "Encoded catalyst"));
             var input = CraftingInput.of(3, 3, items);
-            var expected = holder.value().assemble(input, h.getLevel().registryAccess());
+            var expected = holder.value().assemble(input);
             var encoded = PatternDetailsHelper.encodeCraftingPattern(holder, items.toArray(ItemStack[]::new), expected, false, false);
             var decoded = PatternDetailsHelper.decodePattern(encoded, h.getLevel());
             h.assertTrue(decoded instanceof AECraftingPattern, "AE2 cannot decode " + color);
@@ -145,11 +136,10 @@ public final class RainbowPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void baseRecipeAndWrongCatalysts(GameTestHelper h) {
-        var base = (CraftingRecipe) h.getLevel().getRecipeManager().byKey(ResourceLocation.parse("pigmeecraft:dye_base_from_silicon")).orElseThrow().value();
+        var base = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:dye_base_from_silicon"))).orElseThrow().value();
         var input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.CLAY_BALL), appeng.core.definitions.AEItems.SILICON.stack()));
-        h.assertTrue(base.matches(input, h.getLevel()) && base.assemble(input, h.getLevel().registryAccess()).getCount() == 4, "Clay and silicon yield four bases");
+        h.assertTrue(base.matches(input, h.getLevel()) && base.assemble(input).getCount() == 4, "Clay and silicon yield four bases");
         for (var color : DyeColor.values()) {
             var recipe = recipe(h, color).value();
             for (var wrong : List.of(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())) {
@@ -160,21 +150,19 @@ public final class RainbowPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void rainbowPigmeeHasStandardCraftingRecipe(GameTestHelper h) {
-        var holder = h.getLevel().getRecipeManager()
-                .byKey(ResourceLocation.parse("pigmeecraft:rainbow_pigmee_fumo")).orElseThrow();
+        var holder = h.getLevel().recipeAccess()
+                .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:rainbow_pigmee_fumo"))).orElseThrow();
         var recipe = (CraftingRecipe) holder.value();
         var input = CraftingInput.of(3, 3, ingredients(recipe));
         h.assertTrue(recipe.matches(input, h.getLevel()) && !recipe.isSpecial(),
                 "Rainbow Pigmee should have a standard shaped recipe");
-        var result = recipe.assemble(input, h.getLevel().registryAccess());
+        var result = recipe.assemble(input);
         h.assertTrue(result.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get()) && result.getCount() == 1,
                 "Rainbow Pigmee recipe must yield one Rainbow Pigmee");
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void placedPigmeeKeepsItsNameThroughSaveAndDrop(GameTestHelper h) {
         h.setBlock(POS.below(), Blocks.STONE);
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "PlacedPigmeeQA"));
@@ -183,7 +171,7 @@ public final class RainbowPigmeeGameTests {
         var context = new BlockPlaceContext(h.getLevel(), player, InteractionHand.MAIN_HAND, stack,
                 new BlockHitResult(Vec3.atCenterOf(abs.below()).add(0, 0.5, 0), Direction.UP, abs.below(), false));
         h.assertTrue(((BlockItem) stack.getItem()).place(context).consumesAction(), "Native block placement failed");
-        FumoBlockEntity be = h.getBlockEntity(POS);
+        FumoBlockEntity be = h.getBlockEntity(POS, FumoBlockEntity.class);
         h.assertTrue(com.moakiee.pigmeecraft.item.PigmeeEquipment.matchesRainbowName(be.getCustomName()), "Placed block lost its item name");
         var saved = be.saveWithFullMetadata(h.getLevel().registryAccess());
         be.setCustomName(null);
@@ -203,10 +191,9 @@ public final class RainbowPigmeeGameTests {
         return list;
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void allThirtyThreeSlabsConserveMaterialThroughEveryRecipe(GameTestHelper h) {
-        var restore = (CraftingRecipe) h.getLevel().getRecipeManager().byKey(ResourceLocation.parse("pigmeecraft:pigmee_building_block_from_slabs")).orElseThrow().value();
-        var cuts = h.getLevel().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.STONECUTTING);
+        var restore = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:pigmee_building_block_from_slabs"))).orElseThrow().value();
+        var cuts = h.getLevel().recipeAccess().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.STONECUTTING);
         for (var slab : slabs()) {
             var stack = new ItemStack(slab);
             var single = new net.minecraft.world.item.crafting.SingleRecipeInput(stack);
@@ -216,18 +203,17 @@ public final class RainbowPigmeeGameTests {
                     "Slab recutting creates extra material");
             h.assertTrue(!restore.matches(CraftingInput.of(1, 1, List.of(stack)), h.getLevel()), "One slab cannot return a full block");
             var input = CraftingInput.of(2, 1, List.of(stack, new ItemStack(slabs().getFirst())));
-            h.assertTrue(restore.matches(input, h.getLevel()) && restore.assemble(input, h.getLevel().registryAccess()).getCount() == 1,
+            h.assertTrue(restore.matches(input, h.getLevel()) && restore.assemble(input).getCount() == 1,
                     "Two mixed slabs should return one base block");
             var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(slab).getPath();
-            var recipe = (CraftingRecipe) h.getLevel().getRecipeManager().byKey(ResourceLocation.parse("ae2lt:pigmee_slabs/" + id)).orElseThrow().value();
+            var recipe = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("ae2lt:pigmee_slabs/" + id))).orElseThrow().value();
             var craft = CraftingInput.of(3, 1, ingredients(recipe));
-            h.assertTrue(recipe.matches(craft, h.getLevel()) && recipe.assemble(craft, h.getLevel().registryAccess()).getCount() == 6,
+            h.assertTrue(recipe.matches(craft, h.getLevel()) && recipe.assemble(craft).getCount() == 6,
                     "Three blocks must craft six slabs");
         }
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void slabsHaveNativeShapeWaterloggingAndDoubleDrops(GameTestHelper h) {
         for (var block : slabs()) {
             for (var type : net.minecraft.world.level.block.state.properties.SlabType.values()) {
@@ -251,7 +237,6 @@ public final class RainbowPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "pigmee_station_empty")
     public static void nativeSlabPlacementMergesTwoAndConsumesExactlyTwoItems(GameTestHelper h) {
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "SlabQA"));
         for (var block : slabs()) {

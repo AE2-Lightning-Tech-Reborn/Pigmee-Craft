@@ -8,13 +8,13 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.ModelIdentifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.projectile.LlamaSpit;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -131,7 +131,7 @@ public final class HakimiClientProbe {
     private static void setup(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         var player = server.getPlayerList().getPlayer(mc.player.getUUID());
-        var level = player.serverLevel();
+        var level = player.level();
         level.setDayTime(6000);
         level.setWeatherParameters(6000, 0, false, false);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
@@ -151,7 +151,7 @@ public final class HakimiClientProbe {
 
     private static void checkModels(Minecraft mc) {
         var state = PigmeeFumos.HAKIMI_FUMO.get().defaultBlockState();
-        var item = mc.getModelManager().getModel(ModelResourceLocation.inventory(PigmeeCraft.id("hakimi_fumo")));
+        var item = mc.getModelManager().getModel(ModelIdentifier.inventory(PigmeeCraft.id("hakimi_fumo")));
         var block = mc.getBlockRenderer().getBlockModel(state);
         for (var model : new net.minecraft.client.resources.model.BakedModel[]{item, block}) {
             require(model != mc.getModelManager().getMissingModel(), "Missing Hakimi model");

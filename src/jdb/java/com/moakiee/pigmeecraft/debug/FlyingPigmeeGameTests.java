@@ -13,20 +13,14 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft")
-@PrefixGameTestTemplate(false)
 public final class FlyingPigmeeGameTests {
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void helmetGrantsFlightAndRemovalStopsIt(GameTestHelper h) {
         var player = player(h);
         player.setItemSlot(EquipmentSlot.HEAD, flying());
@@ -42,7 +36,6 @@ public final class FlyingPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void inventoryAndOtherPigmeesDoNotGrantFlight(GameTestHelper h) {
         var player = player(h);
         player.getInventory().add(flying());
@@ -59,7 +52,6 @@ public final class FlyingPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void otherFlightSourcesSurviveRemoval(GameTestHelper h) {
         var player = player(h);
         var other = new AttributeModifier(PigmeeCraft.id("test_other_flight"), 1,
@@ -86,14 +78,13 @@ public final class FlyingPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void modifierDoesNotStackOrPersistAfterDeath(GameTestHelper h) {
         var player = player(h);
         player.setItemSlot(EquipmentSlot.HEAD, flying());
         for (int i = 0; i < 100; i++) tick(player);
         var attribute = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
         h.assertTrue(attribute.getModifiers().size() == 1, "Repeated ticks must not stack modifiers");
-        h.assertTrue(!attribute.save().toString().contains("pigmeecraft:flying_pigmee"),
+        h.assertTrue(!attribute.pack().toString().contains("pigmeecraft:flying_pigmee"),
                 "Flight modifier must not survive as a permanent saved grant");
         player.setHealth(0);
         tick(player);
@@ -107,7 +98,6 @@ public final class FlyingPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void pigmeeFlightIsQuarterSpeedWithoutChangingBaseAbilities(GameTestHelper h) {
         var player = player(h);
         player.setItemSlot(EquipmentSlot.HEAD, flying());
@@ -131,7 +121,6 @@ public final class FlyingPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void curiosFunctionalAndCosmeticSlots(GameTestHelper h) {
         h.assertTrue(ModList.get().isLoaded("curios") == Boolean.getBoolean("pigmee.flightTestWithCurios"),
                 "Incorrect optional-dependency environment");
@@ -139,13 +128,12 @@ public final class FlyingPigmeeGameTests {
         h.succeed();
     }
 
-    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void placeableVariantHasNoOldNamespaceAlias(GameTestHelper h) {
         BlockPos pos = new BlockPos(1, 1, 1);
         h.setBlock(pos, PigmeeFumos.FLYING_PIGMEE_FUMO.get());
-        h.assertTrue(h.getBlockEntity(pos) instanceof FumoBlockEntity, "New Pigmee must be a working Fumo block");
+        h.assertTrue(h.getBlockEntity(pos, FumoBlockEntity.class) != null, "New Pigmee must be a working Fumo block");
         h.assertTrue(!BuiltInRegistries.ITEM.containsKey(
-                net.minecraft.resources.ResourceLocation.parse("ae2lt:flying_pigmee_fumo")),
+                net.minecraft.resources.Identifier.parse("ae2lt:flying_pigmee_fumo")),
                 "New content must not create a fictitious legacy alias");
         h.succeed();
     }

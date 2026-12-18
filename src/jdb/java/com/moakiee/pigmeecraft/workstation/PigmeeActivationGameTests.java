@@ -8,7 +8,6 @@ import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.network.chat.Component;
@@ -24,11 +23,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("pigmeecraft_pigmee_p1")
-@PrefixGameTestTemplate(false)
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeActivationGameTests {
     private static BlockPos denied;
@@ -49,7 +44,6 @@ public final class PigmeeActivationGameTests {
         if (denyJoin && event.getEntity() instanceof PigmeeServerPlayer) event.setCanceled(true);
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
     public static void threeVariantsAndProtectedConversion(GameTestHelper helper) {
         var level = helper.getLevel();
         var manager = PigmeeWorkstationRuntime.manager(level.getServer());
@@ -62,7 +56,7 @@ public final class PigmeeActivationGameTests {
         }
         for (PigmeeVariant variant : PigmeeVariant.values()) {
             BlockPos pos = base.offset(variant.ordinal() * 4, 0, 0);
-            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(variant.blockId());
+            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(variant.blockId());
             var source = block.defaultBlockState().setValue(FumoBlock.WATERLOGGED, variant == PigmeeVariant.HYPERDIMENSIONAL);
             level.setBlockAndUpdate(pos, source);
             owner.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() - 1.5, 0, 0);

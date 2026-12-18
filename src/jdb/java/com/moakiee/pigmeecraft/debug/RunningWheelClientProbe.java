@@ -13,7 +13,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.ModelIdentifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -22,7 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -239,7 +239,7 @@ public final class RunningWheelClientProbe {
     private static void validateModels(Minecraft mc) {
         var models = new ArrayList<BakedModel>();
         models.add(mc.getBlockRenderer().getBlockModel(CreateIntegration.RUNNING_WHEEL.get().defaultBlockState()));
-        models.add(mc.getModelManager().getModel(ModelResourceLocation.inventory(PigmeeCraft.id("pigmee_running_wheel"))));
+        models.add(mc.getModelManager().getModel(ModelIdentifier.inventory(PigmeeCraft.id("pigmee_running_wheel"))));
         models.add(mc.getModelManager().getModel(RunningWheelRenderer.WHEEL));
         models.add(mc.getModelManager().getModel(RunningWheelRenderer.BODY));
         for (var id : RunningWheelRenderer.LEGS) models.add(mc.getModelManager().getModel(id));
