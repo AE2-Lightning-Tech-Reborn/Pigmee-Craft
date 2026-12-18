@@ -22,10 +22,10 @@ public final class PigmeeControlLeases {
         private int actionSequence = -1, lastActionTick = -1, lastReleaseTick = -1;
         String actionResult = "ready";
         private int deadline, sequence = -1, lastInputTick = -1;
-        private Lease(ServerPlayer controller, PigmeeServerPlayer actor) { this.controller = controller; this.actor = actor; deadline = controller.server.getTickCount() + 40; }
+        private Lease(ServerPlayer controller, PigmeeServerPlayer actor) { this.controller = controller; this.actor = actor; deadline = controller.level().getServer().getTickCount() + 40; }
     }
     private void checkThread(ServerPlayer player) {
-        if (!PigmeeWorkstationRuntime.enabled() || !player.server.isSameThread()) throw new IllegalStateException("Control requires the enabled server thread");
+        if (!PigmeeWorkstationRuntime.enabled() || !player.level().getServer().isSameThread()) throw new IllegalStateException("Control requires the enabled server thread");
     }
     private boolean authorized(ServerPlayer owner, PigmeeServerPlayer actor) {
         return !owner.isFakePlayer() && !owner.isSpectator() && owner.isAlive() && !owner.isRemoved() && actor.isAlive() && !actor.isRemoved()
@@ -59,9 +59,9 @@ public final class PigmeeControlLeases {
         checkThread(owner);
         var lease = owners.get(owner.getUUID());
         if (lease == null || lease.controller != owner || !lease.token.equals(token)) return false;
-        if (!authorized(owner, lease.actor) || !validRange(lease) || owner.server.getTickCount() > lease.deadline) { release(lease); return false; }
+        if (!authorized(owner, lease.actor) || !validRange(lease) || owner.level().getServer().getTickCount() > lease.deadline) { release(lease); return false; }
         if (sequence < 0 || sequence <= lease.sequence || !Float.isFinite(yaw) || !Float.isFinite(pitch) || (flags & ~127) != 0) return false;
-        int now = owner.server.getTickCount();
+        int now = owner.level().getServer().getTickCount();
         if (lease.lastInputTick == now) return false; // At most one movement update per server tick.
         lease.sequence = sequence; lease.lastInputTick = now; lease.deadline = now + 40;
         lease.actor.controlInput(flags, yaw, pitch);
@@ -72,7 +72,7 @@ public final class PigmeeControlLeases {
         checkThread(owner);
         var lease = owners.get(owner.getUUID());
         if (lease == null || lease.controller != owner || !lease.token.equals(token)) return false;
-        int now = owner.server.getTickCount();
+        int now = owner.level().getServer().getTickCount();
         if (!authorized(owner, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); return false; }
         if (sequence < 0 || sequence <= lease.actionSequence || action < 0 || action > PigmeeNativeActions.ATTACK
                 || slot < 0 || slot > 8 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
@@ -112,7 +112,7 @@ public final class PigmeeControlLeases {
     }
     void tick() {
         for (var lease : new ArrayList<>(actors.values())) {
-            int now = lease.controller.server.getTickCount();
+            int now = lease.controller.level().getServer().getTickCount();
             if (!authorized(lease.controller, lease.actor) || !validRange(lease) || now > lease.deadline) { release(lease); continue; }
             if (lease.remote != null) lease.remote.tick();
             // Missing heartbeat stops intent promptly, while native gravity/hunger/damage continue.

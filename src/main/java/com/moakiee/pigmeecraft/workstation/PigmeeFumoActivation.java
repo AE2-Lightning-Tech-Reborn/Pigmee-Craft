@@ -9,7 +9,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * Admin-only P1 conversion probe. No controller debit/refund rules are selected here.
@@ -27,40 +26,40 @@ public final class PigmeeFumoActivation {
     }
 
     private static PigmeeServerPlayer activate(ServerPlayer owner, BlockPos pos, boolean creativeEntry) {
-        var level = owner.serverLevel();
-        if (!PigmeeWorkstationRuntime.enabled() || !owner.server.isSameThread()
-                || owner.isFakePlayer() || (creativeEntry ? !owner.isCreative() : !owner.hasPermissions(2))) {
+        var level = owner.level();
+        if (!PigmeeWorkstationRuntime.enabled() || !owner.level().getServer().isSameThread()
+                || owner.isFakePlayer() || (creativeEntry ? !owner.isCreative() : !owner.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))) {
             throw new IllegalStateException("Only a real administrator may use the experimental activation entry");
         }
-        if (!level.hasChunkAt(pos) || !level.mayInteract(owner, pos) || !owner.canInteractWithBlock(pos, 0)) {
+        if (!level.hasChunkAt(pos) || !level.mayInteract(owner, pos) || !owner.isWithinBlockInteractionRange(pos, 0)) {
             throw new IllegalStateException("Activation target is unloaded, protected or out of reach");
         }
         var source = level.getBlockState(pos);
         PigmeeVariant variant = PigmeeVariant.fromBlock(source);
         if (variant == null) throw new IllegalArgumentException("Target is not one of the three workstation Pigmees");
         var feet = Vec3.atBottomCenterOf(pos.above());
-        if (pos.getY() + 3 >= level.getMaxBuildHeight() || !level.getWorldBorder().isWithinBounds(pos)
+        if (pos.getY() + 3 >= level.getMaxY() + 1 || !level.getWorldBorder().isWithinBounds(pos)
                 || !level.noCollision(new AABB(feet.x - .3, feet.y, feet.z - .3, feet.x + .3, feet.y + 1.8, feet.z + .3))) {
             throw new IllegalStateException("No safe player-sized activation space above Fumo");
         }
-        if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, source, owner)).isCanceled()) {
+        if (NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(level, pos, source, owner)).isCanceled()) {
             throw new IllegalStateException("Activation denied by block protection event");
         }
         // Event handlers can change the source. Never overwrite that change.
         if (!level.getBlockState(pos).equals(source)) throw new IllegalStateException("Activation source changed");
         var be = level.getBlockEntity(pos);
         CompoundTag sourceData = be == null ? new CompoundTag() : be.saveWithFullMetadata(level.registryAccess());
-        var manager = PigmeeWorkstationRuntime.manager(owner.server);
+        var manager = PigmeeWorkstationRuntime.manager(owner.level().getServer());
         Direction facing = source.getValue(FumoBlock.FACING);
         var record = manager.prepare(owner.getUUID(), level, feet, facing.toYRot(), variant);
         CompoundTag origin = new CompoundTag();
-        origin.putString("Dimension", level.dimension().location().toString());
+        origin.putString("Dimension", level.dimension().identifier().toString());
         origin.putLong("Pos", pos.asLong());
         origin.putString("Block", variant.blockId().toString());
         origin.put("BlockEntity", sourceData.copy());
         record.origin = origin;
-        if (sourceData.contains("CustomName", net.minecraft.nbt.Tag.TAG_STRING)) {
-            record.playerData.putString("CustomName", sourceData.getString("CustomName"));
+        if (sourceData.getString("CustomName").isPresent()) {
+            record.playerData.putString("CustomName", sourceData.getStringOr("CustomName", ""));
         }
         var replacement = source.getFluidState().createLegacyBlock();
         boolean removed = false;
@@ -76,7 +75,7 @@ public final class PigmeeFumoActivation {
             if (removed && level.getBlockState(pos).equals(replacement) && manager.active(record.id) == null) {
                 level.setBlock(pos, source, Block.UPDATE_ALL);
                 var restored = level.getBlockEntity(pos);
-                if (restored != null) restored.loadWithComponents(sourceData, level.registryAccess());
+                if (restored != null) restored.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(sourceData, level.registryAccess()));
             }
             throw failed;
         }

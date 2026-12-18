@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -99,14 +98,14 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
         var pos = new BlockPos.MutableBlockPos();
         var ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         var surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
-        for (int y = Math.max(getMinY(), chunk.getMinBuildHeight());
-                y <= PigmeeDimensionLayout.SURFACE_Y && y < chunk.getMaxBuildHeight(); y++) {
+        for (int y = Math.max(getMinY(), chunk.getMinY());
+                y <= PigmeeDimensionLayout.SURFACE_Y && y < chunk.getMaxY() + 1; y++) {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     BlockState block = y == PigmeeDimensionLayout.SURFACE_Y ? surfaceAt(snapshot, x, z)
                             : y < getMinY() + PigmeeDimensionLayout.STONE_LAYERS
                                     ? Blocks.STONE.defaultBlockState() : Blocks.DIRT.defaultBlockState();
-                    chunk.setBlockState(pos.set(x, y, z), block, false);
+                    chunk.setBlockState(pos.set(x, y, z), block, 0);
                     ocean.update(x, y, z, block);
                     surface.update(x, y, z, block);
                 }
@@ -124,23 +123,23 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
     @Override public void spawnOriginalMobs(WorldGenRegion level) {}
     @Override public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {}
     @Override public void applyCarvers(WorldGenRegion level, long seed, RandomState random,
-            BiomeManager biomes, StructureManager structures, ChunkAccess chunk, GenerationStep.Carving step) {}
+            BiomeManager biomes, StructureManager structures, ChunkAccess chunk) {}
 
     @Override
-    public WeightedRandomList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome,
+    public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome,
             StructureManager structures, MobCategory category, BlockPos pos) {
-        return WeightedRandomList.create();
+        return WeightedList.of();
     }
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-        return Math.min(PigmeeDimensionLayout.SPAWN_Y, level.getMaxBuildHeight());
+        return Math.min(PigmeeDimensionLayout.SPAWN_Y, level.getMaxY() + 1);
     }
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        int min = Math.max(getMinY(), level.getMinBuildHeight());
-        int end = Math.min(PigmeeDimensionLayout.SPAWN_Y, level.getMaxBuildHeight());
+        int min = Math.max(getMinY(), level.getMinY());
+        int end = Math.min(PigmeeDimensionLayout.SPAWN_Y, level.getMaxY() + 1);
         var states = new BlockState[Math.max(0, end - min)];
         for (int i = 0; i < states.length; i++) {
             int y = min + i;

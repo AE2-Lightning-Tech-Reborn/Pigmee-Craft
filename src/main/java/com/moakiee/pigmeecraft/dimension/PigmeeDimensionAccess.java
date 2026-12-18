@@ -6,7 +6,6 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
 
 /** Standalone per-dimension ACL (OWNER/ADMIN/USER/BLOCKED, PUBLIC/PRIVATE) without AE2/LT dependencies. */
@@ -85,15 +84,15 @@ public final class PigmeeDimensionAccess {
         }
 
         private static Member create(Player player, AccessLevel level) {
-            return new Member(player.getUUID(), player.getGameProfile().getName(), level);
+            return new Member(player.getUUID(), player.getGameProfile().name(), level);
         }
 
         private static Member read(CompoundTag tag) {
-            return new Member(tag.getUUID("uuid"), tag.getString("name"), AccessLevel.fromId(tag.getByte("level")));
+            return new Member(tag.read("uuid", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), tag.getStringOr("name", ""), AccessLevel.fromId(tag.getByteOr("level", (byte) 0)));
         }
 
         private void write(CompoundTag tag) {
-            tag.putUUID("uuid", uuid);
+            tag.store("uuid", net.minecraft.core.UUIDUtil.CODEC, uuid);
             tag.putString("name", name);
             tag.putByte("level", level.getId());
         }
@@ -234,7 +233,7 @@ public final class PigmeeDimensionAccess {
     public void writeToTag(@Nonnull CompoundTag tag) {
         tag.putInt("id", id);
         tag.putString("name", name);
-        tag.putUUID("owner", ownerUUID);
+        tag.store("owner", net.minecraft.core.UUIDUtil.CODEC, ownerUUID);
         tag.putByte("security", security.getId());
         if (!members.isEmpty()) {
             ListTag list = new ListTag();
@@ -248,14 +247,14 @@ public final class PigmeeDimensionAccess {
     }
 
     public void readFromTag(@Nonnull CompoundTag tag) {
-        id = tag.getInt("id");
-        name = tag.getString("name");
-        ownerUUID = tag.getUUID("owner");
-        security = SecurityLevel.fromId(tag.getByte("security"));
+        id = tag.getIntOr("id", 0);
+        name = tag.getStringOr("name", "");
+        ownerUUID = tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        security = SecurityLevel.fromId(tag.getByteOr("security", (byte) 0));
         members.clear();
-        ListTag list = tag.getList("members", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("members");
         for (int i = 0; i < list.size(); i++) {
-            Member m = Member.read(list.getCompound(i));
+            Member m = Member.read(list.getCompoundOrEmpty(i));
             members.put(m.uuid, m);
         }
     }

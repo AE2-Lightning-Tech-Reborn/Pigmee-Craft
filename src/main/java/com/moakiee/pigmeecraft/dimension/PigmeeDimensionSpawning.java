@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.dimension;
 
 import com.moakiee.pigmeecraft.PigmeeCraft;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -11,9 +11,9 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 public final class PigmeeDimensionSpawning {
     private PigmeeDimensionSpawning() {}
 
-    public static boolean blocks(MobSpawnType reason) {
-        return reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION
-                || reason == MobSpawnType.PATROL || reason == MobSpawnType.STRUCTURE;
+    public static boolean blocks(EntitySpawnReason reason) {
+        return reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION
+                || reason == EntitySpawnReason.PATROL || reason == EntitySpawnReason.STRUCTURE;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

@@ -6,16 +6,12 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.progress.ChunkProgressListener;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,28 +23,22 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 @EventBusSubscriber(modid = PigmeeCraft.MODID)
 public final class PigmeeDimensions {
-    public static final ResourceLocation TYPE = ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee");
+    public static final Identifier TYPE = Identifier.fromNamespaceAndPath("pigmeecraft", "pigmee");
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, PigmeeCraft.MODID);
     static { GENERATORS.register("pigmee", () -> PigmeeChunkGenerator.CODEC); }
 
-    private static final ChunkProgressListener QUIET_PROGRESS = new ChunkProgressListener() {
-        @Override public void updateSpawnPos(ChunkPos pos) {}
-        @Override public void onStatusChange(ChunkPos pos, ChunkStatus status) {}
-        @Override public void start() {}
-        @Override public void stop() {}
-    };
 
     private PigmeeDimensions() {}
 
     public static ResourceKey<Level> key(int id) {
         return ResourceKey.create(Registries.DIMENSION,
-                ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee/" + id));
+                Identifier.fromNamespaceAndPath("pigmeecraft", "pigmee/" + id));
     }
 
     public static boolean isPigmee(Level level) {
-        return level.dimension().location().getNamespace().equals("pigmeecraft")
-                && level.dimension().location().getPath().startsWith("pigmee/");
+        return level.dimension().identifier().getNamespace().equals("pigmeecraft")
+                && level.dimension().identifier().getPath().startsWith("pigmee/");
     }
 
     @SubscribeEvent
@@ -66,20 +56,17 @@ public final class PigmeeDimensions {
         var existing = server.getLevel(key);
         if (existing != null) return existing;
         var registries = server.registryAccess();
-        var type = registries.registryOrThrow(Registries.DIMENSION_TYPE)
-                .getHolderOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, TYPE));
-        var biome = registries.registryOrThrow(Registries.BIOME)
-                .getHolderOrThrow(ResourceKey.create(Registries.BIOME, TYPE));
+        var type = registries.lookupOrThrow(Registries.DIMENSION_TYPE)
+                .getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, TYPE));
+        var biome = registries.lookupOrThrow(Registries.BIOME)
+                .getOrThrow(ResourceKey.create(Registries.BIOME, TYPE));
         var generator = new PigmeeChunkGenerator(biome, entry.even(), entry.palette().frame(), entry.palette().center(), entry.palette().cells());
         var accessor = (PigmeeDimensionServerAccessor) server;
         var levelData = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());
         var level = new ServerLevel(server, accessor.pigmeecraft$pigmeeExecutor(), accessor.pigmeecraft$pigmeeStorageSource(),
-                levelData, key, new LevelStem(type, generator), QUIET_PROGRESS, false,
-                BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false,
-                server.overworld().getRandomSequences());
-        level.getWorldBorder().applySettings(server.overworld().getWorldBorder().createSettings());
-        server.overworld().getWorldBorder().addListener(
-                new BorderChangeListener.DelegateBorderChangeListener(level.getWorldBorder()));
+                levelData, key, new LevelStem(type, generator), false,
+                BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
+        level.getDataStorage().set(net.minecraft.world.level.border.WorldBorder.TYPE, server.overworld().getWorldBorder());
         server.forgeGetWorldMap().put(key, level);
         server.markWorldsDirty();
         PigmeeDimensionData.get(server).markGenerated(entry);

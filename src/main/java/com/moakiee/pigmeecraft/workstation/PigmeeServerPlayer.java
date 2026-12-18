@@ -5,7 +5,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
-import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -15,11 +14,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 
 /** A server-owned body, not a logged-in user or NeoForge's inert FakePlayer. */
 public final class PigmeeServerPlayer extends ServerPlayer {
@@ -30,7 +27,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     private boolean deathSettled;
     private boolean processingDeath;
     private boolean deactivationRequested;
-    private net.minecraft.resources.ResourceLocation deathDimension;
+    private net.minecraft.resources.Identifier deathDimension;
     private Vec3 deathPosition;
     private Component deathReason;
     private Component deathName;
@@ -64,16 +61,13 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     public boolean isFakePlayer() { return true; }
 
     @Override
-    protected int getPermissionLevel() { return 0; }
+    public net.minecraft.server.permissions.PermissionSet permissions() { return net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS; }
 
     @Override
     public int requestedViewDistance() { return 2; }
 
     @Override
-    public boolean canChangeDimensions(Level from, Level to) { return false; }
-
-    @Override
-    public Entity changeDimension(DimensionTransition transition) { return null; }
+    public ServerPlayer teleport(TeleportTransition transition) { return null; }
 
     /** Bounded diagnostic input. No intention survives stop/start or a server restart. */
     public void walkFor(int ticks) {
@@ -112,7 +106,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         setSprinting((controlFlags & 64) != 0 && zza > 0);
         doTick();
         bodyTicks++;
-        serverLevel().getChunkSource().move(this);
+        level().getChunkSource().move(this);
     }
 
     @Override
@@ -134,7 +128,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
             // Vanilla sets lastDeathLocation only after the cancellable death hook and drops.
             deathSettled = getLastDeathLocation().isPresent() && isDeadOrDying();
             if (deathSettled) {
-                deathDimension = getLastDeathLocation().orElseThrow().dimension().location();
+                deathDimension = getLastDeathLocation().orElseThrow().dimension().identifier();
                 deathPosition = position();
                 deathReason = reason; deathName = name; deathTime = time;
             }
@@ -154,27 +148,27 @@ public final class PigmeeServerPlayer extends ServerPlayer {
         closeContainer();
         getAdvancements().stopListening();
         getTextFilter().leave();
-        serverLevel().removePlayerImmediately(this, RemovalReason.UNLOADED_WITH_PLAYER);
+        level().removePlayerImmediately(this, RemovalReason.UNLOADED_WITH_PLAYER);
     }
 
     /** No socket, login, keepalive, input packet dispatch, or queued outgoing packets. */
     private static final class LocalListener extends ServerGamePacketListenerImpl {
         LocalListener(PigmeeServerPlayer player) {
-            super(player.server, new LocalConnection(), player,
+            super(player.level().getServer(), new LocalConnection(), player,
                     CommonListenerCookie.createInitial(player.getGameProfile(), false));
         }
 
         @Override public void tick() { }
         @Override public void send(Packet<?> packet) { }
-        @Override public void send(Packet<?> packet, PacketSendListener listener) { }
+        @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { }
         @Override public void disconnect(Component reason) { player.discard(); }
         @Override public void disconnect(DisconnectionDetails details) { player.discard(); }
     }
 
-    private static final class LocalConnection extends Connection {
+    private static final class LocalConnection extends net.minecraft.network.Connection {
         LocalConnection() { super(PacketFlow.SERVERBOUND); }
         @Override public void send(Packet<?> packet) { }
-        @Override public void send(Packet<?> packet, PacketSendListener listener) { }
-        @Override public void send(Packet<?> packet, PacketSendListener listener, boolean flush) { }
+        @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { }
+        @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) { }
     }
 }

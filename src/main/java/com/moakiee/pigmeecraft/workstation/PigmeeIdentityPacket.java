@@ -4,12 +4,12 @@ import java.util.UUID;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Server-authored visual identity only. Never grants ownership or control. */
 public record PigmeeIdentityPacket(UUID id, int variant) implements CustomPacketPayload {
-    public static final Type<PigmeeIdentityPacket> TYPE = new Type<>(ResourceLocation.parse("pigmeecraft:pigmee_identity"));
+    public static final Type<PigmeeIdentityPacket> TYPE = new Type<>(Identifier.parse("pigmeecraft:pigmee_identity"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PigmeeIdentityPacket> STREAM_CODEC =
             StreamCodec.ofMember((value, buf) -> { buf.writeUUID(value.id); buf.writeVarInt(value.variant); },
                     buf -> new PigmeeIdentityPacket(buf.readUUID(), buf.readVarInt()));

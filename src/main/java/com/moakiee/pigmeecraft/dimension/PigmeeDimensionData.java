@@ -12,7 +12,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -68,36 +67,39 @@ public final class PigmeeDimensionData extends SavedData {
         public static Entry load(CompoundTag tag) {
             var access = new PigmeeDimensionAccess();
             access.readFromTag(tag);
-            var kind = PigmeeDimensionKind.load(tag.getString("Kind"), tag.getBoolean("Even"));
-            var frame = PigmeeDimensionMaterials.resolve(tag.getString("Frame"), PigmeeDimensionMaterials.defaultFrame());
-            var center = PigmeeDimensionMaterials.resolve(tag.getString("Center"), PigmeeDimensionMaterials.defaultCenter());
+            var kind = PigmeeDimensionKind.load(tag.getStringOr("Kind", ""), tag.getBooleanOr("Even", false));
+            var frame = PigmeeDimensionMaterials.resolve(tag.getStringOr("Frame", ""), PigmeeDimensionMaterials.defaultFrame());
+            var center = PigmeeDimensionMaterials.resolve(tag.getStringOr("Center", ""), PigmeeDimensionMaterials.defaultCenter());
             java.util.List<net.minecraft.world.level.block.state.BlockState> cells = java.util.List.of();
             if (kind == PigmeeDimensionKind.CUSTOM) {
-                if (tag.contains("CellIndices", Tag.TAG_BYTE_ARRAY)) cells = PigmeeDimensionPattern.decode(tag.getByteArray("CellIndices"));
+                if (tag.getByteArray("CellIndices").isPresent()) cells = PigmeeDimensionPattern.decode(tag.getByteArray("CellIndices").orElseThrow());
                 else {
-                    var saved = tag.getList("Cells", Tag.TAG_STRING);
+                    var saved = tag.getListOrEmpty("Cells");
                     cells = saved.size() == PigmeeDimensionPattern.CELL_COUNT
-                            ? saved.stream().map(value -> PigmeeDimensionMaterials.resolve(value.getAsString(), PigmeeDimensionMaterials.floor())).toList()
+                            ? saved.stream().map(value -> PigmeeDimensionMaterials.resolve(value.asString().orElse(""), PigmeeDimensionMaterials.floor())).toList()
                             : PigmeeDimensionPattern.template(false, frame, center);
                 }
             }
             var entry = new Entry(access, kind, new PigmeeChunkGenerator.Palette(frame, center, cells));
-            entry.generated = tag.getBoolean("Generated");
+            entry.generated = tag.getBooleanOr("Generated", false);
             return entry;
         }
     }
 
     public static PigmeeDimensionData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(PigmeeDimensionData::new, PigmeeDimensionData::load), NAME);
+                new net.minecraft.world.level.saveddata.SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace(NAME),
+                        level -> com.moakiee.pigmeecraft.util.PigmeeValueIo.loadLegacySavedData(level, NAME, PigmeeDimensionData::new, PigmeeDimensionData::load), level -> CompoundTag.CODEC.xmap(
+                                tag -> load(tag, level.registryAccess()),
+                                data -> data.save(new CompoundTag(), level.registryAccess()))));
     }
 
     public static PigmeeDimensionData load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new PigmeeDimensionData();
-        data.nextId = Math.max(1, tag.getInt("NextId"));
-        var list = tag.getList("Dimensions", Tag.TAG_COMPOUND);
+        data.nextId = Math.max(1, tag.getIntOr("NextId", 0));
+        var list = tag.getListOrEmpty("Dimensions");
         for (int i = 0; i < list.size(); i++) {
-            var entry = Entry.load(list.getCompound(i));
+            var entry = Entry.load(list.getCompoundOrEmpty(i));
             if (entry.id() > 0) {
                 data.entries.put(entry.id(), entry);
                 data.nextId = Math.max(data.nextId, Math.addExact(entry.id(), 1));
@@ -142,7 +144,7 @@ public final class PigmeeDimensionData extends SavedData {
         entry.access.setName(name.strip());
         entry.access.setSecurity(shared ? PigmeeDimensionAccess.SecurityLevel.PUBLIC : PigmeeDimensionAccess.SecurityLevel.PRIVATE);
         entry.palette = palette;
-        var level = actor.server.getLevel(PigmeeDimensions.key(id));
+        var level = actor.level().getServer().getLevel(PigmeeDimensions.key(id));
         if (level != null && level.getChunkSource().getGenerator() instanceof PigmeeChunkGenerator generator) {
             generator.setPalette(palette);
         }
@@ -166,7 +168,6 @@ public final class PigmeeDimensionData extends SavedData {
         setDirty();
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("NextId", nextId);
         var list = new ListTag();

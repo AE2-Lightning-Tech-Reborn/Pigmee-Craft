@@ -16,7 +16,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,15 +41,15 @@ public final class PigmeeActorManager {
     PigmeeActorManager(MinecraftServer server) {
         this.server = server;
         Path data = server.getWorldPath(LevelResource.ROOT).resolve("data");
-        savePath = data.resolve(PigmeeActorStore.KEY + ".dat");
+        savePath = data.resolve("minecraft").resolve(PigmeeActorStore.KEY + ".dat");
         runningMarker = data.resolve(PigmeeActorStore.KEY + ".running");
         var storage = server.overworld().getDataStorage();
-        var loaded = storage.get(PigmeeActorStore.FACTORY, PigmeeActorStore.KEY);
+        var loaded = storage.get(PigmeeActorStore.TYPE);
         if (loaded == null && Files.exists(savePath)) {
             throw new IllegalStateException("Unreadable Pigmee save; refusing to overwrite " + savePath);
         }
-        store = loaded == null ? new PigmeeActorStore() : loaded;
-        if (loaded == null) storage.set(PigmeeActorStore.KEY, store);
+        store = loaded == null ? PigmeeActorStore.TYPE.factory().create(server.overworld()) : loaded;
+        if (loaded == null) storage.set(PigmeeActorStore.TYPE, store);
         if (Files.exists(runningMarker)) {
             // Includes dormant records: one could have been activated since the last disk save.
             for (var record : store.records.values()) {
@@ -78,7 +78,7 @@ public final class PigmeeActorManager {
         UUID id;
         do { id = UUID.randomUUID(); } while (id.equals(owner) || store.records.containsKey(id));
         PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, owner, variant);
-        actor.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+        actor.snapTo(pos.x, pos.y, pos.z, yaw, 0);
         actor.setGameMode(variant.gameType());
         if (actor.gameMode.getGameModeForPlayer() != variant.gameType()) {
             actor.getAdvancements().stopListening();
@@ -86,9 +86,9 @@ public final class PigmeeActorManager {
             throw new IllegalStateException("Game mode change denied by native hook");
         }
         var record = new PigmeeActorStore.Record(id, owner, variant, PigmeeActorStore.State.DORMANT,
-                actor.saveWithoutId(new CompoundTag()));
+                com.moakiee.pigmeecraft.util.PigmeeValueIo.saveEntity(actor));
         var principal = server.getPlayerList().getPlayer(owner);
-        record.ownerName = principal == null ? owner.toString() : principal.getGameProfile().getName();
+        record.ownerName = principal == null ? owner.toString() : principal.getGameProfile().name();
         store.records.put(id, record);
         actor.getAdvancements().stopListening();
         actor.getTextFilter().leave();
@@ -110,13 +110,13 @@ public final class PigmeeActorManager {
         }
         if (server.getPlayerList().getPlayer(id) != null) throw new IllegalStateException("UUID in login list");
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION,
-                ResourceLocation.parse(record.playerData.getString("Dimension"))));
+                Identifier.parse(record.playerData.getStringOr("Dimension", ""))));
         if (level == null) throw new IllegalStateException("Saved dimension unavailable");
         if (record.origin != null) {
             ServerLevel originLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION,
-                    ResourceLocation.parse(record.origin.getString("Dimension"))));
+                    Identifier.parse(record.origin.getStringOr("Dimension", ""))));
             if (originLevel == null || PigmeeVariant.fromBlock(originLevel.getBlockState(
-                    BlockPos.of(record.origin.getLong("Pos")))) != null) {
+                    BlockPos.of(record.origin.getLongOr("Pos", 0L)))) != null) {
                 record.state = PigmeeActorStore.State.QUARANTINED;
                 record.diagnostic = "Activation source still present or dimension missing; inspect before recovery";
                 store.setDirty();
@@ -124,7 +124,7 @@ public final class PigmeeActorManager {
             }
         }
         PigmeeServerPlayer actor = new PigmeeServerPlayer(level, id, record.owner, record.variant);
-        actor.load(record.playerData.copy());
+        actor.load(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(record.playerData.copy(), actor.registryAccess()));
         if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
         actor.setGameMode(record.variant.gameType());
         if (actor.gameMode.getGameModeForPlayer() != record.variant.gameType()) {
@@ -210,7 +210,7 @@ public final class PigmeeActorManager {
         boolean first = record.death == null;
         if (first) {
             var owner = server.getPlayerList().getPlayer(record.owner);
-            if (owner != null) record.ownerName = owner.getGameProfile().getName();
+            if (owner != null) record.ownerName = owner.getGameProfile().name();
             record.death = actor.confirmedDeath(record.ownerName.isEmpty() ? record.owner.toString() : record.ownerName);
         }
         // Tombstone and release before notification; a send failure cannot repeat native drops.
@@ -248,11 +248,11 @@ public final class PigmeeActorManager {
 
     void finishedStopping() {
         if (cleanSnapshot == null || !store.writable()) return;
-        IOUtilities.waitUntilIOWorkerComplete();
+
         try {
             // SavedData reports write failures only in logs. Read back before releasing the guard.
             CompoundTag disk = NbtIo.readCompressed(savePath, NbtAccounter.unlimitedHeap());
-            if (cleanSnapshot.equals(disk.getCompound("data"))) Files.deleteIfExists(runningMarker);
+            if (cleanSnapshot.equals(disk.getCompoundOrEmpty("data"))) Files.deleteIfExists(runningMarker);
         } catch (IOException failure) {
             // Keep the guard. Recovery remains quarantined rather than restoring stale inventory.
             com.mojang.logging.LogUtils.getLogger().error("Pigmee clean save could not be verified", failure);

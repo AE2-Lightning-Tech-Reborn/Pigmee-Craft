@@ -15,13 +15,13 @@ final class PigmeeNativeActions {
 
     static String perform(PigmeeServerPlayer actor, int action, int slot, java.util.function.BooleanSupplier current) {
         if (action == SELECT_SLOT) {
-            if (actor.getInventory().selected != slot && actor.getUsedItemHand() == InteractionHand.MAIN_HAND) actor.stopUsingItem();
-            actor.getInventory().selected = slot;
+            if (actor.getInventory().getSelectedSlot() != slot && actor.getUsedItemHand() == InteractionHand.MAIN_HAND) actor.stopUsingItem();
+            actor.getInventory().setSelectedSlot(slot);
             return "selected";
         }
         if (action == RELEASE_USE) { actor.releaseUsingItem(); return "released"; }
         if (actor.isUsingItem()) return "busy";
-        var level = actor.serverLevel();
+        var level = actor.level();
         double reach = Math.min(6, action == ATTACK ? actor.entityInteractionRange() : actor.blockInteractionRange());
         if (!Double.isFinite(reach) || reach <= 0) return "out_of_reach";
         var from = actor.getEyePosition();
@@ -39,7 +39,7 @@ final class PigmeeNativeActions {
                     actor.getBoundingBox().expandTowards(to.subtract(from)).inflate(1),
                     entity -> entity instanceof LivingEntity && entity != actor && entity.isAlive()
                             && !entity.isSpectator() && entity.isPickable(), from.distanceToSqr(hit.getLocation()));
-            if (target == null || !actor.canInteractWithEntity(target.getEntity().getBoundingBox(), 0)
+            if (target == null || !actor.isWithinEntityInteractionRange(target.getEntity().getBoundingBox(), 0)
                     || !level.getWorldBorder().isWithinBounds(target.getEntity().blockPosition())) return "no_target";
             if (!actor.getMainHandItem().isItemEnabled(level.enabledFeatures())) return "blocked";
             if (actor.getAttackStrengthScale(0) < 1) return "cooldown";
@@ -54,7 +54,7 @@ final class PigmeeNativeActions {
         if (hit.getType() == HitResult.Type.BLOCK) {
             var pos = hit.getBlockPos();
             var adjacent = pos.relative(hit.getDirection());
-            if (!actor.canInteractWithBlock(pos, 0) || !level.mayInteract(actor, pos)
+            if (!actor.isWithinBlockInteractionRange(pos, 0) || !level.mayInteract(actor, pos)
                     || !level.mayInteract(actor, adjacent) || !level.getWorldBorder().isWithinBounds(pos)
                     || !level.getWorldBorder().isWithinBounds(adjacent) || level.isOutsideBuildHeight(pos)) return "blocked";
             result = actor.gameMode.useItemOn(actor, level, stack, hand, hit);
@@ -65,7 +65,7 @@ final class PigmeeNativeActions {
             if (!stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures()))
                 result = actor.gameMode.useItem(actor, level, stack, hand);
         }
-        if (result.shouldSwing()) actor.swing(hand, true);
+        if (result instanceof InteractionResult.Success success && success.swingSource() != InteractionResult.SwingSource.NONE) actor.swing(hand, true);
         // Container forwarding needs its own menu/session contract; never leave an invisible open menu.
         if (actor.containerMenu != actor.inventoryMenu) { actor.closeContainer(); return "container_unavailable"; }
         return result.consumesAction() ? "used" : "blocked";

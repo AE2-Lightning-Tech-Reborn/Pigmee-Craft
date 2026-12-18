@@ -73,14 +73,14 @@ public final class PigmeeWorkstationRuntime {
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (enabled() && event.getEntity() instanceof ServerPlayer viewer && !viewer.isFakePlayer()) {
-            manager(viewer.server).informViewer(viewer);
+            manager(viewer.level().getServer()).informViewer(viewer);
         }
     }
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            var manager = MANAGERS.get(player.server);
+            var manager = MANAGERS.get(player.level().getServer());
             if (manager != null) manager.controls().releaseOwner(player);
         }
     }
@@ -88,7 +88,7 @@ public final class PigmeeWorkstationRuntime {
     @SubscribeEvent
     public static void beforeDimensionTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.getDimension().equals(player.level().dimension())) {
-            var manager = MANAGERS.get(player.server);
+            var manager = MANAGERS.get(player.level().getServer());
             if (manager != null) manager.controls().releaseOwner(player);
         }
     }
@@ -96,12 +96,12 @@ public final class PigmeeWorkstationRuntime {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent event) {
         if (!enabled()) return;
-        var root = Commands.literal("pigmee_p0").requires(source -> source.hasPermission(2));
+        var root = Commands.literal("pigmee_p0").requires(source -> source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER));
         root.then(Commands.literal("create").executes(context -> {
             var source = context.getSource();
             var owner = source.getPlayerOrException();
             if (owner.isFakePlayer()) return 0;
-            var actor = manager(source.getServer()).create(owner.getUUID(), owner.serverLevel(),
+            var actor = manager(source.getServer()).create(owner.getUUID(), owner.level(),
                     owner.position().add(0, 0, 2), owner.getYRot());
             source.sendSuccess(() -> Component.literal("P0 survival body: " + actor.getUUID()), false);
             return 1;

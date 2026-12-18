@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,13 +54,13 @@ public final class PigmeeDimensionMaterials {
         return PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.PINK).get().defaultBlockState();
     }
 
-    public static ResourceLocation id(BlockState state) {
+    public static Identifier id(BlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock());
     }
 
     public static BlockState resolve(String id, BlockState fallback) {
-        var key = ResourceLocation.tryParse(id);
-        var block = key == null ? null : BuiltInRegistries.BLOCK.get(key);
+        var key = Identifier.tryParse(id);
+        var block = key == null ? null : BuiltInRegistries.BLOCK.getValue(key);
         return accepts(block) ? block.defaultBlockState() : fallback;
     }
 }
