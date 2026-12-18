@@ -5,7 +5,7 @@ import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.Variant;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 
 public final class PigmeeSmithing {
     private static final TagKey<Item> ANVIL_TEMPLATES = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("anvilcraft", "templates"));
+            Identifier.fromNamespaceAndPath("anvilcraft", "templates"));
     private static final String ROYAL_UPGRADE = "royal_steel_upgrade_smithing_template";
     private static final List<String> DEFAULT_TRANSCENDENT_UPGRADES = List.of(
             ROYAL_UPGRADE, "ember_metal_upgrade_smithing_template", "frost_metal_upgrade_smithing_template");
@@ -27,8 +27,8 @@ public final class PigmeeSmithing {
     public static boolean bindTemplate(ItemStack pigmee, ItemStack template, Level level) {
         if (template.isEmpty() || template.getItem() instanceof AnvilPigmeeItem) return false;
         boolean supported = template.getItem() instanceof SmithingTemplateItem || template.is(ANVIL_TEMPLATES)
-                || level.getRecipeManager().getAllRecipesFor(RecipeType.SMITHING).stream()
-                        .anyMatch(holder -> holder.value().isTemplateIngredient(template));
+                || level instanceof ServerLevel && ((ServerLevel) level).recipeAccess().recipeMap().byType(RecipeType.SMITHING).stream()
+                        .anyMatch(holder -> holder.value().templateIngredient().filter(ingredient -> ingredient.test(template)).isPresent());
         if (supported) PigmeeStackData.setTemplate(pigmee, template);
         return supported;
     }
@@ -65,10 +65,10 @@ public final class PigmeeSmithing {
     public static boolean consumesTemplate(Player player, ItemStack template, RecipeHolder<?> recipe) {
         if (!PigmeeStackData.is(template, Variant.TRANSCENDENT)) return true;
         if (!(player.level() instanceof ServerLevel level) || recipe == null) return false;
-        ResourceLocation id = recipe.id();
+        Identifier id = recipe.id().identifier();
         boolean anvilRecipe = id.getNamespace().equals("anvilcraft") || id.getNamespace().equals("anvilcraft_pigsplus")
                 || id.getNamespace().equals(PigmeeCraft.MODID) && id.getPath().startsWith("anvilcraft/");
         int chance = PigmeeStackData.consumptionPercent(template);
-        return !anvilRecipe && chance > 0 && level.random.nextInt(100) < chance;
+        return !anvilRecipe && chance > 0 && level.getRandom().nextInt(100) < chance;
     }
 }

@@ -133,7 +133,7 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
                 var pos = blockEntity.getBlockPos();
                 level.sendParticles(ParticleTypes.POOF, pos.getX() + .5, pos.getY() + .6,
                         pos.getZ() + .5, 8, .25, .25, .25, .02);
-                level.playSound(null, pos, SoundEvents.PIG_DEATH, SoundSource.BLOCKS, .5F, 1.2F);
+                level.playSound(null, pos, SoundEvents.PIG_SOUNDS.get(net.minecraft.world.entity.animal.pig.PigSoundVariants.SoundSet.CLASSIC).adultSounds().deathSound().value(), SoundSource.BLOCKS, .5F, 1.2F);
             }
         }
         if (contentsChanged) grid.getStorageService().invalidateCache();
@@ -160,10 +160,10 @@ public final class AdvancedPigmeeCellService implements IGridService, IGridServi
 
     private static boolean advanceClock(ItemStack stack, long gameTime) {
         var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        var clock = data.getCompound(CLOCK);
+        var clock = data.getCompoundOrEmpty(CLOCK);
         // A grid split/merge can move the same host between services within the same server tick.
-        if (clock.contains("LastTick") && clock.getLong("LastTick") == gameTime) return false;
-        int ticks = Math.max(0, Math.min(19, clock.getInt("ActiveTicks"))) + 1;
+        if (clock.contains("LastTick") && clock.getLongOr("LastTick", 0L) == gameTime) return false;
+        int ticks = Math.max(0, Math.min(19, clock.getIntOr("ActiveTicks", 0))) + 1;
         clock.putLong("LastTick", gameTime);
         clock.putInt("ActiveTicks", ticks % 20);
         data.put(CLOCK, clock);

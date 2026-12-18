@@ -20,7 +20,7 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.monster.piglin.Piglin;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
@@ -107,10 +107,10 @@ public final class AnvilPigmeeEffects {
                 || biome.is(BiomeTags.IS_JUNGLE))) {
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, true, false));
         }
-        if (biome.value().getPrecipitationAt(player.blockPosition()) == Biome.Precipitation.SNOW
+        if (biome.value().getPrecipitationAt(player.blockPosition(), player.level().getSeaLevel()) == Biome.Precipitation.SNOW
                 && carries(player, PigmeeStackData::frost)) {
             player.hurt(player.damageSources().magic(), 1.0F);
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, true, false));
+            player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 0, true, false));
         }
     }
 
@@ -145,7 +145,7 @@ public final class AnvilPigmeeEffects {
 
         ItemEntity wanted = brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_WANTED_ITEM).orElse(null);
         if (wanted != null && wanted.isAlive() && PigmeeStackData.is(wanted.getItem(), Variant.EMBER)
-                && piglin.wantsToPickUp(wanted.getItem())) {
+                && piglin.level() instanceof ServerLevel level && piglin.wantsToPickUp(level, wanted.getItem())) {
             brain.setMemoryWithExpiry(MemoryModuleType.ADMIRING_ITEM, true, PIGLIN_ADMIRATION_TICKS);
         }
     }
@@ -170,11 +170,11 @@ public final class AnvilPigmeeEffects {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void repairArmor(LivingDamageEvent.Post event) {
         LivingEntity entity = event.getEntity();
-        if (event.getNewDamage() <= 0 || !event.getSource().is(DamageTypeTags.IS_FIRE)
+        if (event.getInflictedDamage() <= 0 || !event.getSource().is(DamageTypeTags.IS_FIRE)
                 || !wears(entity, PigmeeStackData::ember)) return;
 
         long now = entity.level().getGameTime();
-        if (now < entity.getPersistentData().getLong(NEXT_REPAIR)) return;
+        if (now < entity.getPersistentData().getLongOr(NEXT_REPAIR, 0L)) return;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack armor = entity.getItemBySlot(slot);
             if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR && armor.isDamaged()) {
@@ -217,7 +217,7 @@ public final class AnvilPigmeeEffects {
             target.igniteForSeconds(4.0F);
         } else if (target.canFreeze() && !wearsFrost(target)) {
             target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze()));
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60));
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60));
         }
     }
 
@@ -231,7 +231,7 @@ public final class AnvilPigmeeEffects {
                     level.removeBlock(pos, false);
                 } else if (state.is(Blocks.ICE) || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE)
                         || state.is(Blocks.FROSTED_ICE)) {
-                    level.setBlockAndUpdate(pos, (level.dimensionType().ultraWarm() ? Blocks.AIR : Blocks.WATER).defaultBlockState());
+                    level.setBlockAndUpdate(pos, (level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, pos) ? Blocks.AIR : Blocks.WATER).defaultBlockState());
                 }
             } else if (state.is(Blocks.WATER)) {
                 level.setBlockAndUpdate(pos, Blocks.ICE.defaultBlockState());

@@ -2,7 +2,7 @@ package com.moakiee.pigmeecraft.integration.ae2;
 
 import com.moakiee.pigmeecraft.menu.PigmeeSynthesisStationMenu;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
-import tamaized.ae2jeiintegration.integration.modules.jei.transfer.UseCraftingRecipeTransfer;
+import appeng.client.integrations.jei.transfer.UseCraftingRecipeTransfer;
 
 public final class Ae2JeiIntegration {
     public static void transferHandlers(IRecipeTransferRegistration registration) {

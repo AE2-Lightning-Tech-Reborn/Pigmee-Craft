@@ -134,9 +134,9 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
 
     /** Deadlines live on the Pigmee so retrieval, demolition and re-insertion cannot reset the cycle. */
     private void readLureSchedule() {
-        var cycle = pigmee.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(LURE_DATA);
-        lureWorkEndsAt = cycle.getLong("WorkEndsAt");
-        lureStrikeEndsAt = cycle.getLong("StrikeEndsAt");
+        var cycle = pigmee.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompoundOrEmpty(LURE_DATA);
+        lureWorkEndsAt = cycle.getLongOr("WorkEndsAt", 0L);
+        lureStrikeEndsAt = cycle.getLongOr("StrikeEndsAt", 0L);
         if (lureWorkEndsAt <= 0 || lureStrikeEndsAt <= lureWorkEndsAt) {
             lureWorkEndsAt = lureStrikeEndsAt = 0;
         }
@@ -226,9 +226,9 @@ public final class RunningWheelBlockEntity extends GeneratingKineticBlockEntity 
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        pigmee = ItemStack.parseOptional(registries, tag.getCompound("Pigmee"));
-        boost = hasPigmee() ? WheelBoost.read(tag.getString("Boost")) : WheelBoost.NONE;
-        boostEndsAt = boost == WheelBoost.NONE ? 0 : tag.getLong("BoostEndsAt");
+        pigmee = ItemStack.parseOptional(registries, tag.getCompoundOrEmpty("Pigmee"));
+        boost = hasPigmee() ? WheelBoost.read(tag.getStringOr("Boost", "")) : WheelBoost.NONE;
+        boostEndsAt = boost == WheelBoost.NONE ? 0 : tag.getLongOr("BoostEndsAt", 0L);
         readLureSchedule();
         if (lureStrikeEndsAt == 0 && (boost == WheelBoost.LURED || boost == WheelBoost.STRIKE)) {
             boost = WheelBoost.NONE;

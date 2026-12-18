@@ -24,13 +24,13 @@ abstract class PigmeePiglinAiMixin {
     }
 
     @Inject(method = "pickUpItem", at = @At("HEAD"), cancellable = true)
-    private static void pigmeecraft$wearEmberPigmee(Piglin piglin, ItemEntity item, CallbackInfo ci) {
+    private static void pigmeecraft$wearEmberPigmee(net.minecraft.server.level.ServerLevel level, Piglin piglin, ItemEntity item, CallbackInfo ci) {
         if (!PigmeeStackData.is(item.getItem(), Variant.EMBER)) return;
         ItemStack previous = piglin.getItemBySlot(EquipmentSlot.HEAD);
         if (!PigmeeStackData.is(previous, Variant.EMBER)) {
             piglin.onItemPickup(item);
             piglin.take(item, 1);
-            if (!previous.isEmpty()) piglin.dropPreservedEquipment(stack -> stack == previous);
+            if (!previous.isEmpty()) piglin.dropPreservedEquipment(level, stack -> stack == previous);
             piglin.setItemSlot(EquipmentSlot.HEAD, item.getItem().split(1));
             piglin.setGuaranteedDrop(EquipmentSlot.HEAD);
             if (item.getItem().isEmpty()) item.discard();

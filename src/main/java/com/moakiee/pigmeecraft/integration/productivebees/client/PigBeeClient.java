@@ -13,6 +13,12 @@ public final class PigBeeClient {
 
     private PigBeeClient() {}
 
+    public static void registerModifiers(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier(ProductiveBeeRenderer.class, (bee, state) -> state.setRenderData(
+                PigBeeRenderLayer.TYPE, bee instanceof cy.jdkdigital.productivebees.common.entity.bee.ConfigurableBee configurable
+                        ? configurable.getBeeType() : null));
+    }
+
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LAYER, PigBeeGeometry::createBodyLayer);
     }

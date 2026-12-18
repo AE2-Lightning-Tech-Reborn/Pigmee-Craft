@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.mixin.anvilcraft;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.Variant;
@@ -9,10 +10,9 @@ import dev.dubhe.anvilcraft.inventory.AdjacentSmithingMenu;
 import dev.dubhe.anvilcraft.inventory.EmberSmithingMenu;
 import dev.dubhe.anvilcraft.recipe.multiple.BaseMultipleToOneSmithingRecipe;
 import java.util.List;
-import java.util.function.Predicate;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition.Builder;
+import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,11 +25,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = EmberSmithingMenu.class, remap = false)
 abstract class AnvilEmberMenuMixin extends AdjacentSmithingMenu {
     @Shadow @Final private List<RecipeHolder<BaseMultipleToOneSmithingRecipe>> recipes;
-
     @Shadow public abstract int getInputSize();
 
-    protected AnvilEmberMenuMixin(MenuType<?> type, int containerId, Inventory inventory, ContainerLevelAccess access) {
-        super(type, containerId, inventory, access);
+    protected AnvilEmberMenuMixin(MenuType<?> type, int id, Inventory inventory, ContainerLevelAccess access, ItemCombinerMenuSlotDefinition slots) {
+        super(type, id, inventory, access, slots);
     }
 
     @WrapOperation(method = {"getInputSize", "canCreateResult"}, at = @At(value = "INVOKE",
@@ -38,20 +37,11 @@ abstract class AnvilEmberMenuMixin extends AdjacentSmithingMenu {
         return original.call(PigmeeSmithing.multipleTemplate(stack));
     }
 
-    @WrapOperation(method = "createInputSlotDefinitions", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition$Builder;withSlot(IIILjava/util/function/Predicate;)Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition$Builder;"))
-    private Builder pigmeecraft$activeTemplateSlots(Builder builder, int slot, int x, int y,
-            Predicate<ItemStack> mayPlace, Operation<Builder> original) {
-        if (slot < 4 || slot > 9) return original.call(builder, slot, x, y, mayPlace);
-
+    @ModifyReturnValue(method = "mayPlaceInput", at = @At("RETURN"))
+    private boolean pigmeecraft$activeTemplateSlots(boolean original, int slot, ItemStack stack) {
+        if (slot < 4 || slot > 9 || !PigmeeStackData.is(this.inputSlots.getItem(0), Variant.TRANSCENDENT)) return original;
         int input = slot - 2;
-        Predicate<ItemStack> withPigmee = stack -> {
-            if (!PigmeeStackData.is(this.inputSlots.getItem(0), Variant.TRANSCENDENT)) {
-                return mayPlace.test(stack);
-            }
-            return input < this.getInputSize() && this.hasMaterialForPlacement()
-                    && this.recipes.stream().anyMatch(recipe -> recipe.value().isInputIngredient(input, stack));
-        };
-        return original.call(builder, slot, x, y, withPigmee);
+        return input < this.getInputSize() && this.hasMaterialForPlacement()
+                && this.recipes.stream().anyMatch(recipe -> recipe.value().isInputIngredient(input, stack));
     }
 }

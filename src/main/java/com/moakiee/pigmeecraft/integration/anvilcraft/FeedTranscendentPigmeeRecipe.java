@@ -2,18 +2,14 @@ package com.moakiee.pigmeecraft.integration.anvilcraft;
 
 import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.Variant;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 public final class FeedTranscendentPigmeeRecipe extends CustomRecipe {
-    public FeedTranscendentPigmeeRecipe(CraftingBookCategory category) {
-        super(category);
-    }
+    public FeedTranscendentPigmeeRecipe() {}
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
@@ -21,7 +17,7 @@ public final class FeedTranscendentPigmeeRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingInput input) {
         ItemStack pigmee = findPigmeeToFeed(input);
         return pigmee.isEmpty() ? ItemStack.EMPTY : PigmeeStackData.feed(pigmee);
     }
@@ -37,13 +33,12 @@ public final class FeedTranscendentPigmeeRecipe extends CustomRecipe {
         return carrot && PigmeeStackData.feedings(pigmee) < PigmeeStackData.MAX_FEEDINGS ? pigmee : ItemStack.EMPTY;
     }
 
-    @Override
     public boolean canCraftInDimensions(int width, int height) {
         return width * height >= 2;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<FeedTranscendentPigmeeRecipe> getSerializer() {
         return PigmeeRecipeTypes.FEED_TRANSCENDENT_PIGMEE.get();
     }
 }

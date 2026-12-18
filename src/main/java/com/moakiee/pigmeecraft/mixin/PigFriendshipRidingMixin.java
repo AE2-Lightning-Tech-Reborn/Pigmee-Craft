@@ -24,16 +24,13 @@ public abstract class PigFriendshipRidingMixin {
     @Final
     private ItemBasedSteering steering;
 
-    @Shadow
-    public abstract boolean isSaddled();
-
     @ModifyReturnValue(method = "getControllingPassenger", at = @At("RETURN"))
     private LivingEntity pigmeecraft$controlSaddledPigWithoutStick(LivingEntity original) {
         if (original != null) {
             return original;
         }
         Pig self = (Pig) (Object) this;
-        if (this.isSaddled()
+        if (self.isSaddled()
                 && self.getFirstPassenger() instanceof Player player
                 && player.hasEffect(PigmeeEffects.PIG_FRIENDSHIP)) {
             return player;

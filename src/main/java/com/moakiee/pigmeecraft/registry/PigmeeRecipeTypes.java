@@ -63,6 +63,9 @@ public final class PigmeeRecipeTypes {
                                     custom(
                                             RainbowPigmeeColorCycleRecipe::new));
     private static <T extends net.minecraft.world.item.crafting.CustomRecipe> RecipeSerializer<T> custom(java.util.function.Supplier<T> factory) {
-        return new RecipeSerializer<>(com.mojang.serialization.MapCodec.unit(factory), net.minecraft.network.codec.StreamCodec.unit(factory.get()));
+        return new RecipeSerializer<>(com.mojang.serialization.MapCodec.unit(factory), new net.minecraft.network.codec.StreamCodec<>() {
+            @Override public T decode(net.minecraft.network.RegistryFriendlyByteBuf buffer) { return factory.get(); }
+            @Override public void encode(net.minecraft.network.RegistryFriendlyByteBuf buffer, T recipe) {}
+        });
     }
 }

@@ -14,9 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 import com.moakiee.pigmeecraft.client.render.PigmeeMolecularAssemblerRenderer;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
 
 public final class Ae2ClientIntegration {
     public static void setup() {
@@ -29,16 +27,8 @@ public final class Ae2ClientIntegration {
                 net.minecraft.resources.Identifier.fromNamespaceAndPath(
                         "pigmeecraft", "block/drive/cells/advanced_pigmee_storage_cell"));
     }
-    public static void colors(RegisterColorHandlersEvent.Item event) {
-        event.register(
-                (stack, tintIndex) ->
-                        net.minecraft.util.FastColor.ARGB32.opaque(
-                                appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex)),
-                Ae2Items.PIGMEE_STORAGE_CELL.get());
-        event.register((stack, tintIndex) -> tintIndex == 0 ? 0xFFFFCC88
-                        : net.minecraft.util.FastColor.ARGB32.opaque(
-                                appeng.items.storage.BasicStorageCell.getColor(stack, tintIndex)),
-                Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get());
+    public static int cellColor(net.minecraft.world.item.ItemStack stack, int tintIndex) {
+        return tintIndex == 0 ? -1 : new appeng.client.item.StorageCellStateTintSource().calculate(stack, null, null);
     }
     public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         if (PigmeeCompat.hasExactCpu()) {
@@ -56,9 +46,7 @@ public final class Ae2ClientIntegration {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(Ae2BlockEntities.PIGMEE_MOLECULAR_ASSEMBLER.get(), PigmeeMolecularAssemblerRenderer::new);
     }
-    public static void models(ModelEvent.RegisterAdditional event) {
-        event.register(PigmeeMolecularAssemblerRenderer.LIGHTS_MODEL);
-    }
+
     private static PigmeePatternProviderScreen createPigmeePatternProviderScreen(
             PigmeePatternProviderMenu menu, Inventory inv, Component title) {
         var style = StyleManager.loadStyleDoc("/screens/pigmee_pattern_provider.json");

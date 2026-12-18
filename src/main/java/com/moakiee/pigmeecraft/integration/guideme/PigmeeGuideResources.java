@@ -8,8 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.PathPackResources;
-import net.minecraft.server.packs.repository.BuiltInPackSource;
 import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -43,12 +41,12 @@ public final class PigmeeGuideResources {
     private static void addPack(AddPackFindersEvent event, String name) {
         var packLocation = PigmeeCraft.id("resourcepacks/guide_" + name);
         var modInfo = ModList.get().getModContainerById(PigmeeCraft.MODID).orElseThrow().getModInfo();
-        var resourcePath = modInfo.getOwningFile().getFile().findResource(packLocation.getPath());
         var packId = "mod/" + packLocation;
         var pack = Pack.readMetaAndCreate(
                 new PackLocationInfo(packId, Component.translatable("pigmeecraft.guide.pack." + name),
                         PackSource.BUILT_IN, Optional.of(new KnownPack("neoforge", packId, modInfo.getVersion().toString()))),
-                BuiltInPackSource.fromName(location -> new PathPackResources(location, resourcePath)),
+                new net.neoforged.neoforge.resource.JarContentsPackResources.JarContentsResourcesSupplier(
+                        modInfo.getOwningFile().getFile().getContents(), packLocation.getPath()),
                 PackType.CLIENT_RESOURCES,
                 new PackSelectionConfig(true, Pack.Position.TOP, false));
         if (pack != null) {

@@ -59,7 +59,7 @@ public final class PigmeeTankBlockEntity extends PigmeeAccountBlockEntity {
         if (accepted > 0 && execute) {
             ledger.deposit(accepted, now(), PigmeeCommonConfig.bankTimeScaleTicks());
             storedType = resource.copyWithAmount(1);
-            accountChanged();
+            if (!resourceHandler.isInTransaction()) accountChanged();
         }
         return accepted;
     }
@@ -76,113 +76,72 @@ public final class PigmeeTankBlockEntity extends PigmeeAccountBlockEntity {
         FluidStack result = storedType.copyWithAmount(amount);
         if (execute) {
             clearTypeIfEmpty();
-            accountChanged();
+            if (!resourceHandler.isInTransaction()) accountChanged();
         }
         return result;
     }
 
-    private final class TankResourceHandler extends SnapshotJournal<FluidStack> implements ResourceHandler<FluidResource> {
-        private FluidStack staged;
-        private int pendingDelta;
-        private FluidStack pendingType = FluidStack.EMPTY;
+    private record AccountSnapshot(PigmeeBankLedger.Snapshot ledger, BigInteger settled, FluidStack type) {}
 
-        private FluidStack current() {
-            return staged != null ? staged : getFluidInTank(0);
+    private final class TankResourceHandler extends SnapshotJournal<AccountSnapshot> implements ResourceHandler<FluidResource> {
+        @Override protected AccountSnapshot createSnapshot() {
+            principalUnits();
+            return new AccountSnapshot(ledger.snapshot(), settled, storedType.copy());
         }
 
-        @Override
-        protected FluidStack createSnapshot() {
-            if (staged == null) {
-                staged = getFluidInTank(0).copy();
-                pendingDelta = 0;
-                pendingType = storedType.copy();
-            }
-            return staged.copy();
+        @Override protected void revertToSnapshot(AccountSnapshot snapshot) {
+            ledger.restore(snapshot.ledger());
+            settled = snapshot.settled();
+            storedType = snapshot.type().copy();
         }
 
-        @Override
-        protected void revertToSnapshot(FluidStack snapshot) {
-            staged = snapshot.copy();
+        @Override protected void onRootCommit(AccountSnapshot original) {
+            if (!isRemoved()) accountChanged();
         }
 
-        @Override
-        protected void onRootCommit(FluidStack original) {
-            FluidStack target = staged;
-            staged = null;
-            if (target == null) return;
-            int before = original.getAmount();
-            int after = target.getAmount();
-            if (after > before && !target.isEmpty()) {
-                fill(target.copyWithAmount(after - before), true);
-            } else if (after < before && !original.isEmpty()) {
-                drain(original.copyWithAmount(before - after), true);
-            }
-        }
+        @Override public int size() { return 1; }
 
-        @Override
-        public int size() {
-            return 1;
-        }
-
-        @Override
-        public FluidResource getResource(int index) {
+        @Override public FluidResource getResource(int index) {
             Objects.checkIndex(index, 1);
-            FluidStack fluid = current();
+            var fluid = getFluidInTank(0);
             return fluid.isEmpty() ? FluidResource.EMPTY : FluidResource.of(fluid);
         }
 
-        @Override
-        public long getAmountAsLong(int index) {
+        @Override public long getAmountAsLong(int index) {
             Objects.checkIndex(index, 1);
-            return current().getAmount();
+            return getFluidInTank(0).getAmount();
         }
 
-        @Override
-        public long getCapacityAsLong(int index, FluidResource resource) {
+        @Override public long getCapacityAsLong(int index, FluidResource resource) {
             Objects.checkIndex(index, 1);
             return CAPACITY;
         }
 
-        @Override
-        public boolean isValid(int index, FluidResource resource) {
+        @Override public boolean isValid(int index, FluidResource resource) {
             Objects.checkIndex(index, 1);
-            if (resource.isEmpty()) return false;
-            FluidStack cur = current();
-            return cur.isEmpty() || resource.matches(cur);
+            return isFluidValid(0, resource.toStack(1));
         }
 
-        @Override
-        public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+        @Override public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
             Objects.checkIndex(index, 1);
-            if (resource.isEmpty() || amount <= 0 || settled.signum() != 0
-                    || level == null || level.isClientSide() || isRemoved()) return 0;
-            FluidStack cur = current();
-            if (!cur.isEmpty() && !resource.matches(cur)) return 0;
-            int room = Math.max(0, CAPACITY - cur.getAmount());
-            if (staged == null) {
-                principalUnits();
-                room = Math.min(room, ledger.roomUpTo(amount));
+            if (amount <= 0 || resource.isEmpty()) return 0;
+            int accepted = fill(resource.toStack(amount), false);
+            if (accepted > 0) {
+                updateSnapshots(transaction);
+                fill(resource.toStack(accepted), true);
             }
-            int accepted = Math.min(amount, room);
-            if (accepted <= 0) return 0;
-            updateSnapshots(transaction);
-            staged = resource.toStack(staged.getAmount() + accepted);
             return accepted;
         }
 
-        @Override
-        public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
+        @Override public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
             Objects.checkIndex(index, 1);
-            if (resource.isEmpty() || amount <= 0
-                    || level == null || level.isClientSide() || isRemoved()) return 0;
-            FluidStack cur = current();
-            if (cur.isEmpty() || !resource.matches(cur)) return 0;
-            int extracted = Math.min(amount, cur.getAmount());
-            if (extracted <= 0) return 0;
-            updateSnapshots(transaction);
-            int remaining = staged.getAmount() - extracted;
-            staged = remaining <= 0 ? FluidStack.EMPTY : staged.copyWithAmount(remaining);
-            return extracted;
+            if (amount <= 0 || resource.isEmpty()) return 0;
+            var extracted = drain(resource.toStack(amount), false);
+            if (!extracted.isEmpty()) {
+                updateSnapshots(transaction);
+                drain(extracted, true);
+            }
+            return extracted.getAmount();
         }
     }
 

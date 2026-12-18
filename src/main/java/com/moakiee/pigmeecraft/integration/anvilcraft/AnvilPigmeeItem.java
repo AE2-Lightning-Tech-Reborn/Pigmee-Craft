@@ -2,19 +2,17 @@ package com.moakiee.pigmeecraft.integration.anvilcraft;
 
 import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.Variant;
 import com.moakiee.pigmeecraft.item.FumoBlockItem;
-import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
@@ -46,7 +44,7 @@ public final class AnvilPigmeeItem extends FumoBlockItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!startsUsing()) return super.use(level, player, hand);
         if (player.isShiftKeyDown() && variant == Variant.TRANSCENDENT) {
@@ -60,12 +58,12 @@ public final class AnvilPigmeeItem extends FumoBlockItem {
                     PigmeeStackData.toggleMode(stack);
                     message = PigmeeStackData.modeName(stack);
                 }
-                player.displayClientMessage(message, true);
+                player.sendOverlayMessage(message);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         player.startUsingItem(hand);
-        return InteractionResultHolder.consume(stack);
+        return InteractionResult.CONSUME;
     }
 
     @Override
@@ -74,8 +72,8 @@ public final class AnvilPigmeeItem extends FumoBlockItem {
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return variant == Variant.TRANSCENDENT ? UseAnim.BOW : UseAnim.TOOT_HORN;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return variant == Variant.TRANSCENDENT ? ItemUseAnimation.BOW : ItemUseAnimation.TOOT_HORN;
     }
 
     @Override
@@ -87,11 +85,13 @@ public final class AnvilPigmeeItem extends FumoBlockItem {
     }
 
     @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
         if (variant == Variant.TRANSCENDENT && USE_DURATION - remaining >= THROW_CHARGE
                 && level instanceof ServerLevel server && user instanceof Player player && AnvilPigmees.loaded()) {
             AnvilCraftRuntime.throwPigmee(server, player, stack);
+            return true;
         }
+        return false;
     }
 
     @Override
@@ -101,15 +101,15 @@ public final class AnvilPigmeeItem extends FumoBlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, context, lines, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, lines, flag);
         if (variant == Variant.TRANSCENDENT) {
-            lines.add(PigmeeStackData.modeName(stack).withStyle(ChatFormatting.AQUA));
-            lines.add(Component.translatable("tooltip.pigmeecraft.transcendent_pigmee_fumo.smithing",
+            lines.accept(PigmeeStackData.modeName(stack).withStyle(ChatFormatting.AQUA));
+            lines.accept(Component.translatable("tooltip.pigmeecraft.transcendent_pigmee_fumo.smithing",
                     PigmeeStackData.consumptionPercent(stack)).withStyle(ChatFormatting.GRAY));
             ItemStack template = PigmeeStackData.template(stack);
             if (!template.isEmpty()) {
-                lines.add(Component.translatable("message.pigmeecraft.pigmee_template", template.getHoverName())
+                lines.accept(Component.translatable("message.pigmeecraft.pigmee_template", template.getHoverName())
                         .withStyle(ChatFormatting.GRAY));
             }
         }

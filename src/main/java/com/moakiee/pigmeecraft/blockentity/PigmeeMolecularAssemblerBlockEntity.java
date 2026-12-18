@@ -41,8 +41,6 @@ import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,7 +83,6 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     private boolean powered;
     private boolean reboot = true;
 
-    @OnlyIn(Dist.CLIENT)
     private @Nullable MolecularAssemblerAnimationStatus animationStatus;
 
     public PigmeeMolecularAssemblerBlockEntity(BlockPos pos, BlockState state) {
@@ -500,12 +497,10 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
         recalculatePattern();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public @Nullable MolecularAssemblerAnimationStatus getAnimationStatus() {
         return animationStatus;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void setAnimationStatus(@Nullable MolecularAssemblerAnimationStatus animationStatus) {
         this.animationStatus = animationStatus;
     }

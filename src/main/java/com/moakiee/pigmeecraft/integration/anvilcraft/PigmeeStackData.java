@@ -6,7 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +24,7 @@ public final class PigmeeStackData {
     }
 
     public static boolean ember(ItemStack stack) {
-        return is(stack, Variant.EMBER) || is(stack, Variant.TRANSCENDENT) && data(stack).getBoolean(EMBER_MODE);
+        return is(stack, Variant.EMBER) || is(stack, Variant.TRANSCENDENT) && data(stack).getBooleanOr(EMBER_MODE, false);
     }
 
     public static boolean frost(ItemStack stack) {
@@ -45,7 +45,7 @@ public final class PigmeeStackData {
     }
 
     static int feedings(ItemStack stack) {
-        return Mth.clamp(data(stack).getInt(FEEDINGS), 0, MAX_FEEDINGS);
+        return Mth.clamp(data(stack).getIntOr(FEEDINGS, 0), 0, MAX_FEEDINGS);
     }
 
     public static ItemStack feed(ItemStack stack) {
@@ -65,37 +65,37 @@ public final class PigmeeStackData {
     }
 
     public static ItemStack template(ItemStack stack) {
-        String name = data(stack).getString(TEMPLATE);
-        var id = name.isEmpty() ? null : ResourceLocation.tryParse(name);
+        String name = data(stack).getStringOr(TEMPLATE, "");
+        var id = name.isEmpty() ? null : Identifier.tryParse(name);
         return id == null ? ItemStack.EMPTY : lookupItem(id);
     }
 
     public static void storeProjectile(FallingBlockEntity projectile, ItemStack stack) {
-        projectile.getPersistentData().put(PROJECTILE_ITEM, stack.copyWithCount(1).save(projectile.registryAccess()));
+        projectile.getPersistentData().store(PROJECTILE_ITEM, ItemStack.CODEC, projectile.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), stack.copyWithCount(1));
     }
 
     public static void copyProjectile(FallingBlockEntity source, FallingBlockEntity target) {
         if (source.getPersistentData().contains(PROJECTILE_ITEM)) {
-            target.getPersistentData().put(PROJECTILE_ITEM, source.getPersistentData().getCompound(PROJECTILE_ITEM).copy());
+            target.getPersistentData().put(PROJECTILE_ITEM, source.getPersistentData().getCompoundOrEmpty(PROJECTILE_ITEM).copy());
         }
     }
 
     public static ItemStack recoverProjectile(FallingBlockEntity projectile, ItemStack fallback) {
         var data = projectile.getPersistentData();
         if (!data.contains(PROJECTILE_ITEM)) return fallback;
-        ItemStack stack = ItemStack.parseOptional(projectile.registryAccess(), data.getCompound(PROJECTILE_ITEM));
+        ItemStack stack = data.read(PROJECTILE_ITEM, ItemStack.CODEC, projectile.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE)).orElse(ItemStack.EMPTY);
         return stack.isEmpty() ? fallback : stack;
     }
 
     static ItemStack anvilItem(String path) {
-        return lookupItem(ResourceLocation.fromNamespaceAndPath("anvilcraft", path));
+        return lookupItem(Identifier.fromNamespaceAndPath("anvilcraft", path));
     }
 
-    private static ItemStack lookupItem(ResourceLocation id) {
+    private static ItemStack lookupItem(Identifier id) {
         return BuiltInRegistries.ITEM.getOptional(id).map(item -> item.getDefaultInstance()).orElse(ItemStack.EMPTY);
     }
 
     private static CompoundTag data(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
 }
