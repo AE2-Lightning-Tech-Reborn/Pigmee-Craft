@@ -1,10 +1,5 @@
 package com.moakiee.pigmeecraft.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.moakiee.pigmeecraft.client.gui.PigmeeButton;
 import com.moakiee.pigmeecraft.client.gui.PigmeeUi;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionAccess;
@@ -20,24 +15,20 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** A small dimension list plus creation/settings form, using the same OWNER vocabulary as frequencies. */
 public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeDimensionMenu> {
@@ -56,10 +47,8 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     private PigmeeButton frameButton, centerButton, patternButton, securityButton, roleButton, saveButton, bindButton, enterButton, memberButton;
 
     public PigmeeDimensionScreen(PigmeeDimensionMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
+        super(menu, inventory, title, 318, 238);
         entries = menu.entries();
-        imageWidth = 318;
-        imageHeight = 238;
         inventoryLabelY = -1000;
     }
 
@@ -83,10 +72,10 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         addRenderableWidget(new PigmeeButton(leftPos + 8, topPos + 164, 96, 20, text("new"), b -> select(-1)));
         name = addRenderableWidget(PigmeeUi.styledEditBox(font, leftPos + 114, topPos + 38, 196, 24, text("name")));
         frameButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 70, 140, 20, Component.empty(), b -> {
-            frame = Math.floorMod(frame + (hasShiftDown() ? -1 : 1), materials.size()); refresh();
+            frame = Math.floorMod(frame + (minecraft.hasShiftDown() ? -1 : 1), materials.size()); refresh();
         }));
         centerButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 103, 140, 20, Component.empty(), b -> {
-            center = Math.floorMod(center + (hasShiftDown() ? -1 : 1), materials.size()); refresh();
+            center = Math.floorMod(center + (minecraft.hasShiftDown() ? -1 : 1), materials.size()); refresh();
         }));
         patternButton = addRenderableWidget(new PigmeeButton(leftPos + 114, topPos + 70, 140, 20, text("edit_pattern"), b -> {
             draft = pattern.clone();
@@ -166,13 +155,14 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     }
 
     private void send(int action) {
-        PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu.containerId, action,
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu.containerId, action,
                 selected < 0 ? 0 : entries.get(selected).id(), name.getValue(), frame, center, shared, member.getValue(), role,
                 menu.custom() ? pattern : new byte[0]));
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
         int x = leftPos, y = topPos;
         PigmeeUi.drawWindow(graphics, x, y, imageWidth, imageHeight);
         if (editing) {
@@ -196,71 +186,60 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         }
     }
 
-    private void drawMaterial(GuiGraphics graphics, Block block, int x, int y, int size) {
+    private void drawMaterial(GuiGraphicsExtractor graphics, Block block, int x, int y, int size) {
         BlockState state = block.defaultBlockState();
-        BakedModel model = minecraft.getBlockRenderer().getBlockModel(state);
+        var model = minecraft.getModelManager().getBlockStateModelSet().get(state);
         MaterialPreview preview = materialPreviews.get(block);
         if (preview == null || preview.model() != model) {
-            var quads = new ArrayList<>(model.getQuads(state, Direction.UP, RandomSource.create(42L)));
-            for (BakedQuad quad : model.getQuads(state, null, RandomSource.create(42L))) {
-                if (quad.getDirection() == Direction.UP) quads.add(quad);
-            }
+            var quads = com.moakiee.pigmeecraft.client.render.PigmeeModels.block(state,
+                    net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY, net.minecraft.core.BlockPos.ZERO)
+                    .stream().filter(quad -> quad.direction() == Direction.UP).toList();
             preview = new MaterialPreview(model, quads);
             materialPreviews.put(block, preview);
         }
         if (preview.quads().isEmpty()) {
-            graphics.blit(x, y, 0, size, size, model.getParticleIcon());
+            graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                    model.particleMaterial(net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY, net.minecraft.core.BlockPos.ZERO, state).sprite(), x, y, size, size);
             return;
         }
-        var pose = graphics.pose().last().pose();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        for (BakedQuad quad : preview.quads()) {
-            int color = quad.isTinted() ? minecraft.getBlockColors().getColor(state, null, null, quad.getTintIndex()) : -1;
-            RenderSystem.setShaderTexture(0, quad.getSprite().atlasLocation());
-            var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            int[] vertices = quad.getVertices();
-            // Project the top face onto the GUI's X/Z grid using the model's atlas UVs.
-            for (int vertex = 0; vertex < vertices.length; vertex += IQuadTransformer.STRIDE) {
-                int pos = vertex + IQuadTransformer.POSITION;
-                int uv = vertex + IQuadTransformer.UV0;
-                buffer.addVertex(pose, x + size * Float.intBitsToFloat(vertices[pos]),
-                                y + size * Float.intBitsToFloat(vertices[pos + 2]), 0)
-                        .setUv(Float.intBitsToFloat(vertices[uv]), Float.intBitsToFloat(vertices[uv + 1]))
-                        .setColor(color | 0xff000000);
-            }
-            BufferUploader.drawWithShader(buffer.buildOrThrow());
+        int[] colors = com.moakiee.pigmeecraft.client.render.PigmeeModels.colors(state,
+                net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY, net.minecraft.core.BlockPos.ZERO);
+        for (var quad : preview.quads()) {
+            var info = quad.materialInfo();
+            int color = info.isTinted() && info.tintIndex() < colors.length ? colors[info.tintIndex()] : -1;
+            com.moakiee.pigmeecraft.client.gui.MaterialTopQuad.submit(graphics, quad, x, y, size, color | 0xff000000);
         }
     }
 
-    private record MaterialPreview(BakedModel model, List<BakedQuad> quads) {}
+    private record MaterialPreview(BlockStateModel model, List<BakedQuad> quads) {}
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.flush();
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.nextStratum();
         if (editing) {
-            graphics.drawString(font, text("editor_title"), 8, 6, 0xffffffff, false);
-            graphics.drawString(font, text("paint_help"), 8, 24, PigmeeUi.MUTED, false);
-            graphics.drawWordWrap(font, materials.get(brush).getName(), 180, 42, 130, PigmeeUi.TEXT);
-            graphics.flush();
+            graphics.text(font, text("editor_title"), 8, 6, 0xffffffff, false);
+            graphics.text(font, text("paint_help"), 8, 24, PigmeeUi.MUTED, false);
+            graphics.textWithWordWrap(font, materials.get(brush).getName(), 180, 42, 130, PigmeeUi.TEXT);
+            graphics.nextStratum();
             return;
         }
-        graphics.drawString(font, title, 8, 6, 0xffffffff, false);
-        graphics.drawString(font, Component.translatable("gui.pigmeecraft.pigmee_dimension.quota", menu.owned(), menu.limit()), 8, 23, PigmeeUi.MUTED, false);
-        if (menu.custom()) graphics.drawWordWrap(font, text("custom_help"), 114, 95, 140, PigmeeUi.MUTED);
+        graphics.text(font, title, 8, 6, 0xffffffff, false);
+        graphics.text(font, Component.translatable("gui.pigmeecraft.pigmee_dimension.quota", menu.owned(), menu.limit()), 8, 23, PigmeeUi.MUTED, false);
+        if (menu.custom()) graphics.textWithWordWrap(font, text("custom_help"), 114, 95, 140, PigmeeUi.MUTED);
         else {
-            graphics.drawString(font, text("frame"), 114, 59, PigmeeUi.TEXT, false);
-            graphics.drawString(font, text("center"), 114, 92, PigmeeUi.TEXT, false);
+            graphics.text(font, text("frame"), 114, 59, PigmeeUi.TEXT, false);
+            graphics.text(font, text("center"), 114, 92, PigmeeUi.TEXT, false);
         }
-        graphics.drawString(font, text("member"), 114, 152, PigmeeUi.TEXT, false);
-        graphics.drawWordWrap(font, text(menu.custom() ? "custom_size" : menu.even() ? "even_size" : "odd_size"), 8, 190, 96, PigmeeUi.MUTED);
-        graphics.drawWordWrap(font, text("new_chunks"), 8, 215, 96, PigmeeUi.MUTED);
-        graphics.flush();
+        graphics.text(font, text("member"), 114, 152, PigmeeUi.TEXT, false);
+        graphics.textWithWordWrap(font, text(menu.custom() ? "custom_size" : menu.even() ? "even_size" : "odd_size"), 8, 190, 96, PigmeeUi.MUTED);
+        graphics.textWithWordWrap(font, text("new_chunks"), 8, 215, 96, PigmeeUi.MUTED);
+        graphics.nextStratum();
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        extractTooltip(graphics, mouseX, mouseY);
     }
 
     private void initEditor() {
@@ -311,7 +290,8 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x(), y = event.y(); int button = event.button();
         int cell = editing ? cellAt(x, y) : -1;
         if (cell >= 0 && (button == 0 || button == 1)) {
             if (button == 1) brush = Byte.toUnsignedInt(draft[cell]);
@@ -323,11 +303,12 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             }
             return true;
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        double x = event.x(), y = event.y(); int button = event.button();
         if (editing && painting && button == 0) {
             int cell = cellAt(x, y);
             if (cell >= 0) {
@@ -342,19 +323,21 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             lastPainted = cell;
             return true;
         }
-        return super.mouseDragged(x, y, button, dx, dy);
+        return super.mouseDragged(event, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double x, double y, int button) {
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        double x = event.x(), y = event.y(); int button = event.button();
         if (editing && painting && button == 0) { painting = false; lastPainted = -1; return true; }
-        return super.mouseReleased(x, y, button);
+        return super.mouseReleased(event);
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int modifiers) {
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int key = event.key(), scanCode = event.scancode(), modifiers = event.modifiers();
         if (editing && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { closeEditor(false); return true; }
-        return super.keyPressed(key, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private final class MaterialButton extends AbstractButton {
@@ -377,10 +360,10 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             setTooltip(Tooltip.create(label));
         }
 
-        @Override public void onPress() { if (selector) brush = index; else paint(index); }
+        @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) { if (selector) brush = index; else paint(index); }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             int color = selector && brush == index ? PigmeeUi.HEADER : isHoveredOrFocused() ? PigmeeUi.LIGHT : PigmeeUi.SHADOW;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, color);
             drawMaterial(graphics, materials.get(material()), getX() + 1, getY() + 1, width - 2);

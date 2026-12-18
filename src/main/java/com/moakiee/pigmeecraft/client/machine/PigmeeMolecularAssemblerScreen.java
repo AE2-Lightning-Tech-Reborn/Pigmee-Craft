@@ -4,14 +4,14 @@ import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.widgets.ProgressBar;
 import com.moakiee.pigmeecraft.menu.PigmeeMolecularAssemblerMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class PigmeeMolecularAssemblerScreen
         extends AEBaseScreen<PigmeeMolecularAssemblerMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(
             com.moakiee.pigmeecraft.PigmeeCraft.MODID,
             "textures/gui/pigmee_molecular_assembler.png");
     private static final int CRAFTING_GRID_X = 29;
@@ -49,7 +49,7 @@ public final class PigmeeMolecularAssemblerScreen
 
     @Override
     public void drawBG(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
             int offsetX,
             int offsetY,
             int mouseX,

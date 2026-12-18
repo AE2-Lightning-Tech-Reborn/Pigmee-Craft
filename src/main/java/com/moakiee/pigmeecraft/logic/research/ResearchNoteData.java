@@ -52,7 +52,7 @@ public record ResearchNoteData(
 
         if (tag.getListOrEmpty(TAG_RECIPE_ITEMS).size() != 9
                 || tag.getListOrEmpty(TAG_DESCRIPTIONS).size() != 9) return null;
-        List<Identifier> recipeItems = readResourceLocationList(tag, TAG_RECIPE_ITEMS);
+        List<Identifier> recipeItems = readIdentifierList(tag, TAG_RECIPE_ITEMS);
         List<String> descriptionKeys = readStringList(tag, TAG_DESCRIPTIONS);
         if (recipeItems.size() != 9 || descriptionKeys.size() != recipeItems.size()) {
             return null;
@@ -66,7 +66,7 @@ public record ResearchNoteData(
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.putString(TAG_RITUAL_SEED, ritualSeed.toString());
             tag.putString(TAG_GOAL, goal.name());
-            tag.put(TAG_RECIPE_ITEMS, writeResourceLocationList(recipeItems));
+            tag.put(TAG_RECIPE_ITEMS, writeIdentifierList(recipeItems));
             tag.put(TAG_DESCRIPTIONS, writeStringList(descriptionKeys));
             tag.putBoolean(TAG_CONSUMED, consumed);
         });
@@ -80,7 +80,7 @@ public record ResearchNoteData(
         return ritualSeed.toString().replace("-", "").substring(0, 4).toUpperCase(Locale.ROOT);
     }
 
-    private static List<Identifier> readResourceLocationList(CompoundTag tag, String key) {
+    private static List<Identifier> readIdentifierList(CompoundTag tag, String key) {
         List<Identifier> values = new ArrayList<>();
         ListTag listTag = tag.getListOrEmpty(key);
         for (Tag element : listTag) {
@@ -118,7 +118,7 @@ public record ResearchNoteData(
         return values;
     }
 
-    private static ListTag writeResourceLocationList(List<Identifier> values) {
+    private static ListTag writeIdentifierList(List<Identifier> values) {
         ListTag listTag = new ListTag();
         for (Identifier value : values) {
             listTag.add(StringTag.valueOf(value.toString()));

@@ -1,0 +1,13 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pigmeecraft:item/pigmee_fumo",
+    "tints": [
+      {
+        "type": "pigmeecraft:dynamic",
+        "kind": "named",
+        "index": 0
+      }
+    ]
+  }
+}

@@ -1,311 +1,119 @@
 package com.moakiee.pigmeecraft.client.render;
 
-import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.block.PigmeeBankBlock;
 import com.moakiee.pigmeecraft.blockentity.PigmeeTankBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import net.neoforged.neoforge.fluids.FluidStack;
-import org.joml.Matrix4f;
 
-/** Renders stored liquid inside Pigmee Tank along with a miniature swim-ring Pigmee bobbing and paddling on the surface. */
-public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<PigmeeTankBlockEntity> {
-    public static final ModelResourceLocation FLOATIE_MODEL = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath(PigmeeCraft.MODID, "block/pigmee_tank_floatie"));
-    public static final ModelResourceLocation[] FLOATIE_LEGS = {
-            legModel(0), legModel(1), legModel(2), legModel(3)
-    };
-    private static final float[] LEG_PIVOT_X = { 6.85F / 16.0F, 9.15F / 16.0F, 6.85F / 16.0F, 9.15F / 16.0F };
-    private static final float[] LEG_PIVOT_Z = { 6.45F / 16.0F, 6.45F / 16.0F, 9.55F / 16.0F, 9.55F / 16.0F };
-    private static final float LEG_PIVOT_Y = 0.25F / 16.0F;
+public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<PigmeeTankBlockEntity, PigmeeTankBlockEntityRenderer.State> {
+    public static final StandaloneModelKey<PigmeeModels.Baked> FLOATIE_MODEL = PigmeeModels.key("block/pigmee_tank_floatie");
+    private static final float[] LEG_X = {6.85F/16, 9.15F/16, 6.85F/16, 9.15F/16};
+    private static final float[] LEG_Z = {6.45F/16, 6.45F/16, 9.55F/16, 9.55F/16};
+    private static final float MIN = 2.08F/16, MAX = 13.92F/16, BOTTOM = 2.05F/16, TOP = 13.85F/16;
+    public static final class State extends BlockEntityRenderState {
+        TextureAtlasSprite sprite;
+        int color, fluidLight;
+        float top, floatieY, yaw, sway, stride;
+        boolean fluid;
+    }
+    public PigmeeTankBlockEntityRenderer(BlockEntityRendererProvider.Context context) {}
+    @Override public State createRenderState() { return new State(); }
 
-    private static ModelResourceLocation legModel(int index) {
-        return ModelResourceLocation.standalone(
-                ResourceLocation.fromNamespaceAndPath(PigmeeCraft.MODID, "block/pigmee_tank/floatie_leg_" + index));
+    public static int fluidColor(FluidStack fluid) {
+        var model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
+        return model.fluidTintSource() == null ? -1 : model.fluidTintSource().colorAsStack(fluid);
     }
 
-    public static void registerModels(ModelEvent.RegisterAdditional event) {
-        event.register(FLOATIE_MODEL);
-        for (ModelResourceLocation leg : FLOATIE_LEGS) {
-            event.register(leg);
-        }
-    }
-
-    private static final float INNER_MIN = 2.08F / 16.0F;
-    private static final float INNER_MAX = 13.92F / 16.0F;
-    private static final float FLUID_MIN_Y = 2.05F / 16.0F;
-    private static final float FLUID_MAX_Y = 13.85F / 16.0F;
-    // Clamp the floating swim-ring Pigmee so it sits cleanly inside the cavity without poking through top/bottom caps.
-    private static final float FLOATIE_EMPTY_Y = 2.70F / 16.0F;
-    private static final float FLOATIE_FLOOR_Y = 2.75F / 16.0F;
-    private static final float FLOATIE_CEILING_Y = 10.0F / 16.0F;
-    private static final RandomSource RAND = RandomSource.create();
-
-    public PigmeeTankBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
-    }
-
-    @Override
-    public void render(
-            PigmeeTankBlockEntity tank,
-            float partialTick,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight,
-            int packedOverlay) {
-        FluidStack fluidType = tank.storedType();
+    @Override public void extractRenderState(PigmeeTankBlockEntity tank, State state, float partialTick, Vec3 camera, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(tank, state, partialTick, camera, breakProgress);
+        var fluid = tank.storedType();
         long amount = tank.available().longValue();
-        boolean hasFluid = !fluidType.isEmpty() && amount > 0L;
-
-        float fluidTopY = FLUID_MIN_Y;
-        int fluidLight = packedLight;
-        if (hasFluid) {
-            float ratio = Mth.clamp((float) amount / (float) PigmeeTankBlockEntity.CAPACITY, 0.05F, 1.0F);
-            fluidTopY = Mth.lerp(ratio, FLUID_MIN_Y, FLUID_MAX_Y);
-            fluidLight = combinedFluidLight(fluidType, packedLight);
-            renderFluidVolume(fluidType, fluidTopY, poseStack, bufferSource, fluidLight, packedOverlay);
+        state.fluid = !fluid.isEmpty() && amount > 0;
+        state.fluidLight = state.lightCoords;
+        state.sprite = null;
+        state.top = BOTTOM;
+        if (state.fluid) {
+            var model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.getFluid().defaultFluidState());
+            state.sprite = model.stillMaterial().sprite();
+            state.color = fluidColor(fluid);
+            state.top = Mth.lerp(Mth.clamp((float) amount / PigmeeTankBlockEntity.CAPACITY, .05F, 1), BOTTOM, TOP);
+            state.fluidLight = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(state.lightCoords), fluid.getFluid().getFluidType().getLightLevel(fluid)), LightCoordsUtil.sky(state.lightCoords));
         }
-
-        renderFloatingPigmee(tank, hasFluid, fluidTopY, partialTick, poseStack, bufferSource, fluidLight, packedOverlay);
+        state.yaw = tank.getBlockState().hasProperty(PigmeeBankBlock.FACING) ? switch (tank.getBlockState().getValue(PigmeeBankBlock.FACING)) {
+            case SOUTH -> 180F;
+            case WEST -> 90F;
+            case EAST -> -90F;
+            default -> 0;
+        } : 0;
+        state.sway = state.stride = 0;
+        state.floatieY = 2.70F/16;
+        if (state.fluid) {
+            float time = (tank.getLevel() == null ? 0 : tank.getLevel().getGameTime() + partialTick) + (state.blockPos.hashCode() & 255) * .37F;
+            state.floatieY = Mth.clamp(state.top + Mth.sin(time * .09F) * .42F/16, 2.75F/16, 10F/16);
+            state.sway = Mth.sin(time * .065F) * 4.5F;
+            state.yaw += Mth.sin(time * .025F) * 18;
+            state.stride = Mth.sin(time * .24F);
+        }
     }
 
-    private static int combinedFluidLight(FluidStack fluid, int packedLight) {
-        int emission = fluid.getFluid().getFluidType().getLightLevel(fluid);
-        if (emission <= 0) {
-            return packedLight;
+    @Override public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.fluid && state.sprite != null) collector.submitCustomGeometry(poses, Sheets.translucentBlockSheet(), (pose, vertices) -> fluidBox(state, pose, vertices));
+        poses.pushPose();
+        poses.translate(.5F, state.floatieY, .5F);
+        poses.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        poses.mulPose(Axis.ZP.rotationDegrees(state.sway));
+        poses.translate(-.5F, 0, -.5F);
+        var body = PigmeeModels.get(FLOATIE_MODEL);
+        if (body != null) PigmeeModels.submit(body.geometry().getAll(), poses, collector, state.fluidLight, 0, new int[0], false);
+        for (int i = 0; i < 4; i++) {
+            var leg = PigmeeModels.get(PigmeeModels.key("block/pigmee_tank/floatie_leg_" + i));
+            if (leg == null) continue;
+            poses.pushPose();
+            poses.translate(LEG_X[i], .25F/16, LEG_Z[i]);
+            poses.mulPose(Axis.XP.rotationDegrees(state.stride * (i == 0 || i == 3 ? 28 : -28)));
+            poses.translate(-LEG_X[i], -.25F/16, -LEG_Z[i]);
+            PigmeeModels.submit(leg.geometry().getAll(), poses, collector, state.fluidLight, 0, new int[0], false);
+            poses.popPose();
         }
-        int blockLight = Math.max(LightTexture.block(packedLight), emission);
-        int skyLight = LightTexture.sky(packedLight);
-        return LightTexture.pack(blockLight, skyLight);
+        poses.popPose();
     }
 
-    private static void renderFluidVolume(
-            FluidStack fluid,
-            float topY,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight,
-            int packedOverlay) {
-        IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid.getFluid());
-        ResourceLocation stillTex = ext.getStillTexture(fluid);
-        if (stillTex == null) {
-            return;
-        }
-        TextureAtlasSprite sprite = Minecraft.getInstance()
-                .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                .apply(stillTex);
-        int tint = ext.getTintColor(fluid);
-        float a = ((tint >>> 24) & 0xFF) / 255.0F;
-        if (a <= 0.01F) {
-            a = 1.0F;
-        }
-        float r = ((tint >>> 16) & 0xFF) / 255.0F;
-        float g = ((tint >>> 8) & 0xFF) / 255.0F;
-        float b = (tint & 0xFF) / 255.0F;
-
-        // Render on Sheets.translucentCullBlockSheet() so the fluid flushes BEFORE the chunk translucent
-        // glass shell, avoiding depth-buffer occlusion from the outer glass panes.
-        VertexConsumer vc = bufferSource.getBuffer(Sheets.translucentCullBlockSheet());
-        PoseStack.Pose pose = poseStack.last();
-        Matrix4f mat = pose.pose();
-
-        float u0 = sprite.getU0();
-        float u1 = sprite.getU1();
-        float v0 = sprite.getV0();
-        float v1 = sprite.getV1();
-        float heightFrac = Mth.clamp((topY - FLUID_MIN_Y) / (FLUID_MAX_Y - FLUID_MIN_Y), 0.02F, 1.0F);
-        float vSide1 = Mth.lerp(heightFrac, v0, v1);
-
-        // Top surface (+Y, CCW outward)
-        quad(vc, pose, mat,
-                INNER_MIN, topY, INNER_MIN,
-                INNER_MIN, topY, INNER_MAX,
-                INNER_MAX, topY, INNER_MAX,
-                INNER_MAX, topY, INNER_MIN,
-                u0, v0, u1, v1, r, g, b, a, 0.0F, 1.0F, 0.0F, packedLight, packedOverlay);
-
-        // Four vertical sides (CCW outward normals so front faces are never back-face culled)
-        float sr = r * 0.88F, sg = g * 0.88F, sb = b * 0.88F;
-        // North (-Z)
-        quad(vc, pose, mat,
-                INNER_MIN, topY, INNER_MIN,
-                INNER_MAX, topY, INNER_MIN,
-                INNER_MAX, FLUID_MIN_Y, INNER_MIN,
-                INNER_MIN, FLUID_MIN_Y, INNER_MIN,
-                u0, v0, u1, vSide1, sr, sg, sb, a, 0.0F, 0.0F, -1.0F, packedLight, packedOverlay);
-        // South (+Z)
-        quad(vc, pose, mat,
-                INNER_MAX, topY, INNER_MAX,
-                INNER_MIN, topY, INNER_MAX,
-                INNER_MIN, FLUID_MIN_Y, INNER_MAX,
-                INNER_MAX, FLUID_MIN_Y, INNER_MAX,
-                u0, v0, u1, vSide1, sr, sg, sb, a, 0.0F, 0.0F, 1.0F, packedLight, packedOverlay);
-        // West (-X)
-        float er = r * 0.78F, eg = g * 0.78F, eb = b * 0.78F;
-        quad(vc, pose, mat,
-                INNER_MIN, topY, INNER_MAX,
-                INNER_MIN, topY, INNER_MIN,
-                INNER_MIN, FLUID_MIN_Y, INNER_MIN,
-                INNER_MIN, FLUID_MIN_Y, INNER_MAX,
-                u0, v0, u1, vSide1, er, eg, eb, a, -1.0F, 0.0F, 0.0F, packedLight, packedOverlay);
-        // East (+X)
-        quad(vc, pose, mat,
-                INNER_MAX, topY, INNER_MIN,
-                INNER_MAX, topY, INNER_MAX,
-                INNER_MAX, FLUID_MIN_Y, INNER_MAX,
-                INNER_MAX, FLUID_MIN_Y, INNER_MIN,
-                u0, v0, u1, vSide1, er, eg, eb, a, 1.0F, 0.0F, 0.0F, packedLight, packedOverlay);
-    }
-
-    private static void renderFloatingPigmee(
-            PigmeeTankBlockEntity tank,
-            boolean hasFluid,
-            float fluidTopY,
-            float partialTick,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight,
-            int packedOverlay) {
-        Minecraft mc = Minecraft.getInstance();
-        BakedModel model = mc.getModelManager().getModel(FLOATIE_MODEL);
-        if (model == mc.getModelManager().getMissingModel()) {
-            return;
-        }
-
-        float baseYaw = facingYaw(tank.getBlockState());
-        float y;
-        float sway = 0.0F;
-        float yaw = baseYaw;
-        float stride = 0.0F;
-        if (hasFluid) {
-            Level level = tank.getLevel();
-            float time = (level != null ? (level.getGameTime() + partialTick) : 0.0F)
-                    + (tank.getBlockPos().hashCode() & 0xFF) * 0.37F;
-            float bob = Mth.sin(time * 0.09F) * (0.42F / 16.0F);
-            sway = Mth.sin(time * 0.065F) * 4.5F;
-            yaw = baseYaw + Mth.sin(time * 0.025F) * 18.0F;
-            // Gentle doggy-paddle leg swing matching RunningWheelRenderer's diagonal gait
-            stride = Mth.sin(time * 0.24F);
-            y = Mth.clamp(fluidTopY + bob, FLOATIE_FLOOR_Y, FLOATIE_CEILING_Y);
-        } else {
-            // Sit patiently on the empty tank floor waiting for a bath!
-            y = FLOATIE_EMPTY_Y;
-        }
-
-        poseStack.pushPose();
-        poseStack.translate(0.5D, y, 0.5D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(sway));
-        poseStack.translate(-0.5D, 0.0D, -0.5D);
-
-        VertexConsumer vc = bufferSource.getBuffer(Sheets.cutoutBlockSheet());
-        renderBakedPart(model, poseStack.last(), vc, packedLight, packedOverlay);
-
-        for (int i = 0; i < FLOATIE_LEGS.length; i++) {
-            BakedModel legModel = mc.getModelManager().getModel(FLOATIE_LEGS[i]);
-            if (legModel == mc.getModelManager().getMissingModel()) {
-                continue;
+    private static void fluidBox(State state, PoseStack.Pose pose, VertexConsumer vertices) {
+        float top = state.top;
+        float[][][] faces = {
+            {{MIN,top,MIN},{MIN,top,MAX},{MAX,top,MAX},{MAX,top,MIN}},
+            {{MIN,top,MIN},{MAX,top,MIN},{MAX,BOTTOM,MIN},{MIN,BOTTOM,MIN}},
+            {{MAX,top,MAX},{MIN,top,MAX},{MIN,BOTTOM,MAX},{MAX,BOTTOM,MAX}},
+            {{MIN,top,MAX},{MIN,top,MIN},{MIN,BOTTOM,MIN},{MIN,BOTTOM,MAX}},
+            {{MAX,top,MIN},{MAX,top,MAX},{MAX,BOTTOM,MAX},{MAX,BOTTOM,MIN}}
+        };
+        float[][] normals = {{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}};
+        for (int face = 0; face < faces.length; face++) {
+            float shade = face == 0 ? 1 : face < 3 ? .88F : .78F;
+            float v1 = face == 0 ? state.sprite.getV1() : Mth.lerp(Mth.clamp((top-BOTTOM)/(TOP-BOTTOM), .02F, 1), state.sprite.getV0(), state.sprite.getV1());
+            for (int i = 0; i < 4; i++) {
+                var p = faces[face][i];
+                float alpha = (state.color >>> 24) / 255F;
+                vertices.addVertex(pose.pose(), p[0], p[1], p[2])
+                        .setColor((state.color >> 16 & 255)/255F*shade, (state.color >> 8 & 255)/255F*shade, (state.color & 255)/255F*shade, alpha <= .01F ? 1 : alpha)
+                        .setUv(i == 0 || i == 3 ? state.sprite.getU0() : state.sprite.getU1(), i < 2 ? state.sprite.getV0() : v1)
+                        .setLight(state.fluidLight).setNormal(pose, normals[face][0], normals[face][1], normals[face][2]);
             }
-            float swingDeg = stride * ((i == 0 || i == 3) ? 28.0F : -28.0F);
-            poseStack.pushPose();
-            poseStack.translate(LEG_PIVOT_X[i], LEG_PIVOT_Y, LEG_PIVOT_Z[i]);
-            poseStack.mulPose(Axis.XP.rotationDegrees(swingDeg));
-            poseStack.translate(-LEG_PIVOT_X[i], -LEG_PIVOT_Y, -LEG_PIVOT_Z[i]);
-            renderBakedPart(legModel, poseStack.last(), vc, packedLight, packedOverlay);
-            poseStack.popPose();
         }
-        poseStack.popPose();
-    }
-
-    private static void renderBakedPart(
-            BakedModel model,
-            PoseStack.Pose pose,
-            VertexConsumer vc,
-            int packedLight,
-            int packedOverlay) {
-        for (Direction dir : Direction.values()) {
-            RAND.setSeed(42L);
-            putQuads(pose, vc, model.getQuads(null, dir, RAND, ModelData.EMPTY, RenderType.cutout()),
-                    packedLight, packedOverlay);
-        }
-        RAND.setSeed(42L);
-        putQuads(pose, vc, model.getQuads(null, null, RAND, ModelData.EMPTY, RenderType.cutout()),
-                packedLight, packedOverlay);
-    }
-
-    private static float facingYaw(BlockState state) {
-        if (!state.hasProperty(PigmeeBankBlock.FACING)) {
-            return 0.0F;
-        }
-        return switch (state.getValue(PigmeeBankBlock.FACING)) {
-            case SOUTH -> 180.0F;
-            case WEST -> 90.0F;
-            case EAST -> -90.0F;
-            default -> 0.0F;
-        };
-    }
-
-    private static void putQuads(
-            PoseStack.Pose pose,
-            VertexConsumer consumer,
-            List<BakedQuad> quads,
-            int packedLight,
-            int packedOverlay) {
-        for (BakedQuad quad : quads) {
-            float shade = shadeFor(quad);
-            consumer.putBulkData(pose, quad, shade, shade, shade, 1.0F, packedLight, packedOverlay);
-        }
-    }
-
-    private static float shadeFor(BakedQuad quad) {
-        if (!quad.isShade() || quad.getDirection() == null) {
-            return 1.0F;
-        }
-        return switch (quad.getDirection()) {
-            case DOWN -> 0.55F;
-            case UP -> 1.0F;
-            case NORTH, SOUTH -> 0.85F;
-            case EAST, WEST -> 0.72F;
-        };
-    }
-
-    private static void quad(
-            VertexConsumer vc,
-            PoseStack.Pose pose,
-            Matrix4f mat,
-            float x0, float y0, float z0,
-            float x1, float y1, float z1,
-            float x2, float y2, float z2,
-            float x3, float y3, float z3,
-            float u0, float v0, float u1, float v1,
-            float r, float g, float b, float a,
-            float nx, float ny, float nz,
-            int light, int overlay) {
-        vc.addVertex(mat, x0, y0, z0).setColor(r, g, b, a).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
-        vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
-        vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, a).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
-        vc.addVertex(mat, x3, y3, z3).setColor(r, g, b, a).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
     }
 }

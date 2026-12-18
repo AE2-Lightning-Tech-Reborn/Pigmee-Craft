@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pigmeecraft:item/advanced_pigmee_storage_cell",
+    "tints": [
+      {
+        "type": "pigmeecraft:dynamic",
+        "kind": "advanced_storage",
+        "index": 0
+      },
+      {
+        "type": "pigmeecraft:dynamic",
+        "kind": "advanced_storage",
+        "index": 1
+      }
+    ]
+  }
+}

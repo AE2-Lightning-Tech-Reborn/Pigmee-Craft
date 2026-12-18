@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.client.gui;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -24,7 +24,7 @@ public final class PigmeeUi {
 
     private PigmeeUi() {}
 
-    public static void drawWindow(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void drawWindow(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, BORDER);
         graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, LIGHT);
         graphics.fill(x + 1, y + height - 3, x + width - 1, y + height - 1, SHADOW);
@@ -32,19 +32,19 @@ public final class PigmeeUi {
         graphics.fill(x + 2, y + 2, x + width - 2, y + 19, HEADER);
     }
 
-    public static void drawSlot(GuiGraphics graphics, int x, int y) {
+    public static void drawSlot(GuiGraphicsExtractor graphics, int x, int y) {
         graphics.fill(x - 1, y - 1, x + 17, y + 17, LIGHT);
         graphics.fill(x, y - 1, x + 16, y + 16, SLOT_TOP);
         graphics.fill(x, y, x + 16, y + 16, SLOT);
     }
 
-    public static void drawWell(GuiGraphics graphics, int x, int y, int width, int height, int fill) {
+    public static void drawWell(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int fill) {
         graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, LIGHT);
         graphics.fill(x - 1, y - 1, x + width, y + height, SLOT_TOP);
         graphics.fill(x, y, x + width, y + height, fill);
     }
 
-    public static void drawDivider(GuiGraphics graphics, int x, int y, int height) {
+    public static void drawDivider(GuiGraphicsExtractor graphics, int x, int y, int height) {
         graphics.fill(x, y, x + 1, y + height, SHADOW);
         graphics.fill(x + 1, y, x + 2, y + height, LIGHT);
     }

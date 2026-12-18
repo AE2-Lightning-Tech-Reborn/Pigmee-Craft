@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pigmeecraft:item/black_pigmee_framed_building_slab",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 1908001
+      }
+    ]
+  }
+}

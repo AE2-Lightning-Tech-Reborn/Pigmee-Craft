@@ -1,13 +1,31 @@
 {
   "variants": {
     "type=bottom": {
-      "model": "pigmeecraft:block/light_gray_pigmee_framed_building_slab_bottom"
+      "render_type": "minecraft:solid",
+      "connection": "pigmeecraft:same_block",
+      "tint_index": 0,
+      "slab_type": "bottom",
+      "type": "pigmeecraft:connected_texture",
+      "base": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel",
+      "ctm": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel_ctm"
     },
     "type=top": {
-      "model": "pigmeecraft:block/light_gray_pigmee_framed_building_slab_top"
+      "render_type": "minecraft:solid",
+      "connection": "pigmeecraft:same_block",
+      "tint_index": 0,
+      "slab_type": "top",
+      "type": "pigmeecraft:connected_texture",
+      "base": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel",
+      "ctm": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel_ctm"
     },
     "type=double": {
-      "model": "pigmeecraft:block/light_gray_pigmee_framed_building_slab_double"
+      "render_type": "minecraft:solid",
+      "connection": "pigmeecraft:same_block",
+      "tint_index": 0,
+      "slab_type": "double",
+      "type": "pigmeecraft:connected_texture",
+      "base": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel",
+      "ctm": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel_ctm"
     }
   }
 }

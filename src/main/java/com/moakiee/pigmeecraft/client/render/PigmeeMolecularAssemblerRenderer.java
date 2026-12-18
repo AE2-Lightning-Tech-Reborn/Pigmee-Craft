@@ -1,134 +1,67 @@
 package com.moakiee.pigmeecraft.client.render;
 
-import appeng.client.render.crafting.AssemblerAnimationStatus;
-import appeng.client.render.effects.ParticleTypes;
-import appeng.core.AppEngClient;
+import appeng.core.particles.ParticleTypes;
+import appeng.core.AEConfig;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 
-public final class PigmeeMolecularAssemblerRenderer
-        implements BlockEntityRenderer<PigmeeMolecularAssemblerBlockEntity> {
-    public static final ModelResourceLocation LIGHTS_MODEL = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath(
-                    com.moakiee.pigmeecraft.PigmeeCraft.MODID,
-                    "block/pigmee_molecular_assembler_lights"));
-
-    private final RandomSource particleRandom = RandomSource.create();
-
-    public PigmeeMolecularAssemblerRenderer(BlockEntityRendererProvider.Context context) {
+public final class PigmeeMolecularAssemblerRenderer implements BlockEntityRenderer<PigmeeMolecularAssemblerBlockEntity, PigmeeMolecularAssemblerRenderer.State> {
+    public static final StandaloneModelKey<PigmeeModels.Baked> LIGHTS_MODEL = PigmeeModels.key("block/pigmee_molecular_assembler_lights");
+    private final RandomSource random = RandomSource.create();
+    public static final class State extends BlockEntityRenderState {
+        final ItemStackRenderState item = new ItemStackRenderState();
+        boolean powered, blockItem;
     }
+    public PigmeeMolecularAssemblerRenderer(BlockEntityRendererProvider.Context context) {}
+    @Override public State createRenderState() { return new State(); }
 
-    @Override
-    public void render(
-            PigmeeMolecularAssemblerBlockEntity blockEntity,
-            float partialTick,
-            PoseStack poseStack,
-            MultiBufferSource buffer,
-            int packedLight,
-            int packedOverlay) {
-        var animationStatus = blockEntity.getAnimationStatus();
-        if (animationStatus != null) {
-            if (!Minecraft.getInstance().isPaused()) {
-                if (animationStatus.isExpired()) {
-                    blockEntity.setAnimationStatus(null);
-                }
-                animationStatus.setAccumulatedTicks(
-                        animationStatus.getAccumulatedTicks() + partialTick);
-                animationStatus.setTicksUntilParticles(
-                        animationStatus.getTicksUntilParticles() - partialTick);
-            }
-            renderAnimation(
-                    blockEntity,
-                    poseStack,
-                    buffer,
-                    packedLight,
-                    animationStatus);
-        }
-
-        if (blockEntity.isPowered()) {
-            renderPowerLight(poseStack, buffer, packedLight, packedOverlay);
-        }
-    }
-
-    private void renderPowerLight(
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight,
-            int packedOverlay) {
-        Minecraft minecraft = Minecraft.getInstance();
-        BakedModel lightsModel = minecraft.getModelManager().getModel(LIGHTS_MODEL);
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.tripwire());
-        minecraft.getBlockRenderer().getModelRenderer().renderModel(
-                poseStack.last(),
-                buffer,
-                null,
-                lightsModel,
-                1.0F,
-                1.0F,
-                1.0F,
-                packedLight,
-                packedOverlay,
-                ModelData.EMPTY,
-                null);
-    }
-
-    private void renderAnimation(
-            PigmeeMolecularAssemblerBlockEntity blockEntity,
-            PoseStack poseStack,
-            MultiBufferSource buffer,
-            int packedLight,
-            AssemblerAnimationStatus status) {
-        double centerX = blockEntity.getBlockPos().getX() + 0.5D;
-        double centerY = blockEntity.getBlockPos().getY() + 0.5D;
-        double centerZ = blockEntity.getBlockPos().getZ() + 0.5D;
-
-        Minecraft minecraft = Minecraft.getInstance();
-        if (status.getTicksUntilParticles() <= 0) {
-            status.setTicksUntilParticles(4);
-            if (AppEngClient.instance().shouldAddParticles(particleRandom)) {
-                for (int i = 0; i < (int) Math.ceil(status.getSpeed() / 5.0D); i++) {
-                    minecraft.particleEngine.createParticle(
-                            ParticleTypes.CRAFTING,
-                            centerX,
-                            centerY,
-                            centerZ,
-                            0.0D,
-                            0.0D,
-                            0.0D);
+    @Override public void extractRenderState(PigmeeMolecularAssemblerBlockEntity entity, State state, float partialTick, Vec3 camera, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(entity, state, partialTick, camera, breakProgress);
+        state.powered = entity.isPowered();
+        state.item.clear();
+        var status = entity.getAnimationStatus();
+        if (status == null) return;
+        var minecraft = Minecraft.getInstance();
+        if (!minecraft.isPaused()) {
+            float delta = minecraft.getDeltaTracker().getGameTimeDeltaTicks();
+            status.setAccumulatedTicks(status.getAccumulatedTicks() + delta);
+            status.setTicksUntilParticles(status.getTicksUntilParticles() - delta);
+            if (status.isExpired()) entity.setAnimationStatus(null);
+            if (status.getTicksUntilParticles() <= 0) {
+                status.setTicksUntilParticles(4);
+                if (AEConfig.instance().isEnableEffects()) {
+                    var pos = entity.getBlockPos().getCenter();
+                    for (int i = 0; i < (int) Math.ceil(status.getSpeed()/5D); i++) entity.getLevel().addParticle(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.CRAFTING, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(status.getIs())), pos.x, pos.y, pos.z, 0, 0, 0);
                 }
             }
         }
+        state.blockItem = status.getIs().getItem() instanceof BlockItem;
+        minecraft.getItemModelResolver().updateForTopItem(state.item, status.getIs(), ItemDisplayContext.GROUND, entity.getLevel(), null, 0);
+    }
 
-        ItemStack stack = status.getIs();
-        ItemRenderer itemRenderer = minecraft.getItemRenderer();
-        poseStack.pushPose();
-        poseStack.translate(0.5D, 0.5D, 0.5D);
-        poseStack.translate(0.0D, stack.getItem() instanceof BlockItem ? -0.2F : -0.3F, 0.0D);
-        itemRenderer.renderStatic(
-                stack,
-                ItemDisplayContext.GROUND,
-                packedLight,
-                OverlayTexture.NO_OVERLAY,
-                poseStack,
-                buffer,
-                blockEntity.getLevel(),
-                0);
-        poseStack.popPose();
+    @Override public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.powered) {
+            var lights = PigmeeModels.get(LIGHTS_MODEL);
+            if (lights != null) PigmeeModels.submit(lights.geometry().getAll(), poses, collector, state.lightCoords, 0, new int[0], false);
+        }
+        if (!state.item.isEmpty()) {
+            poses.pushPose();
+            poses.translate(.5F, state.blockItem ? .3F : .2F, .5F);
+            state.item.submit(poses, collector, state.lightCoords, 0, 0);
+            poses.popPose();
+        }
     }
 }

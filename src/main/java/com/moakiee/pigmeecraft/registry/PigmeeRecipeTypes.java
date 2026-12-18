@@ -16,6 +16,9 @@ public final class PigmeeRecipeTypes {
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(
                     Registries.RECIPE_SERIALIZER, com.moakiee.pigmeecraft.PigmeeCraft.MODID);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<com.moakiee.pigmeecraft.integration.ae2.AdvancedPigmeeCellRecipe>>
+            ADVANCED_PIGMEE_CELL = com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()
+            ? RECIPE_SERIALIZERS.register("advanced_pigmee_storage_cell", () -> com.moakiee.pigmeecraft.integration.ae2.AdvancedPigmeeCellRecipe.SERIALIZER) : null;
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FeedTranscendentPigmeeRecipe>>
             FEED_TRANSCENDENT_PIGMEE = RECIPE_SERIALIZERS.register("feed_transcendent_pigmee",
                     () -> custom(FeedTranscendentPigmeeRecipe::new));

@@ -5,7 +5,6 @@ import com.moakiee.pigmeecraft.client.workstation.PigmeeRemoteChunkCache;
 import java.util.function.Consumer;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
@@ -39,7 +38,7 @@ public abstract class PigmeeClientChunkCacheMixin implements PigmeeRemoteChunkAc
         }
     }
     @Inject(method = "replaceWithPacketData", at = @At("HEAD"), cancellable = true)
-    private void pigmeecraft$remoteData(int x, int z, FriendlyByteBuf buffer, CompoundTag heightmaps,
+    private void pigmeecraft$remoteData(int x, int z, FriendlyByteBuf buffer, java.util.Map<net.minecraft.world.level.levelgen.Heightmap.Types, long[]> heightmaps,
             Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> entities, CallbackInfoReturnable<LevelChunk> cir) {
         if ((Math.abs((long)x - pigmeecraft$bodyX) > pigmeecraft$bodyRadius || Math.abs((long)z - pigmeecraft$bodyZ) > pigmeecraft$bodyRadius) && pigmeecraft$remote.accepts(x, z)) {
             cir.setReturnValue(pigmeecraft$remote.replace(x, z, buffer, heightmaps, entities));

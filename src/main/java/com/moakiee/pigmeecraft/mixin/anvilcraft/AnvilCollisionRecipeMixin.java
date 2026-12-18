@@ -19,9 +19,9 @@ abstract class AnvilCollisionRecipeMixin {
             target = "Ldev/dubhe/anvilcraft/event/FallingBlockCollisionEventListener;removeBlock(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"))
     private static void pigmeecraft$consumeAlloy(Level level, BlockPos pos, Operation<Void> original,
             AnvilEvent.CollisionBlock event, RecipeHolder<AnvilCollisionCraftRecipe> recipe,
-            Level recipeLevel, BlockPos recipePos, Vec3 impact) {
+            net.minecraft.server.level.ServerLevel recipeLevel, BlockPos recipePos, Vec3 impact) {
         // The alloy block is collision-immune in AnvilCraft, so this recipe consumes it explicitly.
-        if (recipe.id().equals(PigmeeCraft.id("anvilcraft/transcendent_pigmee_collision"))) {
+        if (recipe.id().identifier().equals(PigmeeCraft.id("anvilcraft/transcendent_pigmee_collision"))) {
             level.removeBlock(pos, false);
         } else {
             original.call(level, pos);

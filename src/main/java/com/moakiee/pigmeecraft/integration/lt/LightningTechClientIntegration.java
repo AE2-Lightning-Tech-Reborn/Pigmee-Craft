@@ -8,7 +8,16 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** Client-only LT types, reached only after the optional dependency check. */
 public final class LightningTechClientIntegration {
+    public static final net.minecraft.util.context.ContextKey<Boolean> LIGHTNING_TINT = new net.minecraft.util.context.ContextKey<>(
+            com.moakiee.pigmeecraft.PigmeeCraft.id("lightning_tint"));
     private LightningTechClientIntegration() {}
+
+    public static void registerModifiers(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier(net.minecraft.client.renderer.entity.LightningBoltRenderer.class, (bolt, state) -> {
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            state.setRenderData(LIGHTNING_TINT, player != null && LightningTechPigmeeFeatures.shouldTintLightning(player, bolt));
+        });
+    }
     @SuppressWarnings("unchecked")
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         var type = (BlockEntityType<CrystalCatalyzerBlockEntity>) (BlockEntityType<?>) Ae2BlockEntities.PIGMEE_CRYSTAL_CATALYZER.get();

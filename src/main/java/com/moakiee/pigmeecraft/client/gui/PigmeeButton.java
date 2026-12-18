@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.client.gui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
@@ -18,7 +18,7 @@ public final class PigmeeButton extends Button {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int x0 = getX(), y0 = getY(), x1 = x0 + width, y1 = y0 + height;
         boolean hot = active && isHoveredOrFocused();
         graphics.fill(x0, y0, x1, y1, PigmeeUi.BORDER);
@@ -38,7 +38,7 @@ public final class PigmeeButton extends Button {
         if (font.width(label) > maxText) {
             label = font.plainSubstrByWidth(label, Math.max(4, maxText - font.width("…"))) + "…";
         }
-        graphics.drawString(font, label, x0 + (width - font.width(label)) / 2,
+        graphics.text(font, label, x0 + (width - font.width(label)) / 2,
                 y0 + (height - 8) / 2, color, false);
     }
 }

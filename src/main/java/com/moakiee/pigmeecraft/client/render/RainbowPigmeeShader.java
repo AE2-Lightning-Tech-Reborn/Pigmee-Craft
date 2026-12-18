@@ -1,56 +1,37 @@
 package com.moakiee.pigmeecraft.client.render;
 
-import java.io.IOException;
-
-import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.shaders.Uniform;
+import com.moakiee.pigmeecraft.PigmeeCraft;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import org.joml.Matrix4f;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
-/** The local tick offset is interpolated before colour evaluation, once per surface pixel. */
-@EventBusSubscriber(modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PigmeeCraft.MODID, value = Dist.CLIENT)
 public final class RainbowPigmeeShader {
-    private static ShaderInstance shader;
-
-    private RainbowPigmeeShader() {
-    }
-
-    static ShaderInstance get() {
-        return shader;
-    }
+    static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
+            .withLocation(PigmeeCraft.id("pipeline/rainbow_pigmee"))
+            .withVertexShader(PigmeeCraft.id("core/rainbow_pigmee"))
+            .withFragmentShader(PigmeeCraft.id("core/rainbow_pigmee"))
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT).build();
+    static final RenderType TYPE = RenderType.create("pigmeecraft_rainbow_pigmee", RenderSetup.builder(PIPELINE).createRenderSetup());
+    private static boolean registered;
+    private RainbowPigmeeShader() {}
 
     public static boolean isLoaded() {
-        return shader != null;
+        return registered && com.mojang.blaze3d.systems.RenderSystem.getDevice().precompilePipeline(PIPELINE).isValid();
     }
 
     @SubscribeEvent
-    public static void registerShaders(RegisterShadersEvent event) throws IOException {
-        event.registerShader(new TickShader(event.getResourceProvider()), loaded -> shader = loaded);
-    }
-
-    private static final class TickShader extends ShaderInstance {
-        private final Uniform animationTicks;
-
-        TickShader(ResourceProvider resources) throws IOException {
-            super(resources, ResourceLocation.fromNamespaceAndPath(com.moakiee.pigmeecraft.PigmeeCraft.MODID, "rainbow_pigmee"),
-                    DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
-            animationTicks = getUniform("AnimationTicks");
-        }
-
-        @Override
-        public void setDefaultUniforms(VertexFormat.Mode mode, Matrix4f modelView, Matrix4f projection, Window window) {
-            super.setDefaultUniforms(mode, modelView, projection, window);
-            if (animationTicks != null) {
-                animationTicks.set((float) RainbowPigmeeColors.animationTicks());
-            }
-        }
+    public static void register(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(PIPELINE);
+        registered = true;
     }
 }

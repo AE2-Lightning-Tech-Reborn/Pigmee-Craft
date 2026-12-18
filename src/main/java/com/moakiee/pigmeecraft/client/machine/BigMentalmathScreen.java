@@ -4,7 +4,7 @@ import appeng.client.gui.style.BackgroundGenerator;
 import appeng.client.gui.style.Blitter;
 import com.moakiee.ae2lt.item.ClosedLoopPatternItem;
 import com.moakiee.pigmeecraft.menu.BigMentalmathMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -16,8 +16,7 @@ public final class BigMentalmathScreen extends AbstractContainerScreen<BigMental
     private Button next;
 
     public BigMentalmathScreen(BigMentalmathMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageHeight = 201;
+        super(menu, inventory, title, 176, 201);
         titleLabelY = 8;
         inventoryLabelY = 105;
     }
@@ -34,7 +33,8 @@ public final class BigMentalmathScreen extends AbstractContainerScreen<BigMental
                 .bounds(leftPos + x, topPos + 4, 16, 16).build());
     }
 
-    @Override protected void renderBg(GuiGraphics graphics, float tick, int mouseX, int mouseY) {
+    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+        super.extractBackground(graphics, mouseX, mouseY, tick);
         BackgroundGenerator.draw(imageWidth, imageHeight, graphics, leftPos, topPos);
         var texture = Blitter.texture("guis/terminal.png");
         for (int row = 0; row < 4; row++) {
@@ -44,29 +44,29 @@ public final class BigMentalmathScreen extends AbstractContainerScreen<BigMental
         texture.src(7, 85, 162, 76).dest(leftPos + 7, topPos + 118).blit(graphics);
     }
 
-    @Override protected void renderLabels(GuiGraphics graphics, int x, int y) {
-        graphics.drawString(font, title, titleLabelX, titleLabelY, 0x404040, false);
+    @Override protected void extractLabels(GuiGraphicsExtractor graphics, int x, int y) {
+        graphics.text(font, title, titleLabelX, titleLabelY, 0xff404040, false);
         String page = (menu.page() + 1) + "/" + menu.pages();
-        graphics.drawString(font, page, 134 - font.width(page) / 2, 8, 0x404040, false);
-        graphics.drawString(font, Component.translatable("gui.pigmeecraft.bi.retrieve"), 8, 105, 0x404040, false);
+        graphics.text(font, page, 134 - font.width(page) / 2, 8, 0xff404040, false);
+        graphics.text(font, Component.translatable("gui.pigmeecraft.bi.retrieve"), 8, 105, 0xff404040, false);
     }
 
-    @Override protected void renderSlot(GuiGraphics graphics, Slot slot) {
+    @Override protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
         var stack = slot.getItem();
         if (slot.index < BigMentalmathMenu.PAGE_SIZE && stack.getItem() instanceof ClosedLoopPatternItem pattern) {
             var output = pattern.getOutput(stack);
             if (!output.isEmpty()) {
-                graphics.renderItem(output, slot.x, slot.y);
+                graphics.item(output, slot.x, slot.y);
                 return;
             }
         }
-        super.renderSlot(graphics, slot);
+        super.extractSlot(graphics, slot, mouseX, mouseY);
     }
 
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
         previous.active = menu.page() > 0;
         next.active = menu.page() + 1 < menu.pages();
-        super.render(graphics, mouseX, mouseY, tick);
-        renderTooltip(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, tick);
+        extractTooltip(graphics, mouseX, mouseY);
     }
 }

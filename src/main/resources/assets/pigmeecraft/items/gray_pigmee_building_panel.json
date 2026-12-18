@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pigmeecraft:item/gray_pigmee_building_panel",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 4673362
+      }
+    ]
+  }
+}

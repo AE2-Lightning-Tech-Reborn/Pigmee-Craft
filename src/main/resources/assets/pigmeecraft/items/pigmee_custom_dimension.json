@@ -1,0 +1,32 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pigmeecraft:item/pigmee_custom_dimension",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 8991416
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 16777215
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 15961002
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 3847130
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 16701501
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 8439583
+      }
+    ]
+  }
+}

@@ -7,26 +7,25 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 @EventBusSubscriber(
         modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID,
-        bus = EventBusSubscriber.Bus.MOD,
         value = Dist.CLIENT)
 public final class PigmeeClientSetup {
     private static final int HAKIMI_COLOR = 0xFFFFC45C;
 
     @SubscribeEvent
-    public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
+    public static void registerReloadListeners(AddClientReloadListenersEvent event) {
         if (net.neoforged.fml.ModList.get().isLoaded("guideme")) {
             com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.registerClientGuide();
         }
     }
 
     @SubscribeEvent
-    public static void blockColors(RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, tintIndex) -> HAKIMI_COLOR, PigmeeFumos.HAKIMI_FUMO.get());
+    public static void blockColors(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(java.util.List.of(net.minecraft.client.color.block.BlockTintSources.constant(HAKIMI_COLOR)), PigmeeFumos.HAKIMI_FUMO.get());
     }
 
     @SubscribeEvent
@@ -42,10 +41,4 @@ public final class PigmeeClientSetup {
                 });
     }
 
-    @SubscribeEvent
-    public static void colors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tintIndex) -> HAKIMI_COLOR, PigmeeFumos.HAKIMI_FUMO_ITEM.get());
-        if (com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2())
-            com.moakiee.pigmeecraft.integration.ae2.Ae2ClientIntegration.colors(event);
-    }
 }

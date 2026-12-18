@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pigmeecraft:item/blue_pigmee_building_slab",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 3949738
+      }
+    ]
+  }
+}

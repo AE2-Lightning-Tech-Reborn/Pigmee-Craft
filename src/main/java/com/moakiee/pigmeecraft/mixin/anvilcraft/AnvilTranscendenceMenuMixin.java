@@ -25,6 +25,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class AnvilTranscendenceMenuMixin {
     @Shadow @Nullable private RecipeHolder<SmithingRecipe> selectedRoyalRecipe;
 
+    @WrapOperation(method = "lambda$recipeTemplate$0", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/crafting/Ingredient;testOptionalIngredient(Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;)Z"))
+    private static boolean pigmeecraft$recognizeRoyalTemplate(java.util.Optional<net.minecraft.world.item.crafting.Ingredient> ingredient, ItemStack stack, Operation<Boolean> original) {
+        return original.call(ingredient, PigmeeSmithing.boundTemplate(stack))
+                || ingredient.isPresent() && PigmeeSmithing.matchesUpgradeTemplate(stack, ingredient.get()::test);
+    }
+
     @Inject(method = "canAddTemplate", at = @At("HEAD"), cancellable = true)
     private void pigmeecraft$requirePhysicalPigmee(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         if (stack.getItem() instanceof AnvilPigmeeItem) cir.setReturnValue(false);

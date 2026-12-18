@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pigmeecraft:item/hakimi_fumo",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16761948
+      }
+    ]
+  }
+}

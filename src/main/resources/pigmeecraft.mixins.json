@@ -14,8 +14,7 @@
     "anvilcraft.PigmeePowderSnowMixin",
     "anvilcraft.PigmeeVillagerMixin",
     "anvilcraft.PigmeePiglinAiMixin",
-    "anvilcraft.PigmeeSmithingTransformMixin",
-    "anvilcraft.PigmeeSmithingTrimMixin",
+    "anvilcraft.PigmeeSmithingRecipeMixin",
     "anvilcraft.PigmeeSmithingMenuMixin",
     "anvilcraft.PigmeeFallingBlockMixin",
     "anvilcraft.AnvilMultipleRecipeMixin",
@@ -49,8 +48,6 @@
     "client.IpnContainerClickerMixin",
     "client.PigmeeVerticalFlightSpeedMixin",
     "client.PigmeeRenderCameraMixin",
-    "client.PigmeeRenderOriginMixin",
-    "client.PigmeeRenderReloadMixin",
     "client.PigmeeClientChunkCacheMixin"
   ],
   "plugin": "com.moakiee.pigmeecraft.mixin.PigmeeMixinPlugin"

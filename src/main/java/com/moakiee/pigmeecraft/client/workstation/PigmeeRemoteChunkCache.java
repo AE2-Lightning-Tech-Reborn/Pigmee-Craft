@@ -9,7 +9,6 @@ import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
@@ -29,23 +28,23 @@ public final class PigmeeRemoteChunkCache {
     public boolean accepts(int x, int z) {
         return active && Math.abs((long)x - this.x) <= PigmeeRemoteView.RADIUS && Math.abs((long)z - this.z) <= PigmeeRemoteView.RADIUS;
     }
-    public LevelChunk get(int x, int z) { return chunks.get(ChunkPos.asLong(x, z)); }
+    public LevelChunk get(int x, int z) { return chunks.get(ChunkPos.pack(x, z)); }
     public int count() { return chunks.size(); }
-    public LevelChunk replace(int x, int z, FriendlyByteBuf buffer, CompoundTag heightmaps,
+    public LevelChunk replace(int x, int z, FriendlyByteBuf buffer, Map<net.minecraft.world.level.levelgen.Heightmap.Types, long[]> heightmaps,
             Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities) {
         if (!accepts(x, z)) return null;
         var pos = new ChunkPos(x, z);
-        var chunk = chunks.computeIfAbsent(pos.toLong(), key -> new LevelChunk(level, pos));
+        var chunk = chunks.computeIfAbsent(pos.pack(), key -> new LevelChunk(level, pos));
         chunk.replaceWithPacketData(buffer, heightmaps, blockEntities);
         level.onChunkLoaded(pos);
         NeoForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, false));
         return chunk;
     }
     public boolean drop(ChunkPos pos) {
-        var chunk = chunks.remove(pos.toLong());
+        var chunk = chunks.remove(pos.pack());
         if (chunk == null) return false;
         // A newly installed native body chunk takes precedence over a former remote copy.
-        if (level.getChunkSource().getChunk(pos.x, pos.z, false) == null) {
+        if (level.getChunkSource().getChunk(pos.x(), pos.z(), false) == null) {
             NeoForge.EVENT_BUS.post(new ChunkEvent.Unload(chunk));
             level.unload(chunk);
         } else chunk.clearAllBlockEntities();
@@ -53,17 +52,17 @@ public final class PigmeeRemoteChunkCache {
     }
     private void forget(ChunkPos pos) {
         drop(pos);
-        if (level.getChunkSource().getChunk(pos.x, pos.z, false) != null) return;
+        if (level.getChunkSource().getChunk(pos.x(), pos.z(), false) != null) return;
         level.queueLightUpdate(() -> {
             // A native body chunk or a newer remote generation may arrive before this queue runs.
-            if (level.getChunkSource().getChunk(pos.x, pos.z, false) != null) return;
+            if (level.getChunkSource().getChunk(pos.x(), pos.z(), false) != null) return;
             var light = level.getLightEngine(); light.setLightEnabled(pos, false);
             for (int y = light.getMinLightSection(); y < light.getMaxLightSection(); y++) {
                 var section = SectionPos.of(pos, y);
                 light.queueSectionData(LightLayer.BLOCK, section, null);
                 light.queueSectionData(LightLayer.SKY, section, null);
             }
-            for (int y = level.getMinSection(); y < level.getMaxSection(); y++) light.updateSectionStatus(SectionPos.of(pos, y), true);
+            for (int y = level.getMinSectionY(); y < level.getMaxSectionY(); y++) light.updateSectionStatus(SectionPos.of(pos, y), true);
         });
     }
     private void state(PigmeeRemoteViewPacket packet) {
@@ -71,8 +70,8 @@ public final class PigmeeRemoteChunkCache {
         boolean switched = token != null && !token.equals(packet.token());
         token = packet.token(); active = packet.active(); x = packet.x(); z = packet.z();
         for (long key : java.util.Set.copyOf(chunks.keySet())) {
-            var pos = new ChunkPos(key);
-            if (switched || !accepts(pos.x, pos.z)) forget(pos);
+            var pos = ChunkPos.unpack(key);
+            if (switched || !accepts(pos.x(), pos.z())) forget(pos);
         }
     }
     public static void receive(PigmeeRemoteViewPacket packet) {

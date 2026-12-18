@@ -14,9 +14,9 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 /** Client keybinds for Pigmee Craft. */
-@EventBusSubscriber(modid = PigmeeCraft.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = PigmeeCraft.MODID, value = Dist.CLIENT)
 public final class PigmeeClientKeybinds {
-    public static final String CATEGORY = "key.categories.pigmeecraft";
+    public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(PigmeeCraft.id("pigmeecraft"));
     public static final KeyMapping TOGGLE_HEAD_SPIN = new KeyMapping(
             "key.pigmeecraft.toggle_head_spin",
             KeyConflictContext.IN_GAME,
@@ -28,6 +28,7 @@ public final class PigmeeClientKeybinds {
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.registerCategory(CATEGORY);
         event.register(TOGGLE_HEAD_SPIN);
     }
 
@@ -36,11 +37,10 @@ public final class PigmeeClientKeybinds {
             boolean enabled = PigmeeClientConfig.toggleHeadPigmeeSpin();
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
-                mc.player.displayClientMessage(
+                mc.player.sendOverlayMessage(
                         Component.translatable(enabled
                                 ? "message.pigmeecraft.head_spin.on"
-                                : "message.pigmeecraft.head_spin.off"),
-                        true);
+                                : "message.pigmeecraft.head_spin.off"));
             }
         }
     }

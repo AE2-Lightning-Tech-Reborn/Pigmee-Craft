@@ -40,7 +40,7 @@ public record ConnectedTextureGeometry(
                     .forGetter(ConnectedTextureGeometry::gui3d),
             Codec.BOOL.optionalFieldOf("uses_block_light", true)
                     .forGetter(ConnectedTextureGeometry::usesBlockLight),
-            SlabType.CODEC.optionalFieldOf("slab_type")
+            net.minecraft.util.StringRepresentable.fromValues(SlabType::values).optionalFieldOf("slab_type")
                     .forGetter(model -> Optional.ofNullable(model.slabType())),
             Codec.INT.optionalFieldOf("tint_index", -1)
                     .forGetter(ConnectedTextureGeometry::tintIndex))

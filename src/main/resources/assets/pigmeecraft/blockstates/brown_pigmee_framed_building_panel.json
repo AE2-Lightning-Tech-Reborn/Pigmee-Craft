@@ -1,7 +1,12 @@
 {
   "variants": {
     "": {
-      "model": "pigmeecraft:block/brown_pigmee_framed_building_panel"
+      "render_type": "minecraft:solid",
+      "connection": "pigmeecraft:same_block",
+      "tint_index": 0,
+      "type": "pigmeecraft:connected_texture",
+      "base": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel",
+      "ctm": "pigmeecraft:block/pigmee_building/pigmee_framed_building_panel_ctm"
     }
   }
 }
