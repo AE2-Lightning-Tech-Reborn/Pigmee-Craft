@@ -112,6 +112,7 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
                 vertices.addVertex(pose.pose(), p[0], p[1], p[2])
                         .setColor((state.color >> 16 & 255)/255F*shade, (state.color >> 8 & 255)/255F*shade, (state.color & 255)/255F*shade, alpha <= .01F ? 1 : alpha)
                         .setUv(i == 0 || i == 3 ? state.sprite.getU0() : state.sprite.getU1(), i < 2 ? state.sprite.getV0() : v1)
+                        .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
                         .setLight(state.fluidLight).setNormal(pose, normals[face][0], normals[face][1], normals[face][2]);
             }
         }

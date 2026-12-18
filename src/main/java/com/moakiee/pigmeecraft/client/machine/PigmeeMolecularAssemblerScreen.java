@@ -5,6 +5,7 @@ import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.widgets.ProgressBar;
 import com.moakiee.pigmeecraft.menu.PigmeeMolecularAssemblerMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -57,7 +58,7 @@ public final class PigmeeMolecularAssemblerScreen
             float partialTicks) {
         super.drawBG(graphics, offsetX, offsetY, mouseX, mouseY, partialTicks);
         graphics.blit(
-                TEXTURE,
+                RenderPipelines.GUI_TEXTURED, TEXTURE,
                 offsetX + CRAFTING_GRID_X,
                 offsetY + CRAFTING_GRID_Y,
                 CRAFTING_GRID_U,
@@ -67,7 +68,7 @@ public final class PigmeeMolecularAssemblerScreen
                 TEXTURE_SIZE,
                 TEXTURE_SIZE);
         graphics.blit(
-                TEXTURE,
+                RenderPipelines.GUI_TEXTURED, TEXTURE,
                 offsetX + PATTERN_SLOT_X,
                 offsetY + PATTERN_SLOT_Y,
                 PATTERN_SLOT_U,

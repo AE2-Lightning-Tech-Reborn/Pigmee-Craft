@@ -8,6 +8,7 @@ import com.moakiee.pigmeecraft.menu.PigmeeBankMenu;
 import java.math.BigInteger;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -50,7 +51,7 @@ public final class PigmeeBankScreen extends AbstractContainerScreen<PigmeeBankMe
         int x = leftPos, y = topPos;
         PigmeeUi.drawWindow(graphics, x, y, imageWidth, imageHeight);
         // Player inventory + hotbar block, copied 1:1 from the assembler texture.
-        graphics.blit(TEXTURE, x + 43, y + 151, 7, 114, 162, 76, 256, 256);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + 43, y + 151, 7, 114, 162, 76, 256, 256);
         for (int i = 0; i < 2 && i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
             if (!slot.isActive()) continue;
