@@ -9,6 +9,8 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README_zh_CN.md">简体中文</a></p>
 
+This branch targets Minecraft **26.1.2**, NeoForge **26.1.2.130** and Java **25**. See [version build and validation notes](docs/26.1.2-port.md) for source builds and integration versions.
+
 <h2 align="center">Downloads</h2>
 
 <table align="center">
@@ -33,7 +35,7 @@
 * **Colors and building:** Dye dolls, build with connected textures, and launch Pigmee-shaped fireworks.
 * **Items and fluids:** Store items in the Pigmee Bank and fluids in the Pigmee Tank.
 * **Storage and crafting:** Add AE2 for storage cells and autocrafting, or pair it with Lightning Tech to research Hyperdimensional Pigmee materials.
-* **Running and pollination:** Feed a Pigmee carrots to speed up Create’s Pigmee Running Wheel, or let Pigbees gather pollen with Productive Bees.
+* **Pollination:** Let Pigbees gather pollen with Productive Bees.
 
 <details>
 <summary><strong>Dolls, building blocks, storage, and crafting</strong></summary>

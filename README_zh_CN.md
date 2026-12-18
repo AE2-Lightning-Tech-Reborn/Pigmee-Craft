@@ -9,6 +9,8 @@
 </p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 
+本分支适用于 Minecraft **26.1.2**、NeoForge **26.1.2.130** 与 Java **25**。源码构建方法及联动版本见[版本构建与验证说明](docs/26.1.2-port.md)。
+
 <h2 align="center">版本下载</h2>
 
 <table align="center">
@@ -33,7 +35,7 @@
 * **染色与建造：**支持玩偶染色，提供连纹建材和猪咪烟火之星。
 * **物品与流体：**用猪咪银行保管物品，用猪咪储罐存放流体。
 * **仓储与合成：**搭配 AE2 使用存储元件和自动合成设备，安装闪电科技后还能研究超维猪咪材料。
-* **跑步与采粉：**给跑步轮上的猪咪喂胡萝卜，为机械动力设备提速；也可以让猪bee外出采粉。
+* **采粉：**搭配 Productive Bees，让猪bee外出采粉。
 
 <details>
 <summary><strong>玩偶、建材、储物与合成玩法</strong></summary>
