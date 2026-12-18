@@ -5,10 +5,8 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -22,9 +20,7 @@ import net.minecraft.world.level.Level;
 public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
     private static final int OUTPUT_COUNT = 64;
 
-    public CreativePigmeeDuplicationRecipe(CraftingBookCategory category) {
-        super(category);
-    }
+    public CreativePigmeeDuplicationRecipe() {}
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
@@ -32,7 +28,7 @@ public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingInput input) {
         ItemStack target = findTarget(input);
         if (target.isEmpty()) {
             return ItemStack.EMPTY;
@@ -53,13 +49,12 @@ public final class CreativePigmeeDuplicationRecipe extends CustomRecipe {
                 NonNullList.withSize(input.size(), ItemStack.EMPTY));
     }
 
-    @Override
     public boolean canCraftInDimensions(int width, int height) {
         return width * height >= 2;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<CreativePigmeeDuplicationRecipe> getSerializer() {
         return PigmeeRecipeTypes.CREATIVE_PIGMEE_DUPLICATION_SERIALIZER.get();
     }
 

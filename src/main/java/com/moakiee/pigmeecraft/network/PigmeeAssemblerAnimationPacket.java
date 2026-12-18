@@ -1,7 +1,7 @@
 package com.moakiee.pigmeecraft.network;
 
 
-import appeng.client.render.crafting.AssemblerAnimationStatus;
+import appeng.blockentity.crafting.MolecularAssemblerAnimationStatus;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -15,7 +15,7 @@ public record PigmeeAssemblerAnimationPacket(
         byte speed,
         ItemStack output) implements CustomPacketPayload {
     public static final Type<PigmeeAssemblerAnimationPacket> TYPE =
-            new Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee_assembler_animation"));
+            new Type<>(net.minecraft.resources.Identifier.fromNamespaceAndPath("pigmeecraft", "pigmee_assembler_animation"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PigmeeAssemblerAnimationPacket>
             STREAM_CODEC = StreamCodec.ofMember(
                     PigmeeAssemblerAnimationPacket::write,
@@ -41,7 +41,7 @@ public record PigmeeAssemblerAnimationPacket(
             var blockEntity = context.player().level().getBlockEntity(packet.pos);
             if (blockEntity instanceof PigmeeMolecularAssemblerBlockEntity assembler) {
                 assembler.setAnimationStatus(
-                        new AssemblerAnimationStatus(packet.speed, packet.output));
+                        new MolecularAssemblerAnimationStatus(packet.speed, packet.output));
             }
         });
     }

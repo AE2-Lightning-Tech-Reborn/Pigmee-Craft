@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.item;
 
 import com.moakiee.pigmeecraft.registry.PigmeeEffects;
 
-import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,7 +20,6 @@ public final class HoneyGlazedCarrotItem extends Item {
             .nutrition(6)
             .saturationModifier(0.6F)
             .alwaysEdible()
-            .effect(() -> new MobEffectInstance(PigmeeEffects.PIG_FRIENDSHIP, PIG_FRIENDSHIP_DURATION_TICKS, 0), 1.0F)
             .build();
 
     public HoneyGlazedCarrotItem(Properties properties) {
@@ -31,15 +29,16 @@ public final class HoneyGlazedCarrotItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack result = super.finishUsingItem(stack, level, entity);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
+            entity.addEffect(new MobEffectInstance(PigmeeEffects.PIG_FRIENDSHIP, PIG_FRIENDSHIP_DURATION_TICKS, 0));
             entity.removeEffect(MobEffects.POISON);
         }
         return result;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.pigmeecraft.honey_glazed_carrot")
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        tooltip.accept(Component.translatable("tooltip.pigmeecraft.honey_glazed_carrot")
                 .withStyle(ChatFormatting.GRAY));
     }
 }

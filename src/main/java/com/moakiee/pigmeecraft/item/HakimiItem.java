@@ -5,7 +5,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LlamaSpit;
@@ -23,12 +22,12 @@ public final class HakimiItem extends FumoBlockItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
-        return new InteractionResultHolder<>(spit(level, player), stack);
+        return spit(level, player);
     }
 
     @Override
@@ -50,7 +49,7 @@ public final class HakimiItem extends FumoBlockItem {
     }
 
     private InteractionResult spit(Level level, Player player) {
-        if (player.getCooldowns().isOnCooldown(this)) {
+        if (player.getCooldowns().isOnCooldown(player.getMainHandItem())) {
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide()) {
@@ -65,7 +64,7 @@ public final class HakimiItem extends FumoBlockItem {
                     PigmeeSounds.HAKIMI_HISS.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
             player.awardStat(Stats.ITEM_USED.get(this));
         }
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        player.getCooldowns().addCooldown(new ItemStack(this), COOLDOWN_TICKS);
+        return InteractionResult.SUCCESS;
     }
 }

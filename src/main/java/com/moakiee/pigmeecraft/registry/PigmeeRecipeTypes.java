@@ -9,7 +9,6 @@ import com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -19,11 +18,11 @@ public final class PigmeeRecipeTypes {
                     Registries.RECIPE_SERIALIZER, com.moakiee.pigmeecraft.PigmeeCraft.MODID);
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FeedTranscendentPigmeeRecipe>>
             FEED_TRANSCENDENT_PIGMEE = RECIPE_SERIALIZERS.register("feed_transcendent_pigmee",
-                    () -> new SimpleCraftingRecipeSerializer<>(FeedTranscendentPigmeeRecipe::new));
+                    () -> custom(FeedTranscendentPigmeeRecipe::new));
 
     public static final DeferredHolder<RecipeSerializer<?>,
             RecipeSerializer<com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe>> PIGMEE_TANK_SERIALIZER =
-            RECIPE_SERIALIZERS.register("pigmee_tank", () -> new SimpleCraftingRecipeSerializer<>(
+            RECIPE_SERIALIZERS.register("pigmee_tank", () -> custom(
                     com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe::new));
 
     public static final DeferredHolder<
@@ -32,7 +31,7 @@ public final class PigmeeRecipeTypes {
                     RECIPE_SERIALIZERS.register(
                             "creative_pigmee_duplication",
                             () ->
-                                    new SimpleCraftingRecipeSerializer<>(
+                                    custom(
                                             CreativePigmeeDuplicationRecipe::new));
 
     public static final DeferredHolder<
@@ -41,19 +40,19 @@ public final class PigmeeRecipeTypes {
                     com.moakiee.pigmeecraft.integration.PigmeeCompat.hasLightningTech() ? RECIPE_SERIALIZERS.register(
                             "hyperdimensional_pigmee_conversion",
                             () ->
-                                    new SimpleCraftingRecipeSerializer<>(
+                                    custom(
                                             HyperdimensionalPigmeeConversionRecipe::new)) : null;
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<PigmeeBuildingRecipe>>
             PIGMEE_BUILDING_SERIALIZER =
                     RECIPE_SERIALIZERS.register(
-                            "pigmee_building", PigmeeBuildingRecipe.Serializer::new);
+                            "pigmee_building", () -> PigmeeBuildingRecipe.Serializer.INSTANCE);
 
     public static final DeferredHolder<
                     RecipeSerializer<?>, RecipeSerializer<RainbowPigmeeDyeRecipe>>
             RAINBOW_PIGMEE_DYE_SERIALIZER =
                     RECIPE_SERIALIZERS.register(
-                            "rainbow_pigmee_dye", RainbowPigmeeDyeRecipe.Serializer::new);
+                            "rainbow_pigmee_dye", () -> RainbowPigmeeDyeRecipe.Serializer.INSTANCE);
 
     public static final DeferredHolder<
                     RecipeSerializer<?>, RecipeSerializer<RainbowPigmeeColorCycleRecipe>>
@@ -61,6 +60,9 @@ public final class PigmeeRecipeTypes {
                     RECIPE_SERIALIZERS.register(
                             "rainbow_pigmee_color_cycle",
                             () ->
-                                    new SimpleCraftingRecipeSerializer<>(
+                                    custom(
                                             RainbowPigmeeColorCycleRecipe::new));
+    private static <T extends net.minecraft.world.item.crafting.CustomRecipe> RecipeSerializer<T> custom(java.util.function.Supplier<T> factory) {
+        return new RecipeSerializer<>(com.mojang.serialization.MapCodec.unit(factory), net.minecraft.network.codec.StreamCodec.unit(factory.get()));
+    }
 }

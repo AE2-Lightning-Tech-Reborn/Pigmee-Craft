@@ -19,7 +19,7 @@ public record RitualItemBurstPacket(int entityId, byte stage) implements CustomP
     public static final byte PHASE_LOCK_MODULE = 2;
 
     public static final Type<RitualItemBurstPacket> TYPE =
-            new Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pigmeecraft", "ritual_item_burst"));
+            new Type<>(net.minecraft.resources.Identifier.fromNamespaceAndPath("pigmeecraft", "ritual_item_burst"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RitualItemBurstPacket> STREAM_CODEC =
             StreamCodec.composite(
                     ByteBufCodecs.VAR_INT,

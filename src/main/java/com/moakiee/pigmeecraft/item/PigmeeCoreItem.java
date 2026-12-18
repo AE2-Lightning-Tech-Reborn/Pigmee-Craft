@@ -17,14 +17,9 @@ public final class PigmeeCoreItem extends Item {
     }
 
     @Override
-    public boolean hasCraftingRemainingItem(ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public ItemStack getCraftingRemainingItem(ItemStack stack) {
-        ItemStack remainder = stack.copy();
-        remainder.setCount(1);
-        return remainder;
+    public net.minecraft.world.item.ItemStackTemplate getCraftingRemainder(net.minecraft.world.item.ItemInstance instance) {
+        return instance instanceof ItemStack stack
+                ? net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1))
+                : ((net.minecraft.world.item.ItemStackTemplate) instance).withCount(1);
     }
 }

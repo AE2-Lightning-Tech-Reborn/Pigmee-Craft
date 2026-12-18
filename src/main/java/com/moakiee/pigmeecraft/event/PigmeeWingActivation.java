@@ -6,7 +6,6 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -31,7 +30,7 @@ public final class PigmeeWingActivation {
     public static void onRelocated(Entity entity) {
         if (entity instanceof ItemEntity && !entity.level().isClientSide()) {
             var data = entity.getPersistentData();
-            if (data.contains(TRIAL, Tag.TAG_COMPOUND) && !data.getCompound(TRIAL).getBoolean("Complete")) {
+            if (data.getCompound(TRIAL).isPresent() && !data.getCompoundOrEmpty(TRIAL).getBooleanOr("Complete", false)) {
                 data.remove(TRIAL);
             }
         }
@@ -40,10 +39,10 @@ public final class PigmeeWingActivation {
     @SubscribeEvent
     public static void beforeItemTick(EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof ItemEntity item) || item.level().isClientSide()
-                || !item.getPersistentData().contains(TRIAL, Tag.TAG_COMPOUND)) return;
-        var trial = item.getPersistentData().getCompound(TRIAL);
-        if (!trial.getBoolean("Complete") && item.position().distanceToSqr(
-                new Vec3(trial.getDouble("X"), trial.getDouble("Y"), trial.getDouble("Z"))) > 0.000001) {
+                || !item.getPersistentData().getCompound(TRIAL).isPresent()) return;
+        var trial = item.getPersistentData().getCompoundOrEmpty(TRIAL);
+        if (!trial.getBooleanOr("Complete", false) && item.position().distanceToSqr(
+                new Vec3(trial.getDoubleOr("X", 0D), trial.getDoubleOr("Y", 0D), trial.getDoubleOr("Z", 0D))) > 0.000001) {
             // Also detect mods that directly reposition the item between physics ticks.
             item.getPersistentData().remove(TRIAL);
         }
@@ -55,11 +54,11 @@ public final class PigmeeWingActivation {
         if (!(event.getPlayer() instanceof ServerPlayer player)
                 || !item.getItem().is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get())
                 || item.getItem().getCount() != 1
-                || item.getY() < item.level().getMaxBuildHeight() - 1) return;
+                || item.getY() < item.level().getMaxY() + 1 - 1) return;
 
         var trial = new CompoundTag();
-        trial.putUUID("Player", player.getUUID());
-        trial.putString("Dimension", item.level().dimension().location().toString());
+        trial.store("Player", net.minecraft.core.UUIDUtil.CODEC, player.getUUID());
+        trial.putString("Dimension", item.level().dimension().identifier().toString());
         rememberPosition(trial, item);
         item.getPersistentData().put(TRIAL, trial);
         item.setThrower(player);
@@ -69,26 +68,26 @@ public final class PigmeeWingActivation {
     public static void onItemTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof ItemEntity item) || item.isRemoved()
                 || !(item.level() instanceof ServerLevel level)
-                || !item.getPersistentData().contains(TRIAL, Tag.TAG_COMPOUND)) return;
+                || !item.getPersistentData().getCompound(TRIAL).isPresent()) return;
 
-        var trial = item.getPersistentData().getCompound(TRIAL);
-        if (!trial.hasUUID("Player")) {
+        var trial = item.getPersistentData().getCompoundOrEmpty(TRIAL);
+        if (!trial.read("Player", net.minecraft.core.UUIDUtil.CODEC).isPresent()) {
             item.getPersistentData().remove(TRIAL);
             return;
         }
-        if (trial.getBoolean("Complete")) {
-            returnToThrower(item, level, trial.getUUID("Player"));
+        if (trial.getBooleanOr("Complete", false)) {
+            returnToThrower(item, level, trial.read("Player", net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
             return;
         }
-        var previous = new Vec3(trial.getDouble("X"), trial.getDouble("Y"), trial.getDouble("Z"));
+        var previous = new Vec3(trial.getDoubleOr("X", 0D), trial.getDoubleOr("Y", 0D), trial.getDoubleOr("Z", 0D));
         if (!item.getItem().is(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get())
-                || !level.dimension().location().toString().equals(trial.getString("Dimension"))
+                || !level.dimension().identifier().toString().equals(trial.getStringOr("Dimension", ""))
                 || item.position().distanceToSqr(previous) > 64) {
             item.getPersistentData().remove(TRIAL);
             return;
         }
         // The top of the lowest bedrock block is minY + 1; no bedrock breaking is required.
-        if (item.getY() <= level.getMinBuildHeight() + 1.25) {
+        if (item.getY() <= level.getMinY() + 1.25) {
             item.setItem(item.getItem().transmuteCopy(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get()));
             trial.putBoolean("Complete", true);
             item.setNoGravity(true);
@@ -97,7 +96,7 @@ public final class PigmeeWingActivation {
             item.setNeverPickUp();
             item.setUnlimitedLifetime();
             // If the thrower is offline, keep the activated reward safe until it can be returned.
-            returnToThrower(item, level, trial.getUUID("Player"));
+            returnToThrower(item, level, trial.read("Player", net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
         } else if (item.onGround()) {
             item.getPersistentData().remove(TRIAL);
         } else {
@@ -130,7 +129,7 @@ public final class PigmeeWingActivation {
         player.getInventory().setChanged();
         var advancement = level.getServer().getAdvancements().get(PigmeeCraft.id("main/this_can_fly"));
         if (advancement != null) player.getAdvancements().award(advancement, "activate_wings");
-        player.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,
+        player.level().sendParticles(ParticleTypes.HAPPY_VILLAGER,
                 player.getX(), player.getY() + 1, player.getZ(), 16, 0.4, 0.5, 0.4, 0.02);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
                 SoundSource.PLAYERS, 0.7F, 1.4F);

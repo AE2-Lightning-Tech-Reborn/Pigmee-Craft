@@ -14,14 +14,15 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidActionResult;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class PigmeeBankMenu extends AbstractContainerMenu {
@@ -107,28 +108,31 @@ public final class PigmeeBankMenu extends AbstractContainerMenu {
         if (host == null || !stillValid(player)) return false;
         if (button == 2) host.discardDust();
         else if (host instanceof PigmeeTankBlockEntity tank && (button == 0 || button == 1)) {
-            ItemStack source = getCarried().isEmpty() ? player.getMainHandItem() : getCarried();
-            var result = transferContainer(source, player, tank, button == 0);
-            if (result.isSuccess()) {
-                if (getCarried().isEmpty()) player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, result.getResult());
-                else setCarried(result.getResult());
-            }
+            var access = getCarried().isEmpty()
+                    ? ItemAccess.forPlayerInteraction(player, net.minecraft.world.InteractionHand.MAIN_HAND)
+                    : player.hasInfiniteMaterials() ? ItemAccess.forInfiniteMaterials(player, getCarried())
+                    : ItemAccess.forPlayerCursor(player, this);
+            transferContainer(access, player, tank, button == 0);
         } else return false;
         broadcastChanges();
         return true;
     }
 
-    private static FluidActionResult transferContainer(ItemStack stack, Player player,
+    private static boolean transferContainer(ItemAccess access, Player player,
             PigmeeTankBlockEntity tank, boolean deposit) {
-        return deposit
-                ? FluidUtil.tryEmptyContainerAndStow(stack, tank, new InvWrapper(player.getInventory()), Integer.MAX_VALUE, player, true)
-                : FluidUtil.tryFillContainerAndStow(stack, tank, new InvWrapper(player.getInventory()), Integer.MAX_VALUE, player, true);
+        var container = access.oneByOne().getCapability(Capabilities.Fluid.ITEM);
+        if (container == null) return false;
+        var moved = ResourceHandlerUtil.moveFirst(deposit ? container : tank.resourceHandler(),
+                deposit ? tank.resourceHandler() : container, resource -> true, Integer.MAX_VALUE, null);
+        if (moved == null) return false;
+        FluidUtil.triggerSoundAndGameEvent(moved.resource(), player.level(), tank.getBlockPos().getCenter(), player, !deposit);
+        return true;
     }
 
-    @Override public void clicked(int slot, int button, ClickType action, Player player) {
+    @Override public void clicked(int slot, int button, ContainerInput action, Player player) {
         if (!stillValid(player)) return;
         // Vanilla number-key swapping assigns a virtual output without calling remove(). Handle it explicitly.
-        if (slot == 0 && action == ClickType.SWAP && host instanceof PigmeeBankBlockEntity bank) {
+        if (slot == 0 && action == ContainerInput.SWAP && host instanceof PigmeeBankBlockEntity bank) {
             if (button >= 0 && button < 9 || button == 40) {
                 ItemStack target = player.getInventory().getItem(button);
                 ItemStack offered = bank.outputStack();
@@ -147,9 +151,8 @@ public final class PigmeeBankMenu extends AbstractContainerMenu {
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack original = slot.getItem().copy();
         if (host instanceof PigmeeTankBlockEntity tank && index >= 2) {
-            var result = transferContainer(slot.getItem(), player, tank,
-                    FluidUtil.getFluidContained(slot.getItem()).filter(s -> !s.isEmpty()).isPresent());
-            if (result.isSuccess()) slot.setByPlayer(result.getResult());
+            transferContainer(ItemAccess.forPlayerSlot(player, slot.getContainerSlot()), player, tank,
+                    !FluidUtil.getFirstStackContained(slot.getItem()).isEmpty());
             // One container operation per click; do not repeatedly swap filled/empty containers.
             return ItemStack.EMPTY;
         }

@@ -13,7 +13,7 @@ import appeng.menu.slot.OutputSlot;
 import appeng.menu.slot.RestrictedInputSlot;
 import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -26,7 +26,7 @@ public final class PigmeeMolecularAssemblerMenu
             .create(PigmeeMolecularAssemblerMenu::new, PigmeeMolecularAssemblerBlockEntity.class)
             .withMenuTitle(host -> Component.translatable(
                     "block.pigmeecraft.pigmee_molecular_assembler"))
-            .buildUnregistered(ResourceLocation.fromNamespaceAndPath(
+            .buildUnregistered(Identifier.fromNamespaceAndPath(
                     com.moakiee.pigmeecraft.PigmeeCraft.MODID, "pigmee_molecular_assembler"));
 
     private final PigmeeMolecularAssemblerBlockEntity molecularAssembler;

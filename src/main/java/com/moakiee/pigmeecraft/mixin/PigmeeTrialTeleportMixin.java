@@ -9,9 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Entity.class)
 public abstract class PigmeeTrialTeleportMixin {
-    // Vanilla commands, relative teleports and dimension changes all relocate through moveTo.
-    // absMoveTo is also exposed for explicit absolute relocations by mods.
-    @Inject(method = {"moveTo(DDDFF)V", "absMoveTo(DDD)V"}, at = @At("HEAD"))
+    @Inject(method = "snapTo(DDDFF)V", at = @At("HEAD"))
     private void pigmeecraft$interruptWingTrial(CallbackInfo ci) {
         PigmeeWingActivation.onRelocated((Entity) (Object) this);
     }

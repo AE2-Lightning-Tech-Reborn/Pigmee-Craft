@@ -15,10 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class RainbowPigmeeRecipeManagerMixin {
     @Shadow @Final private HolderLookup.Provider registries;
 
-    @Inject(method = {
-            "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
-            "replaceRecipes"
-    }, at = @At("RETURN"))
+    @Inject(method = "apply(Lnet/minecraft/world/item/crafting/RecipeMap;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("RETURN"))
     private void ae2lt$bindRainbowColoring(CallbackInfo ci) {
         RainbowPigmeeColoring.bindRecipes((RecipeManager) (Object) this, registries);
     }

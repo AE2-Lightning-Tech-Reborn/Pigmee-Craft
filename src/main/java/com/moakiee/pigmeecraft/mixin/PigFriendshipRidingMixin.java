@@ -6,7 +6,7 @@ import com.moakiee.pigmeecraft.registry.PigmeeEffects;
 import net.minecraft.world.entity.ItemBasedSteering;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
@@ -71,7 +71,7 @@ public abstract class PigFriendshipRidingMixin {
             return;
         }
         Pig self = (Pig) (Object) this;
-        boolean riderJumping = player.level().isClientSide
+        boolean riderJumping = player.level().isClientSide()
                 ? PigFriendshipClientInput.isLocalRiderJumping(player)
                 : ((LivingEntityJumpingAccessor) player).pigmeecraft$isJumping();
         if (!riderJumping) {

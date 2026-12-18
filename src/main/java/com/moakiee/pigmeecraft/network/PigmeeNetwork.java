@@ -2,8 +2,7 @@ package com.moakiee.pigmeecraft.network;
 
 
 @net.neoforged.fml.common.EventBusSubscriber(
-        modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID,
-        bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
+        modid = com.moakiee.pigmeecraft.PigmeeCraft.MODID)
 public final class PigmeeNetwork {
     @net.neoforged.bus.api.SubscribeEvent
     public static void register(

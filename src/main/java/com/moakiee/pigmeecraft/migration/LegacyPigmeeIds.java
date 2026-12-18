@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Exact aliases for the extracted LT content, defined by the migration manifest. */
@@ -59,26 +59,26 @@ public final class LegacyPigmeeIds {
             if (!PATHS.get("registry_paths").contains(entry.getId().getPath())
                     && !entry.getId().getPath().equals("pigmee")) continue;
             register.addAlias(
-                    ResourceLocation.fromNamespaceAndPath("ae2lt", entry.getId().getPath()),
+                    Identifier.fromNamespaceAndPath("ae2lt", entry.getId().getPath()),
                     entry.getId());
         }
     }
 
-    public static ResourceLocation registryId(ResourceLocation id) {
+    public static Identifier registryId(Identifier id) {
         return remap(id, PATHS.get("registry_paths"));
     }
 
-    public static ResourceLocation advancementId(ResourceLocation id) {
+    public static Identifier advancementId(Identifier id) {
         return remap(id, PATHS.get("advancement_paths"));
     }
 
-    public static ResourceLocation recipeId(ResourceLocation id) {
+    public static Identifier recipeId(Identifier id) {
         return remap(id, PATHS.get("recipe_paths"));
     }
 
-    private static ResourceLocation remap(ResourceLocation id, Set<String> paths) {
+    private static Identifier remap(Identifier id, Set<String> paths) {
         return id.getNamespace().equals("ae2lt") && paths.contains(id.getPath())
-                ? ResourceLocation.fromNamespaceAndPath("pigmeecraft", id.getPath())
+                ? Identifier.fromNamespaceAndPath("pigmeecraft", id.getPath())
                 : id;
     }
 }

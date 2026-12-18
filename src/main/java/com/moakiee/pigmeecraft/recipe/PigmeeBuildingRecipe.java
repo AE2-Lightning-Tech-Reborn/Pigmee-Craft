@@ -13,15 +13,30 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
 /** A normal, visible shaped recipe whose Pigmee catalyst is returned with its components intact. */
-public final class PigmeeBuildingRecipe extends ShapedRecipe {
+public final class PigmeeBuildingRecipe extends net.minecraft.world.item.crafting.NormalCraftingRecipe {
+    private final ShapedRecipe shaped;
+
     private PigmeeBuildingRecipe(ShapedRecipe recipe) {
-        // Vanilla shaped recipes store a fixed result; getResultItem does not consult registries.
-        super(recipe.getGroup(), recipe.category(), recipe.pattern, recipe.getResultItem(null),
-                recipe.showNotification());
+        super(new net.minecraft.world.item.crafting.Recipe.CommonInfo(recipe.showNotification()),
+                new net.minecraft.world.item.crafting.CraftingRecipe.CraftingBookInfo(recipe.category(), recipe.group()));
+        this.shaped = recipe;
     }
 
+    @Override protected net.minecraft.world.item.crafting.PlacementInfo createPlacementInfo() { return shaped.placementInfo(); }
+
+    public java.util.List<net.minecraft.world.item.crafting.display.RecipeDisplay> display() { return shaped.display(); }
+
+    public int getWidth() { return shaped.getWidth(); }
+
+    public int getHeight() { return shaped.getHeight(); }
+
+    public java.util.List<java.util.Optional<net.minecraft.world.item.crafting.Ingredient>> getIngredients() { return shaped.getIngredients(); }
+
+    @Override public boolean matches(CraftingInput input, net.minecraft.world.level.Level level) { return shaped.matches(input, level); }
+
+    @Override public ItemStack assemble(CraftingInput input) { return shaped.assemble(input); }
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<PigmeeBuildingRecipe> getSerializer() {
         return PigmeeRecipeTypes.PIGMEE_BUILDING_SERIALIZER.get();
     }
 
@@ -31,20 +46,12 @@ public final class PigmeeBuildingRecipe extends ShapedRecipe {
                 super.getRemainingItems(input));
     }
 
-    public static final class Serializer implements RecipeSerializer<PigmeeBuildingRecipe> {
+    public static final class Serializer {
         private static final MapCodec<PigmeeBuildingRecipe> CODEC =
-                ShapedRecipe.Serializer.CODEC.xmap(PigmeeBuildingRecipe::new, recipe -> recipe);
+                ShapedRecipe.MAP_CODEC.xmap(PigmeeBuildingRecipe::new, recipe -> recipe.shaped);
         private static final StreamCodec<RegistryFriendlyByteBuf, PigmeeBuildingRecipe> STREAM_CODEC =
-                ShapedRecipe.Serializer.STREAM_CODEC.map(PigmeeBuildingRecipe::new, recipe -> recipe);
+                ShapedRecipe.STREAM_CODEC.map(PigmeeBuildingRecipe::new, recipe -> recipe.shaped);
 
-        @Override
-        public MapCodec<PigmeeBuildingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, PigmeeBuildingRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
+        public static final RecipeSerializer<PigmeeBuildingRecipe> INSTANCE = new RecipeSerializer<>(CODEC, STREAM_CODEC);
     }
 }

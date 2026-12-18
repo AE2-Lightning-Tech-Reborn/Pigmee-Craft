@@ -85,7 +85,7 @@ public class PigmeeBankBlock extends BaseEntityBlock implements PigmeeBlocks.Too
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (isFluidBank() && PigmeeTankBlockEntity.isFluidContainer(stack)) {
             if (!level.isClientSide() && level.getBlockEntity(pos) instanceof PigmeeTankBlockEntity tank) {
-                if (!FluidUtil.interactWithFluidHandler(player, hand, tank.resourceHandler())) player.openMenu(tank);
+                if (!FluidUtil.interactWithFluidHandler(player, hand, pos, tank.resourceHandler())) player.openMenu(tank);
             }
             return InteractionResult.SUCCESS;
         }

@@ -33,8 +33,6 @@ import com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -101,7 +99,7 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
     public PatternContainerGroup getCraftingMachineInfo() {
         Component name = hasCustomName()
                 ? getCustomName()
-                : Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get().asItem().getDescription();
+                : new ItemStack(Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get()).getHoverName();
         return new PatternContainerGroup(
                 AEItemKey.of(Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get()),
                 name,

@@ -29,7 +29,7 @@
     "LivingEntityJumpingAccessor",
     "PigFriendshipRidingMixin",
     "PigFriendshipTemptGoalMixin",
-    "FireworkStarRecipeAccessor",
+    "PigmeeFireworkRecipeMixin",
     "RainbowPigmeeRecipeManagerMixin",
     "PigmeeRecipeTransferStorageMixin",
     "AdvancedPigmeeCellTypeLimitMixin",

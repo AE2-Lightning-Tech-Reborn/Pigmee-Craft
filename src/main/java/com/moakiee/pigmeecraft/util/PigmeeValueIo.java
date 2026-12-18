@@ -3,7 +3,7 @@ package com.moakiee.pigmeecraft.util;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -17,17 +17,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class PigmeeValueIo {
     private PigmeeValueIo() {}
 
-    @SafeVarargs
     public static <T extends BlockEntity> BlockEntityType<T> blockEntityType(
             BlockEntityType.BlockEntitySupplier<T> factory, Block... validBlocks) {
         return new BlockEntityType<>(factory, Set.of(validBlocks));
     }
 
     public static CompoundTag readableTag(ValueInput input) {
-        if (input instanceof TagValueInput tagInput) {
-            return tagInput.input.copy();
-        }
-        throw new IllegalArgumentException("Unsupported ValueInput: " + input.getClass().getName());
+        return input.read(MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
     }
 
     public static CompoundTag writableTag(ValueOutput output) {
@@ -41,8 +37,25 @@ public final class PigmeeValueIo {
         return TagValueInput.create(ProblemReporter.DISCARDING, registries, tag);
     }
 
-    public static ValueOutput output(CompoundTag tag, HolderLookup.Provider registries) {
-        return new TagValueOutput(ProblemReporter.DISCARDING,
-                registries.createSerializationContext(NbtOps.INSTANCE), tag);
+    public static CompoundTag saveEntity(net.minecraft.world.entity.Entity entity) {
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
+        entity.saveWithoutId(output);
+        return output.buildResult();
+    }
+
+    public static <T extends net.minecraft.world.level.saveddata.SavedData> T loadLegacySavedData(
+            net.minecraft.server.level.ServerLevel level, String name, java.util.function.Supplier<T> factory,
+            java.util.function.BiFunction<CompoundTag, HolderLookup.Provider, T> loader) {
+        var file = level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("data").resolve(name + ".dat");
+        if (!java.nio.file.Files.exists(file)) return factory.get();
+        try {
+            var tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            var data = loader.apply(tag.getCompoundOrEmpty("data"), level.registryAccess());
+            data.setDirty();
+            return data;
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException("Cannot migrate saved data " + name, failure);
+        }
     }
 }

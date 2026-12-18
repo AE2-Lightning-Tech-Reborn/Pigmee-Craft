@@ -12,19 +12,19 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 public record ResearchNoteData(
         UUID ritualSeed,
         RitualGoal goal,
-        List<ResourceLocation> recipeItems,
+        List<Identifier> recipeItems,
         List<String> descriptionKeys,
         boolean consumed) {
 
-    private static final ResourceLocation LEGACY_UNDYING = ResourceLocation.parse("ae2lt:module_undying");
-    private static final ResourceLocation OVERLOAD_PROTECTION = ResourceLocation.parse("ae2lt:module_overload_protection");
+    private static final Identifier LEGACY_UNDYING = Identifier.parse("ae2lt:module_undying");
+    private static final Identifier OVERLOAD_PROTECTION = Identifier.parse("ae2lt:module_overload_protection");
 
     public static final String TAG_RITUAL_SEED = "RitualSeed";
     public static final String TAG_GOAL = "Goal";
@@ -34,32 +34,32 @@ public record ResearchNoteData(
 
     public static @Nullable ResearchNoteData read(ItemStack stack) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (!tag.contains(TAG_GOAL, Tag.TAG_STRING)) {
+        if (!tag.getString(TAG_GOAL).isPresent()) {
             return null;
         }
 
-        RitualGoal goal = RitualGoal.fromName(tag.getString(TAG_GOAL));
+        RitualGoal goal = RitualGoal.fromName(tag.getStringOr(TAG_GOAL, ""));
         if (goal == null) {
             return null;
         }
 
         UUID ritualSeed;
         try {
-            ritualSeed = UUID.fromString(tag.getString(TAG_RITUAL_SEED));
+            ritualSeed = UUID.fromString(tag.getStringOr(TAG_RITUAL_SEED, ""));
         } catch (IllegalArgumentException ignored) {
             return null;
         }
 
-        if (tag.getList(TAG_RECIPE_ITEMS, Tag.TAG_STRING).size() != 9
-                || tag.getList(TAG_DESCRIPTIONS, Tag.TAG_STRING).size() != 9) return null;
-        List<ResourceLocation> recipeItems = readResourceLocationList(tag, TAG_RECIPE_ITEMS);
+        if (tag.getListOrEmpty(TAG_RECIPE_ITEMS).size() != 9
+                || tag.getListOrEmpty(TAG_DESCRIPTIONS).size() != 9) return null;
+        List<Identifier> recipeItems = readResourceLocationList(tag, TAG_RECIPE_ITEMS);
         List<String> descriptionKeys = readStringList(tag, TAG_DESCRIPTIONS);
         if (recipeItems.size() != 9 || descriptionKeys.size() != recipeItems.size()) {
             return null;
         }
 
         return new ResearchNoteData(ritualSeed, goal, List.copyOf(recipeItems), List.copyOf(descriptionKeys),
-                tag.getBoolean(TAG_CONSUMED));
+                tag.getBooleanOr(TAG_CONSUMED, false));
     }
 
     public void writeTo(ItemStack stack) {
@@ -80,15 +80,15 @@ public record ResearchNoteData(
         return ritualSeed.toString().replace("-", "").substring(0, 4).toUpperCase(Locale.ROOT);
     }
 
-    private static List<ResourceLocation> readResourceLocationList(CompoundTag tag, String key) {
-        List<ResourceLocation> values = new ArrayList<>();
-        ListTag listTag = tag.getList(key, Tag.TAG_STRING);
+    private static List<Identifier> readResourceLocationList(CompoundTag tag, String key) {
+        List<Identifier> values = new ArrayList<>();
+        ListTag listTag = tag.getListOrEmpty(key);
         for (Tag element : listTag) {
             if (!(element instanceof StringTag stringTag)) {
                 continue;
             }
 
-            ResourceLocation id = ResourceLocation.tryParse(stringTag.getAsString());
+            Identifier id = Identifier.tryParse(stringTag.value());
             if (id != null) {
                 // These are raw recipe IDs, not ItemStack codecs, so registry aliases alone
                 // cannot update old notes before ritual multiset/order comparisons.
@@ -100,14 +100,14 @@ public record ResearchNoteData(
 
     private static List<String> readStringList(CompoundTag tag, String key) {
         List<String> values = new ArrayList<>();
-        ListTag listTag = tag.getList(key, Tag.TAG_STRING);
+        ListTag listTag = tag.getListOrEmpty(key);
         for (Tag element : listTag) {
             if (element instanceof StringTag stringTag) {
-                String value = stringTag.getAsString();
+                String value = stringTag.value();
                 if ("item.ae2lt.module_undying".equals(value)) value = "item.ae2lt.module_overload_protection";
                 for (String prefix : List.of("item.ae2lt.", "block.ae2lt.")) {
                     if (value.startsWith(prefix)) {
-                        var oldId = ResourceLocation.tryBuild("ae2lt", value.substring(prefix.length()));
+                        var oldId = Identifier.tryBuild("ae2lt", value.substring(prefix.length()));
                         if (oldId != null && !com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registryId(oldId).equals(oldId))
                             value = value.replace(".ae2lt.", ".pigmeecraft.");
                     }
@@ -118,9 +118,9 @@ public record ResearchNoteData(
         return values;
     }
 
-    private static ListTag writeResourceLocationList(List<ResourceLocation> values) {
+    private static ListTag writeResourceLocationList(List<Identifier> values) {
         ListTag listTag = new ListTag();
-        for (ResourceLocation value : values) {
+        for (Identifier value : values) {
             listTag.add(StringTag.valueOf(value.toString()));
         }
         return listTag;

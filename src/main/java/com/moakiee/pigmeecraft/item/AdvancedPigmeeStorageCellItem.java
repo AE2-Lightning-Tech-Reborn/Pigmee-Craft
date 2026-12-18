@@ -35,15 +35,15 @@ public final class AdvancedPigmeeStorageCellItem extends BasicStorageCell {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, context, lines, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, lines, flag);
         long carrots = 0;
         for (GenericStack stored : stack.getOrDefault(AEComponents.STORAGE_CELL_INV, List.<GenericStack>of())) {
             if (isFood(stored.what())) carrots += stored.amount();
         }
-        lines.add(Component.translatable("tooltip.pigmeecraft.advanced_cell.food", carrots, MAX_FOOD)
+        lines.accept(Component.translatable("tooltip.pigmeecraft.advanced_cell.food", carrots, MAX_FOOD)
                 .withStyle(carrots == 0 || carrots > MAX_FOOD ? ChatFormatting.RED : ChatFormatting.GOLD));
-        lines.add(Component.translatable("tooltip.pigmeecraft.advanced_cell.feeding").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.pigmeecraft.advanced_cell.death").withStyle(ChatFormatting.RED));
+        lines.accept(Component.translatable("tooltip.pigmeecraft.advanced_cell.feeding").withStyle(ChatFormatting.GRAY));
+        lines.accept(Component.translatable("tooltip.pigmeecraft.advanced_cell.death").withStyle(ChatFormatting.RED));
     }
 }

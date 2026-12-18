@@ -4,7 +4,7 @@ import com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -18,7 +18,7 @@ public record PigmeeDimensionActionPacket(int containerId, int action, int dimen
     @Override public byte[] pattern() { return pattern.clone(); }
     public static final int CREATE = 0, BIND = 1, ENTER = 2, CONFIGURE = 3, MEMBER = 4;
     public static final Type<PigmeeDimensionActionPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee_dimension_action"));
+            Identifier.fromNamespaceAndPath("pigmeecraft", "pigmee_dimension_action"));
     public static final StreamCodec<FriendlyByteBuf, PigmeeDimensionActionPacket> STREAM_CODEC = StreamCodec.of(
             (buf, packet) -> {
                 buf.writeVarInt(packet.containerId); buf.writeVarInt(packet.action); buf.writeVarInt(packet.dimensionId);

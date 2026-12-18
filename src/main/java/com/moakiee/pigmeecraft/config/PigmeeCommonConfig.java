@@ -1,6 +1,6 @@
 package com.moakiee.pigmeecraft.config;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.LinkedHashMap;
@@ -44,12 +44,12 @@ public final class PigmeeCommonConfig {
                     "minecraft:torchflower=8",
                     "minecraft:recovery_compass=7",
                     "minecraft:slime_ball=4");
-    private static final Set<ResourceLocation> DEFAULT_EASTER_EGG_CANDIDATE_IDS =
+    private static final Set<Identifier> DEFAULT_EASTER_EGG_CANDIDATE_IDS =
             Set.copyOf(
                     DEFAULT_EASTER_EGG_WEIGHTS.stream()
                             .map(
                                     entry ->
-                                            ResourceLocation.parse(
+                                            Identifier.parse(
                                                     entry.substring(0, entry.lastIndexOf('='))))
                             .toList());
 
@@ -63,14 +63,14 @@ public final class PigmeeCommonConfig {
         return VALUES.easterEggWeight.get();
     }
 
-    public static Map<ResourceLocation, Integer> easterEggWeights() {
-        Map<ResourceLocation, Integer> parsed = new LinkedHashMap<>();
+    public static Map<Identifier, Integer> easterEggWeights() {
+        Map<Identifier, Integer> parsed = new LinkedHashMap<>();
         for (String entry : VALUES.easterEggWeights.get()) {
             int separator = entry.lastIndexOf('=');
             if (separator <= 0 || separator == entry.length() - 1) {
                 continue;
             }
-            ResourceLocation id = ResourceLocation.tryParse(entry.substring(0, separator).strip());
+            Identifier id = Identifier.tryParse(entry.substring(0, separator).strip());
             if (id == null) {
                 continue;
             }
@@ -85,7 +85,7 @@ public final class PigmeeCommonConfig {
         return Map.copyOf(parsed);
     }
 
-    public static boolean isDefaultEasterEggCandidate(ResourceLocation id) {
+    public static boolean isDefaultEasterEggCandidate(Identifier id) {
         return DEFAULT_EASTER_EGG_CANDIDATE_IDS.contains(id);
     }
 
@@ -108,7 +108,7 @@ public final class PigmeeCommonConfig {
         int separator = text.lastIndexOf('=');
         if (separator <= 0
                 || separator == text.length() - 1
-                || ResourceLocation.tryParse(text.substring(0, separator).strip()) == null) {
+                || Identifier.tryParse(text.substring(0, separator).strip()) == null) {
             return false;
         }
         try {

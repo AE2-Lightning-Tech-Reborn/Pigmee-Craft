@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -78,10 +78,10 @@ public final class BigMentalmathMenu extends AbstractContainerMenu {
         return true;
     }
 
-    @Override public void clicked(int slot, int button, ClickType action, Player player) {
+    @Override public void clicked(int slot, int button, ContainerInput action, Player player) {
         if (!stillValid(player)) return;
         if (slot >= 0 && slot < PAGE_SIZE) {
-            if (getCarried().isEmpty() && (action == ClickType.PICKUP || action == ClickType.QUICK_MOVE)) {
+            if (getCarried().isEmpty() && (action == ContainerInput.PICKUP || action == ContainerInput.QUICK_MOVE)) {
                 quickMoveStack(player, slot);
             }
             return;

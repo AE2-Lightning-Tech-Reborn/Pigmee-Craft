@@ -5,10 +5,8 @@ import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -19,9 +17,7 @@ import net.minecraft.world.level.Level;
  * Unlike the Creative Pigmee recipe, this recipe has no arbitrary-item duplication fallback.
  */
 public final class HyperdimensionalPigmeeConversionRecipe extends CustomRecipe {
-    public HyperdimensionalPigmeeConversionRecipe(CraftingBookCategory category) {
-        super(category);
-    }
+    public HyperdimensionalPigmeeConversionRecipe() {}
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
@@ -29,17 +25,16 @@ public final class HyperdimensionalPigmeeConversionRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingInput input) {
         return PigmeeConversionLogic.createResult(findTarget(input));
     }
 
-    @Override
     public boolean canCraftInDimensions(int width, int height) {
         return width * height >= 2;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<HyperdimensionalPigmeeConversionRecipe> getSerializer() {
         return PigmeeRecipeTypes.HYPERDIMENSIONAL_PIGMEE_CONVERSION_SERIALIZER.get();
     }
 
