@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "pigmeecraft:pigmee_odd_dimension"
-    }
+    "pigmeecraft:pigmee_odd_dimension"
   ],
   "result": {
     "id": "pigmeecraft:pigmee_custom_dimension",

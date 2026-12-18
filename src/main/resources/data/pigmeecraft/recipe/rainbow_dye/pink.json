@@ -7,12 +7,8 @@
     "BB "
   ],
   "key": {
-    "P": {
-      "item": "pigmeecraft:rainbow_pigmee_fumo"
-    },
-    "B": {
-      "item": "pigmeecraft:dye_base"
-    }
+    "P": "pigmeecraft:rainbow_pigmee_fumo",
+    "B": "pigmeecraft:dye_base"
   },
   "result": {
     "id": "minecraft:pink_dye",

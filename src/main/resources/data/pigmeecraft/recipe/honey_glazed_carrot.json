@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "H": {
-      "item": "minecraft:honey_bottle"
-    },
-    "C": {
-      "item": "minecraft:carrot"
-    }
+    "H": "minecraft:honey_bottle",
+    "C": "minecraft:carrot"
   },
   "pattern": [
     "HHH",

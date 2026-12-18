@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "pigmeecraft:honey_glazed_carrot"
-    },
-    {
-      "item": "pigmeecraft:pigmee_fumo"
-    }
+    "pigmeecraft:honey_glazed_carrot",
+    "pigmeecraft:pigmee_fumo"
   ],
   "result": {
     "id": "pigmeecraft:hakimi_fumo",

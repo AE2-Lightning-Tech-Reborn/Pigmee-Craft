@@ -6,15 +6,9 @@
     }
   ],
   "type": "minecraft:smithing_transform",
-  "template": {
-    "item": "anvilcraft:ember_metal_upgrade_smithing_template"
-  },
-  "base": {
-    "item": "pigmeecraft:royal_pigmee_fumo"
-  },
-  "addition": {
-    "item": "anvilcraft:ember_metal_block"
-  },
+  "template": "anvilcraft:ember_metal_upgrade_smithing_template",
+  "base": "pigmeecraft:royal_pigmee_fumo",
+  "addition": "anvilcraft:ember_metal_block",
   "result": {
     "id": "pigmeecraft:ember_pigmee_fumo"
   }

@@ -4,11 +4,11 @@
   "results": [
     {
       "item": {
-        "type": "productivebees:component",
         "components": {
           "productivebees:bee_type": "pigmeecraft:pig_bee"
         },
-        "items": "productivebees:configurable_honeycomb"
+        "items": "productivebees:configurable_honeycomb",
+        "neoforge:ingredient_type": "productivebees:component"
       },
       "chance": 0.02
     }

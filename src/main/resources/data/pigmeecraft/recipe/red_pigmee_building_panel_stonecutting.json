@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "tag": "pigmeecraft:pigmee_building_materials"
-  },
+  "ingredient": "#pigmeecraft:pigmee_building_materials",
   "result": {
     "id": "pigmeecraft:red_pigmee_building_panel",
     "count": 1

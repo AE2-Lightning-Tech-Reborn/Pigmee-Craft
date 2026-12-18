@@ -5,9 +5,7 @@
     "BBB"
   ],
   "key": {
-    "B": {
-      "item": "pigmeecraft:light_gray_pigmee_framed_building_panel"
-    }
+    "B": "pigmeecraft:light_gray_pigmee_framed_building_panel"
   },
   "result": {
     "id": "pigmeecraft:light_gray_pigmee_framed_building_slab",

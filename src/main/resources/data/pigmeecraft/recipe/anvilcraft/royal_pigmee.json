@@ -8,12 +8,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "anvilcraft:royal_steel_upgrade_smithing_template"
-    },
-    {
-      "item": "anvilcraft:royal_steel_block"
-    }
+    "anvilcraft:royal_steel_upgrade_smithing_template",
+    "anvilcraft:royal_steel_block"
   ],
   "result": {
     "id": "pigmeecraft:royal_pigmee_fumo",

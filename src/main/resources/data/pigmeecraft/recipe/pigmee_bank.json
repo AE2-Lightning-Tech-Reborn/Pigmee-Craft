@@ -7,18 +7,10 @@
     "ICI"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "P": {
-      "item": "pigmeecraft:pigmee_fumo"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "C": {
-      "item": "minecraft:chest"
-    }
+    "G": "minecraft:gold_ingot",
+    "P": "pigmeecraft:pigmee_fumo",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:chest"
   },
   "result": {
     "id": "pigmeecraft:pigmee_bank",

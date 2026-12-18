@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "pigmeecraft:pigmee_item_cell_housing"
-    },
-    {
-      "item": "pigmeecraft:pigmee_storage_component"
-    }
+    "pigmeecraft:pigmee_item_cell_housing",
+    "pigmeecraft:pigmee_storage_component"
   ],
   "result": {
     "count": 1,

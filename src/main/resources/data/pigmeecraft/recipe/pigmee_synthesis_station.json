@@ -7,21 +7,11 @@
     "DAD"
   ],
   "key": {
-    "D": {
-      "item": "minecraft:diamond"
-    },
-    "A": {
-      "item": "minecraft:anvil"
-    },
-    "P": {
-      "item": "pigmeecraft:pigmee_fumo"
-    },
-    "C": {
-      "item": "minecraft:chest"
-    },
-    "T": {
-      "item": "minecraft:crafting_table"
-    }
+    "D": "minecraft:diamond",
+    "A": "minecraft:anvil",
+    "P": "pigmeecraft:pigmee_fumo",
+    "C": "minecraft:chest",
+    "T": "minecraft:crafting_table"
   },
   "result": {
     "id": "pigmeecraft:pigmee_synthesis_station",

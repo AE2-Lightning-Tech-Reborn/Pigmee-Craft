@@ -19,8 +19,8 @@
   ],
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "pigmeecraft:big_pigmee_mentalmath_unit"
+      "type": "neoforge:registered",
+      "value": "pigmeecraft:big_pigmee_mentalmath_unit"
     }
   ]
 }

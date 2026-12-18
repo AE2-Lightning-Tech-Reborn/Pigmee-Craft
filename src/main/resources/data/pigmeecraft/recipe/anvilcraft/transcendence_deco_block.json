@@ -8,12 +8,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "tag": "pigmeecraft:transcendium_crafting_materials"
-    },
-    {
-      "item": "minecraft:smooth_stone"
-    }
+    "#pigmeecraft:transcendium_crafting_materials",
+    "minecraft:smooth_stone"
   ],
   "result": {
     "id": "anvilcraft:transcendence_deco_block",
