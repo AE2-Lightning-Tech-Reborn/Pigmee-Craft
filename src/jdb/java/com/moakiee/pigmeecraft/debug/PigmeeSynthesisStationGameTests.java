@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -32,7 +31,7 @@ public final class PigmeeSynthesisStationGameTests {
 
     private static PigmeeSynthesisStationBlockEntity station(GameTestHelper helper) {
         helper.setBlock(STATION, Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get());
-        return helper.getBlockEntity(STATION);
+        return helper.getBlockEntity(STATION, PigmeeSynthesisStationBlockEntity.class);
     }
 
     public static void liveStorageAndPower(GameTestHelper helper) {
@@ -42,7 +41,7 @@ public final class PigmeeSynthesisStationGameTests {
         var action = IActionSource.empty();
         helper.assertTrue(!host.getLinkStatus().connected(), "Empty station must be disconnected");
         helper.setBlock(SOURCE, Blocks.CHEST);
-        ChestBlockEntity chest = helper.getBlockEntity(SOURCE);
+        ChestBlockEntity chest = helper.getBlockEntity(SOURCE, ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.IRON_INGOT, 16));
         helper.assertTrue(host.getInventory() == inventory, "Menu storage identity must remain stable");
         helper.assertTrue(inventory.getAvailableStacks().get(key) == 16, "Attached chest must appear without reopening");
@@ -95,11 +94,10 @@ public final class PigmeeSynthesisStationGameTests {
         helper.assertTrue(matrix.getStackInSlot(0).getCount() == 1, "Crafting must consume one log");
         matrix.setItemDirect(0, new ItemStack(Items.OAK_LOG, 2));
         var registries = helper.getLevel().registryAccess();
-        var tag = new CompoundTag();
-        host.saveAdditional(tag, registries);
+        var tag = host.saveWithoutMetadata(registries);
         host.clearContent();
         helper.assertTrue(matrix.getStackInSlot(0).isEmpty(), "Clear content must clear the grid");
-        host.loadTag(tag, registries);
+        host.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(tag, registries));
         helper.assertTrue(matrix.getStackInSlot(0).getCount() == 2, "NBT round trip must retain grid items");
         var drops = new ArrayList<ItemStack>();
         host.addAdditionalDrops(helper.getLevel(), helper.absolutePos(STATION), drops);

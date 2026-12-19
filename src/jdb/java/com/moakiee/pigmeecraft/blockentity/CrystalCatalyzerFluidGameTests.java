@@ -1,5 +1,9 @@
 package com.moakiee.pigmeecraft.blockentity;
-import com.moakiee.pigmeecraft.blockentity.PigmeeCrystalCatalyzerGameTests;
+
+import static com.moakiee.pigmeecraft.gametest.TestTransfers.*;
+
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import com.moakiee.ae2lt.blockentity.CrystalCatalyzerBlockEntity;
@@ -29,10 +33,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** Native recipes, codecs, AE lightning storage, machine ticks and persistence. Not shipped. */
 public final class CrystalCatalyzerFluidGameTests {
@@ -50,7 +54,7 @@ public final class CrystalCatalyzerFluidGameTests {
                     "justdirethings:time_crystal_block", "justdirethings:time_crystal"));
 
     private static void check(boolean ok, String message) {
-        if (!ok) throw new net.minecraft.gametest.framework.GameTestAssertException(message);
+        if (!ok) throw new net.minecraft.gametest.framework.GameTestAssertException(net.minecraft.network.chat.Component.literal(message), 0);
     }
 
     private static Optional<CrystalCatalyzerRecipeCandidate> find(GameTestHelper h, String path) {
@@ -60,7 +64,7 @@ public final class CrystalCatalyzerFluidGameTests {
 
     private static CrystalCatalyzerBlockEntity machine(GameTestHelper h, boolean pigmee) {
         h.setBlock(POS, pigmee ? Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get() : ModBlocks.CRYSTAL_CATALYZER.get());
-        return h.getBlockEntity(POS);
+        return h.getBlockEntity(POS, CrystalCatalyzerBlockEntity.class);
     }
 
     private static CrystalCatalyzerBlockEntity powered(GameTestHelper h, long lightning) {
@@ -83,20 +87,21 @@ public final class CrystalCatalyzerFluidGameTests {
                 LightningKey.HIGH_VOLTAGE, Long.MAX_VALUE, Actionable.SIMULATE, IActionSource.ofMachine(host));
     }
 
-    private static void supply(CrystalCatalyzerBlockEntity host, CrystalCatalyzerRecipe recipe) {
-        host.getInventory().setItemDirect(CATALYST, recipe.catalyst().orElseThrow().getItems()[0].copyWithCount(256));
+    private static void supply(GameTestHelper h, CrystalCatalyzerBlockEntity host, CrystalCatalyzerRecipe recipe) {
+        host.getInventory().setItemDirect(CATALYST, new ItemStack(recipe.catalyst().orElseThrow().items().findFirst().orElseThrow()).copyWithCount(256));
         host.getInventory().setItemDirect(CrystalCatalyzerInventory.SLOT_MATRIX,
                 new ItemStack(ModItems.LIGHTNING_COLLAPSE_MATRIX.get()));
-        check(host.getFluidHandlerCapability(Direction.UP).fill(recipe.fluidInput(), FluidAction.EXECUTE) == 1000,
+        var pipe = h.getLevel().getCapability(Capabilities.Fluid.BLOCK, host.getBlockPos(), Direction.UP);
+        check(pipe != null && fill(pipe, recipe.fluidInput(), false) == 1000,
                 "pipe rejected the required fluid");
         host.getEnergyStorage().receiveEnergy(100_000, false);
     }
 
     public static void optionalRecipeDataAndCodecs(GameTestHelper h) {
-        var serializer = new CrystalCatalyzerRecipe.Serializer();
+        var serializer = CrystalCatalyzerRecipe.Serializer.INSTANCE;
         var ops = h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         var legacyJson = JsonParser.parseString("""
-                {"catalyst":{"item":"ae2:quartz_block"},"catalystCount":1,
+                {"catalyst":"ae2:quartz_block","catalystCount":1,
                  "output":{"id":"ae2:certus_quartz_crystal","count":1},
                  "energyPerCycle":100000,"lightningCost":1}
                 """);
@@ -150,6 +155,17 @@ public final class CrystalCatalyzerFluidGameTests {
         h.succeed();
     }
 
+    private static void replaceRecipes(net.minecraft.world.item.crafting.RecipeManager manager,
+            RecipeMap recipes) {
+        try {
+            var field = net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredField("recipes");
+            field.setAccessible(true);
+            field.set(manager, recipes);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public static void sameCatalystDifferentFluidsSelectCorrectOutput(GameTestHelper h) {
         var host = machine(h, false);
         var water = find(h, WATER).orElseThrow().recipe().value();
@@ -157,12 +173,12 @@ public final class CrystalCatalyzerFluidGameTests {
                 CrystalCatalyzerOutput.ofItem(new ItemStack(net.minecraft.world.item.Items.DIAMOND)),
                 100_000, 1, LightningKey.Tier.HIGH_VOLTAGE, Mode.CRYSTAL, new FluidStack(Fluids.LAVA, 1000));
         var manager = h.getLevel().recipeAccess();
-        var original = new ArrayList<>(manager.getRecipes());
-        var modified = new ArrayList<>(original);
-        var lavaId = Identifier.parse("ae2lt_catalyzer:test_lava");
+        var original = manager.recipeMap();
+        var modified = new ArrayList<>(original.values());
+        var lavaId = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("ae2lt_catalyzer:test_lava"));
         modified.add(new RecipeHolder<>(lavaId, lava));
         try {
-            manager.replaceRecipes(modified);
+            replaceRecipes(manager, RecipeMap.create(modified));
             host.getInventory().setItemDirect(CATALYST, AEBlocks.QUARTZ_BLOCK.stack());
             host.getTank().setFluid(new FluidStack(Fluids.LAVA, 1000));
             check(host.findProcessableRecipe().orElseThrow().recipe().id().equals(lavaId), "lava selected water recipe");
@@ -170,7 +186,7 @@ public final class CrystalCatalyzerFluidGameTests {
             check(host.findProcessableRecipe().orElseThrow().recipe().value() == water, "water selected lava recipe");
             host.getTank().setFluid(new FluidStack(Fluids.LAVA, 999));
             check(host.findProcessableRecipe().isEmpty(), "insufficient fluid matched");
-        } finally { manager.replaceRecipes(original); }
+        } finally { replaceRecipes(manager, original); }
         h.succeed();
     }
 
@@ -183,7 +199,7 @@ public final class CrystalCatalyzerFluidGameTests {
         if (candidate.isEmpty()) { h.succeed(); return; }
         var recipe = candidate.get().recipe().value();
         var host = powered(h, 10);
-        h.runAfterDelay(20, () -> supply(host, recipe));
+        h.runAfterDelay(20, () -> supply(h, host, recipe));
         h.succeedWhen(() -> {
             var result = host.getInventory().getStackInSlot(OUTPUT);
             check(result.getCount() == expectedCount, "waiting for " + expectedCount + " products: " + path);
@@ -196,17 +212,16 @@ public final class CrystalCatalyzerFluidGameTests {
                 check(host.getInventory().insertRecipeOutput(recipe.getOutputTemplate().copyWithCount(1), false)
                                 .getCount() == 1,
                         "full output accepted an extra item");
-                var saved = new CompoundTag();
-                host.saveAdditional(saved, h.getLevel().registryAccess());
+                var saved = host.saveWithoutMetadata(h.getLevel().registryAccess());
                 host.clearContent();
-                host.loadTag(saved, h.getLevel().registryAccess());
+                host.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(saved, h.getLevel().registryAccess()));
                 check(host.getInventory().getStackInSlot(OUTPUT).getCount() == 16384,
                         "saving the full output truncated its count");
-                var automation = host.getAutomationInventory();
-                check(automation.extractItem(OUTPUT, 64, true).getCount() == 64
+                var automation = h.getLevel().getCapability(Capabilities.Item.BLOCK, host.getBlockPos(), Direction.UP);
+                check(automation != null && extractItem(automation, OUTPUT, 64, true) == 64
                                 && host.getInventory().getStackInSlot(OUTPUT).getCount() == 16384,
                         "simulated extraction changed the full output");
-                check(automation.extractItem(OUTPUT, 64, false).getCount() == 64
+                check(extractItem(automation, OUTPUT, 64, false) == 64
                                 && host.getInventory().getStackInSlot(OUTPUT).getCount() == 16320,
                         "automation extraction lost output items");
             }
@@ -222,14 +237,13 @@ public final class CrystalCatalyzerFluidGameTests {
         var recipe = find(h, "time_crystal_block").orElseGet(() -> find(h, WATER).orElseThrow()).recipe().value();
         var host = powered(h, 10);
         long[] paid = {-1};
-        h.runAfterDelay(20, () -> supply(host, recipe));
+        h.runAfterDelay(20, () -> supply(h, host, recipe));
         h.runAfterDelay(28, () -> {
             check(host.hasLockedRecipe() && host.getConsumedEnergy() > 0, "cycle never started");
-            var tag = new CompoundTag();
-            host.saveAdditional(tag, h.getLevel().registryAccess());
+            var tag = host.saveWithoutMetadata(h.getLevel().registryAccess());
             paid[0] = host.getConsumedEnergy();
             host.clearContent();
-            host.loadTag(tag, h.getLevel().registryAccess());
+            host.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(tag, h.getLevel().registryAccess()));
             check(host.getLockedRecipe().orElseThrow().matchesFluidInput(recipe), "restored wrong fluid");
             var insufficient = recipe.fluidInput();
             insufficient.setAmount(999);
@@ -261,25 +275,25 @@ public final class CrystalCatalyzerFluidGameTests {
             for (var route : SPECIAL) find(h, route.path()).ifPresent(c -> fluids.add(c.recipe().value().fluidInput()));
             for (var fluid : fluids) {
                 check(!host.getTank().isFluidValid(fluid), "GUI tank accepted non-water");
-                check(host.getTank().fill(fluid, FluidAction.EXECUTE) == 0, "direct fill accepted non-water");
+                check(host.getTank().fill(fluid, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0, "direct fill accepted non-water");
                 for (var side : Direction.values()) {
-                    var handler = host.getFluidHandlerCapability(side);
-                    check(!handler.isFluidValid(0, fluid)
-                            && handler.fill(fluid, FluidAction.SIMULATE) == 0
-                            && handler.fill(fluid, FluidAction.EXECUTE) == 0, "pipe accepted non-water");
+                    var handler = h.getLevel().getCapability(Capabilities.Fluid.BLOCK, host.getBlockPos(), side);
+                    check(handler != null && !handler.isValid(0, FluidResource.of(fluid))
+                            && fill(handler, fluid, true) == 0
+                            && fill(handler, fluid, false) == 0, "pipe accepted non-water");
                 }
             }
             for (var route : SPECIAL) {
                 var candidate = find(h, route.path());
                 if (candidate.isEmpty()) continue;
                 var recipe = candidate.get().recipe().value();
-                var catalyst = recipe.catalyst().orElseThrow().getItems()[0].copyWithCount(64);
+                var catalyst = new ItemStack(recipe.catalyst().orElseThrow().items().findFirst().orElseThrow()).copyWithCount(64);
                 check(!host.getInventory().isItemValid(CATALYST, catalyst), "Pigmee accepted special catalyst");
                 // Simulate old NBT bypassing insertion validation.
                 host.getInventory().setItemDirect(CATALYST, catalyst);
                 host.getTank().setFluid(recipe.fluidInput());
                 check(host.findProcessableRecipe().isEmpty(), "NBT bypass enabled non-water recipe");
-                var old = new CrystalCatalyzerLockedRecipe(candidate.get().recipe().id(), recipe.getOutputTemplate(),
+                var old = new CrystalCatalyzerLockedRecipe(candidate.get().recipe().id().identifier(), recipe.getOutputTemplate(),
                         100_000, 1, 1, LightningKey.Tier.HIGH_VOLTAGE);
                 host.getTank().setFluid(new FluidStack(Fluids.WATER, 1000));
                 check(!host.completeLockedRecipe(old, candidate.get()) && host.getFluid().getAmount() == 1000,
@@ -294,16 +308,15 @@ public final class CrystalCatalyzerFluidGameTests {
         h.runAfterDelay(15, () -> {
             var candidate = find(h, "fluxite_block").orElseGet(() -> find(h, WATER).orElseThrow());
             var recipe = candidate.recipe().value();
-            host.getInventory().setItemDirect(CATALYST, recipe.catalyst().orElseThrow().getItems()[0]);
+            host.getInventory().setItemDirect(CATALYST, new ItemStack(recipe.catalyst().orElseThrow().items().findFirst().orElseThrow()));
             var staleFluid = recipe.isWaterRecipe() ? new FluidStack(Fluids.LAVA, 1000)
                     : CrystalCatalyzerRecipe.defaultFluidInput();
-            var stale = new CrystalCatalyzerLockedRecipe(candidate.recipe().id(), recipe.getOutputTemplate(),
+            var stale = new CrystalCatalyzerLockedRecipe(candidate.recipe().id().identifier(), recipe.getOutputTemplate(),
                     100_000, 1, 1, LightningKey.Tier.HIGH_VOLTAGE, staleFluid);
-            var tag = new CompoundTag();
-            host.saveAdditional(tag, h.getLevel().registryAccess());
+            var tag = host.saveWithoutMetadata(h.getLevel().registryAccess());
             tag.put("LockedRecipe", stale.toTag(h.getLevel().registryAccess()));
             tag.putLong("ConsumedEnergy", 5000);
-            host.loadTag(tag, h.getLevel().registryAccess());
+            host.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(tag, h.getLevel().registryAccess()));
             host.getTank().setFluid(recipe.fluidInput());
             // No FE/lightning and none of the old fluid: invalidation must precede waiting.
             host.getLogic().tickingRequest(host.getActionableNode(), 1);
@@ -424,7 +437,7 @@ public final class CrystalCatalyzerFluidGameTests {
     }
 
     public static void harvestRecipeJsonAndNetworkRoundTrip(GameTestHelper h) {
-        var serializer = new CrystalCatalyzerRecipe.Serializer();
+        var serializer = CrystalCatalyzerRecipe.Serializer.INSTANCE;
         var ops = h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         var source = find(h, "budding_amethyst").orElseThrow().recipe().value();
         var encoded = serializer.codec().codec().encodeStart(ops, source).getOrThrow();
@@ -462,15 +475,14 @@ public final class CrystalCatalyzerFluidGameTests {
         h.runAfterDelay(15, () -> {
             var candidate = find(h, "budding_amethyst").orElseThrow();
             var recipe = candidate.recipe().value();
-            var stale = new CrystalCatalyzerLockedRecipe(candidate.recipe().id(),
+            var stale = new CrystalCatalyzerLockedRecipe(candidate.recipe().id().identifier(),
                     new ItemStack(net.minecraft.world.item.Items.DIAMOND, 16), 0, 1, 0,
                     LightningKey.Tier.HIGH_VOLTAGE);
-            var tag = new CompoundTag();
-            host.saveAdditional(tag, h.getLevel().registryAccess());
+            var tag = host.saveWithoutMetadata(h.getLevel().registryAccess());
             tag.put("LockedRecipe", stale.toTag(h.getLevel().registryAccess()));
-            host.loadTag(tag, h.getLevel().registryAccess());
+            host.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(tag, h.getLevel().registryAccess()));
             host.getInventory().setItemDirect(CATALYST,
-                    recipe.catalyst().orElseThrow().getItems()[0].copyWithCount(64));
+                    new ItemStack(recipe.catalyst().orElseThrow().items().findFirst().orElseThrow()).copyWithCount(64));
             host.getTank().setFluid(recipe.fluidInput());
             check(!host.completeLockedRecipe(stale, candidate), "stale saved product completed");
             host.getLogic().tickingRequest(host.getActionableNode(), 1);
@@ -496,7 +508,7 @@ public final class CrystalCatalyzerFluidGameTests {
         var recipe = candidate.get().recipe().value();
         var host = powered(h, 10);
         h.runAfterDelay(20, () -> {
-            host.getInventory().setItemDirect(CATALYST, recipe.catalyst().orElseThrow().getItems()[0].copyWithCount(1));
+            host.getInventory().setItemDirect(CATALYST, new ItemStack(recipe.catalyst().orElseThrow().items().findFirst().orElseThrow()).copyWithCount(1));
             host.getTank().setFluid(recipe.fluidInput());
             host.getEnergyStorage().receiveEnergy(100_000, false);
         });
@@ -528,16 +540,15 @@ public final class CrystalCatalyzerFluidGameTests {
         check(!host.getInventory().canAcceptRecipeOutput(recipe.getOutputTemplate()),
                 "sixteen-item mother rock output fit into only fifteen free spaces");
         host.getInventory().setItemDirect(OUTPUT, recipe.getOutputTemplate().copyWithCount(48));
-        var catalyst = recipe.catalyst().orElseThrow().getItems()[0].copyWithCount(64);
+        var catalyst = new ItemStack(recipe.catalyst().orElseThrow().items().findFirst().orElseThrow()).copyWithCount(64);
         host.getInventory().setItemDirect(CATALYST, catalyst);
         host.getTank().setFluid(recipe.fluidInput());
         h.runAfterDelay(35, () -> {
             check(host.hasLockedRecipe() && host.getProcessingTicksSpent() > 0, "Pigmee cycle did not start");
-            var tag = new CompoundTag();
-            host.saveAdditional(tag, h.getLevel().registryAccess());
+            var tag = host.saveWithoutMetadata(h.getLevel().registryAccess());
             tag.getCompoundOrEmpty("LockedRecipe").putInt("OutputMultiplier", 64);
             host.clearContent();
-            host.loadTag(tag, h.getLevel().registryAccess());
+            host.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(tag, h.getLevel().registryAccess()));
             check(host.getLockedRecipe().orElseThrow().output().getCount() == 16, "reload lost the base yield");
         });
         h.succeedWhen(() -> {

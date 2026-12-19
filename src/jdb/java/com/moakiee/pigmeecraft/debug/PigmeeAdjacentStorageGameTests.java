@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.debug;
 
+import static com.moakiee.pigmeecraft.gametest.TestTransfers.*;
+
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 
 import appeng.api.config.Actionable;
@@ -35,43 +37,44 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 
 /** Opt-in real-world regressions; never included in the published jar. */
 @EventBusSubscriber(modid = "pigmeecraft")
 public final class PigmeeAdjacentStorageGameTests {
     private static final BlockPos STATION = new BlockPos(2, 2, 2);
     private static final IActionSource ACTION = IActionSource.empty();
-    private static final Map<BlockPos, IItemHandler> ITEM_PORTS = new HashMap<>();
-    private static final Map<BlockPos, IFluidHandler> FLUID_PORTS = new HashMap<>();
+    private static final Map<BlockPos, ResourceHandler<ItemResource>> ITEM_PORTS = new HashMap<>();
+    private static final Map<BlockPos, ResourceHandler<FluidResource>> FLUID_PORTS = new HashMap<>();
 
     @SubscribeEvent
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         if (!Boolean.getBoolean("ae2lt.pigmeeStorageRegression")) {
             return;
         }
-        event.registerBlock(Capabilities.ItemHandler.BLOCK,
+        event.registerBlock(Capabilities.Item.BLOCK,
                 (level, pos, state, be, side) -> ITEM_PORTS.get(pos), Blocks.STRUCTURE_VOID);
-        event.registerBlock(Capabilities.FluidHandler.BLOCK,
+        event.registerBlock(Capabilities.Fluid.BLOCK,
                 (level, pos, state, be, side) -> FLUID_PORTS.get(pos), Blocks.STRUCTURE_VOID);
     }
 
     private static PigmeeSynthesisStationBlockEntity station(GameTestHelper helper) {
         helper.setBlock(STATION, Ae2Blocks.PIGMEE_SYNTHESIS_STATION.get());
-        return helper.getBlockEntity(STATION);
+        return helper.getBlockEntity(STATION, PigmeeSynthesisStationBlockEntity.class);
     }
 
     private static BarrelBlockEntity barrel(GameTestHelper helper, Direction side, ItemStack stack) {
         helper.setBlock(STATION.relative(side), Blocks.BARREL);
-        BarrelBlockEntity barrel = helper.getBlockEntity(STATION.relative(side));
+        BarrelBlockEntity barrel = helper.getBlockEntity(STATION.relative(side), BarrelBlockEntity.class);
         barrel.setItem(0, stack);
         return barrel;
     }
 
-    private static void port(GameTestHelper helper, Direction side, IItemHandler items, IFluidHandler fluids) {
+    private static void port(GameTestHelper helper, Direction side, ResourceHandler<ItemResource> items, ResourceHandler<FluidResource> fluids) {
         var pos = helper.absolutePos(STATION.relative(side));
         if (items != null) ITEM_PORTS.put(pos, items);
         if (fluids != null) FLUID_PORTS.put(pos, fluids);
@@ -135,7 +138,7 @@ public final class PigmeeAdjacentStorageGameTests {
         var host = station(helper);
         var storage = host.getInventory();
         var board = BuiltInRegistries.BLOCK.getValue(Identifier.parse("farmersdelight:cutting_board"));
-        helper.assertTrue(board != Blocks.AIR, "This suite requires the real Farmer's Delight jar");
+        helper.assertTrue(board != Blocks.AIR, "Farmer's Delight cutting board must be registered");
         var north = barrel(helper, Direction.NORTH, new ItemStack(Items.OAK_PLANKS, 2));
         var east = barrel(helper, Direction.EAST, new ItemStack(Items.OAK_PLANKS, 1));
         var south = barrel(helper, Direction.SOUTH, new ItemStack(Items.COBBLESTONE, 4));
@@ -147,15 +150,15 @@ public final class PigmeeAdjacentStorageGameTests {
         helper.assertTrue(storage.getAvailableStacks().get(AEItemKey.of(Items.OAK_PLANKS)) == 3,
                 "Empty cutting board must not hide side inventories");
         helper.assertTrue(matrix.getStackInSlot(0).getCount() == 7, "Placement preserves crafting slots");
-        var boardItems = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
+        var boardItems = helper.getLevel().getCapability(Capabilities.Item.BLOCK,
                 helper.absolutePos(STATION.above()), Direction.DOWN);
-        helper.assertTrue(boardItems != null && boardItems.insertItem(0, new ItemStack(Items.CARROT), false).isEmpty(),
+        helper.assertTrue(boardItems != null && insertItem(boardItems, 0, new ItemStack(Items.CARROT), false) == 1,
                 "Real cutting board inventory accepts fixture item");
         helper.assertTrue(storage.getAvailableStacks().get(AEItemKey.of(Items.CARROT)) == 1
                 && storage.getAvailableStacks().get(AEItemKey.of(Items.OAK_PLANKS)) == 3,
                 "Filled board and side inventories appear together");
         helper.assertTrue(storage.extract(AEItemKey.of(Items.CARROT), 1, Actionable.MODULATE, ACTION) == 1
-                && boardItems.getStackInSlot(0).isEmpty(), "Extract from the board without losing other faces");
+                && boardItems.getResource(0).isEmpty(), "Extract from the board without losing other faces");
         helper.setBlock(STATION.above(), Blocks.AIR);
         helper.assertTrue(storage.getAvailableStacks().get(AEItemKey.of(Items.OAK_PLANKS)) == 3, "Removing board preserves list");
         helper.setBlock(STATION.above(), board);
@@ -169,7 +172,7 @@ public final class PigmeeAdjacentStorageGameTests {
         for (int slot : new int[] {3, 5, 6, 8}) template.set(slot, new ItemStack(Items.COBBLESTONE));
         template.set(4, new ItemStack(Items.IRON_INGOT));
         template.set(7, new ItemStack(Items.REDSTONE));
-        new FillCraftingGridFromRecipePacket(Identifier.parse("minecraft:piston"), template, false).handleOnServer(player);
+        new FillCraftingGridFromRecipePacket(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("minecraft:piston")), template, false).handleOnServer(player);
         for (int slot = 0; slot < 9; slot++) {
             helper.assertTrue(ItemStack.isSameItemSameComponents(matrix.getStackInSlot(slot), template.get(slot))
                     && matrix.getStackInSlot(slot).getCount() == 1, "Native recipe fill slot " + slot);
@@ -207,10 +210,10 @@ public final class PigmeeAdjacentStorageGameTests {
     public static void sharedHandlersCountAndSimulateOnce(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
-        var items = new ItemStackHandler(1);
-        items.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 16));
-        var fluid = new FluidTank(4000);
-        fluid.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE);
+        var items = new ItemStacksResourceHandler(1);
+        items.set(0, ItemResource.of(Items.IRON_INGOT), 16);
+        var fluid = new FluidStacksResourceHandler(1, 4000);
+        fill(fluid, new FluidStack(Fluids.WATER, 2000), false);
         var iron = AEItemKey.of(Items.IRON_INGOT);
         var water = AEFluidKey.of(Fluids.WATER);
         try {
@@ -222,11 +225,11 @@ public final class PigmeeAdjacentStorageGameTests {
             helper.assertTrue(storage.insert(iron, 100, Actionable.SIMULATE, ACTION) == 48, "Shared item capacity does not double");
             helper.assertTrue(storage.extract(water, 6000, Actionable.SIMULATE, ACTION) == 2000, "Shared fluid stock does not double");
             helper.assertTrue(storage.insert(water, 6000, Actionable.SIMULATE, ACTION) == 2000, "Shared fluid capacity does not double");
-            helper.assertTrue(items.getStackInSlot(0).getCount() == 16 && fluid.getFluidAmount() == 2000,
+            helper.assertTrue(items.getAmountAsInt(0) == 16 && fluid.getAmountAsInt(0) == 2000,
                     "All simulations preserve the backing inventories");
-            helper.assertTrue(storage.extract(iron, 40, Actionable.MODULATE, ACTION) == 16 && items.getStackInSlot(0).isEmpty(),
+            helper.assertTrue(storage.extract(iron, 40, Actionable.MODULATE, ACTION) == 16 && items.getResource(0).isEmpty(),
                     "Shared handler extraction conserves items");
-            helper.assertTrue(storage.insert(water, 6000, Actionable.MODULATE, ACTION) == 2000 && fluid.getFluidAmount() == 4000,
+            helper.assertTrue(storage.insert(water, 6000, Actionable.MODULATE, ACTION) == 2000 && fluid.getAmountAsInt(0) == 4000,
                     "Shared handler insertion conserves fluid");
             ITEM_PORTS.remove(helper.absolutePos(STATION.north()));
             FLUID_PORTS.remove(helper.absolutePos(STATION.north()));
@@ -245,14 +248,14 @@ public final class PigmeeAdjacentStorageGameTests {
         var storage = host.getInventory();
         var iron = AEItemKey.of(Items.IRON_INGOT);
         var water = AEFluidKey.of(Fluids.WATER);
-        var oldItems = new ItemStackHandler(1);
-        oldItems.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 16));
-        var oldFluid = new FluidTank(4000);
-        oldFluid.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE);
-        var newItems = new ItemStackHandler(1);
-        newItems.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 7));
-        var newFluid = new FluidTank(4000);
-        newFluid.fill(new FluidStack(Fluids.WATER, 500), IFluidHandler.FluidAction.EXECUTE);
+        var oldItems = new ItemStacksResourceHandler(1);
+        oldItems.set(0, ItemResource.of(Items.IRON_INGOT), 16);
+        var oldFluid = new FluidStacksResourceHandler(1, 4000);
+        fill(oldFluid, new FluidStack(Fluids.WATER, 2000), false);
+        var newItems = new ItemStacksResourceHandler(1);
+        newItems.set(0, ItemResource.of(Items.IRON_INGOT), 7);
+        var newFluid = new FluidStacksResourceHandler(1, 4000);
+        fill(newFluid, new FluidStack(Fluids.WATER, 500), false);
         try {
             port(helper, Direction.NORTH, oldItems, oldFluid);
             port(helper, Direction.EAST, oldItems, oldFluid);
@@ -270,9 +273,9 @@ public final class PigmeeAdjacentStorageGameTests {
             helper.assertTrue(storage.getAvailableStacks().get(iron) == 7
                     && storage.getAvailableStacks().get(water) == 500, "Only live replacement stock is listed");
             helper.assertTrue(storage.extract(iron, 64, Actionable.MODULATE, ACTION) == 7
-                    && newItems.getStackInSlot(0).isEmpty(), "Extraction must debit the replacement");
+                    && newItems.getResource(0).isEmpty(), "Extraction must debit the replacement");
             helper.assertTrue(storage.insert(water, 500, Actionable.MODULATE, ACTION) == 500
-                    && newFluid.getFluidAmount() == 1000, "Insertion must reach the replacement");
+                    && newFluid.getAmountAsInt(0) == 1000, "Insertion must reach the replacement");
             for (var side : new Direction[] {Direction.NORTH, Direction.EAST}) {
                 var pos = helper.absolutePos(STATION.relative(side));
                 ITEM_PORTS.remove(pos);
@@ -283,9 +286,9 @@ public final class PigmeeAdjacentStorageGameTests {
                     "Revoked capabilities must immediately reject writes and extraction");
             helper.assertTrue(storage.getAvailableStacks().isEmpty() && !host.getLinkStatus().connected(),
                     "Revoked multiblock must disappear without reopening");
-            helper.assertTrue(oldItems.getStackInSlot(0).getCount() == 16 && oldFluid.getFluidAmount() == 2000,
+            helper.assertTrue(oldItems.getAmountAsInt(0) == 16 && oldFluid.getAmountAsInt(0) == 2000,
                     "Detached inventories must never be read as live stock or mutated");
-            helper.assertTrue(newItems.getStackInSlot(0).isEmpty() && newFluid.getFluidAmount() == 1000,
+            helper.assertTrue(newItems.getResource(0).isEmpty() && newFluid.getAmountAsInt(0) == 1000,
                     "Revoked replacement inventories must remain untouched");
             helper.succeed();
         } finally {
@@ -318,23 +321,23 @@ public final class PigmeeAdjacentStorageGameTests {
     public static void independentFluidTanksCombine(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
-        var first = new FluidTank(4000);
-        var second = new FluidTank(4000);
-        first.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        second.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE);
+        var first = new FluidStacksResourceHandler(1, 4000);
+        var second = new FluidStacksResourceHandler(1, 4000);
+        fill(first, new FluidStack(Fluids.WATER, 1000), false);
+        fill(second, new FluidStack(Fluids.WATER, 2000), false);
         var water = AEFluidKey.of(Fluids.WATER);
         try {
             port(helper, Direction.NORTH, null, first);
             port(helper, Direction.EAST, null, second);
             helper.assertTrue(storage.getAvailableStacks().get(water) == 3000, "Combine same fluid across tanks");
             helper.assertTrue(storage.extract(water, 2500, Actionable.SIMULATE, ACTION) == 2500
-                    && first.getFluidAmount() + second.getFluidAmount() == 3000, "Fluid extraction simulation");
+                    && first.getAmountAsInt(0) + second.getAmountAsInt(0) == 3000, "Fluid extraction simulation");
             helper.assertTrue(storage.extract(water, 2500, Actionable.MODULATE, ACTION) == 2500
-                    && first.getFluidAmount() + second.getFluidAmount() == 500, "Drain across faces");
+                    && first.getAmountAsInt(0) + second.getAmountAsInt(0) == 500, "Drain across faces");
             helper.assertTrue(storage.insert(water, 10000, Actionable.SIMULATE, ACTION) == 7500
-                    && first.getFluidAmount() + second.getFluidAmount() == 500, "Fluid insertion simulation");
+                    && first.getAmountAsInt(0) + second.getAmountAsInt(0) == 500, "Fluid insertion simulation");
             helper.assertTrue(storage.insert(water, 10000, Actionable.MODULATE, ACTION) == 7500
-                    && first.getFluidAmount() + second.getFluidAmount() == 8000, "Fill across faces, report accepted amount");
+                    && first.getAmountAsInt(0) + second.getAmountAsInt(0) == 8000, "Fill across faces, report accepted amount");
             helper.succeed();
         } finally {
             clearPorts(helper);

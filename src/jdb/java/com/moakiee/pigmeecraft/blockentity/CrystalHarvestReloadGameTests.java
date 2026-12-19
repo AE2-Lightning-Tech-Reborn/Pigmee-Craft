@@ -20,7 +20,9 @@ import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -48,6 +50,14 @@ public final class CrystalHarvestReloadGameTests {
     public static void actualHarvestReloadAndClientSync(GameTestHelper h) throws Exception {
         var server = h.getLevel().getServer();
         var originalPacks = List.copyOf(server.getPackRepository().getSelectedIds());
+        h.testInfo.addListener(new GameTestListener() {
+            @Override public void testStructureLoaded(GameTestInfo info) {}
+            @Override public void testPassed(GameTestInfo info, GameTestRunner runner) {}
+            @Override public void testAddedForRerun(GameTestInfo info, GameTestInfo copy, GameTestRunner runner) {}
+            @Override public void testFailed(GameTestInfo info, GameTestRunner runner) {
+                server.reloadResources(originalPacks).join();
+            }
+        });
         var original = recipe(h);
         var originalOutput = (CrystalHarvestOutput) original.outputSpec();
         check(original.getOutputTemplate().is(Items.AMETHYST_SHARD), "startup harvest was not resolved");
@@ -55,9 +65,11 @@ public final class CrystalHarvestReloadGameTests {
                 original.getOutputTemplate(), 0, 1, 0, LightningKey.Tier.HIGH_VOLTAGE);
 
         var pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK);
+        int format = net.minecraft.SharedConstants.getCurrentVersion()
+                .packVersion(net.minecraft.server.packs.PackType.SERVER_DATA).major();
         write(pack, "pack.mcmeta", """
-                {"pack":{"pack_format":48,"description":"Isolated mother rock harvest test"}}
-                """);
+                {"pack":{"min_format":%1$d,"max_format":%1$d,"description":"Isolated mother rock harvest test"}}
+                """.formatted(format));
         writeLoot(pack, "minecraft:quartz");
         writeModifiers(pack, false);
         server.getPackRepository().reload();
@@ -70,10 +82,9 @@ public final class CrystalHarvestReloadGameTests {
 
         h.setBlock(POS, Ae2Blocks.PIGMEE_CRYSTAL_CATALYZER.get());
         CrystalCatalyzerBlockEntity host = h.getBlockEntity(POS, CrystalCatalyzerBlockEntity.class);
-        var tag = new CompoundTag();
-        host.saveAdditional(tag, h.getLevel().registryAccess());
+        var tag = host.saveWithoutMetadata(h.getLevel().registryAccess());
         tag.put("LockedRecipe", stale.toTag(h.getLevel().registryAccess()));
-        host.loadTag(tag, h.getLevel().registryAccess());
+        host.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(tag, h.getLevel().registryAccess()));
         host.getInventory().setItemDirect(CrystalCatalyzerInventory.SLOT_CATALYST,
                 new ItemStack(Items.BUDDING_AMETHYST, 64));
         host.getTank().setFluid(recipe(h).fluidInput());
@@ -134,7 +145,7 @@ public final class CrystalHarvestReloadGameTests {
     }
 
     private static void verifyWire(GameTestHelper h, CrystalCatalyzerRecipe recipe) {
-        var serializer = new CrystalCatalyzerRecipe.Serializer();
+        var serializer = CrystalCatalyzerRecipe.Serializer.INSTANCE;
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
         try {
             serializer.streamCodec().encode(buffer, recipe);
@@ -154,8 +165,10 @@ public final class CrystalHarvestReloadGameTests {
     }
 
     private static void writeModifiers(Path pack, boolean enabled) throws Exception {
-        write(pack, "data/neoforge/loot_modifiers/global_loot_modifiers.json",
-                "{\"replace\":true,\"entries\":" + (enabled ? "[\"pigmeecraft:harvest_test\"]" : "[]") + "}");
+        if (!enabled) {
+            java.nio.file.Files.deleteIfExists(pack.resolve("data/pigmeecraft/loot_modifiers/harvest_test.json"));
+            return;
+        }
         write(pack, "data/pigmeecraft/loot_modifiers/harvest_test.json", """
                 {"type":"pigmeecraft:harvest_test","conditions":[
                   {"condition":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/amethyst_cluster"}]}
@@ -169,7 +182,7 @@ public final class CrystalHarvestReloadGameTests {
     }
 
     private static void check(boolean valid, String message) {
-        if (!valid) throw new net.minecraft.gametest.framework.GameTestAssertException(message);
+        if (!valid) throw new net.minecraft.gametest.framework.GameTestAssertException(net.minecraft.network.chat.Component.literal(message), 0);
     }
 
     @EventBusSubscriber(modid = "pigmeecraft")
@@ -177,8 +190,8 @@ public final class CrystalHarvestReloadGameTests {
         private static final MapCodec<TestLootModifier> CODEC = RecordCodecBuilder.mapCodec(
                 instance -> codecStart(instance).apply(instance, TestLootModifier::new));
 
-        public TestLootModifier(LootItemCondition[] conditions) {
-            super(conditions);
+        public TestLootModifier(LootItemCondition[] conditions, int priority) {
+            super(conditions, priority);
         }
 
         @SubscribeEvent

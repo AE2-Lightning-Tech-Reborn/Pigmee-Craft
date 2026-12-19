@@ -56,7 +56,9 @@ public final class RainbowPigmeeGameTests {
     }
 
     private static List<ItemStack> ingredients(CraftingRecipe recipe) {
-        return recipe.getIngredients().stream().map(i -> i.isEmpty() ? ItemStack.EMPTY : i.getItems()[0].copy()).toList();
+        var layout = recipe instanceof RainbowPigmeeDyeRecipe dye ? dye.getIngredients()
+                : ((net.minecraft.world.item.crafting.ShapedRecipe) recipe).getIngredients();
+        return layout.stream().map(i -> i.isEmpty() ? ItemStack.EMPTY : new ItemStack(i.orElseThrow().items().findFirst().orElseThrow())).toList();
     }
 
     public static void allLayoutsAreUniqueAndNetworkSerializable(GameTestHelper h) {
@@ -105,7 +107,7 @@ public final class RainbowPigmeeGameTests {
             var items = ingredients(recipe);
             for (int i = 0; i < 9; i++) menu.getSlot(i + 1).set(i == 4 ? named(true, 2, "My catalyst")
                     : items.get(i).isEmpty() ? ItemStack.EMPTY : items.get(i).copyWithCount(3));
-            var output = recipe.getResultItem(h.getLevel().registryAccess());
+            var output = recipe.assemble(CraftingInput.of(3, 3, items));
             menu.clicked(0, 0, ContainerInput.PICKUP, player);
             h.assertTrue(ItemStack.matches(menu.getCarried(), output), "Native crafting result " + color);
             player.getInventory().add(menu.getCarried());
@@ -119,42 +121,46 @@ public final class RainbowPigmeeGameTests {
         h.succeed();
     }
 
-    public static void ae2PatternsPreserveEveryColourAndReturnTheCatalyst(GameTestHelper h) {
-        for (var color : DyeColor.values()) {
-            var holder = recipe(h, color);
-            var items = new ArrayList<>(ingredients(holder.value()));
-            items.set(4, named(true, 1, "Encoded catalyst"));
-            var input = CraftingInput.of(3, 3, items);
-            var expected = holder.value().assemble(input);
-            var encoded = PatternDetailsHelper.encodeCraftingPattern(holder, items.toArray(ItemStack[]::new), expected, false, false);
-            var decoded = PatternDetailsHelper.decodePattern(encoded, h.getLevel());
-            h.assertTrue(decoded instanceof AECraftingPattern, "AE2 cannot decode " + color);
-            var pattern = (AECraftingPattern) decoded;
-            h.assertTrue(ItemStack.matches(pattern.assemble(input, h.getLevel()), expected), "AE2 changed dye " + color);
-            h.assertTrue(ItemStack.matches(pattern.getRemainingItems(input).get(4), items.get(4)), "AE2 lost reusable Pigmee " + color);
-        }
-        h.succeed();
-    }
-
-    public static void baseRecipeAndWrongCatalysts(GameTestHelper h) {
-        var base = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:dye_base_from_silicon"))).orElseThrow().value();
-        var input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.CLAY_BALL), appeng.core.definitions.AEItems.SILICON.stack()));
-        h.assertTrue(base.matches(input, h.getLevel()) && base.assemble(input).getCount() == 4, "Clay and silicon yield four bases");
-        for (var color : DyeColor.values()) {
-            var recipe = recipe(h, color).value();
-            for (var wrong : List.of(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())) {
-                var items = new ArrayList<>(ingredients(recipe)); items.set(4, new ItemStack(wrong));
-                h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, items), h.getLevel()), "Wrong catalyst accepted");
+    public static final class Ae2 {
+        public static void ae2PatternsPreserveEveryColourAndReturnTheCatalyst(GameTestHelper h) {
+            for (var color : DyeColor.values()) {
+                var holder = recipe(h, color);
+                var items = new ArrayList<>(ingredients(holder.value()));
+                items.set(4, named(true, 1, "Encoded catalyst"));
+                var input = CraftingInput.of(3, 3, items);
+                var expected = holder.value().assemble(input);
+                var encoded = PatternDetailsHelper.encodeCraftingPattern(holder, items.toArray(ItemStack[]::new), expected, false, false);
+                var decoded = PatternDetailsHelper.decodePattern(encoded, h.getLevel());
+                h.assertTrue(decoded instanceof AECraftingPattern, "AE2 cannot decode " + color);
+                var pattern = (AECraftingPattern) decoded;
+                h.assertTrue(ItemStack.matches(pattern.assemble(input, h.getLevel()), expected), "AE2 changed dye " + color);
+                h.assertTrue(ItemStack.matches(pattern.getRemainingItems(input).get(4), items.get(4)), "AE2 lost reusable Pigmee " + color);
             }
+            h.succeed();
         }
-        h.succeed();
+
+        public static void baseRecipeAndWrongCatalysts(GameTestHelper h) {
+            var base = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:dye_base_from_silicon"))).orElseThrow().value();
+            var input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.CLAY_BALL), appeng.core.definitions.AEItems.SILICON.stack()));
+            h.assertTrue(base.matches(input, h.getLevel()) && base.assemble(input).getCount() == 4, "Clay and silicon yield four bases");
+            for (var color : DyeColor.values()) {
+                var recipe = recipe(h, color).value();
+                for (var wrong : List.of(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get(), PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get())) {
+                    var items = new ArrayList<>(ingredients(recipe)); items.set(4, new ItemStack(wrong));
+                    h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, items), h.getLevel()), "Wrong catalyst accepted");
+                }
+            }
+            h.succeed();
+        }
     }
 
     public static void rainbowPigmeeHasStandardCraftingRecipe(GameTestHelper h) {
         var holder = h.getLevel().recipeAccess()
                 .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:rainbow_pigmee_fumo"))).orElseThrow();
         var recipe = (CraftingRecipe) holder.value();
-        var input = CraftingInput.of(3, 3, ingredients(recipe));
+        var stacks = new ArrayList<>(ingredients(recipe));
+        stacks.set(4, named(false, 1, "jeb_"));
+        var input = CraftingInput.of(3, 3, stacks);
         h.assertTrue(recipe.matches(input, h.getLevel()) && !recipe.isSpecial(),
                 "Rainbow Pigmee should have a standard shaped recipe");
         var result = recipe.assemble(input);
@@ -175,7 +181,7 @@ public final class RainbowPigmeeGameTests {
         h.assertTrue(com.moakiee.pigmeecraft.item.PigmeeEquipment.matchesRainbowName(be.getCustomName()), "Placed block lost its item name");
         var saved = be.saveWithFullMetadata(h.getLevel().registryAccess());
         be.setCustomName(null);
-        be.loadWithComponents(saved, h.getLevel().registryAccess());
+        be.loadWithComponents(com.moakiee.pigmeecraft.util.PigmeeValueIo.input(saved, h.getLevel().registryAccess()));
         h.assertTrue(com.moakiee.pigmeecraft.item.PigmeeEquipment.matchesRainbowName(be.getCustomName()), "Saved name did not reload");
         var drops = Block.getDrops(be.getBlockState(), h.getLevel(), abs, be);
         h.assertTrue(drops.size() == 1 && com.moakiee.pigmeecraft.item.PigmeeEquipment.matchesRainbowName(drops.getFirst().get(DataComponents.CUSTOM_NAME)), "Breaking loses the name");
@@ -193,13 +199,13 @@ public final class RainbowPigmeeGameTests {
 
     public static void allThirtyThreeSlabsConserveMaterialThroughEveryRecipe(GameTestHelper h) {
         var restore = (CraftingRecipe) h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:pigmee_building_block_from_slabs"))).orElseThrow().value();
-        var cuts = h.getLevel().recipeAccess().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.STONECUTTING);
+        var cuts = h.getLevel().recipeAccess().recipeMap().byType(net.minecraft.world.item.crafting.RecipeType.STONECUTTING);
         for (var slab : slabs()) {
             var stack = new ItemStack(slab);
             var single = new net.minecraft.world.item.crafting.SingleRecipeInput(stack);
             var matched = cuts.stream().filter(r -> r.value().matches(single, h.getLevel())).toList();
             h.assertTrue(matched.size() == 33, "Slabs must only recut into 33 other slabs");
-            for (var cut : matched) h.assertTrue(cut.value().getResultItem(h.getLevel().registryAccess()).getCount() == 1,
+            for (var cut : matched) h.assertTrue(cut.value().assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(stack)).getCount() == 1,
                     "Slab recutting creates extra material");
             h.assertTrue(!restore.matches(CraftingInput.of(1, 1, List.of(stack)), h.getLevel()), "One slab cannot return a full block");
             var input = CraftingInput.of(2, 1, List.of(stack, new ItemStack(slabs().getFirst())));

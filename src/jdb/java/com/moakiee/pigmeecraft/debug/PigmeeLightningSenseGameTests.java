@@ -22,7 +22,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.network.bundle.PacketAndPayloadAcceptor;
 import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
 
 public final class PigmeeLightningSenseGameTests {
@@ -49,9 +48,21 @@ public final class PigmeeLightningSenseGameTests {
         h.assertTrue(Boolean.TRUE.equals(bolt.getExistingDataOrNull(ModAttachmentTypes.NATURAL_LIGHTNING)),
                 "Natural marker was not copied by the real entity join event");
         var player = player(h);
+        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(h.getLevel().getServer(),
+                new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), player,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override public boolean hasChannel(net.minecraft.resources.Identifier id) {
+                return SyncAttachmentsPayload.TYPE.id().equals(id);
+            }
+        };
         var packets = new ArrayList<Packet<? super ClientGamePacketListener>>();
-        new ServerEntity(h.getLevel(), bolt, Integer.MAX_VALUE, false, ignored -> {})
-                .sendPairingData(player, new PacketAndPayloadAcceptor<>(packets::add));
+        new ServerEntity(h.getLevel(), bolt, Integer.MAX_VALUE, false, new ServerEntity.Synchronizer() {
+            public void sendToTrackingPlayers(Packet<? super ClientGamePacketListener> packet) {}
+            public void sendToTrackingPlayersAndSelf(Packet<? super ClientGamePacketListener> packet) {}
+            public void sendToTrackingPlayersFiltered(Packet<? super ClientGamePacketListener> packet,
+                    java.util.function.Predicate<net.minecraft.server.level.ServerPlayer> predicate) {}
+        })
+                .sendPairingData(player, packets::add);
         h.assertTrue(packets.getFirst() instanceof ClientboundAddEntityPacket, "Entity must spawn before its metadata");
         var payload = packets.stream()
                 .filter(packet -> packet instanceof ClientboundCustomPayloadPacket)
@@ -103,8 +114,8 @@ public final class PigmeeLightningSenseGameTests {
     }
 
     private static LightningBolt bolt(GameTestHelper h, boolean natural) {
-        var bolt = EntityType.LIGHTNING_BOLT.create(h.getLevel());
-        bolt.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(1, 2, 1)));
+        var bolt = EntityType.LIGHTNING_BOLT.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        bolt.snapTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(1, 2, 1)));
         bolt.setVisualOnly(true);
         if (natural) bolt.getPersistentData().putBoolean(
                 NaturalLightningTransformationHandler.NATURAL_WEATHER_LIGHTNING_TAG, true);

@@ -16,7 +16,7 @@ public final class RunningWheelAbsentGameTests {
         h.assertTrue(h.getLevel().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id)).isEmpty(), "No unresolved optional recipe");
         var pos = new BlockPos(1, 1, 1);
         h.setBlock(pos, PigmeeFumos.PIGMEE_FUMO.get());
-        h.assertTrue(h.getBlockEntity(pos) != null, "Ordinary Pigmee still works");
+        h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(pos)) != null, "Ordinary Pigmee still works");
         h.succeed();
     }
 }

@@ -7,9 +7,8 @@ import com.moakiee.pigmeecraft.registry.PigmeeRecipeTypes;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.stacks.AEItemKey;
 import appeng.crafting.pattern.AECraftingPattern;
-import com.moakiee.pigmeecraft.recipe.RainbowPigmeeColoring;
 import com.moakiee.pigmeecraft.recipe.RainbowPigmeeColorCycleRecipe;
-import com.moakiee.ae2lt.registry.ModItems;
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -66,7 +65,7 @@ public final class RainbowPigmeeRecolorGameTests {
     }
 
     private static CraftingInput layout(GameTestHelper h, DyeColor color, ItemStack material) {
-        var dye = recipe(h, "rainbow_dye/" + color.getName()).value();
+        var dye = (com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe) recipe(h, "rainbow_dye/" + color.getName()).value();
         var items = new ArrayList<ItemStack>();
         for (int slot = 0; slot < 9; slot++) {
             items.add(slot == 4 ? pigmee(2)
@@ -77,7 +76,7 @@ public final class RainbowPigmeeRecolorGameTests {
 
     private static ItemStack cycle(GameTestHelper h, ItemStack source) {
         return recipe(h, "rainbow_pigmee_color_cycle").value().assemble(
-                CraftingInput.of(2, 1, List.of(pigmee(1), source)), h.getLevel().registryAccess());
+                CraftingInput.of(2, 1, List.of(pigmee(1), source)));
     }
 
     public static void everyVanillaAndModFamilyCyclesInDyeIdOrder(GameTestHelper h) {
@@ -86,9 +85,11 @@ public final class RainbowPigmeeRecolorGameTests {
                 "minecraft:%s_concrete_powder", "minecraft:%s_terracotta", "minecraft:%s_glazed_terracotta",
                 "minecraft:%s_stained_glass", "minecraft:%s_stained_glass_pane", "minecraft:%s_shulker_box",
                 "minecraft:%s_bed", "minecraft:%s_banner", "minecraft:%s_candle", "minecraft:%s_dye",
-                "ae2lt:%s_pigmee_building_panel", "ae2lt:%s_pigmee_framed_building_panel",
-                "ae2lt:%s_pigmee_building_slab", "ae2lt:%s_pigmee_framed_building_slab",
+                "pigmeecraft:%s_pigmee_building_panel", "pigmeecraft:%s_pigmee_framed_building_panel",
+                "pigmeecraft:%s_pigmee_building_slab", "pigmeecraft:%s_pigmee_framed_building_slab",
                 "ae2lt:overloaded_cable_%s", "ae2:%s_glass_cable", "ae2:%s_smart_cable")) {
+            if (family.startsWith("ae2lt:") && !PigmeeCompat.hasLightningTech()) continue;
+            if (family.startsWith("ae2:") && !PigmeeCompat.hasAe2()) continue;
             for (var color : DyeColor.values()) {
                 var source = named(item(family.formatted(color.getName())), 1);
                 var original = source.copy();
@@ -113,6 +114,8 @@ public final class RainbowPigmeeRecolorGameTests {
                 new String[] {"minecraft:shulker_box", "minecraft:white_shulker_box"},
                 new String[] {"ae2lt:overloaded_cable", "ae2lt:overloaded_cable_white"},
                 new String[] {"ae2:fluix_glass_cable", "ae2:white_glass_cable"})) {
+            if (pair[0].startsWith("ae2lt:") && !PigmeeCompat.hasLightningTech()) continue;
+            if (pair[0].startsWith("ae2:") && !PigmeeCompat.hasAe2()) continue;
             var source = named(item(pair[0]), 1);
             h.assertTrue(ItemStack.matches(cycle(h, source), source.transmuteCopy(item(pair[1]), 1)),
                     "Uncolored item did not become white: " + pair[0]);
@@ -127,26 +130,26 @@ public final class RainbowPigmeeRecolorGameTests {
     public static void componentColorsCycleWithoutLosingEquipmentData(GameTestHelper h) {
         var armor = named(Items.LEATHER_CHESTPLATE, 1);
         armor.setDamageValue(31);
-        h.assertTrue(RainbowPigmeeColoring.EMPTY.next(armor).get(DataComponents.DYED_COLOR).rgb()
+        h.assertTrue(cycle(h, armor).get(DataComponents.DYED_COLOR).rgb()
                 == (DyeColor.WHITE.getTextureDiffuseColor() & 0xFFFFFF), "Undyed armor must start white");
         var shield = named(Items.SHIELD, 1);
         shield.setDamageValue(41);
-        h.assertTrue(RainbowPigmeeColoring.EMPTY.next(shield).get(DataComponents.BASE_COLOR) == DyeColor.WHITE,
+        h.assertTrue(cycle(h, shield).get(DataComponents.BASE_COLOR) == DyeColor.WHITE,
                 "Undyed shield must start white");
         for (var color : DyeColor.values()) {
             var next = DyeColor.byId((color.getId() + 1) % 16);
-            armor.set(DataComponents.DYED_COLOR, new DyedItemColor(color.getTextureDiffuseColor() & 0xFFFFFF, false));
+            armor.set(DataComponents.DYED_COLOR, new DyedItemColor(color.getTextureDiffuseColor() & 0xFFFFFF));
             var expected = armor.copy();
-            expected.set(DataComponents.DYED_COLOR, new DyedItemColor(next.getTextureDiffuseColor() & 0xFFFFFF, false));
-            h.assertTrue(ItemStack.matches(RainbowPigmeeColoring.EMPTY.next(armor), expected), "Armor data/color changed");
+            expected.set(DataComponents.DYED_COLOR, new DyedItemColor(next.getTextureDiffuseColor() & 0xFFFFFF));
+            h.assertTrue(ItemStack.matches(cycle(h, armor), expected), "Armor data/color changed");
             shield.set(DataComponents.BASE_COLOR, color);
             expected = shield.copy();
             expected.set(DataComponents.BASE_COLOR, next);
-            h.assertTrue(ItemStack.matches(RainbowPigmeeColoring.EMPTY.next(shield), expected), "Shield data/color changed");
+            h.assertTrue(ItemStack.matches(cycle(h, shield), expected), "Shield data/color changed");
         }
         // Mixed RGB colors join the cycle at the closest dye color.
-        armor.set(DataComponents.DYED_COLOR, new DyedItemColor(0x1D1D22, false));
-        h.assertTrue(RainbowPigmeeColoring.EMPTY.next(armor).get(DataComponents.DYED_COLOR).rgb()
+        armor.set(DataComponents.DYED_COLOR, new DyedItemColor(0x1D1D22));
+        h.assertTrue(cycle(h, armor).get(DataComponents.DYED_COLOR).rgb()
                 == (DyeColor.WHITE.getTextureDiffuseColor() & 0xFFFFFF), "Near-black must wrap to white");
         h.succeed();
     }
@@ -158,13 +161,15 @@ public final class RainbowPigmeeRecolorGameTests {
             try {
                 PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().encode(buffer, recipe);
                 var copy = PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().decode(buffer);
-                var synced = new net.minecraft.world.item.crafting.RecipeManager(h.getLevel().registryAccess());
+                var synced = new TestRecipeManager(h);
                 var syncedRecipes = new ArrayList<RecipeHolder<?>>(h.getLevel().recipeAccess().getRecipes());
-                var id = Identifier.parse("ae2lt:rainbow_dye/" + color.getName());
+                var id = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:rainbow_dye/" + color.getName()));
                 syncedRecipes.removeIf(holder -> holder.id().equals(id));
                 syncedRecipes.add(new RecipeHolder<>(id, copy));
                 synced.replaceRecipes(syncedRecipes);
-                for (var material : List.of(Items.RED_WOOL, Items.GLASS, ModItems.OVERLOADED_CABLE.get())) {
+                var materials = new java.util.ArrayList<>(List.of(Items.RED_WOOL, Items.GLASS));
+                if (PigmeeCompat.hasLightningTech()) materials.add(item("ae2lt:overloaded_cable"));
+                for (var material : materials) {
                     var input = layout(h, color, named(material, 5));
                     h.assertTrue(recipe.matches(input, h.getLevel()) && copy.matches(input, h.getLevel()),
                             "Layout missing " + color);
@@ -196,7 +201,7 @@ public final class RainbowPigmeeRecolorGameTests {
     }
 
     public static void exhaustiveLayoutsAndInvalidInputsHaveNoAmbiguities(GameTestHelper h) {
-        var recipes = h.getLevel().recipeAccess().getAllRecipesFor(RecipeType.CRAFTING);
+        var recipes = h.getLevel().recipeAccess().recipeMap().byType(RecipeType.CRAFTING);
         int[] outer = {0, 1, 2, 3, 5, 6, 7, 8};
         int accepted = 0;
         for (int mask = 0; mask < 256; mask++) {
@@ -222,7 +227,7 @@ public final class RainbowPigmeeRecolorGameTests {
             h.assertTrue(!cycle.matches(input, h.getLevel()) && cycle.assemble(input).isEmpty(),
                     "Unsupported item accepted");
         }
-        var dye = recipe(h, "rainbow_dye/white").value();
+        var dye = (com.moakiee.pigmeecraft.recipe.RainbowPigmeeDyeRecipe) recipe(h, "rainbow_dye/white").value();
         for (var wrong : List.of(Items.LEATHER_BOOTS, Items.SHULKER_BOX, Items.STONE)) {
             h.assertTrue(!dye.matches(layout(h, DyeColor.WHITE, new ItemStack(wrong)), h.getLevel()),
                     "Unstackable or unsupported four-item recipe accepted");
@@ -264,52 +269,68 @@ public final class RainbowPigmeeRecolorGameTests {
         h.succeed();
     }
 
-    public static void ae2PatternsAssembleActualColoredItemsAndReturnPigmee(GameTestHelper h) {
-        for (var color : DyeColor.values()) {
-            verifyPattern(h, recipe(h, "rainbow_dye/" + color.getName()), layout(h, color, named(Items.GLASS, 1)));
+    public static final class Ae2 {
+        public static void ae2PatternsAssembleActualColoredItemsAndReturnPigmee(GameTestHelper h) {
+            for (var color : DyeColor.values()) {
+                verifyPattern(h, recipe(h, "rainbow_dye/" + color.getName()), layout(h, color, named(Items.GLASS, 1)));
+            }
+            verifyPattern(h, recipe(h, "rainbow_pigmee_color_cycle"), CraftingInput.of(3, 3,
+                    List.of(pigmee(1), named(Items.BLACK_WOOL, 1), ItemStack.EMPTY,
+                            ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
+            h.succeed();
         }
-        verifyPattern(h, recipe(h, "rainbow_pigmee_color_cycle"), CraftingInput.of(3, 3,
-                List.of(pigmee(1), named(Items.BLACK_WOOL, 1), ItemStack.EMPTY,
-                        ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
-        h.succeed();
+
+        private static void verifyPattern(GameTestHelper h, RecipeHolder<CraftingRecipe> holder, CraftingInput input) {
+            var expected = holder.value().assemble(input);
+            var grid = new ItemStack[9];
+            java.util.Arrays.fill(grid, ItemStack.EMPTY);
+            for (int y = 0; y < input.height(); y++) {
+                for (int x = 0; x < input.width(); x++) grid[y * 3 + x] = input.getItem(x, y).copyWithCount(1);
+            }
+            for (boolean substitutions : new boolean[] {false, true}) {
+                var encoded = PatternDetailsHelper.encodeCraftingPattern(holder, grid, expected, substitutions, false);
+                var decoded = PatternDetailsHelper.decodePattern(encoded, h.getLevel());
+                h.assertTrue(decoded instanceof AECraftingPattern, "AE2 cannot decode recolor " + holder.id());
+                var pattern = (AECraftingPattern) decoded;
+                for (int slot = 0; slot < 9; slot++) {
+                    if (!grid[slot].isEmpty()) {
+                        h.assertTrue(pattern.isItemValid(slot, AEItemKey.of(grid[slot]), h.getLevel()),
+                                "AE2 rejected encoded input with substitutions=" + substitutions);
+                    }
+                }
+                h.assertTrue(ItemStack.matches(pattern.assemble(input, h.getLevel()), expected), "AE2 recolor output changed");
+                var remainders = pattern.getRemainingItems(input).stream().filter(s -> !s.isEmpty()).toList();
+                h.assertTrue(remainders.size() == 1 && ItemStack.matches(remainders.getFirst(), pigmee(1)),
+                        "AE2 did not return the catalyst correctly");
+            }
+        }
     }
 
-    private static void verifyPattern(GameTestHelper h, RecipeHolder<CraftingRecipe> holder, CraftingInput input) {
-        var expected = holder.value().assemble(input);
-        var grid = new ItemStack[9];
-        java.util.Arrays.fill(grid, ItemStack.EMPTY);
-        for (int y = 0; y < input.height(); y++) {
-            for (int x = 0; x < input.width(); x++) grid[y * 3 + x] = input.getItem(x, y).copyWithCount(1);
+    private static final class TestRecipeManager extends RecipeManager {
+        TestRecipeManager(GameTestHelper helper) {
+            super(helper.getLevel().registryAccess());
         }
-        for (boolean substitutions : new boolean[] {false, true}) {
-            var encoded = PatternDetailsHelper.encodeCraftingPattern(holder, grid, expected, substitutions, false);
-            var decoded = PatternDetailsHelper.decodePattern(encoded, h.getLevel());
-            h.assertTrue(decoded instanceof AECraftingPattern, "AE2 cannot decode recolor " + holder.id());
-            var pattern = (AECraftingPattern) decoded;
-            for (int slot = 0; slot < 9; slot++) {
-                if (!grid[slot].isEmpty()) {
-                    h.assertTrue(pattern.isItemValid(slot, AEItemKey.of(grid[slot]), h.getLevel()),
-                            "AE2 rejected encoded input with substitutions=" + substitutions);
-                }
-            }
-            h.assertTrue(ItemStack.matches(pattern.assemble(input, h.getLevel()), expected), "AE2 recolor output changed");
-            var remainders = pattern.getRemainingItems(input).stream().filter(s -> !s.isEmpty()).toList();
-            h.assertTrue(remainders.size() == 1 && ItemStack.matches(remainders.getFirst(), pigmee(1)),
-                    "AE2 did not return the catalyst correctly");
+
+        void replaceRecipes(List<RecipeHolder<?>> recipes) {
+            apply(net.minecraft.world.item.crafting.RecipeMap.create(recipes),
+                    net.minecraft.server.packs.resources.ResourceManager.Empty.INSTANCE,
+                    net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
         }
     }
 
     private static RecipeHolder<CraftingRecipe> fixture(String id, Item output, int count, Item... inputs) {
         var ingredients = NonNullList.<Ingredient>create();
         for (var item : inputs) ingredients.add(Ingredient.of(item));
-        return new RecipeHolder<>(Identifier.parse("ae2lt:recolor_test/" + id),
-                new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(output, count), ingredients));
+        return new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:recolor_test/" + id)),
+                new ShapelessRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(true),
+                        new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""),
+                        new net.minecraft.world.item.ItemStackTemplate(output, count), ingredients));
     }
 
     public static void uncoloredInferenceUsesEqualQuantityRecipesAndReloads(GameTestHelper h) {
-        var manager = new RecipeManager(h.getLevel().registryAccess());
-        var cycle = new RainbowPigmeeColorCycleRecipe(CraftingBookCategory.MISC);
-        var holder = new RecipeHolder<CraftingRecipe>(Identifier.parse("pigmeecraft:rainbow_pigmee_color_cycle"), cycle);
+        var manager = new TestRecipeManager(h);
+        var cycle = new RainbowPigmeeColorCycleRecipe();
+        var holder = new RecipeHolder<CraftingRecipe>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:rainbow_pigmee_color_cycle")), cycle);
         var input = CraftingInput.of(2, 1, List.of(pigmee(1), named(Items.STONE, 3)));
         var valid = fixture("valid", Items.RED_WOOL, 2, Items.STONE, Items.STONE, Items.RED_DYE);
         manager.replaceRecipes(List.of(holder, valid));

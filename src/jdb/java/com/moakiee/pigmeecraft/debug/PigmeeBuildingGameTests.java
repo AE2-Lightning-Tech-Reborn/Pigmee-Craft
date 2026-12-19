@@ -71,16 +71,16 @@ public final class PigmeeBuildingGameTests {
         var level = helper.getLevel();
         var recipe = (PigmeeBuildingRecipe) level.recipeAccess()
                 .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:pigmee_building_block"))).orElseThrow().value();
-        helper.assertTrue(recipe instanceof ShapedRecipe && !recipe.isSpecial(), "visible shaped recipe for recipe viewers");
+        helper.assertTrue(!recipe.isSpecial() && !recipe.display().isEmpty(), "visible shaped recipe for recipe viewers");
         helper.assertTrue(recipe.getWidth() == 3 && recipe.getHeight() == 3, "3 by 3 layout");
         helper.assertTrue(recipe.matches(input(), level), "loaded recipe matches the cobblestone ring");
-        helper.assertTrue(!recipe.canCraftInDimensions(2, 2), "player 2 by 2 grid cannot craft this recipe");
+        helper.assertTrue(!recipe.matches(CraftingInput.of(2, 2, input().items().subList(0, 4)), level), "player 2 by 2 grid cannot craft this recipe");
         var encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
         try {
             var codec = PigmeeRecipeTypes.PIGMEE_BUILDING_SERIALIZER.get().streamCodec();
             codec.encode(encoded, recipe);
             var copy = codec.decode(encoded);
-            var result = copy.assemble(input(), level.registryAccess());
+            var result = copy.assemble(input());
             helper.assertTrue(copy.matches(input(), level), "network recipe retains ingredients and shape");
             helper.assertTrue(result.is(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem()) && result.getCount() == 8,
                     "8 cobblestone gives 8 building blocks");
@@ -145,7 +145,7 @@ public final class PigmeeBuildingGameTests {
             var recipe = (ShapedRecipe) helper.getLevel().recipeAccess()
                     .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.fromNamespaceAndPath("pigmeecraft", path))).orElseThrow().value();
             var items = recipe.getIngredients().stream()
-                    .map(ingredient -> ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copy()).toList();
+                    .map(ingredient -> ingredient.isEmpty() ? ItemStack.EMPTY : new ItemStack(ingredient.orElseThrow().items().findFirst().orElseThrow())).toList();
             var input = CraftingInput.of(recipe.getWidth(), recipe.getHeight(), items);
             helper.assertTrue(recipe.matches(input, helper.getLevel()), "existing recipe fixture matches: " + path);
             var remaining = recipe.getRemainingItems(input);
@@ -209,10 +209,10 @@ public final class PigmeeBuildingGameTests {
                     ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(TABLE)));
             player.containerMenu = menu;
             menu.getSlot(0).set(new ItemStack(input));
-            helper.assertTrue(menu.getRecipes().size() == 65, "every full input offers 32 panels and 33 slabs");
+            helper.assertTrue(menu.getVisibleRecipes().entries().size() == 65, "every full input offers 32 panels and 33 slabs");
             var actual = new java.util.HashSet<net.minecraft.world.item.Item>();
-            for (var recipe : menu.getRecipes()) {
-                var result = recipe.value().getResultItem(helper.getLevel().registryAccess());
+            for (var recipe : menu.getVisibleRecipes().entries()) {
+                var result = recipe.recipe().recipe().orElseThrow().value().assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(menu.getSlot(0).getItem()));
                 if (result.getItem() instanceof net.minecraft.world.item.BlockItem item
                         && item.getBlock() instanceof net.minecraft.world.level.block.SlabBlock) {
                     helper.assertTrue(result.getCount() == 2, "whole block yields exactly two slabs");
@@ -269,8 +269,8 @@ public final class PigmeeBuildingGameTests {
                     ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(TABLE)));
             player.containerMenu = menu;
             menu.getSlot(0).set(new ItemStack(item));
-            helper.assertTrue(menu.getRecipes().stream().noneMatch(recipe -> panelItems.contains(
-                    recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem())),
+            helper.assertTrue(menu.getVisibleRecipes().entries().stream().noneMatch(recipe -> panelItems.contains(
+                    recipe.recipe().recipe().orElseThrow().value().assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(menu.getSlot(0).getItem())).getItem())),
                     "ordinary stone, concrete, and dyes cannot enter Pigmee conversion recipes");
         }
         var twoPanels = java.util.List.of(new ItemStack(panels().getFirst()), new ItemStack(panels().getLast()));
@@ -294,8 +294,8 @@ public final class PigmeeBuildingGameTests {
         player.containerMenu = menu;
         menu.getSlot(0).set(new ItemStack(input, 3));
         int selected = -1;
-        for (int i = 0; i < menu.getRecipes().size(); i++) {
-            if (menu.getRecipes().get(i).value().getResultItem(helper.getLevel().registryAccess()).is(expected.asItem())) {
+        for (int i = 0; i < menu.getVisibleRecipes().entries().size(); i++) {
+            if (menu.getVisibleRecipes().entries().get(i).recipe().recipe().orElseThrow().value().assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(menu.getSlot(0).getItem())).is(expected.asItem())) {
                 selected = i;
                 break;
             }

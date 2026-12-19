@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.gametest.TestStacks;
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
@@ -40,7 +41,7 @@ public final class AdvancedPigmeeCellGameTests {
                 h.assertTrue(inv.insert(AEItemKey.of(stone),1,Actionable.MODULATE,SOURCE)==(i<types?1:0),"type limit "+types+", insertion "+i);
             }
             inv.persist();
-            var reloaded=StorageCells.getCellInventory(ItemStack.parse(h.getLevel().registryAccess(),stack.save(h.getLevel().registryAccess())).orElseThrow(),null);
+            var reloaded=StorageCells.getCellInventory(TestStacks.roundTrip(h, stack),null);
             h.assertTrue(reloaded.getAvailableStacks().size()==types,"all types survive item save/load");
         }
         var inv=(BasicCellInventory)StorageCells.getCellInventory(Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.toStack(),null);
@@ -57,8 +58,8 @@ public final class AdvancedPigmeeCellGameTests {
         h.assertTrue(crafted.is(Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.get()),"recipe result");
         var food=StorageCells.getCellInventory(crafted,null);
         h.assertTrue(count(food,CARROT)==8,"crafting supplies eight starter carrots");
-        h.assertTrue(count(StorageCells.getCellInventory(recipe.getResultItem(h.getLevel().registryAccess()),null),CARROT)==8,"recipe preview includes starter food");
-        var reloaded=ItemStack.parse(h.getLevel().registryAccess(),crafted.save(h.getLevel().registryAccess())).orElseThrow();
+        h.assertTrue(count(StorageCells.getCellInventory(recipe.display().getFirst().result().resolveForFirstStack(net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(h.getLevel())),null),CARROT)==8,"recipe preview includes starter food");
+        var reloaded=TestStacks.roundTrip(h, crafted);
         h.assertTrue(count(StorageCells.getCellInventory(reloaded,null),CARROT)==8,"starter food survives serialization");
         food.extract(CARROT,1,Actionable.MODULATE,SOURCE);food.persist();
         h.assertTrue(count(StorageCells.getCellInventory(craftedCell(h.getLevel()),null),CARROT)==8,"each crafted result owns its food");
@@ -182,7 +183,7 @@ public final class AdvancedPigmeeCellGameTests {
             drive.getInternalInventory().setItemDirect(0,cell(64,0));
             h.runAfterDelay(9,()->{
                 var removed=drive.getInternalInventory().extractItem(0,1,false);
-                var restored=ItemStack.parse(h.getLevel().registryAccess(),removed.save(h.getLevel().registryAccess())).orElseThrow();
+                var restored=TestStacks.roundTrip(h, removed);
                 h.runAfterDelay(60,()->{
                     h.assertTrue(count(StorageCells.getCellInventory(restored,null),CARROT)==64,"item storage pauses hunger");
                     drive.getInternalInventory().setItemDirect(0,restored);
@@ -245,7 +246,7 @@ public final class AdvancedPigmeeCellGameTests {
     }
 
     private static DriveBlockEntity poweredDrive(GameTestHelper h) {
-        h.setBlock(POWER,AEBlocks.CREATIVE_ENERGY_CELL.block());h.setBlock(DRIVE,AEBlocks.DRIVE.block());return h.getBlockEntity(DRIVE);
+        h.setBlock(POWER,AEBlocks.CREATIVE_ENERGY_CELL.block());h.setBlock(DRIVE,AEBlocks.DRIVE.block());return h.getBlockEntity(DRIVE, DriveBlockEntity.class);
     }
     static ItemStack cell(long carrots,long diamonds) {
         var cell=Ae2Items.ADVANCED_PIGMEE_STORAGE_CELL.toStack();var inv=StorageCells.getCellInventory(cell,null);
@@ -256,7 +257,7 @@ public final class AdvancedPigmeeCellGameTests {
     static ItemStack craftedCell(net.minecraft.server.level.ServerLevel level) {
         var recipe=(CraftingRecipe)level.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("advanced_pigmee_storage_cell"))).orElseThrow().value();
         var input=CraftingInput.of(3,1,List.of(Ae2Items.PIGMEE_ITEM_CELL_HOUSING.toStack(),Ae2Items.PIGMEE_STORAGE_COMPONENT.toStack(),AEItems.CELL_COMPONENT_256K.stack()));
-        return recipe.assemble(input,level.registryAccess());
+        return recipe.assemble(input);
     }
     private static long count(MEStorage inv,AEItemKey key) { return inv==null?0:inv.getAvailableStacks().get(key); }
 }

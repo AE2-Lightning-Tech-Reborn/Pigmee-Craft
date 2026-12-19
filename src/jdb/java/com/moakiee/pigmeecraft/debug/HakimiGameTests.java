@@ -46,7 +46,7 @@ public final class HakimiGameTests {
         var player = player(h);
         var item = PigmeeFumos.HAKIMI_FUMO_ITEM.get();
         player.setItemInHand(InteractionHand.OFF_HAND, PigmeeFumos.HAKIMI_FUMO_ITEM.toStack());
-        h.assertTrue(item.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "Use failed");
+        h.assertTrue(item.use(h.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "Use failed");
         var spits = spits(h, player);
         h.assertTrue(spits.size() == 1 && spits.getFirst().getOwner() == player, "One player-owned vanilla spit required");
         h.assertTrue(spits.getFirst().getDeltaMovement().normalize().dot(player.getLookAngle()) > 0.99, "Spit must follow aim");
@@ -75,9 +75,9 @@ public final class HakimiGameTests {
         h.assertTrue(item.onItemUseFirst(player.getMainHandItem(), context) == InteractionResult.PASS, "Sneaking must permit placement");
         h.assertTrue(item.useOn(context).consumesAction(), "Sneaking must place even during spit cooldown");
         var state = h.getBlockState(pos.above());
-        h.assertTrue(state.is(PigmeeFumos.HAKIMI_FUMO.get()) && h.getBlockEntity(pos.above()) instanceof FumoBlockEntity,
+        h.assertTrue(state.is(PigmeeFumos.HAKIMI_FUMO.get()) && h.getLevel().getBlockEntity(h.absolutePos(pos.above())) instanceof FumoBlockEntity,
                 "Placed Hakimi requires its doll block entity");
-        var drops = Block.getDrops(state, h.getLevel(), h.absolutePos(pos.above()), h.getBlockEntity(pos.above()));
+        var drops = Block.getDrops(state, h.getLevel(), h.absolutePos(pos.above()), h.getLevel().getBlockEntity(h.absolutePos(pos.above())));
         h.assertTrue(drops.size() == 1 && drops.getFirst().is(item), "Breaking must return the Hakimi");
         h.assertTrue(player.getMainHandItem().isEmpty() && spits(h, player).size() == 1, "Placement consumes one doll and no extra spit");
         h.succeed();
@@ -114,7 +114,7 @@ public final class HakimiGameTests {
         var player = player(h);
         player.setShiftKeyDown(true);
         var result = PigmeeFumos.HAKIMI_FUMO_ITEM.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
-        h.assertTrue(result.getResult() == InteractionResult.PASS && spits(h, player).isEmpty(), "Sneak in air should do nothing");
+        h.assertTrue(result == InteractionResult.PASS && spits(h, player).isEmpty(), "Sneak in air should do nothing");
         player.setItemSlot(EquipmentSlot.HEAD, PigmeeFumos.HAKIMI_FUMO_ITEM.toStack());
         h.assertTrue(PigmeeEquipment.isWearingPigmee(player), "Hakimi must retain Pigmee head equipment behavior");
         h.assertTrue(!PigmeeEquipment.isWearingFlyingPigmee(player), "Hakimi must not grant flight");

@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.gametest.TestStacks;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Items;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 import appeng.api.config.Actionable;
@@ -36,10 +37,10 @@ public final class PigmeeMigrationGameTests {
                     entry.getId().getPath())).equals(entry.getId())) continue;
             var stack = new ItemStack(entry.get(), 1);
             stack.set(DataComponents.CUSTOM_NAME, Component.literal("legacy named item"));
-            var old = legacy(stack.save(h.getLevel().registryAccess()));
-            var loaded = ItemStack.parse(h.getLevel().registryAccess(), old).orElseThrow();
+            var old = legacy(TestStacks.save(h, stack));
+            var loaded = TestStacks.load(h, old);
             h.assertTrue(ItemStack.matches(stack, loaded), "item/components lost: " + entry.getId());
-            h.assertTrue(((CompoundTag) loaded.save(h.getLevel().registryAccess())).getStringOr("id", "")
+            h.assertTrue(TestStacks.save(h, loaded).getStringOr("id", "")
                     .equals(entry.getId().toString()), "did not write new item ID");
         }
         h.assertTrue(BuiltInRegistries.ITEM.getValue(Identifier.parse("ae2lt:pigmee_fumo"))
@@ -52,7 +53,7 @@ public final class PigmeeMigrationGameTests {
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
                 new ItemStack(Ae2Items.PIGMEE_STORAGE_COMPONENT.get(), 37),
                 Ae2Blocks.PIGMEE_PATTERN_PROVIDER.toStack())));
-        var loaded = ItemStack.parse(h.getLevel().registryAccess(), legacy(box.save(h.getLevel().registryAccess()))).orElseThrow();
+        var loaded = TestStacks.load(h, legacy(TestStacks.save(h, box)));
         h.assertTrue(ItemStack.matches(box, loaded), "nested inventory was not preserved");
         h.succeed();
     }
@@ -97,7 +98,7 @@ public final class PigmeeMigrationGameTests {
         h.assertTrue(storage != null, "cell storage missing");
         var key = AEItemKey.of(Ae2Items.PIGMEE_STORAGE_COMPONENT.get());
         h.assertTrue(storage.insert(key, 67, Actionable.MODULATE, IActionSource.empty()) == 67, "fixture insertion failed");
-        var loaded = ItemStack.parse(h.getLevel().registryAccess(), legacy(stack.save(h.getLevel().registryAccess()))).orElseThrow();
+        var loaded = TestStacks.load(h, legacy(TestStacks.save(h, stack)));
         var restored = StorageCells.getCellInventory(loaded, null);
         h.assertTrue(restored != null && restored.extract(key, 100, Actionable.SIMULATE, IActionSource.empty()) == 67, "cell contents lost");
         h.succeed();
@@ -110,7 +111,7 @@ public final class PigmeeMigrationGameTests {
         var note = PigmeeItems.RESEARCH_NOTE.toStack();
         new ResearchNoteData(seed, RitualGoal.HYPERDIMENSIONAL_PIGMEE, ids,
                 Collections.nCopies(9, "item.ae2lt.pigmee_core"), true).writeTo(note);
-        var loaded = ItemStack.parse(h.getLevel().registryAccess(), legacy(note.save(h.getLevel().registryAccess()))).orElseThrow();
+        var loaded = TestStacks.load(h, legacy(TestStacks.save(h, note)));
         var data = ResearchNoteData.read(loaded);
         h.assertTrue(data != null && data.ritualSeed().equals(seed) && data.consumed(), "note metadata lost");
         h.assertTrue(data.recipeItems().get(0).equals(PigmeeCraft.id("pigmee_core"))
@@ -130,10 +131,10 @@ public final class PigmeeMigrationGameTests {
 
     /** Reconstruct the old on-disk namespace, including nested components/AE keys. */
     private static Tag legacy(Tag tag) {
-        if (tag instanceof StringTag text) return StringTag.valueOf(text.getAsString().replace("pigmeecraft:", "ae2lt:"));
+        if (tag instanceof StringTag text) return StringTag.valueOf(text.value().replace("pigmeecraft:", "ae2lt:"));
         if (tag instanceof CompoundTag compound) {
             var copy = new CompoundTag();
-            for (var key : compound.getAllKeys()) copy.put(key, legacy(compound.get(key)));
+            for (var key : compound.keySet()) copy.put(key, legacy(compound.get(key)));
             return copy;
         }
         if (tag instanceof ListTag list) {

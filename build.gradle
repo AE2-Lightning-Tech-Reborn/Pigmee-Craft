@@ -55,7 +55,7 @@ apply from: 'scripts/pigmee-test-common.gradle'
 tasks.named('compileJdbJava', JavaCompile) {
     // Keep development commands available even when a probe selects a narrower source set.
     source('src/jdb/java/com/moakiee/pigmeecraft/command/Ae2ltDevCommands.java')
-    source('src/jdb/java/com/moakiee/pigmeecraft/gametest/PigmeeGameTests.java')
+    source('src/jdb/java/com/moakiee/pigmeecraft/gametest')
 }
 
 // Create and EMI have not yet published 26.1.2 NeoForge builds; exclude their modules until upstream ships.
@@ -185,6 +185,27 @@ publishing { publications { mavenJava(MavenPublication) { from components.java }
 if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     if (!withLightningTech) throw new GradleException('pigmeeMigrationTest requires -PpigmeeWithLightningTech=true')
     sourceSets.jdb.java.setIncludes(['com/moakiee/pigmeecraft/debug/PigmeeMigrationGameTests.java'])
+} else if (providers.gradleProperty('pigmeeExtendedTests').isPresent()) {
+    sourceSets.jdb.java.setIncludes(['**/*GameTests.java'])
+    sourceSets.jdb.java.exclude('**/workstation/**', '**/RunningWheelGameTests.java', '**/RunningWheelLureGameTests.java')
+    if (withAe2) {
+        def board = providers.gradleProperty('pigmeeCuttingBoardJar').orNull
+        dependencies.add('runtimeOnly', board ? files(board) : 'curse.maven:farmers-delight-neoforged-1782500:9526832')
+        sourceSets.jdb.java.exclude('**/AdvancedPigmeeCellAbsentGameTests.java')
+    } else {
+        sourceSets.jdb.java.exclude('**/AdvancedPigmeeCellGameTests.java', '**/PigmeeAdjacentStorageGameTests.java',
+                '**/PigmeeSynthesisStationGameTests.java')
+    }
+    if (!withLightningTech) sourceSets.jdb.java.exclude('**/blockentity/*GameTests.java',
+            '**/PigmeeLightningSenseGameTests.java', '**/PigmeeMigrationGameTests.java', '**/LegacyNoteGameTests.java')
+    sourceSets.jdb.java.exclude(withProductiveBees ? '**/PigBeeAbsentGameTests.java' : '**/PigBeeGameTests.java')
+    neoForge.runs.gameTestServer {
+        gameDirectory = project.layout.buildDirectory.dir('extended-gametest').get().asFile
+        programArguments.addAll '--tests', 'pigmeecraft:*'
+        systemProperty 'ae2lt.pigmeeStorageRegression', 'true'
+        systemProperty 'ae2lt.pigmeeSenseWithCurios', withUiMods.toString()
+        systemProperty 'pigmee.flightTestWithCurios', withUiMods.toString()
+    }
 } else if (providers.gradleProperty('pigmeeClientProbe').isPresent()) {
     sourceSets.jdb.java.setIncludes(["**/${providers.gradleProperty('pigmeeClientProbe').get()}.java"])
 } else {

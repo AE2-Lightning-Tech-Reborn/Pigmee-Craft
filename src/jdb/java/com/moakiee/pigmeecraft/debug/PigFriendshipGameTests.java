@@ -29,6 +29,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 public final class PigFriendshipGameTests {
@@ -73,7 +74,7 @@ public final class PigFriendshipGameTests {
             player.getFoodData().setFoodLevel(20);
             player.addEffect(new MobEffectInstance(MobEffects.POISON, 400));
             var food = PigmeeItems.HONEY_GLAZED_CARROT.toStack();
-            h.assertTrue(player.canEat(food.getFoodProperties(player).canAlwaysEat()),
+            h.assertTrue(player.canEat(food.get(net.minecraft.core.component.DataComponents.FOOD).canAlwaysEat()),
                     "Honey-glazed carrot must remain edible when full");
             food.finishUsingItem(h.getLevel(), player);
             var effect = player.getEffect(PigmeeEffects.PIG_FRIENDSHIP);
@@ -89,10 +90,12 @@ public final class PigFriendshipGameTests {
         withPlayer(h, player -> {
             var pig = pig(h);
             var goals = temptations(pig);
-            h.assertTrue(goals.size() == 2 && goals.stream().noneMatch(TemptGoal::canUse),
+            int expected = ModList.get().isLoaded("anvilcraft") ? 3 : 2;
+            h.assertTrue(goals.size() == expected, "Expected " + expected + " pig temptation goals, got " + goals.size());
+            h.assertTrue(goals.stream().noneMatch(TemptGoal::canUse),
                     "An empty-handed player without the effect must not tempt pigs");
             befriend(player);
-            h.assertTrue(goals.stream().allMatch(TemptGoal::canUse), "Both vanilla pig temptation goals must accept the effect");
+            h.assertTrue(goals.stream().allMatch(TemptGoal::canUse), "All pig temptation goals must accept the effect");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
             pig.setBaby(true);
@@ -132,7 +135,7 @@ public final class PigFriendshipGameTests {
         withPlayer(h, player -> {
             befriend(player);
             for (var type : List.of(EntityType.COW, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT)) {
-                var animal = type.create(h.getLevel());
+                var animal = type.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
                 animal.setPos(pig(h).position());
                 var goals = temptations(animal);
                 h.assertTrue(!goals.isEmpty() && goals.stream().noneMatch(TemptGoal::canUse),
@@ -211,11 +214,11 @@ public final class PigFriendshipGameTests {
         try {
             var pig = h.spawn(EntityType.PIG, new Vec3(4.5, 2, 2.5));
             pig.setOnGround(true);
-            h.assertTrue(player.startRiding(pig, true), "Player must mount the pig");
+            h.assertTrue(player.startRiding(pig, true, true), "Player must mount the pig");
             player.addEffect(new MobEffectInstance(PigmeeEffects.PIG_FRIENDSHIP, 600));
             h.assertTrue(pig.getControllingPassenger() == null, "Unsaddled pig must not be controlled");
 
-            pig.equipSaddle(new ItemStack(Items.SADDLE), null);
+            pig.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
             h.assertTrue(pig.getControllingPassenger() == player,
                     "Saddled pig must be controlled by a Pig Friendship rider without a carrot on a stick");
             h.assertTrue(pig.maxUpStep() >= 1.0F, "Controlled pig must step up 1 full block like a horse");
@@ -281,7 +284,7 @@ public final class PigFriendshipGameTests {
     }
 
     private static Pig pig(GameTestHelper h) {
-        var pig = EntityType.PIG.create(h.getLevel());
+        var pig = EntityType.PIG.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         var position = h.absolutePos(new BlockPos(2, 2, 2));
         pig.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
         return pig;

@@ -54,6 +54,7 @@ public final class PigmeeGameTests {
         var tests = new ArrayList<Test>();
         try {
             for (var spec : SPECS) {
+                if (spec.owner().endsWith("$Ae2") && !com.moakiee.pigmeecraft.integration.PigmeeCompat.hasAe2()) continue;
                 Class<?> owner;
                 try { owner = Class.forName(spec.owner(), false, PigmeeGameTests.class.getClassLoader()); }
                 catch (ClassNotFoundException excluded) { continue; }
@@ -80,9 +81,11 @@ public final class PigmeeGameTests {
 
     @SubscribeEvent public static void registerTests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(PigmeeCraft.id("default"), new TestEnvironmentDefinition.AllOf());
+        var reload = event.registerEnvironment(PigmeeCraft.id("harvest_reload"));
         for (var test : TESTS) {
             var spec = test.spec();
-            var data = new TestData<>(environment, Identifier.parse(spec.structure()), spec.timeout(), spec.setup(), spec.required(),
+            var data = new TestData<>(spec.owner().endsWith(".CrystalHarvestReloadGameTests") ? reload : environment,
+                    Identifier.parse(spec.structure()), spec.timeout(), spec.setup(), spec.required(),
                     Rotation.values()[Math.floorMod(spec.rotation(), 4)], false, spec.attempts(), spec.successes(), spec.sky(), 0);
             event.registerTest(PigmeeCraft.id(spec.id()), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, PigmeeCraft.id(spec.id())), data));
         }

@@ -1,5 +1,7 @@
 package com.moakiee.pigmeecraft.debug;
 
+import static com.moakiee.pigmeecraft.gametest.TestTransfers.*;
+
 import com.moakiee.pigmeecraft.PigmeeCraft;
 import com.moakiee.pigmeecraft.integration.productivebees.PigBeeIntegration;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
@@ -8,13 +10,11 @@ import com.mojang.authlib.GameProfile;
 import cy.jdkdigital.productivebees.common.entity.bee.ConfigurableBee;
 import cy.jdkdigital.productivebees.init.ModBlocks;
 import cy.jdkdigital.productivebees.init.ModEntities;
-import cy.jdkdigital.productivebees.setup.BeeReloadListener;
 import cy.jdkdigital.productivebees.util.BeeHelper;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +34,7 @@ public final class PigBeeGameTests {
     private static final BlockPos POS = new BlockPos(2,2,2);
 
     private static ConfigurableBee bee(GameTestHelper h) {
-        var bee = ModEntities.CONFIGURABLE_BEE.get().create(h.getLevel());
+        var bee = ModEntities.CONFIGURABLE_BEE.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         h.assertTrue(bee != null, "PB configurable bee missing");
         bee.setBeeType(PigBeeIntegration.BEE_TYPE.toString());
         bee.setDefaultAttributes();
@@ -42,7 +42,7 @@ public final class PigBeeGameTests {
     }
 
     public static void feedOrdinaryBeeExactlyOnePigmee(GameTestHelper h) {
-        h.assertTrue(BeeReloadListener.INSTANCE.getData(PigBeeIntegration.BEE_TYPE) != null, "Pigbee data must load");
+        h.assertTrue(bee(h).getBeeData() != null, "Pigbee data must load");
         var player=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"PigBeeQA"));
         player.setGameMode(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND,PigmeeFumos.PIGMEE_FUMO_ITEM.toStack(3));
@@ -61,24 +61,25 @@ public final class PigBeeGameTests {
     public static void coreIsAFlowerOnlyThroughAFeedingSlab(GameTestHelper h) {
         var bee=bee(h);
         h.setBlock(POS,ModBlocks.FEEDER.get());
-        var handler=h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,h.absolutePos(POS),null);
+        var handler=h.getLevel().getCapability(Capabilities.Item.BLOCK,h.absolutePos(POS),null);
         h.assertTrue(handler!=null,"feeder must expose inventory");
-        h.assertTrue(handler.insertItem(0,PigmeeItems.PIGMEE_CORE.toStack(),false).isEmpty(),"feeder accepts core");
+        h.assertTrue(insertItem(handler, 0, PigmeeItems.PIGMEE_CORE.toStack(), false) == 1,"feeder accepts core");
         h.assertTrue(bee.isFlowerValid(h.absolutePos(POS)),"Pigmee core in feeder is a valid flower");
         h.assertTrue(!bee.isFlowerBlock(Blocks.DANDELION.defaultBlockState()),"ordinary flowers are not Pigbee flowers");
         h.assertTrue(!bee.isFlowerItem(PigmeeFumos.PIGMEE_FUMO_ITEM.toStack()),"Pigmee is conversion food, not pollen source");
-        h.assertTrue(handler.getStackInSlot(0).getCount()==1,"flower checks must not consume core");
+        h.assertTrue(handler.getAmountAsInt(0)==1,"flower checks must not consume core");
         h.setBlock(POS,Blocks.AIR);
         h.setBlock(POS,ModBlocks.FEEDER.get());
-        handler=h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,h.absolutePos(POS),null);
-        handler.insertItem(0,new ItemStack(Items.CARROT),false);
+        handler=h.getLevel().getCapability(Capabilities.Item.BLOCK,h.absolutePos(POS),null);
+        insertItem(handler, 0, new ItemStack(Items.CARROT),false);
         h.assertTrue(!bee.isFlowerValid(h.absolutePos(POS)),"unrelated feeder items must be rejected");
         h.succeed();
     }
 
     public static void beePollinatesCoreWithoutConsumingIt(GameTestHelper h) {
-        h.getLevel().setDayTime(6000);
-        h.getLevel().setWeatherParameters(6000,0,false,false);
+        h.setTime(6000);
+        h.getLevel().resetWeatherCycle();
+        h.getLevel().getWeatherData().setClearWeatherTime(6000);
         // Keep random wandering inside flower-search range while using the real flight/pollination AI.
         for (int x=0;x<=4;x++) for (int y=0;y<=5;y++) for (int z=0;z<=4;z++) {
             if (x==0 || x==4 || y==0 || y==5 || z==0 || z==4)
@@ -86,28 +87,31 @@ public final class PigBeeGameTests {
         }
         h.setBlock(POS.below(),Blocks.SMOOTH_STONE);
         h.setBlock(POS,ModBlocks.FEEDER.get());
-        var handler=h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,h.absolutePos(POS),null);
-        handler.insertItem(0,PigmeeItems.PIGMEE_CORE.toStack(),false);
+        var handler=h.getLevel().getCapability(Capabilities.Item.BLOCK,h.absolutePos(POS),null);
+        insertItem(handler, 0, PigmeeItems.PIGMEE_CORE.toStack(),false);
         var bee=bee(h);
         var center=h.absolutePos(POS).getCenter();
-        bee.moveTo(center.x,center.y+0.7,center.z,0,0);
+        bee.snapTo(center.x,center.y+0.7,center.z,0,0);
         bee.setPersistenceRequired();
         h.getLevel().addFreshEntity(bee);
         h.succeedWhen(()->{
             h.assertTrue(bee.hasNectar(),"bee must finish an actual AI pollination cycle; position="
                     +bee.position()+", flower="+bee.getSavedFlowerPos()+", alive="+bee.isAlive());
-            h.assertTrue(handler.getStackInSlot(0).is(PigmeeItems.PIGMEE_CORE.get())
-                    && handler.getStackInSlot(0).getCount()==1,"pollination preserves the core");
+            h.assertTrue(handler.getResource(0).is(PigmeeItems.PIGMEE_CORE.get())
+                    && handler.getAmountAsInt(0)==1,"pollination preserves the core");
         });
     }
 
     @SuppressWarnings("unchecked")
     public static void beeTypeSurvivesSaveAndExposesLowChanceCombAndCentrifuge(GameTestHelper h) throws Exception {
         var original=bee(h);
-        var tag=new CompoundTag();original.save(tag);
-        var restored=EntityType.loadEntityRecursive(tag,h.getLevel(),e->e);
+        var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess());
+        h.assertTrue(original.save(output), "Configurable bee must be serializable");
+        var tag = output.buildResult();
+        var restored=EntityType.loadEntityRecursive(tag,h.getLevel(),net.minecraft.world.entity.EntitySpawnReason.LOAD,e->e);
         h.assertTrue(restored instanceof ConfigurableBee b && PigBeeIntegration.BEE_TYPE.equals(b.getBeeType()),"saved bee type must survive");
-        h.assertTrue(original.getNBTData().getBooleanOr("createComb", false),"Pigbee must register its configurable comb");
+        h.assertTrue(original.getBeeData().createComb(),"Pigbee must register its configurable comb");
         h.assertTrue(original.isFood(PigmeeItems.HONEY_GLAZED_CARROT.toStack()),"Pigbee must breed with honey-glazed carrot");
         h.assertTrue(!original.isFood(new ItemStack(Items.DANDELION)),"ordinary flowers must not breed Pigbee");
         var comb = PigBeeIntegration.createCombStack();

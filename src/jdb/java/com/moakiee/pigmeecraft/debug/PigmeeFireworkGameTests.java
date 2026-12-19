@@ -1,5 +1,6 @@
 package com.moakiee.pigmeecraft.debug;
 
+import com.moakiee.pigmeecraft.gametest.TestStacks;
 import com.moakiee.pigmeecraft.firework.PigmeeFireworks;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import io.netty.buffer.Unpooled;
@@ -16,7 +17,7 @@ public final class PigmeeFireworkGameTests {
         var input = input(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), Items.GUNPOWDER,
                 Items.PINK_DYE, Items.LIGHT_BLUE_DYE, Items.DIAMOND, Items.GLOWSTONE_DUST);
         var recipe = recipe(h, input);
-        h.assertTrue(recipe.getSerializer() == RecipeSerializer.FIREWORK_STAR, "Must use vanilla star recipe");
+        h.assertTrue(recipe.getSerializer() == FireworkStarRecipe.SERIALIZER, "Must use vanilla star recipe");
         var star = recipe.assemble(input);
         var explosion = star.get(DataComponents.FIREWORK_EXPLOSION);
         h.assertTrue(star.is(Items.FIREWORK_STAR) && star.getCount() == 1, "Expected one vanilla star");
@@ -36,7 +37,7 @@ public final class PigmeeFireworkGameTests {
         var faded = recipe(h, fadeInput).assemble(fadeInput);
         var explosion = faded.get(DataComponents.FIREWORK_EXPLOSION);
         h.assertTrue(explosion.shape() == PigmeeFireworks.shape(), "Fade reset shape");
-        h.assertTrue(explosion.fadeColors().getIntOr(0, 0) == DyeColor.BLUE.getFireworkColor(), "Fade color missing");
+        h.assertTrue(explosion.fadeColors().getInt(0) == DyeColor.BLUE.getFireworkColor(), "Fade color missing");
         for (int flight = 1; flight <= 3; flight++) {
             var ingredients = new ArrayList<ItemStack>();
             ingredients.add(new ItemStack(Items.PAPER)); ingredients.add(faded);
@@ -53,7 +54,8 @@ public final class PigmeeFireworkGameTests {
 
     public static void invalidIngredientsAndDuplicateShapesStayRejected(GameTestHelper h) {
         var pigmee = PigmeeFumos.PIGMEE_FUMO_ITEM.get();
-        var vanilla = new FireworkStarRecipe(CraftingBookCategory.MISC);
+        var vanilla = h.getLevel().recipeAccess().recipeMap().byType(RecipeType.CRAFTING).stream()
+                .map(holder -> holder.value()).filter(FireworkStarRecipe.class::isInstance).findFirst().orElseThrow();
         for (var items : List.of(
                 new Item[]{pigmee, Items.GUNPOWDER}, new Item[]{pigmee, Items.RED_DYE},
                 new Item[]{pigmee, pigmee, Items.GUNPOWDER, Items.RED_DYE},
@@ -87,8 +89,8 @@ public final class PigmeeFireworkGameTests {
 
     public static void diskAndNetworkRoundTripsKeepCustomShape(GameTestHelper h) {
         var star = PigmeeFireworks.displayStar();
-        var saved = star.save(h.getLevel().registryAccess());
-        var restored = ItemStack.parse(h.getLevel().registryAccess(), saved).orElseThrow();
+        var saved = TestStacks.save(h, star);
+        var restored = TestStacks.load(h, saved);
         h.assertTrue(ItemStack.matches(star, restored), "Item save round trip changed shape");
         h.assertTrue(saved.toString().contains("pigmeecraft:pigmee"), "Save must use namespaced shape");
         var buffer = Unpooled.buffer();
