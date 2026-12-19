@@ -14,8 +14,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -66,6 +68,12 @@ public final class PigmeeOptionalAe2GameTests {
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")
     public static void creativeDollCopiesWithoutLtAndConvertsWithLt(GameTestHelper h) {
+        if (!PigmeeCompat.hasLightningTech()) {
+            var tooltip = PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack()
+                    .getTooltipLines(Item.TooltipContext.of(h.getLevel()), null, TooltipFlag.NORMAL);
+            h.assertTrue(tooltip.stream().noneMatch(line -> line.toString().contains("creative_pigmee_fumo.perch")),
+                    "no CPU hint without LT");
+        }
         var recipe = new com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
         var named = new ItemStack(Items.DIAMOND); named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("named"));
         var input = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(), named));
