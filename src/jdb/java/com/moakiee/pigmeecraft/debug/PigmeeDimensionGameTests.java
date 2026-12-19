@@ -49,6 +49,9 @@ public final class PigmeeDimensionGameTests {
         for (var level : new ServerLevel[] {odd, even}) {
             helper.assertTrue(level.getMinY() == -64 && level.getMaxY() + 1 == 320, "overworld vertical bounds");
             helper.assertTrue(level.dimensionType().ambientLight() == 0.0F, "visual brightness must not alter server monster pathfinding/spawn rules");
+            helper.assertTrue((level.environmentAttributes().getValue(
+                    net.minecraft.world.attribute.EnvironmentAttributes.AMBIENT_LIGHT_COLOR, BlockPos.ZERO) & 0xffffff) == 0xffffff,
+                    "Pigmee worlds use white ambient light for rendering");
             int stone = 0, dirt = 0;
             for (int y = -64; y <= 20; y++) {
                 var state = level.getBlockState(new BlockPos(4, y, 4));
@@ -150,7 +153,7 @@ public final class PigmeeDimensionGameTests {
         var restored = PigmeeDimensionData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess()).find(entry.id());
         helper.assertTrue(restored.kind() == PigmeeDimensionKind.CUSTOM && restored.palette().equals(changed), "all cell material IDs survive saved data reload");
         var compact = entry.saveForMenu();
-        helper.assertTrue(compact.getByteArray("CellIndices").length == 256 && !compact.contains("Cells")
+        helper.assertTrue(compact.getByteArray("CellIndices").orElseThrow().length == 256 && !compact.contains("Cells")
                 && PigmeeDimensionData.Entry.load(compact).palette().equals(changed), "menu lists use 256-byte grids without losing material choices");
         var generator = (PigmeeChunkGenerator) level.getChunkSource().getGenerator();
         var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, level.registryAccess());
@@ -200,12 +203,12 @@ public final class PigmeeDimensionGameTests {
 
     public static void actualSpawnerCanSpawnDespiteVisualBrightness(GameTestHelper helper) {
         var creator = owner(helper);
-        var level = PigmeeDimensions.getOrCreate(creator.server, create(helper, creator, false));
+        var level = PigmeeDimensions.getOrCreate(creator.level().getServer(), create(helper, creator, false));
         // Fake players do not keep entity sections ticking; this fixture owns a temporary ticket.
         level.setChunkForced(0, 0, true);
-        creator.server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        creator.level().getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "SpawnerWitness"));
-        player.moveTo(10.5, 21, 10.5, 0, 0);
+        player.snapTo(10.5, 21, 10.5, 0, 0);
         level.addNewPlayer(player);
         var pos = new BlockPos(4, 21, 4);
         for (var cell : BlockPos.betweenClosed(1, 21, 1, 7, 25, 7)) {
@@ -221,7 +224,7 @@ public final class PigmeeDimensionGameTests {
         var entity = new CompoundTag(); entity.putString("id", "minecraft:zombie");
         var location = new ListTag(); location.add(DoubleTag.valueOf(5.5)); location.add(DoubleTag.valueOf(21)); location.add(DoubleTag.valueOf(4.5));
         entity.put("Pos", location); var spawnData = new CompoundTag(); spawnData.put("entity", entity); tag.put("SpawnData", spawnData);
-        spawner.load(level, pos, tag);
+        spawner.load(level, pos, com.moakiee.pigmeecraft.util.PigmeeValueIo.input(tag, level.registryAccess()));
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(level.hasNearbyAlivePlayer(4.5, 21.5, 4.5, 32), "spawner has nearby living player");
             helper.assertTrue(level.getBrightness(LightLayer.BLOCK, new BlockPos(5, 21, 4)) == 0, "ambient light is visual, not block light");
@@ -229,8 +232,9 @@ public final class PigmeeDimensionGameTests {
                 var spawnPos = new BlockPos(5, 21, 4);
                 helper.assertTrue(level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL, "spawner non-peaceful difficulty");
                 helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(EntityType.ZOMBIE, level,
-                        EntitySpawnReason.SPAWNER, spawnPos, level.random), "ordinary spawner rules; sky=" + level.getBrightness(LightLayer.SKY, spawnPos));
+                        EntitySpawnReason.SPAWNER, spawnPos, level.getRandom()), "ordinary spawner rules; sky=" + level.getBrightness(LightLayer.SKY, spawnPos));
                 helper.assertTrue(level.noCollision(EntityType.ZOMBIE.getSpawnAABB(5.5, 21, 4.5)), "spawner spawn box clear");
+                helper.assertTrue(level.isSpawnerBlockEnabled(), "spawner blocks enabled");
                 spawner.serverTick(level, pos);
                 helper.assertTrue(!level.getEntities(EntityType.ZOMBIE, new AABB(1, 21, 1, 7, 25, 7), entity1 -> true).isEmpty(), "real spawner produces a zombie");
                 level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
@@ -249,7 +253,7 @@ public final class PigmeeDimensionGameTests {
         var entry = create(helper, player, false);
         be.setPlacer(player.getUUID()); be.bind(entry.id());
         var drops = Block.getDrops(be.getBlockState(), origin, pos, be);
-        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.CUSTOM_DATA).copyTagWithoutId().getIntOr("DimensionId", 0) == entry.id(), "dropped entrance retains dimension ID");
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.CUSTOM_DATA).copyTag().getIntOr("DimensionId", 0) == entry.id(), "dropped entrance retains dimension ID");
         var replacement = pos.east();
         origin.setBlockAndUpdate(replacement, PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().defaultBlockState());
         PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().setPlacedBy(origin, replacement, origin.getBlockState(replacement), player, drops.getFirst());
