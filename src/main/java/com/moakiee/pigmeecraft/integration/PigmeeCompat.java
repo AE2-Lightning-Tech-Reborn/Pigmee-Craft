@@ -16,16 +16,21 @@ public final class PigmeeCompat {
 
     /** Older LT releases support the ordinary CPU only. Do not expose a nonfunctional upgrade. */
     public static boolean hasExactCpu() {
-        return hasLightningTech() && ExactCpuSupport.PRESENT;
+        return hasLightningTech() && CpuSupport.EXACT;
     }
 
-    private static final class ExactCpuSupport {
-        static final boolean PRESENT = detect();
+    public static boolean hasCreativePigmeeCrafting() {
+        return hasLightningTech() && CpuSupport.CREATIVE;
+    }
 
-        private static boolean detect() {
+    private static final class CpuSupport {
+        static final boolean EXACT = supports("standaloneExactProfile");
+        static final boolean CREATIVE = supports("temporaryCpuProfile") && supports("isInstantCraftingEnabled");
+
+        private static boolean supports(String method) {
             try {
                 com.moakiee.ae2lt.crafting.timewheel.TimeWheelCraftingCpuPoolHost.class
-                        .getMethod("standaloneExactProfile");
+                        .getMethod(method);
                 return true;
             } catch (NoSuchMethodException absent) {
                 return false;

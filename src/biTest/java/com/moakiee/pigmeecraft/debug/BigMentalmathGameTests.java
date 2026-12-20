@@ -238,6 +238,27 @@ public final class BigMentalmathGameTests {
 
         // Keep the multiblock clear of adjacent tests and link its port with an explicit AE connection.
         var pos = h.absolutePos(POS.above(12));
+        var controller = buildTianshu(level, pos);
+        controller.scanNow();
+        h.assertTrue(controller.isFormed(), "multidimensional controller forms " + controller.issueText());
+        var port = (TianshuSupercomputerPortBlockEntity) level.getBlockEntity(
+                TianshuMultiblockScanner.worldPos(pos, TianshuMultiblockTemplate.LOWER_PORT, Direction.NORTH));
+        h.runAfterDelay(40, () -> {
+            var original = terminal.selectTianshuTarget();
+            h.assertTrue(original != null && original.matches(cpu), "initial BI binding");
+            GridHelper.createConnection(port.getMainNode().getNode(), cpu.getMainNode().getNode());
+            h.runAfterDelay(40, () -> {
+                h.assertTrue(terminal.getAvailableTianshu().equals(List.of(port, cpu)), "multiblock first, one endpoint each");
+                h.assertTrue(terminal.resolveTianshuTarget(original) == cpu && terminal.selectTianshuTarget().matches(port),
+                        "open menu retains BI, new menu prefers existing multiblock");
+                h.setBlock(POS, Blocks.AIR);
+                h.assertTrue(terminal.resolveTianshuTarget(original) == null, "no silent retarget");
+                h.succeed();
+            });
+        });
+    }
+
+    static TianshuSupercomputerControllerBlockEntity buildTianshu(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
         var side = Direction.NORTH;
         int cooling = 0;
         int n = TianshuMultiblockTemplate.SIZE;
@@ -264,23 +285,7 @@ public final class BigMentalmathGameTests {
         }
         var controller = (TianshuSupercomputerControllerBlockEntity) level.getBlockEntity(pos);
         controller.initializeIdentityFromItem(ItemStack.EMPTY);
-        controller.scanNow();
-        h.assertTrue(controller.isFormed(), "multidimensional controller forms " + controller.issueText());
-        var port = (TianshuSupercomputerPortBlockEntity) level.getBlockEntity(
-                TianshuMultiblockScanner.worldPos(pos, TianshuMultiblockTemplate.LOWER_PORT, side));
-        h.runAfterDelay(40, () -> {
-            var original = terminal.selectTianshuTarget();
-            h.assertTrue(original != null && original.matches(cpu), "initial BI binding");
-            GridHelper.createConnection(port.getMainNode().getNode(), cpu.getMainNode().getNode());
-            h.runAfterDelay(40, () -> {
-                h.assertTrue(terminal.getAvailableTianshu().equals(List.of(port, cpu)), "multiblock first, one endpoint each");
-                h.assertTrue(terminal.resolveTianshuTarget(original) == cpu && terminal.selectTianshuTarget().matches(port),
-                        "open menu retains BI, new menu prefers existing multiblock");
-                h.setBlock(POS, Blocks.AIR);
-                h.assertTrue(terminal.resolveTianshuTarget(original) == null, "no silent retarget");
-                h.succeed();
-            });
-        });
+        return controller;
     }
 
     @GameTest(templateNamespace="pigmeecraft", template="pigmee_station_empty")

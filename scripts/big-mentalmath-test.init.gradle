@@ -1,11 +1,23 @@
-// Run with -PpigmeeWithLightningTech=true and a build of LT with standalone exact CPU support.
+// Run with -PpigmeeWithLightningTech=true and optionally -PpigmeeLtJar=... -PpigmeeThunderboltJar=...
+// The local LT build also exercises the temporary profile and instant crafting hooks.
 allprojects {
     layout.buildDirectory.set(file('build/big-mentalmath'))
     afterEvaluate {
+        // Optional local jars for testing changes across the three projects before release.
+        ['com.moakiee.ae2lt': 'pigmeeLtJar', 'com.moakiee.thunderbolt': 'pigmeeThunderboltJar'].each { groupId, key ->
+            def jar = project.findProperty(key)
+            if (jar) {
+                [configurations.compileOnly, configurations.runtimeOnly].each { config ->
+                    config.dependencies.removeIf { it.group == groupId }
+                    project.dependencies.add(config.name, project.files(jar))
+                }
+            }
+        }
         sourceSets.jdb.java.srcDir('src/biTest/java')
         sourceSets.jdb.java.setIncludes(['**/BigMentalmathGameTests.java', '**/BigMentalmathClientProbe.java',
                 '**/PigmeeBankGameTests.java', '**/PigmeeIndependenceGameTests.java'])
-        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        if (project.hasProperty('pigmeeLtJar')) sourceSets.jdb.java.include('**/CreativePigmeeGameTests.java')
+        pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft,ae2lt'])
         pigmeeTest.client('client', ['pigmee.biClientProbe': 'true'], 'PigmeeBiReview')
     }
 }

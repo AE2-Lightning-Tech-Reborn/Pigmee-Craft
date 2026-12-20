@@ -45,7 +45,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class BigPigmeeMentalmathUnitBlockEntity extends PigmeeMentalmathUnitBlockEntity
         implements CraftingAlgorithmProvider, TianshuCraftingCpuHost, TianshuInventoryMaintenanceHost,
         ICraftingProvider, ICraftingRequester {
-    private static final CpuInternalCoreProfile BIG_PROFILE =
+    static final CpuInternalCoreProfile BIG_PROFILE =
             CpuInternalCoreCalculator.calculate(CpuMainCoreTier.MULTIDIMENSIONAL, 0, 0);
     private static final String TAG_EXACT = "BigCrafting";
     private static final String TAG_RETURN = "PigmeeCpuReturn";
@@ -60,6 +60,8 @@ public final class BigPigmeeMentalmathUnitBlockEntity extends PigmeeMentalmathUn
 
     // This hook is optional so the main source set still compiles against pre-BI LT releases.
     public CpuInternalCoreProfile standaloneExactProfile() { return BIG_PROFILE; }
+
+    public boolean isInstantCraftingEnabled() { return hasCreativePigmee(); }
 
     @Override
     protected IManagedGridNode createMainNode() {
