@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "pigmeecraft:black_pigmee_framed_building_panel_stonecutting"
+        "recipes": "pigmeecraft:black_pigmee_framed_building_panel_stonecutting"
       }
     }
   },

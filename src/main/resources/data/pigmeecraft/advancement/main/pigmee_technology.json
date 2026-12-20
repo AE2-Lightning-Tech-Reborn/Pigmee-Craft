@@ -19,37 +19,37 @@
     "pattern_provider": {
       "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipe_id": "pigmeecraft:pigmee_pattern_provider"
+        "recipes": "pigmeecraft:pigmee_pattern_provider"
       }
     },
     "molecular_assembler": {
       "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipe_id": "pigmeecraft:pigmee_molecular_assembler"
+        "recipes": "pigmeecraft:pigmee_molecular_assembler"
       }
     },
     "mentalmath_unit": {
       "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipe_id": "pigmeecraft:pigmee_mentalmath_unit"
+        "recipes": "pigmeecraft:pigmee_mentalmath_unit"
       }
     },
     "item_cell_housing": {
       "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipe_id": "pigmeecraft:pigmee_item_cell_housing"
+        "recipes": "pigmeecraft:pigmee_item_cell_housing"
       }
     },
     "storage_component": {
       "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipe_id": "pigmeecraft:pigmee_storage_component"
+        "recipes": "pigmeecraft:pigmee_storage_component"
       }
     },
     "storage_cell": {
       "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipe_id": "pigmeecraft:pigmee_storage_cell_from_housing"
+        "recipes": "pigmeecraft:pigmee_storage_cell_from_housing"
       }
     }
   },

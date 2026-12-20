@@ -8,7 +8,7 @@
     },
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
-      "conditions": { "recipe": "pigmeecraft:pigmee_guide" }
+      "conditions": { "recipes": "pigmeecraft:pigmee_guide" }
     }
   },
   "requirements": [["has_book", "has_the_recipe"]],

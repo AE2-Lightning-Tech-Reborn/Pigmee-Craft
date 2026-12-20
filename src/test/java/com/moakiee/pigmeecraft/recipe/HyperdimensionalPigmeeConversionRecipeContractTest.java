@@ -62,7 +62,7 @@ class HyperdimensionalPigmeeConversionRecipeContractTest {
         assertTrue(advancement.contains("\"parent\": \"pigmeecraft:main/pigmee_technology\""));
         assertTrue(advancement.contains("\"trigger\": \"minecraft:recipe_crafted\""));
         assertTrue(advancement.contains(
-                "\"recipe_id\": \"pigmeecraft:hyperdimensional_pigmee_conversion\""));
+                "\"recipes\": \"pigmeecraft:hyperdimensional_pigmee_conversion\""));
         assertTrue(advancement.contains("\"hidden\": true"));
     }
 
