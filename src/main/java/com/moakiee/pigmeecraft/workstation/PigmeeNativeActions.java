@@ -44,7 +44,7 @@ final class PigmeeNativeActions {
             if (!actor.getMainHandItem().isItemEnabled(level.enabledFeatures())) return "blocked";
             if (actor.getAttackStrengthScale(0) < 1) return "cooldown";
             actor.attack(target.getEntity()); // Native damage, tool wear and NeoForge attack hooks.
-            actor.swing(InteractionHand.MAIN_HAND, true);
+            actor.swing(InteractionHand.MAIN_HAND, actor.getMainHandItem().getAttackAnimation(), true);
             return "attacked";
         }
         var hand = action == USE_OFF ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
@@ -65,7 +65,9 @@ final class PigmeeNativeActions {
             if (!stack.isEmpty() && stack.isItemEnabled(level.enabledFeatures()))
                 result = actor.gameMode.useItem(actor, level, stack, hand);
         }
-        if (result instanceof InteractionResult.Success success && success.swingSource() != InteractionResult.SwingSource.NONE) actor.swing(hand, true);
+        if (result instanceof InteractionResult.Success success && success.swingSource() != InteractionResult.SwingSource.NONE) {
+            actor.swing(hand, actor.getItemInHand(hand).getInteractAnimation(), true);
+        }
         // Container forwarding needs its own menu/session contract; never leave an invisible open menu.
         if (actor.containerMenu != actor.inventoryMenu) { actor.closeContainer(); return "container_unavailable"; }
         return result.consumesAction() ? "used" : "blocked";

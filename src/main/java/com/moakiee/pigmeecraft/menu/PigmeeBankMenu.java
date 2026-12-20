@@ -18,6 +18,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
@@ -101,7 +102,7 @@ public final class PigmeeBankMenu extends AbstractContainerMenu {
     @Override public boolean stillValid(Player player) {
         return host == null || (!host.isRemoved() && host.getLevel() == player.level()
                 && player.level().getBlockEntity(host.getBlockPos()) == host
-                && player.distanceToSqr(host.getBlockPos().getCenter()) <= 64);
+                && host.getBlockPos().distToCenterSqr(player.position()) <= 64);
     }
 
     @Override public boolean clickMenuButton(Player player, int button) {
@@ -125,7 +126,7 @@ public final class PigmeeBankMenu extends AbstractContainerMenu {
         var moved = ResourceHandlerUtil.moveFirst(deposit ? container : tank.resourceHandler(),
                 deposit ? tank.resourceHandler() : container, resource -> true, Integer.MAX_VALUE, null);
         if (moved == null) return false;
-        FluidUtil.triggerSoundAndGameEvent(moved.resource(), player.level(), tank.getBlockPos().getCenter(), player, !deposit);
+        FluidUtil.triggerSoundAndGameEvent(moved.resource(), player.level(), Vec3.atCenterOf(tank.getBlockPos()), player, !deposit);
         return true;
     }
 

@@ -67,8 +67,7 @@ public final class PigmeeDimensions {
                 levelData, key, new LevelStem(type, generator), false,
                 BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
         level.getDataStorage().set(net.minecraft.world.level.border.WorldBorder.TYPE, server.overworld().getWorldBorder());
-        server.forgeGetWorldMap().put(key, level);
-        server.markWorldsDirty();
+        accessor.pigmeecraft$levels().put(key, level);
         PigmeeDimensionData.get(server).markGenerated(entry);
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
         return level;

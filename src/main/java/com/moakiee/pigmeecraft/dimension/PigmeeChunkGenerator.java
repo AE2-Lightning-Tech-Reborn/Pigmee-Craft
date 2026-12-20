@@ -3,6 +3,7 @@ package com.moakiee.pigmeecraft.dimension;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -27,6 +29,7 @@ import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 
 /** No caves, features, structures, or natural spawn tables, including biome modifiers. */
@@ -76,7 +79,7 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
 
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> lookup, RandomState random, long seed) {
-        return ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, Stream.empty());
+        return ChunkGeneratorStructureState.createForFlat(random, seed, getOrigin(random), biomeSource, Stream.empty());
     }
 
     public BlockState surfaceAt(int x, int z) { return surfaceAt(palette, x, z); }
@@ -91,8 +94,15 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random,
-            StructureManager structures, ChunkAccess chunk) {
+    public CompletableFuture<ChunkAccess> buildTerrain(
+            ChunkAccess chunk,
+            Blender blender,
+            RandomState random,
+            StructureManager structures,
+            BiomeManager biomes,
+            WorldGenRegion carverRegion,
+            Set<Holder<Biome>> possibleBiomes
+    ) {
         // One immutable snapshot per chunk; a concurrent palette edit cannot split its surface.
         var snapshot = palette;
         var pos = new BlockPos.MutableBlockPos();
@@ -118,15 +128,13 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
     @Override public int getGenDepth() { return PigmeeDimensionLayout.HEIGHT; }
     @Override public int getSeaLevel() { return getMinY() - 1; }
     @Override public int getSpawnHeight(LevelHeightAccessor level) { return PigmeeDimensionLayout.SPAWN_Y; }
-    @Override public void buildSurface(WorldGenRegion level, StructureManager structures, RandomState random, ChunkAccess chunk) {}
     @Override public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {}
     @Override public void spawnOriginalMobs(WorldGenRegion level) {}
-    @Override public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {}
-    @Override public void applyCarvers(WorldGenRegion level, long seed, RandomState random,
-            BiomeManager biomes, StructureManager structures, ChunkAccess chunk) {}
+    @Override
+    public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos, SamplerContext context) {}
 
     @Override
-    public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome,
+    public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level,
             StructureManager structures, MobCategory category, BlockPos pos) {
         return WeightedList.of();
     }

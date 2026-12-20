@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-/** Minimal bridges between Pigmee Craft's existing NBT/BE layout and Minecraft 26.1 APIs. */
+/** Minimal bridges between Pigmee Craft's existing NBT/BE layout and Minecraft value I/O. */
 public final class PigmeeValueIo {
     private PigmeeValueIo() {}
 

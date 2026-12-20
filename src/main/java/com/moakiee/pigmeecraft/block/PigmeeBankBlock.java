@@ -4,7 +4,6 @@ import com.moakiee.pigmeecraft.blockentity.PigmeeAccountBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeBankBlockEntity;
 import com.moakiee.pigmeecraft.blockentity.PigmeeTankBlockEntity;
 import com.moakiee.pigmeecraft.registry.PigmeeBlocks;
-import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -42,21 +41,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 public class PigmeeBankBlock extends BaseEntityBlock implements PigmeeBlocks.TooltipBlock {
-    public static final MapCodec<PigmeeBankBlock> CODEC = simpleCodec(PigmeeBankBlock::new);
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape BANK_SHAPE = Shapes.or(
             Block.box(1.5, 0.0, 1.0, 14.5, 1.5, 15.5),
             Block.box(3.0, 1.5, 1.5, 13.0, 13.5, 15.0));
 
     public PigmeeBankBlock() {
-        this(PigmeeBlocks.registeredProperties(Properties.of().mapColor(MapColor.COLOR_PINK).strength(3.0F, 6.0F)
-                .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK).noOcclusion()));
-    }
-    protected PigmeeBankBlock(Properties properties) {
-        super(properties);
+        super(PigmeeBlocks.registeredProperties(Properties.of().mapColor(MapColor.COLOR_PINK).strength(3.0F, 6.0F)
+                .sound(SoundType.METAL).pushReaction(PushReaction.IMMOVEABLE).noOcclusion()));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
-    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
@@ -85,7 +79,9 @@ public class PigmeeBankBlock extends BaseEntityBlock implements PigmeeBlocks.Too
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (isFluidBank() && PigmeeTankBlockEntity.isFluidContainer(stack)) {
             if (!level.isClientSide() && level.getBlockEntity(pos) instanceof PigmeeTankBlockEntity tank) {
-                if (!FluidUtil.interactWithFluidHandler(player, hand, pos, tank.resourceHandler())) player.openMenu(tank);
+                if (!FluidUtil.interactWithFluidHandler(player, hand, pos, tank.resourceHandler(), null)) {
+                    player.openMenu(tank);
+                }
             }
             return InteractionResult.SUCCESS;
         }

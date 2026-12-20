@@ -81,7 +81,7 @@ public final class PigmeeActorManager {
         actor.snapTo(pos.x, pos.y, pos.z, yaw, 0);
         actor.setGameMode(variant.gameType());
         if (actor.gameMode.getGameModeForPlayer() != variant.gameType()) {
-            actor.getAdvancements().stopListening();
+            actor.getAdvancements().clearTriggers();
             actor.getTextFilter().leave();
             throw new IllegalStateException("Game mode change denied by native hook");
         }
@@ -90,7 +90,7 @@ public final class PigmeeActorManager {
         var principal = server.getPlayerList().getPlayer(owner);
         record.ownerName = principal == null ? owner.toString() : principal.getGameProfile().name();
         store.records.put(id, record);
-        actor.getAdvancements().stopListening();
+        actor.getAdvancements().clearTriggers();
         actor.getTextFilter().leave();
         store.setDirty();
         return record;
@@ -128,7 +128,7 @@ public final class PigmeeActorManager {
         if (!actor.isAlive()) throw new IllegalStateException("Saved actor is dead");
         actor.setGameMode(record.variant.gameType());
         if (actor.gameMode.getGameModeForPlayer() != record.variant.gameType()) {
-            actor.getAdvancements().stopListening();
+            actor.getAdvancements().clearTriggers();
             actor.getTextFilter().leave();
             throw new IllegalStateException("Game mode change denied by native hook");
         }

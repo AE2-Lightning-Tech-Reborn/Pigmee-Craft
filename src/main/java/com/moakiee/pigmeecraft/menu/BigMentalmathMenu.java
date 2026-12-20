@@ -68,7 +68,7 @@ public final class BigMentalmathMenu extends AbstractContainerMenu {
     @Override public boolean stillValid(Player player) {
         return host == null || !host.isRemoved() && player.level() == host.getLevel()
                 && player.level().getBlockEntity(host.getBlockPos()) == host
-                && player.distanceToSqr(host.getBlockPos().getCenter()) <= 64;
+                && host.getBlockPos().distToCenterSqr(player.position()) <= 64;
     }
 
     @Override public boolean clickMenuButton(Player player, int button) {

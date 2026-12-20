@@ -146,7 +146,7 @@ public final class PigmeeServerPlayer extends ServerPlayer {
     void detach() {
         clearControlInput();
         closeContainer();
-        getAdvancements().stopListening();
+        getAdvancements().clearTriggers();
         getTextFilter().leave();
         level().removePlayerImmediately(this, RemovalReason.UNLOADED_WITH_PLAYER);
     }

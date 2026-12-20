@@ -15,7 +15,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /** An indestructible, itemless return point, rather than a renewable copy of an entry block. */
 public final class PigmeeDimensionReturnBlock extends Block {
     public PigmeeDimensionReturnBlock() {
-        super(PigmeeBlocks.registeredProperties(Properties.of().strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK)));
+        super(PigmeeBlocks.registeredProperties(Properties.of().strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.IMMOVEABLE)));
     }
 
     @Override
