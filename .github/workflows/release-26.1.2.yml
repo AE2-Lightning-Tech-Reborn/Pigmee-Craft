@@ -1,0 +1,118 @@
+name: Release Minecraft 26.1.2
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: pigmee-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.release.prerelease && endsWith(github.event.release.tag_name, '-beta+26.1.2')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+      - name: Build with the published dependencies
+        run: |
+          set -euo pipefail
+          grep -Fx "mod_version=$VERSION" gradle.properties
+          chmod +x gradlew
+          ./gradlew --no-daemon clean build -x check -Pae2lt_local_jar= -Pthunderbolt_local_jar=
+      - name: Verify the distribution
+        run: |
+          set -euo pipefail
+          asset="pigmee-craft-$VERSION.jar"
+          python3 - "build/libs/$asset" <<'PY'
+          import os
+          import sys
+          import tomllib
+          from zipfile import ZipFile
+
+          with ZipFile(sys.argv[1]) as jar:
+              metadata = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
+              assert any(mod["modId"] == "pigmeecraft" and mod["version"] == os.environ["VERSION"]
+                         for mod in metadata["mods"])
+              required = {dep["modId"]: dep for dep in metadata["dependencies"]["pigmeecraft"]
+                          if dep.get("type") == "required"}
+              assert "neoforge" in required and required["minecraft"]["versionRange"] == "[26.1.2]"
+              classes = [name for name in jar.namelist() if name.startswith("com/moakiee/pigmeecraft/")
+                         and name.endswith(".class")]
+              assert classes and all(jar.read(name)[6:8] == bytes((0, 69)) for name in classes)
+          PY
+          mkdir -p release-artifacts
+          cp "build/libs/$asset" release-artifacts/
+          cd release-artifacts
+          sha256sum "$asset" > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-artifacts
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  upload-github-release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-artifacts
+          path: release-artifacts
+      - name: Upload GitHub Release assets
+        run: |
+          set -euo pipefail
+          existing="$(mktemp -d)"
+          trap 'rm -rf "$existing"' EXIT
+          for asset in release-artifacts/*.jar release-artifacts/SHA256SUMS; do
+            name="$(basename "$asset")"
+            if gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$existing" 2>/dev/null; then
+              cmp "$asset" "$existing/$name"
+            else
+              gh release upload "$TAG" "$asset" --repo "$GITHUB_REPOSITORY"
+            fi
+          done
+
+  publish-curseforge:
+    needs: [build, upload-github-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-artifacts
+          path: release-artifacts
+      - name: Publish Beta to CurseForge
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          curseforge-id: 1860940
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: release-artifacts/*.jar
+          name: Pigmee Craft ${{ github.event.release.tag_name }} (NeoForge)
+          version: ${{ github.event.release.tag_name }}
+          version-type: beta
+          loaders: neoforge
+          game-versions: 26.1.2
+          java: 25
+          dependencies: |
+            ae2(optional){curseforge:223794}
+            ae2lt(optional){curseforge:1527395}
+          changelog: ${{ github.event.release.body }}
+          retry-attempts: 0
