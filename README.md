@@ -9,7 +9,7 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README_zh_CN.md">简体中文</a></p>
 
-This branch targets Minecraft **26.1.2**, NeoForge **26.1.2.130** and Java **25**. See [version build and validation notes](docs/26.1.2-port.md) for source builds and integration versions.
+This branch targets Minecraft **26.3**, NeoForge **26.3.0.119** and Java **25**. See [version build and validation notes](docs/26.3-port.md) for source builds and integration versions.
 
 <h2 align="center">Downloads</h2>
 

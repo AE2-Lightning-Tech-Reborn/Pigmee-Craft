@@ -9,7 +9,7 @@
 </p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 
-本分支适用于 Minecraft **26.1.2**、NeoForge **26.1.2.130** 与 Java **25**。源码构建方法及联动版本见[版本构建与验证说明](docs/26.1.2-port.md)。
+本分支适用于 Minecraft **26.3**、NeoForge **26.3.0.119** 与 Java **25**。源码构建方法及联动版本见[版本构建与验证说明](docs/26.3-port.md)。
 
 <h2 align="center">版本下载</h2>
 
