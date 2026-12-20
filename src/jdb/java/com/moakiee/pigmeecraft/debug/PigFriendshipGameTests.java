@@ -16,7 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
@@ -134,7 +134,7 @@ public final class PigFriendshipGameTests {
     public static void otherAnimalsAndNonPlayerEffectCarriersKeepVanillaBehavior(GameTestHelper h) {
         withPlayer(h, player -> {
             befriend(player);
-            for (var type : List.of(EntityType.COW, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT)) {
+            for (var type : List.of(EntityTypes.COW, EntityTypes.SHEEP, EntityTypes.CHICKEN, EntityTypes.RABBIT)) {
                 var animal = type.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
                 animal.setPos(pig(h).position());
                 var goals = temptations(animal);
@@ -181,10 +181,10 @@ public final class PigFriendshipGameTests {
         floor(h);
         var player = player(h, 10, 2, 2);
         befriend(player);
-        var adult = h.spawn(EntityType.PIG, new Vec3(2.5, 2, 2.5));
-        var baby = h.spawn(EntityType.PIG, new Vec3(2.5, 2, 3.5));
+        var adult = h.spawn(EntityTypes.PIG, new Vec3(2.5, 2, 2.5));
+        var baby = h.spawn(EntityTypes.PIG, new Vec3(2.5, 2, 3.5));
         baby.setBaby(true);
-        var fixed = h.spawn(EntityType.PIG, new Vec3(2.5, 2, 5.5));
+        var fixed = h.spawn(EntityTypes.PIG, new Vec3(2.5, 2, 5.5));
         fixed.setNoAi(true);
         var fixedPosition = fixed.position();
         double startDistance = adult.distanceTo(player);
@@ -212,7 +212,7 @@ public final class PigFriendshipGameTests {
         var position = h.absolutePos(new BlockPos(4, 2, 2));
         player.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
         try {
-            var pig = h.spawn(EntityType.PIG, new Vec3(4.5, 2, 2.5));
+            var pig = h.spawn(EntityTypes.PIG, new Vec3(4.5, 2, 2.5));
             pig.setOnGround(true);
             h.assertTrue(player.startRiding(pig, true, true), "Player must mount the pig");
             player.addEffect(new MobEffectInstance(PigmeeEffects.PIG_FRIENDSHIP, 600));
@@ -284,7 +284,7 @@ public final class PigFriendshipGameTests {
     }
 
     private static Pig pig(GameTestHelper h) {
-        var pig = EntityType.PIG.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var pig = EntityTypes.PIG.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         var position = h.absolutePos(new BlockPos(2, 2, 2));
         pig.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
         return pig;

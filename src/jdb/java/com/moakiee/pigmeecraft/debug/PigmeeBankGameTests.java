@@ -158,7 +158,7 @@ public final class PigmeeBankGameTests {
         var player=player(h); var destination=h.absolutePos(new BlockPos(3,1,1));
         h.getLevel().setBlockAndUpdate(destination.below(),Blocks.STONE.defaultBlockState());
         player.setItemInHand(InteractionHand.MAIN_HAND,entities.getFirst().getItem().copy());
-        var hit=new BlockHitResult(destination.below().getCenter(),Direction.UP,destination.below(),false);
+        var hit=new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(destination.below()),Direction.UP,destination.below(),false);
         player.getMainHandItem().useOn(new UseOnContext(player,InteractionHand.MAIN_HAND,hit));
         h.assertTrue(h.getLevel().getBlockEntity(destination) instanceof PigmeeBankBlockEntity,"Dropped bank must place normally");
         var restored=(PigmeeBankBlockEntity)h.getLevel().getBlockEntity(destination);

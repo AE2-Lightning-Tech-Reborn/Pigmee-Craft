@@ -15,7 +15,7 @@ import net.minecraft.world.item.crafting.*;
 public final class PigmeeFireworkGameTests {
     public static void vanillaRecipeAcceptsPigmeeAndAllModifiers(GameTestHelper h) {
         var input = input(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), Items.GUNPOWDER,
-                Items.PINK_DYE, Items.LIGHT_BLUE_DYE, Items.DIAMOND, Items.GLOWSTONE_DUST);
+                Items.DYE.pink(), Items.DYE.lightBlue(), Items.DIAMOND, Items.GLOWSTONE_DUST);
         var recipe = recipe(h, input);
         h.assertTrue(recipe.getSerializer() == FireworkStarRecipe.SERIALIZER, "Must use vanilla star recipe");
         var star = recipe.assemble(input);
@@ -31,9 +31,9 @@ public final class PigmeeFireworkGameTests {
     }
 
     public static void fadeAndRocketKeepPigmeeShape(GameTestHelper h) {
-        var basic = input(Items.GUNPOWDER, Items.RED_DYE, PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+        var basic = input(Items.GUNPOWDER, Items.DYE.red(), PigmeeFumos.PIGMEE_FUMO_ITEM.get());
         var star = recipe(h, basic).assemble(basic);
-        var fadeInput = CraftingInput.of(2, 1, List.of(star, new ItemStack(Items.BLUE_DYE)));
+        var fadeInput = CraftingInput.of(2, 1, List.of(star, new ItemStack(Items.DYE.blue())));
         var faded = recipe(h, fadeInput).assemble(fadeInput);
         var explosion = faded.get(DataComponents.FIREWORK_EXPLOSION);
         h.assertTrue(explosion.shape() == PigmeeFireworks.shape(), "Fade reset shape");
@@ -57,15 +57,15 @@ public final class PigmeeFireworkGameTests {
         var vanilla = h.getLevel().recipeAccess().recipeMap().byType(RecipeType.CRAFTING).stream()
                 .map(holder -> holder.value()).filter(FireworkStarRecipe.class::isInstance).findFirst().orElseThrow();
         for (var items : List.of(
-                new Item[]{pigmee, Items.GUNPOWDER}, new Item[]{pigmee, Items.RED_DYE},
-                new Item[]{pigmee, pigmee, Items.GUNPOWDER, Items.RED_DYE},
-                new Item[]{pigmee, Items.CREEPER_HEAD, Items.GUNPOWDER, Items.RED_DYE},
-                new Item[]{pigmee, Items.GOLD_NUGGET, Items.GUNPOWDER, Items.RED_DYE},
-                new Item[]{pigmee, Items.GUNPOWDER, Items.GUNPOWDER, Items.RED_DYE},
-                new Item[]{pigmee, Items.GUNPOWDER, Items.RED_DYE, Items.DIAMOND, Items.DIAMOND},
-                new Item[]{pigmee, Items.GUNPOWDER, Items.RED_DYE, Items.GLOWSTONE_DUST, Items.GLOWSTONE_DUST},
-                new Item[]{pigmee, Items.GUNPOWDER, Items.RED_DYE, Items.DIRT},
-                new Item[]{PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), Items.GUNPOWDER, Items.RED_DYE})) {
+                new Item[]{pigmee, Items.GUNPOWDER}, new Item[]{pigmee, Items.DYE.red()},
+                new Item[]{pigmee, pigmee, Items.GUNPOWDER, Items.DYE.red()},
+                new Item[]{pigmee, Items.CREEPER_HEAD, Items.GUNPOWDER, Items.DYE.red()},
+                new Item[]{pigmee, Items.GOLD_NUGGET, Items.GUNPOWDER, Items.DYE.red()},
+                new Item[]{pigmee, Items.GUNPOWDER, Items.GUNPOWDER, Items.DYE.red()},
+                new Item[]{pigmee, Items.GUNPOWDER, Items.DYE.red(), Items.DIAMOND, Items.DIAMOND},
+                new Item[]{pigmee, Items.GUNPOWDER, Items.DYE.red(), Items.GLOWSTONE_DUST, Items.GLOWSTONE_DUST},
+                new Item[]{pigmee, Items.GUNPOWDER, Items.DYE.red(), Items.DIRT},
+                new Item[]{PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get(), Items.GUNPOWDER, Items.DYE.red()})) {
             h.assertTrue(!vanilla.matches(input(items), h.getLevel()), "Invalid star accepted: " + List.of(items));
         }
         h.succeed();
@@ -76,11 +76,11 @@ public final class PigmeeFireworkGameTests {
         FireworkExplosion.Shape[] shapes = {FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.BURST,
                 FireworkExplosion.Shape.STAR, FireworkExplosion.Shape.CREEPER};
         for (int i = 0; i < materials.length; i++) {
-            var input = input(materials[i], Items.GUNPOWDER, Items.WHITE_DYE);
+            var input = input(materials[i], Items.GUNPOWDER, Items.DYE.white());
             h.assertTrue(recipe(h, input).assemble(input)
                     .get(DataComponents.FIREWORK_EXPLOSION).shape() == shapes[i], "Vanilla shape changed");
         }
-        var input = input(Items.GUNPOWDER, Items.WHITE_DYE);
+        var input = input(Items.GUNPOWDER, Items.DYE.white());
         h.assertTrue(recipe(h, input).assemble(input)
                 .get(DataComponents.FIREWORK_EXPLOSION).shape() == FireworkExplosion.Shape.SMALL_BALL,
                 "Default shape changed");

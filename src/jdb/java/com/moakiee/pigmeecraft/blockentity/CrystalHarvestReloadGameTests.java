@@ -7,6 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.Holder;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -170,8 +172,8 @@ public final class CrystalHarvestReloadGameTests {
             return;
         }
         write(pack, "data/pigmeecraft/loot_modifiers/harvest_test.json", """
-                {"type":"pigmeecraft:harvest_test","conditions":[
-                  {"condition":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/amethyst_cluster"}]}
+                {"type":"pigmeecraft:harvest_test","condition":
+                  {"type":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/amethyst_cluster"}}
                 """);
     }
 
@@ -190,8 +192,8 @@ public final class CrystalHarvestReloadGameTests {
         private static final MapCodec<TestLootModifier> CODEC = RecordCodecBuilder.mapCodec(
                 instance -> codecStart(instance).apply(instance, TestLootModifier::new));
 
-        public TestLootModifier(LootItemCondition[] conditions, int priority) {
-            super(conditions, priority);
+        public TestLootModifier(Optional<Holder<LootItemCondition>> condition, int priority) {
+            super(condition, priority);
         }
 
         @SubscribeEvent

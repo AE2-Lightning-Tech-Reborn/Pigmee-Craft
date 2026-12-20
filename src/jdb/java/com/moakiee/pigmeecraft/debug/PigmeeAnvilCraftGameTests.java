@@ -27,7 +27,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -134,7 +134,7 @@ public final class PigmeeAnvilCraftGameTests {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
             }
         }
-        var piglin = h.spawn(EntityType.PIGLIN, new BlockPos(0, 2, 2));
+        var piglin = h.spawn(EntityTypes.PIGLIN, new BlockPos(0, 2, 2));
         piglin.setCanPickUpLoot(true);
         piglin.setImmuneToZombification(true);
         var ember = h.spawnItem(AnvilPigmees.item(Variant.EMBER), new Vec3(4.5, 2.0, 2.5));
@@ -145,7 +145,7 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     public static void royalPigmeeDiscountsVillagerOffers(GameTestHelper h) {
-        var villager = h.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 2));
+        var villager = h.spawn(EntityTypes.VILLAGER, new BlockPos(2, 2, 2));
         villager.setVillagerData(villager.getVillagerData().withProfession(h.getLevel().registryAccess(), VillagerProfession.LIBRARIAN));
         var offer = new MerchantOffer(new ItemCost(Items.EMERALD, 10), Items.BOOK.getDefaultInstance(), 4, 1, 0.0F);
         villager.getOffers().clear();
@@ -166,12 +166,12 @@ public final class PigmeeAnvilCraftGameTests {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(40.0);
         var trident = Items.TRIDENT.getDefaultInstance();
-        var control = h.spawn(EntityType.VILLAGER, new BlockPos(1, 2, 2));
+        var control = h.spawn(EntityTypes.VILLAGER, new BlockPos(1, 2, 2));
         player.startAutoSpinAttack(20, 8.0F, trident);
         player.attack(control);
         h.assertTrue(control.getHealth() == 12.0F, "Expected an unmodified Riptide hit");
 
-        var boosted = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 2));
+        var boosted = h.spawn(EntityTypes.VILLAGER, new BlockPos(3, 2, 2));
         player.setItemSlot(EquipmentSlot.HEAD, AnvilPigmees.item(Variant.ROYAL).getDefaultInstance());
         player.startAutoSpinAttack(20, 8.0F, trident);
         player.attack(boosted);
@@ -234,7 +234,7 @@ public final class PigmeeAnvilCraftGameTests {
         int index = chunk.getSectionIndex(pos.getY());
         var original = sections[index];
         var fixture = new LevelChunkSection(original.getStates(), original.getBiomes());
-        fixture.fillBiomesFromNoise((x, y, z, sampler) -> biome, level.getChunkSource().randomState().sampler(),
+        fixture.fillBiomesFromNoise((x, y, z) -> biome,
                 SectionPos.blockToSectionCoord(pos.getX()) * 4, SectionPos.blockToSectionCoord(pos.getY()) * 4,
                 SectionPos.blockToSectionCoord(pos.getZ()) * 4);
         sections[index] = fixture;

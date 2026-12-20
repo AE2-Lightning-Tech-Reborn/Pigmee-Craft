@@ -22,6 +22,6 @@ class Ae2ltDevCommandsContractTest {
         assertTrue(source.contains("ResearchNoteItem.isUsableGeneratedNote(held)"));
         assertTrue(source.contains("note.recipeItems()"));
         assertTrue(source.contains("player.addItem(ritualItem)"));
-        assertTrue(source.contains("player.drop(ritualItem, false)"));
+        assertTrue(source.contains("player.drop(ritualItem, false, Prediction.SERVER_ONLY)"));
     }
 }

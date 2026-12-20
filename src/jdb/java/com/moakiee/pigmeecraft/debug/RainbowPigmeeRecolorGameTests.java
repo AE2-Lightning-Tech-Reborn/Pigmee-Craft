@@ -37,7 +37,7 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
@@ -122,7 +122,7 @@ public final class RainbowPigmeeRecolorGameTests {
         }
         var box = named(Items.SHULKER_BOX, 1);
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 37))));
-        h.assertTrue(ItemStack.matches(cycle(h, box), box.transmuteCopy(Items.WHITE_SHULKER_BOX, 1)),
+        h.assertTrue(ItemStack.matches(cycle(h, box), box.transmuteCopy(Items.DYED_SHULKER_BOX.white(), 1)),
                 "Shulker contents changed");
         h.succeed();
     }
@@ -161,19 +161,18 @@ public final class RainbowPigmeeRecolorGameTests {
             try {
                 PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().encode(buffer, recipe);
                 var copy = PigmeeRecipeTypes.RAINBOW_PIGMEE_DYE_SERIALIZER.get().streamCodec().decode(buffer);
-                var synced = new TestRecipeManager(h);
                 var syncedRecipes = new ArrayList<RecipeHolder<?>>(h.getLevel().recipeAccess().getRecipes());
                 var id = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:rainbow_dye/" + color.getName()));
                 syncedRecipes.removeIf(holder -> holder.id().equals(id));
                 syncedRecipes.add(new RecipeHolder<>(id, copy));
-                synced.replaceRecipes(syncedRecipes);
-                var materials = new java.util.ArrayList<>(List.of(Items.RED_WOOL, Items.GLASS));
+                RecipeMap.createClient(syncedRecipes);
+                var materials = new java.util.ArrayList<>(List.of(Items.WOOL.red(), Items.GLASS));
                 if (PigmeeCompat.hasLightningTech()) materials.add(item("ae2lt:overloaded_cable"));
                 for (var material : materials) {
                     var input = layout(h, color, named(material, 5));
                     h.assertTrue(recipe.matches(input, h.getLevel()) && copy.matches(input, h.getLevel()),
                             "Layout missing " + color);
-                    var outputItem = material == Items.RED_WOOL ? item("minecraft:" + color.getName() + "_wool")
+                    var outputItem = material == Items.WOOL.red() ? item("minecraft:" + color.getName() + "_wool")
                             : material == Items.GLASS ? item("minecraft:" + color.getName() + "_stained_glass")
                             : item("ae2lt:overloaded_cable_" + color.getName());
                     var expected = named(outputItem, 4);
@@ -191,8 +190,8 @@ public final class RainbowPigmeeRecolorGameTests {
             var serializer = PigmeeRecipeTypes.RAINBOW_PIGMEE_COLOR_CYCLE_SERIALIZER.get();
             serializer.streamCodec().encode(buffer, (com.moakiee.pigmeecraft.recipe.RainbowPigmeeColorCycleRecipe) cycle);
             var copy = serializer.streamCodec().decode(buffer);
-            var input = CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(Items.BLACK_WOOL)));
-            h.assertTrue(copy.matches(input, h.getLevel()) && copy.assemble(input).is(Items.WHITE_WOOL),
+            var input = CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(Items.WOOL.black())));
+            h.assertTrue(copy.matches(input, h.getLevel()) && copy.assemble(input).is(Items.WOOL.white()),
                     "Network cycle recipe changed");
         } finally {
             buffer.release();
@@ -235,7 +234,7 @@ public final class RainbowPigmeeRecolorGameTests {
         var mixed = new ArrayList<>(layout(h, DyeColor.WHITE, named(Items.GLASS, 1)).items());
         mixed.set(0, new ItemStack(Items.GLASS));
         h.assertTrue(!dye.matches(CraftingInput.of(3, 3, mixed), h.getLevel()), "Different components merged");
-        mixed.set(0, named(Items.WHITE_WOOL, 1));
+        mixed.set(0, named(Items.WOOL.white(), 1));
         h.assertTrue(!dye.matches(CraftingInput.of(3, 3, mixed), h.getLevel()), "Different items merged");
         h.succeed();
     }
@@ -249,11 +248,11 @@ public final class RainbowPigmeeRecolorGameTests {
         var input = layout(h, DyeColor.BLUE, named(Items.GLASS, 3));
         for (int slot = 0; slot < 9; slot++) menu.getSlot(slot + 1).set(input.getItem(slot).copy());
         menu.clicked(0, 0, ContainerInput.PICKUP, player);
-        h.assertTrue(ItemStack.matches(menu.getCarried(), named(Items.BLUE_STAINED_GLASS, 4)), "Manual output incorrect");
+        h.assertTrue(ItemStack.matches(menu.getCarried(), named(Items.STAINED_GLASS.blue(), 4)), "Manual output incorrect");
         player.getInventory().add(menu.getCarried());
         menu.setCarried(ItemStack.EMPTY);
         menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
-        h.assertTrue(player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Items.BLUE_STAINED_GLASS)).mapToInt(ItemStack::getCount).sum() == 12,
+        h.assertTrue(player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Items.STAINED_GLASS.blue())).mapToInt(ItemStack::getCount).sum() == 12,
                 "Shift crafting must consume 12 glass and output 12 colored glass");
         h.assertTrue(ItemStack.matches(menu.getSlot(5).getItem(), pigmee(2)), "Catalyst count/data changed");
         h.assertTrue(menu.getSlot(0).getItem().isEmpty(), "Output remains after input consumed");
@@ -261,9 +260,9 @@ public final class RainbowPigmeeRecolorGameTests {
         player.getInventory().clearContent();
         player.containerMenu = player.inventoryMenu;
         player.inventoryMenu.getSlot(1).set(pigmee(2));
-        player.inventoryMenu.getSlot(4).set(named(Items.BLACK_WOOL, 3));
+        player.inventoryMenu.getSlot(4).set(named(Items.WOOL.black(), 3));
         player.inventoryMenu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
-        h.assertTrue(player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Items.WHITE_WOOL)).mapToInt(ItemStack::getCount).sum() == 3,
+        h.assertTrue(player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Items.WOOL.white())).mapToInt(ItemStack::getCount).sum() == 3,
                 "2x2 crafting did not cycle three wool");
         h.assertTrue(ItemStack.matches(player.inventoryMenu.getSlot(1).getItem(), pigmee(2)), "2x2 catalyst changed");
         h.succeed();
@@ -275,7 +274,7 @@ public final class RainbowPigmeeRecolorGameTests {
                 verifyPattern(h, recipe(h, "rainbow_dye/" + color.getName()), layout(h, color, named(Items.GLASS, 1)));
             }
             verifyPattern(h, recipe(h, "rainbow_pigmee_color_cycle"), CraftingInput.of(3, 3,
-                    List.of(pigmee(1), named(Items.BLACK_WOOL, 1), ItemStack.EMPTY,
+                    List.of(pigmee(1), named(Items.WOOL.black(), 1), ItemStack.EMPTY,
                             ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
             h.succeed();
         }
@@ -306,18 +305,6 @@ public final class RainbowPigmeeRecolorGameTests {
         }
     }
 
-    private static final class TestRecipeManager extends RecipeManager {
-        TestRecipeManager(GameTestHelper helper) {
-            super(helper.getLevel().registryAccess());
-        }
-
-        void replaceRecipes(List<RecipeHolder<?>> recipes) {
-            apply(net.minecraft.world.item.crafting.RecipeMap.create(recipes),
-                    net.minecraft.server.packs.resources.ResourceManager.Empty.INSTANCE,
-                    net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
-        }
-    }
-
     private static RecipeHolder<CraftingRecipe> fixture(String id, Item output, int count, Item... inputs) {
         var ingredients = NonNullList.<Ingredient>create();
         for (var item : inputs) ingredients.add(Ingredient.of(item));
@@ -328,36 +315,35 @@ public final class RainbowPigmeeRecolorGameTests {
     }
 
     public static void uncoloredInferenceUsesEqualQuantityRecipesAndReloads(GameTestHelper h) {
-        var manager = new TestRecipeManager(h);
         var cycle = new RainbowPigmeeColorCycleRecipe();
         var holder = new RecipeHolder<CraftingRecipe>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:rainbow_pigmee_color_cycle")), cycle);
         var input = CraftingInput.of(2, 1, List.of(pigmee(1), named(Items.STONE, 3)));
-        var valid = fixture("valid", Items.RED_WOOL, 2, Items.STONE, Items.STONE, Items.RED_DYE);
-        manager.replaceRecipes(List.of(holder, valid));
-        h.assertTrue(ItemStack.matches(cycle.assemble(input), named(Items.WHITE_WOOL, 1)),
+        var valid = fixture("valid", Items.WOOL.red(), 2, Items.STONE, Items.STONE, Items.DYE.red());
+        RecipeMap.createClient(List.of(holder, valid));
+        h.assertTrue(ItemStack.matches(cycle.assemble(input), named(Items.WOOL.white(), 1)),
                 "Actual 2 stone + red dye -> 2 red wool recipe must infer the base, regardless of its name");
 
         for (var invalid : List.of(
-                fixture("unequal", Items.RED_WOOL, 4, Items.STONE, Items.STONE, Items.RED_DYE),
-                fixture("mixed", Items.RED_WOOL, 2, Items.STONE, Items.COBBLESTONE, Items.RED_DYE),
-                fixture("wrong_dye", Items.RED_WOOL, 2, Items.STONE, Items.STONE, Items.BLUE_DYE),
-                fixture("extra_dye", Items.RED_WOOL, 2, Items.STONE, Items.STONE, Items.RED_DYE, Items.RED_DYE),
-                fixture("not_colored", Items.DIAMOND, 2, Items.STONE, Items.STONE, Items.RED_DYE))) {
-            manager.replaceRecipes(List.of(holder, invalid));
+                fixture("unequal", Items.WOOL.red(), 4, Items.STONE, Items.STONE, Items.DYE.red()),
+                fixture("mixed", Items.WOOL.red(), 2, Items.STONE, Items.COBBLESTONE, Items.DYE.red()),
+                fixture("wrong_dye", Items.WOOL.red(), 2, Items.STONE, Items.STONE, Items.DYE.blue()),
+                fixture("extra_dye", Items.WOOL.red(), 2, Items.STONE, Items.STONE, Items.DYE.red(), Items.DYE.red()),
+                fixture("not_colored", Items.DIAMOND, 2, Items.STONE, Items.STONE, Items.DYE.red()))) {
+            RecipeMap.createClient(List.of(holder, invalid));
             h.assertTrue(!cycle.matches(input, h.getLevel()) && cycle.assemble(input).isEmpty(),
                     "Invalid dye recipe inferred a base: " + invalid.id());
         }
-        manager.replaceRecipes(List.of(holder, valid,
-                fixture("ambiguous", Items.BLUE_CONCRETE, 1, Items.STONE, Items.BLUE_DYE)));
+        RecipeMap.createClient(List.of(holder, valid,
+                fixture("ambiguous", Items.CONCRETE.blue(), 1, Items.STONE, Items.DYE.blue())));
         h.assertTrue(!cycle.matches(input, h.getLevel()), "Ambiguous source chose an arbitrary family");
 
-        manager.replaceRecipes(List.of(holder, valid));
+        RecipeMap.createClient(List.of(holder, valid));
         h.assertTrue(cycle.matches(input, h.getLevel()), "Adding the recipe back did not rebuild inference");
-        manager.replaceRecipes(List.of(holder));
+        RecipeMap.createClient(List.of(holder));
         h.assertTrue(!cycle.matches(input, h.getLevel()), "Removed dye recipe left stale base inference");
         h.assertTrue(!cycle.matches(CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(Items.TERRACOTTA))), h.getLevel()),
                 "An uncolored registry name alone must not count as a dye recipe");
-        h.assertTrue(cycle.matches(CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(Items.BLACK_WOOL))), h.getLevel()),
+        h.assertTrue(cycle.matches(CraftingInput.of(2, 1, List.of(pigmee(1), new ItemStack(Items.WOOL.black()))), h.getLevel()),
                 "Colored variants must still cycle independently of base recipes");
         h.succeed();
     }

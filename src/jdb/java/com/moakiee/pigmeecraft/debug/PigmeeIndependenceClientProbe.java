@@ -41,9 +41,9 @@ public final class PigmeeIndependenceClientProbe {
     private static volatile Throwable serverFailure;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if(!Boolean.getBoolean("pigmee.independenceClientProbe")||done)return;
-        var mc=Minecraft.getInstance();mc.options.pauseOnLostFocus=false;mc.getToastManager().clear();
-        if (!worldQueued && mc.getOverlay() == null && (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen
-                || mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen)) {
+        var mc=Minecraft.getInstance();mc.options.pauseOnLostFocus=false;mc.gui.toastManager().clear();
+        if (!worldQueued && mc.gui.overlay() == null && (mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen
+                || mc.gui.screen() instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen)) {
             worldQueued = true;
             mc.options.renderDistance().set(4);
             var settings = new net.minecraft.world.level.LevelSettings("Pigmee port probe", GameType.SURVIVAL,
@@ -52,7 +52,7 @@ public final class PigmeeIndependenceClientProbe {
             mc.createWorldOpenFlows().createFreshLevel("PigmeePort-" + System.currentTimeMillis(), settings,
                     new net.minecraft.world.level.levelgen.WorldOptions(0L, false, false),
                     access -> access.lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
-                            .getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+                            .getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
         }
         if(mc.player==null||mc.getSingleplayerServer()==null||++ticks%20!=0)return;
         try {
@@ -66,7 +66,7 @@ public final class PigmeeIndependenceClientProbe {
                 case 1 -> {
                     if(!(mc.level.getBlockEntity(TANK) instanceof PigmeeTankBlockEntity))return;
                     checkModels(mc,"pigmee_bank");checkModels(mc,"pigmee_tank");checkAllModels(mc);
-                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-and-tank-world.png",mc.getMainRenderTarget(),1,ignored->{});
+                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-and-tank-world.png",mc.gameRenderer.mainRenderTarget(),1,ignored->{});
                     open(mc,BANK);
                 }
                 case 2 -> {require(!menu(mc).isFluid(),"Expected item bank");click(mc,29,0,ContainerInput.QUICK_MOVE);}
@@ -83,12 +83,12 @@ public final class PigmeeIndependenceClientProbe {
                     double principal=new BigDecimal(menu(mc).principalText()).doubleValue();
                     require(principal>=50&&principal<50.1,"Expected about 50 principal after live-time withdrawal, got "+principal);
                     click(mc,2,0,ContainerInput.PICKUP);
-                    org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().handle(),10,10);
+                    mc.mouseHandler.onMove(mc.getWindow().handle(), 10, 10, 0, 0);
                 }
                 case 6 -> {require(menu(mc).getCarried().isEmpty(),"Withdrawn stack must move into inventory");click(mc,31,0,ContainerInput.QUICK_MOVE);}
                 case 7 -> {
                     require(mc.player.getInventory().getItem(2).is(Items.GOLD_INGOT),"Other item type must be rejected");
-                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-partial.png",mc.getMainRenderTarget(),1,ignored->{});
+                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-partial.png",mc.gameRenderer.mainRenderTarget(),1,ignored->{});
                     onServer(()->{
                         var bank=(PigmeeBankBlockEntity)mc.getSingleplayerServer().overworld().getBlockEntity(BANK);
                         var tag=bank.saveWithoutMetadata(bank.getLevel().registryAccess());
@@ -101,12 +101,12 @@ public final class PigmeeIndependenceClientProbe {
                 }
                 case 8 -> {
                     require(menu(mc).returnRate()>=800_000,"Aged account rate must synchronize");
-                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-live.png",mc.getMainRenderTarget(),1,ignored->{});
+                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-live.png",mc.gameRenderer.mainRenderTarget(),1,ignored->{});
                     click(mc,29,0,ContainerInput.QUICK_MOVE);
                 }
                 case 9 -> {
                     require(menu(mc).returnRate()>500_000&&menu(mc).returnRate()<800_000,"New deposit must lower the visible overall rate");
-                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-topup.png",mc.getMainRenderTarget(),1,ignored->{});
+                    Screenshot.grab(mc.gameDirectory,"pigmee-bank-topup.png",mc.gameRenderer.mainRenderTarget(),1,ignored->{});
                     mc.player.closeContainer();
                 }
                 case 10 -> open(mc,TANK);
@@ -131,10 +131,10 @@ public final class PigmeeIndependenceClientProbe {
                     double principal=Double.parseDouble(menu(mc).principalText().replace(" B",""));
                     require(principal>=8190&&principal<8190.1,"Taking one B at 50% must debit about two B principal");
                     require(menu(mc).snapshot().fluid().is(Fluids.WATER),"Fluid identity must synchronize");
-                    org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().handle(),10,10);
+                    mc.mouseHandler.onMove(mc.getWindow().handle(), 10, 10, 0, 0);
                 }
                 case 16 -> {
-                    Screenshot.grab(mc.gameDirectory,"pigmee-tank-live.png",mc.getMainRenderTarget(),1,ignored->{});
+                    Screenshot.grab(mc.gameDirectory,"pigmee-tank-live.png",mc.gameRenderer.mainRenderTarget(),1,ignored->{});
                     mc.player.closeContainer();
                 }
                 case 17 -> {
@@ -142,9 +142,9 @@ public final class PigmeeIndependenceClientProbe {
                     else phase = 18;
                 }
                 case 18 -> {
-                    require(mc.screen instanceof com.moakiee.pigmeecraft.client.machine.PigmeeSynthesisStationScreen,
+                    require(mc.gui.screen() instanceof com.moakiee.pigmeecraft.client.machine.PigmeeSynthesisStationScreen,
                             "Synthesis station must open without relying on LT UI classes");
-                    Screenshot.grab(mc.gameDirectory,"pigmee-independent-synthesis.png",mc.getMainRenderTarget(),1,ignored->{});
+                    Screenshot.grab(mc.gameDirectory,"pigmee-independent-synthesis.png",mc.gameRenderer.mainRenderTarget(),1,ignored->{});
                     mc.player.closeContainer();
                 }
                 case 19 -> {
@@ -159,9 +159,9 @@ public final class PigmeeIndependenceClientProbe {
             phase++;
         }catch(Throwable failure){failure.printStackTrace();report(mc,"FAIL phase="+phase+": "+failure);done=true;mc.stop();}
     }
-    private static PigmeeBankMenu menu(Minecraft mc){require(mc.screen instanceof PigmeeBankScreen,"Expected account screen, got "+mc.screen);return ((PigmeeBankScreen)mc.screen).getMenu();}
+    private static PigmeeBankMenu menu(Minecraft mc){require(mc.gui.screen() instanceof PigmeeBankScreen,"Expected account screen, got "+mc.gui.screen());return ((PigmeeBankScreen)mc.gui.screen()).getMenu();}
     private static void click(Minecraft mc,int slot,int button,ContainerInput type){mc.gameMode.handleContainerInput(menu(mc).containerId,slot,button,type,mc.player);}
-    private static void open(Minecraft mc,BlockPos pos){mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,new BlockHitResult(pos.getCenter(),Direction.NORTH,pos,false));}
+    private static void open(Minecraft mc,BlockPos pos){mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),Direction.NORTH,pos,false));}
     private static void setup(Minecraft mc){
         var server=mc.getSingleplayerServer();var player=server.getPlayerList().getPlayer(mc.player.getUUID());var level=player.level();
         require(player.getPersistentData().getBooleanOr("ae2lt.pigmee_fumo_gifted", false), "Real player login must execute the Pigmee gift handler");

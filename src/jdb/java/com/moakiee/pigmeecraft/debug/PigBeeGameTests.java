@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
@@ -46,7 +47,7 @@ public final class PigBeeGameTests {
         var player=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"PigBeeQA"));
         player.setGameMode(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND,PigmeeFumos.PIGMEE_FUMO_ITEM.toStack(3));
-        var original=h.spawn(EntityType.BEE,POS);
+        var original=h.spawn(EntityTypes.BEE,POS);
         original.setNoAi(true);
         var event=new PlayerInteractEvent.EntityInteract(player,InteractionHand.MAIN_HAND,original);
         NeoForge.EVENT_BUS.post(event);
@@ -90,7 +91,7 @@ public final class PigBeeGameTests {
         var handler=h.getLevel().getCapability(Capabilities.Item.BLOCK,h.absolutePos(POS),null);
         insertItem(handler, 0, PigmeeItems.PIGMEE_CORE.toStack(),false);
         var bee=bee(h);
-        var center=h.absolutePos(POS).getCenter();
+        var center=net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(POS));
         bee.snapTo(center.x,center.y+0.7,center.z,0,0);
         bee.setPersistenceRequired();
         h.getLevel().addFreshEntity(bee);
@@ -143,7 +144,7 @@ public final class PigBeeGameTests {
         h.assertTrue(fluid.getAmount() == 10,"centrifuge must output 10mB honey");
         var outputs = (Map<ItemStack, ?>) centRecipe.getClass().getMethod("getRecipeOutputs").invoke(centRecipe);
         h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(Items.CARROT)),"centrifuge must include carrot");
-        h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(Items.PINK_WOOL)),"centrifuge must include pink wool");
+        h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(Items.WOOL.pink())),"centrifuge must include pink wool");
         h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(PigmeeItems.DYE_BASE.get())),"centrifuge must include dye base");
         h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(PigmeeItems.HONEY_GLAZED_CARROT.get())),"centrifuge must include honey-glazed carrot");
         h.assertTrue(outputs.keySet().stream().anyMatch(s -> s.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())),"centrifuge must include rare Pigmee bonus");

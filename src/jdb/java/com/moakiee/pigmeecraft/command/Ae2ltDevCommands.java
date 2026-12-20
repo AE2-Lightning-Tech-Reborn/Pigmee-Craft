@@ -12,6 +12,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -68,7 +69,7 @@ public final class Ae2ltDevCommands {
 
         for (ItemStack ritualItem : ritualItems) {
             if (!player.addItem(ritualItem)) {
-                player.drop(ritualItem, false);
+                player.drop(ritualItem, false, Prediction.SERVER_ONLY);
             }
         }
         source.sendSuccess(() -> Component.literal("已按笔记顺序给予 9 项仪式材料。"), false);

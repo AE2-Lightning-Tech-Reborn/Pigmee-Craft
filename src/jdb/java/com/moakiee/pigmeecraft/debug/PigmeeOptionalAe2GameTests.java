@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -81,10 +81,11 @@ public final class PigmeeOptionalAe2GameTests {
         var result = recipe.assemble(input);
         h.assertTrue(result.getCount()==64 && ItemStack.isSameItemSameComponents(result,named), "copy must preserve components");
         h.assertTrue(recipe.getRemainingItems(input).get(0).is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get()), "creative catalyst must remain");
-        var rod = CraftingInput.of(2,1,List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(),new ItemStack(Items.LIGHTNING_ROD)));
+        var lightningRod = Items.LIGHTNING_ROD.weathering().unaffected();
+        var rod = CraftingInput.of(2, 1, List.of(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.toStack(), new ItemStack(lightningRod)));
         var converted = recipe.assemble(rod);
-        h.assertTrue(PigmeeCompat.hasLightningTech() ? !converted.is(Items.LIGHTNING_ROD) && !converted.isEmpty()
-                : converted.is(Items.LIGHTNING_ROD) && converted.getCount()==64, "LT-only conversion boundary violated");
+        h.assertTrue(PigmeeCompat.hasLightningTech() ? !converted.is(lightningRod) && !converted.isEmpty()
+                : converted.is(lightningRod) && converted.getCount()==64, "LT-only conversion boundary violated");
         h.succeed();
     }
 
@@ -100,8 +101,8 @@ public final class PigmeeOptionalAe2GameTests {
                 case "rainbow_pigmee_color_cycle" -> PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.toStack(3);
                 default -> PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.toStack(3);
             };
-            var target = new ItemStack(conversion ? Items.LIGHTNING_ROD
-                    : path.equals("creative_pigmee_duplication") ? Items.DIAMOND_SWORD : Items.WHITE_WOOL);
+            var target = new ItemStack(conversion ? Items.LIGHTNING_ROD.weathering().unaffected()
+                    : path.equals("creative_pigmee_duplication") ? Items.DIAMOND_SWORD : Items.WOOL.white());
             catalyst.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                     net.minecraft.network.chat.Component.literal("Keep catalyst data"));
             target.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
@@ -115,14 +116,14 @@ public final class PigmeeOptionalAe2GameTests {
             h.assertTrue(recipe.matches(input, h.getLevel()), "Valid scattered input rejected: " + path);
             var result = recipe.assemble(input);
             if (conversion) {
-                h.assertTrue(!result.isEmpty() && !result.is(Items.LIGHTNING_ROD), "Conversion failed");
+                h.assertTrue(!result.isEmpty() && !result.is(Items.LIGHTNING_ROD.weathering().unaffected()), "Conversion failed");
                 var unsupported = CraftingInput.of(2, 1, List.of(catalyst, new ItemStack(Items.DIAMOND)));
                 h.assertTrue(!recipe.matches(unsupported, h.getLevel())
                         && recipe.assemble(unsupported).isEmpty(),
                         "Hyperdimensional recipe must not duplicate arbitrary items");
             } else {
                 var expected = path.equals("creative_pigmee_duplication")
-                        ? target.copyWithCount(64) : target.transmuteCopy(Items.ORANGE_WOOL, 1);
+                        ? target.copyWithCount(64) : target.transmuteCopy(Items.WOOL.orange(), 1);
                 h.assertTrue(ItemStack.matches(result, expected), "Wrong output or lost target data: " + path);
             }
             var remaining = recipe.getRemainingItems(input);
@@ -270,7 +271,7 @@ public final class PigmeeOptionalAe2GameTests {
     public static void coreCanBeAcquiredOnIronInEveryEnvironment(GameTestHelper h) {
         BlockPos floor = new BlockPos(2, 1, 2);
         h.setBlock(floor, Blocks.IRON_BLOCK);
-        var pig = h.spawn(EntityType.PIG, floor.above());
+        var pig = h.spawn(EntityTypes.PIG, floor.above());
         pig.setPos(h.absolutePos(floor).getX() + 0.5, h.absolutePos(floor).getY() + 1.0,
                 h.absolutePos(floor).getZ() + 0.5);
         pig.hurtServer(h.getLevel(), new net.minecraft.world.damagesource.DamageSource(h.getLevel().registryAccess()

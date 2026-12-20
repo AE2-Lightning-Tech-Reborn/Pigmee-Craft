@@ -161,8 +161,10 @@ public final class FlyingPigmeeGameTests {
     private static final class CuriosChecks {
         private static void run(GameTestHelper h) {
             var player = player(h);
-            var head = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
-                    .flatMap(inventory -> inventory.getStacksHandler("head")).orElseThrow();
+            // Fake players skip the login event that initializes Curios slots.
+            var inventory = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).orElseThrow();
+            inventory.loadDatapacks();
+            var head = inventory.getStacksHandler("head").orElseThrow();
             head.getStacks().setStackInSlot(0, flying());
             tick(player);
             h.assertTrue(player.mayFly(), "Functional head Curio must grant flight");

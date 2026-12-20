@@ -18,7 +18,7 @@ class CreativePigmeeDuplicationRecipeContractTest {
         String conversionSource = Files.readString(Path.of(
                 "src/main/java/com/moakiee/pigmeecraft/integration/lt/PigmeeConversionLogic.java"));
 
-        assertTrue(conversionSource.contains("target.is(Items.LIGHTNING_ROD)"));
+        assertTrue(conversionSource.contains("target.is(Items.LIGHTNING_ROD.weathering().unaffected())"));
         assertTrue(conversionSource.contains("CellOutcome.HIGH_VOLTAGE"));
         assertTrue(conversionSource.contains("target.is(ModItems.THUNDERSTORM_CONDENSATE.get())"));
         assertTrue(conversionSource.contains("CellOutcome.EXTREME_HIGH_VOLTAGE"));

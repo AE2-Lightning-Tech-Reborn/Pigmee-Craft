@@ -13,7 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.LlamaSpit;
 import net.minecraft.world.item.ItemStack;
@@ -85,7 +85,7 @@ public final class HakimiGameTests {
 
     public static void realSpitHitsTargetForHalfHeart(GameTestHelper h) {
         var player = player(h);
-        var target = h.spawn(EntityType.COW, new BlockPos(2, 2, 3));
+        var target = h.spawn(EntityTypes.COW, new BlockPos(2, 2, 3));
         target.setNoAi(true);
         target.setNoGravity(true);
         target.setPos(player.getX(), player.getY(), player.getZ() + 1.5);

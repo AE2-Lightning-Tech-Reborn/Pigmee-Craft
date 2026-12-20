@@ -15,7 +15,7 @@ import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerEntity;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +56,7 @@ public final class PigmeeLightningSenseGameTests {
             }
         };
         var packets = new ArrayList<Packet<? super ClientGamePacketListener>>();
-        new ServerEntity(h.getLevel(), bolt, Integer.MAX_VALUE, false, new ServerEntity.Synchronizer() {
+        new ServerEntity(h.getLevel(), bolt, net.minecraft.world.entity.UpdateInterval.NEVER, false, new ServerEntity.Synchronizer() {
             public void sendToTrackingPlayers(Packet<? super ClientGamePacketListener> packet) {}
             public void sendToTrackingPlayersAndSelf(Packet<? super ClientGamePacketListener> packet) {}
             public void sendToTrackingPlayersFiltered(Packet<? super ClientGamePacketListener> packet,
@@ -114,7 +114,7 @@ public final class PigmeeLightningSenseGameTests {
     }
 
     private static LightningBolt bolt(GameTestHelper h, boolean natural) {
-        var bolt = EntityType.LIGHTNING_BOLT.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var bolt = EntityTypes.LIGHTNING_BOLT.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         bolt.snapTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(1, 2, 1)));
         bolt.setVisualOnly(true);
         if (natural) bolt.getPersistentData().putBoolean(
@@ -130,8 +130,10 @@ public final class PigmeeLightningSenseGameTests {
     private static final class CuriosChecks {
         private static void run(GameTestHelper h) {
             var player = player(h);
-            var head = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
-                    .flatMap(inventory -> inventory.getStacksHandler("head")).orElseThrow();
+            // Fake players skip the login event that initializes Curios slots.
+            var inventory = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).orElseThrow();
+            inventory.loadDatapacks();
+            var head = inventory.getStacksHandler("head").orElseThrow();
             h.assertTrue(head.getSlots() > 0, "Pigmee Curios head slot must exist");
             head.getStacks().setStackInSlot(0, new ItemStack(PigmeeFumos.PIGMEE_FUMO_ITEM.get()));
             h.assertTrue(com.moakiee.pigmeecraft.item.PigmeeEquipment.isWearingPigmee(player), "Functional Curios head slot must enable the effect");

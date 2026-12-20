@@ -28,7 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.*;
@@ -92,7 +92,7 @@ public final class PigmeeIndependenceGameTests {
         var player = new ServerPlayer(h.getLevel().getServer(), h.getLevel(),
                 new GameProfile(UUID.randomUUID(), "FullGift"), ClientInformation.createDefault());
         var pos = h.absolutePos(POS);
-        player.setPos(pos.getCenter());
+        player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(pos));
         for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
             player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
         }
@@ -120,7 +120,7 @@ public final class PigmeeIndependenceGameTests {
                 foundations.add(BuiltInRegistries.BLOCK.getValue(Identifier.parse("ae2lt:overload_crystal_block")));
             for (var foundation : foundations) {
                 h.setBlock(POS.below(), foundation);
-                var pig = h.spawn(EntityType.PIG,POS);
+                var pig = h.spawn(EntityTypes.PIG,POS);
                 pig.setPos(h.absolutePos(POS).getX()+0.5,h.absolutePos(POS).getY(),h.absolutePos(POS).getZ()+0.5);
                 pig.hurt(new net.minecraft.world.damagesource.DamageSource(h.getLevel().registryAccess()
                         .lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)

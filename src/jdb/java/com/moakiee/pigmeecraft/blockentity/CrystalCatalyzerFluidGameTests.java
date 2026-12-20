@@ -178,7 +178,7 @@ public final class CrystalCatalyzerFluidGameTests {
         var lavaId = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("ae2lt_catalyzer:test_lava"));
         modified.add(new RecipeHolder<>(lavaId, lava));
         try {
-            replaceRecipes(manager, RecipeMap.create(modified));
+            replaceRecipes(manager, RecipeMap.createClient(modified));
             host.getInventory().setItemDirect(CATALYST, AEBlocks.QUARTZ_BLOCK.stack());
             host.getTank().setFluid(new FluidStack(Fluids.LAVA, 1000));
             check(host.findProcessableRecipe().orElseThrow().recipe().id().equals(lavaId), "lava selected water recipe");
@@ -275,7 +275,7 @@ public final class CrystalCatalyzerFluidGameTests {
             for (var route : SPECIAL) find(h, route.path()).ifPresent(c -> fluids.add(c.recipe().value().fluidInput()));
             for (var fluid : fluids) {
                 check(!host.getTank().isFluidValid(fluid), "GUI tank accepted non-water");
-                check(host.getTank().fill(fluid, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0, "direct fill accepted non-water");
+                check(host.getTank().fill(fluid, com.moakiee.ae2lt.util.LegacyTransferBridge.FluidTanks.FluidAction.EXECUTE) == 0, "direct fill accepted non-water");
                 for (var side : Direction.values()) {
                     var handler = h.getLevel().getCapability(Capabilities.Fluid.BLOCK, host.getBlockPos(), side);
                     check(handler != null && !handler.isValid(0, FluidResource.of(fluid))

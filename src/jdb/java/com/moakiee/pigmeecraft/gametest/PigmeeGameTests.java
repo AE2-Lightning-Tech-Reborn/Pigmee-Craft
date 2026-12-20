@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -42,7 +43,7 @@ public final class PigmeeGameTests {
     }
 
     private static void allStructuresLoad(GameTestHelper helper) {
-        var structures = helper.getLevel().getStructureManager();
+        var structures = helper.getLevel().getStructureTemplateManager();
         for (var spec : SPECS) {
             helper.assertTrue(structures.get(Identifier.parse(spec.structure())).isPresent(),
                     spec.id() + " cannot load " + spec.structure());
@@ -85,7 +86,7 @@ public final class PigmeeGameTests {
         for (var test : TESTS) {
             var spec = test.spec();
             var data = new TestData<>(spec.owner().endsWith(".CrystalHarvestReloadGameTests") ? reload : environment,
-                    Identifier.parse(spec.structure()), spec.timeout(), spec.setup(), spec.required(),
+                    Level.OVERWORLD, Identifier.parse(spec.structure()), spec.timeout(), spec.setup(), spec.required(),
                     Rotation.values()[Math.floorMod(spec.rotation(), 4)], false, spec.attempts(), spec.successes(), spec.sky(), 0);
             event.registerTest(PigmeeCraft.id(spec.id()), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, PigmeeCraft.id(spec.id())), data));
         }

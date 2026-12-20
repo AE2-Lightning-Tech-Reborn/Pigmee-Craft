@@ -260,7 +260,7 @@ public final class PigmeeBuildingGameTests {
         var panelItems = panels().stream().map(Block::asItem).collect(java.util.stream.Collectors.toSet());
         var restoration = (net.minecraft.world.item.crafting.ShapelessRecipe) helper.getLevel().recipeAccess()
                 .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("pigmeecraft:pigmee_building_block_from_panels"))).orElseThrow().value();
-        for (var item : java.util.List.of(Items.COBBLESTONE, Items.STONE, Items.WHITE_CONCRETE, Items.RED_DYE,
+        for (var item : java.util.List.of(Items.COBBLESTONE, Items.STONE, Items.CONCRETE.white(), Items.DYE.red(),
                 PigmeeBlocks.PIGMEE_BUILDING_BLOCK.asItem())) {
             helper.assertTrue(!restoration.matches(CraftingInput.of(1, 1, java.util.List.of(new ItemStack(item))),
                     helper.getLevel()), "only a finished panel matches the crafting return recipe");

@@ -15,7 +15,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.DyeColor;
@@ -49,8 +49,10 @@ public final class PigmeeDimensionGameTests {
         for (var level : new ServerLevel[] {odd, even}) {
             helper.assertTrue(level.getMinY() == -64 && level.getMaxY() + 1 == 320, "overworld vertical bounds");
             helper.assertTrue(level.dimensionType().ambientLight() == 0.0F, "visual brightness must not alter server monster pathfinding/spawn rules");
-            helper.assertTrue((level.environmentAttributes().getValue(
-                    net.minecraft.world.attribute.EnvironmentAttributes.AMBIENT_LIGHT_COLOR, BlockPos.ZERO) & 0xffffff) == 0xffffff,
+            var ambient = level.environmentAttributes().getValue(
+                    net.minecraft.world.attribute.EnvironmentAttributes.AMBIENT_LIGHT_COLOR, BlockPos.ZERO
+            );
+            helper.assertTrue(ambient.x() == 1 && ambient.y() == 1 && ambient.z() == 1,
                     "Pigmee worlds use white ambient light for rendering");
             int stone = 0, dirt = 0;
             for (int y = -64; y <= 20; y++) {
@@ -62,7 +64,7 @@ public final class PigmeeDimensionGameTests {
             helper.assertTrue(level.getHeight(Heightmap.Types.WORLD_SURFACE, 4, 4) == 21, "surface heightmap");
             helper.assertTrue(level.getChunk(0, 0).getAllStarts().isEmpty(), "no generated structures");
             for (var category : MobCategory.values()) {
-                helper.assertTrue(level.getChunkSource().getGenerator().getMobsAt(level.getBiome(BlockPos.ZERO),
+                helper.assertTrue(level.getChunkSource().getGenerator().getMobsAt(level,
                         level.structureManager(), category, BlockPos.ZERO).isEmpty(), "no natural spawn entries");
             }
         }
@@ -186,7 +188,7 @@ public final class PigmeeDimensionGameTests {
         var player = owner(helper);
         var level = PigmeeDimensions.getOrCreate(player.level().getServer(), create(helper, player, true));
         for (var reason : EntitySpawnReason.values()) {
-            var check = new MobSpawnEvent.SpawnPlacementCheck(EntityType.ZOMBIE, level, reason,
+            var check = new MobSpawnEvent.SpawnPlacementCheck(EntityTypes.ZOMBIE, level, reason,
                     new BlockPos(5, 21, 5), RandomSource.create(1), true);
             NeoForge.EVENT_BUS.post(check);
             boolean blocked = reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION
@@ -194,7 +196,7 @@ public final class PigmeeDimensionGameTests {
             helper.assertTrue(check.getResult() == (blocked ? MobSpawnEvent.SpawnPlacementCheck.Result.FAIL
                     : MobSpawnEvent.SpawnPlacementCheck.Result.DEFAULT), "spawn reason policy: " + reason);
         }
-        var overworld = new MobSpawnEvent.SpawnPlacementCheck(EntityType.ZOMBIE, helper.getLevel(), EntitySpawnReason.NATURAL,
+        var overworld = new MobSpawnEvent.SpawnPlacementCheck(EntityTypes.ZOMBIE, helper.getLevel(), EntitySpawnReason.NATURAL,
                 helper.absolutePos(BlockPos.ZERO), RandomSource.create(1), true);
         NeoForge.EVENT_BUS.post(overworld);
         helper.assertTrue(overworld.getResult() == MobSpawnEvent.SpawnPlacementCheck.Result.DEFAULT, "other dimensions unaffected");
@@ -231,12 +233,12 @@ public final class PigmeeDimensionGameTests {
             helper.succeedWhen(() -> {
                 var spawnPos = new BlockPos(5, 21, 4);
                 helper.assertTrue(level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL, "spawner non-peaceful difficulty");
-                helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(EntityType.ZOMBIE, level,
+                helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(EntityTypes.ZOMBIE, level,
                         EntitySpawnReason.SPAWNER, spawnPos, level.getRandom()), "ordinary spawner rules; sky=" + level.getBrightness(LightLayer.SKY, spawnPos));
-                helper.assertTrue(level.noCollision(EntityType.ZOMBIE.getSpawnAABB(5.5, 21, 4.5)), "spawner spawn box clear");
+                helper.assertTrue(level.noCollision(EntityTypes.ZOMBIE.getSpawnAABB(5.5, 21, 4.5)), "spawner spawn box clear");
                 helper.assertTrue(level.isSpawnerBlockEnabled(), "spawner blocks enabled");
                 spawner.serverTick(level, pos);
-                helper.assertTrue(!level.getEntities(EntityType.ZOMBIE, new AABB(1, 21, 1, 7, 25, 7), entity1 -> true).isEmpty(), "real spawner produces a zombie");
+                helper.assertTrue(!level.getEntities(EntityTypes.ZOMBIE, new AABB(1, 21, 1, 7, 25, 7), entity1 -> true).isEmpty(), "real spawner produces a zombie");
                 level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
                 level.setChunkForced(0, 0, false);
             });
