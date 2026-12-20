@@ -19,6 +19,7 @@ import net.minecraft.server.network.Filterable;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +60,7 @@ public class ResearchNoteItem extends Item {
 
             heldStack.shrink(1);
             if (!player.addItem(generatedStack)) {
-                player.drop(generatedStack, false);
+                player.drop(generatedStack, false, Prediction.SERVER_ONLY);
             }
             player.awardStat(Stats.ITEM_USED.get(this));
             return InteractionResult.SUCCESS;

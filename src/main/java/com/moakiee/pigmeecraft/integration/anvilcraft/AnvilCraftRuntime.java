@@ -15,7 +15,10 @@ import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 
 public final class AnvilCraftRuntime {
     public static void addEternalComponent(ModifyDefaultComponentsEvent event) {
-        event.modify(AnvilPigmees.item(Variant.TRANSCENDENT), patch -> patch.set(ModComponents.ETERNAL, Eternal.DEFAULT));
+        event.modify(
+                AnvilPigmees.item(Variant.TRANSCENDENT),
+                (components, registries, key) -> components.set(ModComponents.ETERNAL, Eternal.DEFAULT)
+        );
     }
 
     public static void throwPigmee(ServerLevel level, Player player, ItemStack stack) {

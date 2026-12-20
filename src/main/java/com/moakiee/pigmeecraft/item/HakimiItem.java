@@ -5,7 +5,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LlamaSpit;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +53,7 @@ public final class HakimiItem extends FumoBlockItem {
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide()) {
-            LlamaSpit spit = new LlamaSpit(EntityType.LLAMA_SPIT, level);
+            LlamaSpit spit = new LlamaSpit(EntityTypes.LLAMA_SPIT, level);
             spit.setOwner(player);
             spit.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
             spit.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);

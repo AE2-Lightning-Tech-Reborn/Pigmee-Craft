@@ -3,6 +3,8 @@ package com.moakiee.pigmeecraft.event;
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +61,10 @@ public final class PigmeeFumoGiftHandler {
     private static void dropOverflow(Player player, ItemStack gift) {
         ItemStack dropStack = gift.copy();
         gift.setCount(0);
-        var dropped = player.drop(dropStack, false, false);
+        // The player toss hook replaces any existing drop capture in NeoForge 26.3.
+        var dropped = player.captureDrops() != null && player.level() instanceof ServerLevel level
+                ? player.spawnAtLocation(level, dropStack)
+                : player.drop(dropStack, false, Prediction.SERVER_ONLY);
         if (dropped != null) {
             dropped.setNoPickUpDelay();
             dropped.setUnlimitedLifetime();

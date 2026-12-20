@@ -29,7 +29,7 @@
     "PigFriendshipRidingMixin",
     "PigFriendshipTemptGoalMixin",
     "PigmeeFireworkRecipeMixin",
-    "RainbowPigmeeRecipeManagerMixin",
+    "RainbowPigmeeRecipeMapMixin",
     "PigmeeRecipeTransferStorageMixin",
     "AdvancedPigmeeCellTypeLimitMixin",
     "LegacyRecipeLookupMixin",

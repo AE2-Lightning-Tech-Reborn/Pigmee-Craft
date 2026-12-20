@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -22,7 +21,7 @@ import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
@@ -36,20 +35,18 @@ public final class RainbowPigmeeColoring {
             .sorted(Comparator.comparingInt((DyeColor color) -> color.getName().length()).reversed())
             .toArray(DyeColor[]::new);
     private static final Map<Item, Optional<Variant>> COLORED_VARIANTS = new ConcurrentHashMap<>();
-    public static final RainbowPigmeeColoring EMPTY = new RainbowPigmeeColoring(List.of(), null);
+    public static final RainbowPigmeeColoring EMPTY = new RainbowPigmeeColoring(List.of());
     private final List<RecipeHolder<CraftingRecipe>> recipes;
-    private final HolderLookup.Provider registries;
     private volatile Map<Item, Variant> uncolored;
 
-    private RainbowPigmeeColoring(List<RecipeHolder<CraftingRecipe>> recipes, HolderLookup.Provider registries) {
+    private RainbowPigmeeColoring(List<RecipeHolder<CraftingRecipe>> recipes) {
         this.recipes = recipes;
-        this.registries = registries;
     }
 
     /** Each reload/network sync gives its own recipe objects a fresh, shared coloring context. */
-    public static void bindRecipes(RecipeManager manager, HolderLookup.Provider registries) {
-        var recipes = List.copyOf(manager.recipeMap().byType(RecipeType.CRAFTING));
-        var coloring = new RainbowPigmeeColoring(recipes, registries);
+    public static void bindRecipes(RecipeMap map) {
+        var recipes = List.copyOf(map.byType(RecipeType.CRAFTING));
+        var coloring = new RainbowPigmeeColoring(recipes);
         for (var holder : recipes) {
             if (holder.value() instanceof RainbowPigmeeColorCycleRecipe cycle) {
                 cycle.setColoring(coloring);
@@ -169,7 +166,7 @@ public final class RainbowPigmeeColoring {
             // is the uncolored shulker; recognize it only while the actual recipe is installed.
             if (recipe instanceof TransmuteRecipe && recipe.group().equals("shulker_box_dye")
                     && recipe.placementInfo().ingredients().getFirst().test(new ItemStack(Items.SHULKER_BOX))) {
-                coloredVariant(Items.WHITE_SHULKER_BOX).ifPresent(v ->
+                coloredVariant(Items.DYED_SHULKER_BOX.white()).ifPresent(v ->
                         addUncolored(result, ambiguous, Items.SHULKER_BOX, v));
                 continue;
             }

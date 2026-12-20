@@ -118,7 +118,7 @@ public final class PigmeeCraft {
         com.moakiee.pigmeecraft.dimension.PigmeeDimensions.GENERATORS.register(bus);
         CREATIVE_MODE_TABS.register(bus);
         bus.addListener(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideResources::addPacks);
-        container.registerConfig(ModConfig.Type.COMMON, PigmeeCommonConfig.SPEC);
+        container.registerConfig(ModConfig.Type.LOCAL, PigmeeCommonConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, com.moakiee.pigmeecraft.config.PigmeeClientConfig.SPEC);
         bus.addListener(this::capabilities);
         if (PigmeeCompat.hasLightningTech()) LightningTechIntegration.registerEvents();

@@ -92,7 +92,7 @@ public final class PigmeeWingActivation {
             trial.putBoolean("Complete", true);
             item.setNoGravity(true);
             item.setDeltaMovement(Vec3.ZERO);
-            item.setInvulnerable(true);
+            item.setPermanentlyInvulnerable(true);
             item.setNeverPickUp();
             item.setUnlimitedLifetime();
             // If the thrower is offline, keep the activated reward safe until it can be returned.

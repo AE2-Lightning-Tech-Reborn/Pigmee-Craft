@@ -238,7 +238,7 @@ public final class AnvilPigmeeEffects {
             }
         }
         if (ember) return;
-        Vec3 origin = center.getCenter();
+        Vec3 origin = Vec3.atCenterOf(center);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(center).inflate(AREA_RADIUS),
                 entity -> entity.isAlive() && entity.distanceToSqr(origin) <= AREA_RADIUS * AREA_RADIUS
                         && entity.canFreeze() && !wearsFrost(entity))) {
