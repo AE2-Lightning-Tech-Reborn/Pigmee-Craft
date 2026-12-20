@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.item;
 
-
+import com.moakiee.pigmeecraft.integration.PigmeeCompat;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -25,5 +26,10 @@ public class FumoBlockItem extends BlockItem {
         tooltipComponents.accept(Component.translatable(tooltipKey + ".2").withStyle(ChatFormatting.GRAY));
         tooltipComponents.accept(Component.translatable(tooltipKey + ".3").withStyle(ChatFormatting.GRAY));
         tooltipComponents.accept(Component.translatable(tooltipKey + ".4").withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (this == PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get() && PigmeeCompat.hasCreativePigmeeCrafting()) {
+            tooltipComponents.accept(Component.translatable(tooltipKey + ".perch").withStyle(ChatFormatting.GRAY));
+            tooltipComponents.accept(Component.translatable(tooltipKey + ".dream")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+        }
     }
 }
