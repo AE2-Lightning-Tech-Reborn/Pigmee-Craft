@@ -8,7 +8,7 @@ modId = "pigmeecraft"
 enumExtensions = "META-INF/enumextensions.json"
 version = "${mod_version}"
 displayName = "Pigmee Craft"
-logoFile = "logo.png"
+iconFile = "logo.png"
 authors = "MOAKIEE,CystrySU,gjmhmm8,_leng,TedXenon,MHanHanBing"
 description = '''An independent Pigmee mod with dolls, flight, building blocks and storage, plus optional AE2 and Lightning Tech integration.'''
 
@@ -18,7 +18,7 @@ config = "pigmeecraft.mixins.json"
 [[dependencies.pigmeecraft]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.1.2]"
+versionRange = "[${minecraft_version}]"
 ordering = "NONE"
 side = "BOTH"
 
@@ -39,28 +39,28 @@ side = "BOTH"
 [[dependencies.pigmeecraft]]
 modId = "ae2"
 type = "optional"
-versionRange = "[26.1.14-beta,26.2)"
+versionRange = "[${ae2_version},26.4)"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.pigmeecraft]]
 modId = "guideme"
 type = "optional"
-versionRange = "[${guideme_version},26.2)"
+versionRange = "[${guideme_version},26.4)"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.pigmeecraft]]
 modId = "productivebees"
 type = "optional"
-versionRange = "[26.1.2-15.5.0,26.2)"
+versionRange = "[26.3,26.4)"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.pigmeecraft]]
 modId = "curios"
 type = "optional"
-versionRange = "[15.0.0+26.1.2,)"
+versionRange = "[${curios_version},)"
 ordering = "AFTER"
 side = "BOTH"
 

@@ -28,7 +28,6 @@ repositories {
             filter { includeModule("com.moakiee.${id}", id) }
         }
     }
-    mavenLocal()
     mavenCentral()
     maven { url = 'https://modmaven.dev/' }
     maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
@@ -58,7 +57,7 @@ tasks.named('compileJdbJava', JavaCompile) {
     source('src/jdb/java/com/moakiee/pigmeecraft/gametest')
 }
 
-// Create and EMI have not yet published 26.1.2 NeoForge builds; exclude their modules until upstream ships.
+// Compile optional Create and EMI integrations only when their APIs are provided.
 def withCreateApi = providers.gradleProperty('pigmeeCreateApiJar').isPresent()
 if (!withCreateApi) {
     sourceSets.main.java.exclude 'com/moakiee/pigmeecraft/integration/create/**'
@@ -115,6 +114,10 @@ def thunderboltDep = (thunderboltLocalFile != null && thunderboltLocalFile.isFil
         : "com.moakiee.thunderbolt:thunderbolt:${thunderbolt_version}"
 
 dependencies {
+    // The published 26.1.2 artifacts supply compile-time signatures only.
+    if (withAnvilCraft && !providers.gradleProperty('pigmeeAnvilCraftJar').isPresent()) {
+        throw new GradleException('Set -PpigmeeAnvilCraftJar to a Minecraft 26.3 AnvilCraft JAR.')
+    }
     def anvilCraft = providers.gradleProperty('pigmeeAnvilCraftJar').isPresent()
             ? files(providers.gradleProperty('pigmeeAnvilCraftJar').get())
             : "maven.modrinth:anvilcraft:${anvilcraft_version}"
@@ -136,14 +139,17 @@ dependencies {
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
     if (withUiMods) runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
-    compileOnly "mezz.jei:jei-26.1.2-neoforge:${jei_version}"
-    if (withUiMods) runtimeOnly "mezz.jei:jei-26.1.2-neoforge:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    if (withUiMods) runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
     compileOnly "maven.modrinth:jade:${jade_version}"
     if (withUiMods) runtimeOnly "maven.modrinth:jade:${jade_version}"
 
     compileOnly("maven.modrinth:inventory-profiles-next:${ipn_version}") { transitive = false }
 
+    if (withProductiveBees && !providers.gradleProperty('productiveBeesJar').isPresent()) {
+        throw new GradleException('Set -PproductiveBeesJar to a Minecraft 26.3 Productive Bees JAR.')
+    }
     def productiveBees = providers.gradleProperty('productiveBeesJar').isPresent()
             ? files(providers.gradleProperty('productiveBeesJar').get())
             : "curse.maven:productivebees-377897:${productivebees_curse_file_id}"
@@ -190,7 +196,7 @@ if (providers.gradleProperty('pigmeeMigrationTest').isPresent()) {
     sourceSets.jdb.java.exclude('**/workstation/**', '**/RunningWheelGameTests.java', '**/RunningWheelLureGameTests.java')
     if (withAe2) {
         def board = providers.gradleProperty('pigmeeCuttingBoardJar').orNull
-        dependencies.add('runtimeOnly', board ? files(board) : 'curse.maven:farmers-delight-neoforged-1782500:9526832')
+        dependencies.add('runtimeOnly', board ? files(board) : 'curse.maven:farmers-delight-neoforged-1782500:9526885')
         sourceSets.jdb.java.exclude('**/AdvancedPigmeeCellAbsentGameTests.java')
     } else {
         sourceSets.jdb.java.exclude('**/AdvancedPigmeeCellGameTests.java', '**/PigmeeAdjacentStorageGameTests.java',
