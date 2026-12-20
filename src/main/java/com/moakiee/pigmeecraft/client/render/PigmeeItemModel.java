@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.ItemOwner;
@@ -75,7 +76,7 @@ final class PigmeeItemModel implements ItemModel {
             poses.pushPose();
             if (argument.context() == ItemDisplayContext.HEAD && PigmeeClientConfig.headPigmeeSpin()) {
                 poses.translate(.5F, .5F, .5F);
-                poses.mulPose(Axis.YP.rotationDegrees(argument.time() % 60 * FumoBlockEntity.SPIN_DEGREES_PER_TICK));
+                poses.rotateDegrees(Axis.YP, argument.time() % 60 * FumoBlockEntity.SPIN_DEGREES_PER_TICK);
                 poses.translate(-.5F, -.5F, -.5F);
             }
             if (kind.equals("flying_pigmee_fumo")) FlyingPigmeeRendererHelper.submitItem(argument.context(), argument.time(), argument.flying(), poses, collector, light, overlay);
@@ -84,7 +85,7 @@ final class PigmeeItemModel implements ItemModel {
                 else HyperdimensionalPigmeePortalLayer.submit(argument.model().geometry().getAll(), poses, collector);
                 HyperdimensionalPigmeeTextureLayer.submit(0, poses, collector, overlay);
             } else collector.submitItem(poses, argument.context(), light, overlay, outline,
-                    new int[]{argument.color()}, argument.model().geometry().getAll(),
+                    new int[]{argument.color()}, ItemQuads.split(argument.model().geometry().getAll()),
                     foil ? ItemStackRenderState.FoilType.STANDARD : ItemStackRenderState.FoilType.NONE);
             poses.popPose();
         }

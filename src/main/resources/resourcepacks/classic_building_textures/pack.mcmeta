@@ -4,12 +4,12 @@
       "translate": "pigmeecraft.pack.classic_building_textures.description"
     },
     "min_format": [
-      84,
-      0
+      97,
+      1
     ],
     "max_format": [
-      84,
-      0
+      97,
+      1
     ]
   }
 }

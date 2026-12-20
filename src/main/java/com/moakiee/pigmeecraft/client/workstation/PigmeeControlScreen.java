@@ -2,6 +2,7 @@ package com.moakiee.pigmeecraft.client.workstation;
 
 import com.moakiee.pigmeecraft.workstation.PigmeeControlInputPacket;
 import com.moakiee.pigmeecraft.workstation.PigmeeControlStatePacket;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -9,7 +10,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
 
 /** First-person movement bridge. Never replaces Minecraft.player or the server camera. */
 public final class PigmeeControlScreen extends Screen {
@@ -24,17 +24,17 @@ public final class PigmeeControlScreen extends Screen {
     private PigmeeControlScreen(PigmeeControlStatePacket state) { super(Component.translatable("screen.pigmeecraft.pigmee_control")); this.state = state; yaw = state.yaw(); pitch = state.pitch(); }
     public static void receive(PigmeeControlStatePacket packet) {
         var mc = Minecraft.getInstance();
-        if (mc.screen instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token())) {
+        if (mc.gui.screen() instanceof PigmeeControlScreen screen && screen.state.token().equals(packet.token())) {
             if (!packet.active()) screen.onClose(); else screen.state = packet;
         } else if (packet.active() && packet.opening() && mc.level != null && mc.player != null) {
-            mc.setScreen(new PigmeeControlScreen(packet));
+            mc.gui.setScreen(new PigmeeControlScreen(packet));
         } else if (packet.active()) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new PigmeeControlInputPacket(packet.token(), 0, 0, 0, 0, true));
         }
     }
     public static net.minecraft.world.entity.Entity renderView(net.minecraft.world.entity.Entity original) {
         var mc = Minecraft.getInstance();
-        if (original == mc.player && mc.screen instanceof PigmeeControlScreen screen && !screen.closed && mc.level != null) {
+        if (original == mc.player && mc.gui.screen() instanceof PigmeeControlScreen screen && !screen.closed && mc.level != null) {
             var actor = mc.level.getPlayerByUUID(screen.state.actor());
             if (actor != null) return actor;
         }
@@ -63,10 +63,12 @@ public final class PigmeeControlScreen extends Screen {
             return;
         }
         if (!ready) { yaw = actor.getYRot(); pitch = actor.getXRot(); ready = true; }
-        int flags = bit(GLFW.GLFW_KEY_W, 1) | bit(GLFW.GLFW_KEY_S, 2) | bit(GLFW.GLFW_KEY_A, 4) | bit(GLFW.GLFW_KEY_D, 8)
-                | bit(GLFW.GLFW_KEY_SPACE, 16) | bit(GLFW.GLFW_KEY_LEFT_SHIFT, 32) | bit(GLFW.GLFW_KEY_LEFT_CONTROL, 64);
-        yaw += bit(GLFW.GLFW_KEY_RIGHT, 4) - bit(GLFW.GLFW_KEY_LEFT, 4);
-        pitch = Mth.clamp(pitch + bit(GLFW.GLFW_KEY_DOWN, 3) - bit(GLFW.GLFW_KEY_UP, 3), -90, 90);
+        int flags = bit(InputConstants.KEY_W, 1) | bit(InputConstants.KEY_S, 2)
+                | bit(InputConstants.KEY_A, 4) | bit(InputConstants.KEY_D, 8)
+                | bit(InputConstants.KEY_SPACE, 16) | bit(InputConstants.KEY_LSHIFT, 32)
+                | bit(InputConstants.KEY_LCONTROL, 64);
+        yaw += bit(InputConstants.KEY_RIGHT, 4) - bit(InputConstants.KEY_LEFT, 4);
+        pitch = Mth.clamp(pitch + bit(InputConstants.KEY_DOWN, 3) - bit(InputConstants.KEY_UP, 3), -90, 90);
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new PigmeeControlInputPacket(state.token(), sequence++, flags, yaw, pitch, false));
     }
     private int bit(int key, int value) { return held.contains(key) ? value : 0; }
@@ -75,35 +77,59 @@ public final class PigmeeControlScreen extends Screen {
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new com.moakiee.pigmeecraft.workstation.PigmeeControlActionPacket(
                 state.token(), actionSequence++, action, slot, yaw, pitch));
     }
-    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        int key = event.key(), scan = event.scancode(), modifiers = event.modifiers();
-        if (key == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
-        if (!held.add(key)) return true;
-        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9) action(0, key - GLFW.GLFW_KEY_1);
-        if (key == GLFW.GLFW_KEY_E) action(1, 0);
-        if (key == GLFW.GLFW_KEY_R) action(2, 0);
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (event.isEscape()) {
+            onClose();
+            return true;
+        }
+        int key = event.key();
+        if (!held.add(key)) {
+            return true;
+        }
+        if (key >= InputConstants.KEY_1 && key <= InputConstants.KEY_9) {
+            action(0, key - InputConstants.KEY_1);
+        } else if (key == InputConstants.KEY_E) {
+            action(1, 0);
+        } else if (key == InputConstants.KEY_R) {
+            action(2, 0);
+        }
         return true;
     }
-    @Override public boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
-        int key = event.key(), scan = event.scancode(), modifiers = event.modifiers();
+
+    @Override
+    public boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
+        int key = event.key();
         held.remove(key);
-        if (key == GLFW.GLFW_KEY_E || key == GLFW.GLFW_KEY_R) action(3, 0);
+        if (key == InputConstants.KEY_E || key == InputConstants.KEY_R) {
+            action(3, 0);
+        }
         return true;
     }
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        double x = event.x(), y = event.y(); int button = event.button();
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) action(4, 0);
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) action(1, 0);
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            action(4, 0);
+        } else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            action(1, 0);
+        }
         return true;
     }
-    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        double x = event.x(), y = event.y(); int button = event.button();
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) action(3, 0);
+
+    @Override
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            action(3, 0);
+        }
         return true;
     }
-    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
-        double x = event.x(), y = event.y(); int button = event.button();
-        if (button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) return true;
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_MIDDLE) {
+            return true;
+        }
         yaw += (float) dx * .25F; pitch = Mth.clamp(pitch + (float) dy * .25F, -90, 90); return true;
     }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
@@ -128,7 +154,14 @@ public final class PigmeeControlScreen extends Screen {
         }
         graphics.centeredText(font, ready ? Component.literal("+") : Component.translatable("screen.pigmeecraft.pigmee_loading"), width / 2, height / 2 - 4, 0xffFFFFFF);
     }
-    @Override public void onClose() { removed(); if (minecraft != null && minecraft.screen == this) minecraft.setScreen(null); }
+    @Override
+    public void onClose() {
+        removed();
+        if (minecraft != null && minecraft.gui.screen() == this) {
+            minecraft.gui.setScreen(null);
+        }
+    }
+
     @Override public void removed() {
         if (closed) return; closed = true; held.clear();
         if (minecraft != null) {

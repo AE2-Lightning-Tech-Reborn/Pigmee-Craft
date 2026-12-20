@@ -1,12 +1,13 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:globals.glsl>
+#include <minecraft:globals.glsl>
 
-in vec2 surfaceUV;
-in vec4 surfaceShade;
-in vec2 modelDepthHeight;
+layout(location = 0) in vec2 surfaceUV;
+layout(location = 1) in vec4 surfaceShade;
+layout(location = 2) in vec2 modelDepthHeight;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 void main() {
     // Quantize space, not time: crisp texels with a smoothly drifting rainbow.

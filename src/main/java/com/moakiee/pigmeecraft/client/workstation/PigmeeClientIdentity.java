@@ -61,13 +61,13 @@ public final class PigmeeClientIdentity {
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { IDENTITIES.clear(); RENDERED.clear(); }
     @SubscribeEvent public static void hideBodyHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
-        if (Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
+        if (Minecraft.getInstance().gui.screen() instanceof PigmeeControlScreen) event.setCanceled(true);
     }
     @SubscribeEvent public static void hideBodyHighlight(net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent event) {
-        if (Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
+        if (Minecraft.getInstance().gui.screen() instanceof PigmeeControlScreen) event.setCanceled(true);
     }
     @SubscribeEvent public static void hideBodyHud(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
-        if (Minecraft.getInstance().screen instanceof PigmeeControlScreen) event.setCanceled(true);
+        if (Minecraft.getInstance().gui.screen() instanceof PigmeeControlScreen) event.setCanceled(true);
     }
     @SubscribeEvent public static void render(RenderPlayerEvent.Pre<?> event) {
         var state = event.getRenderState();
@@ -76,7 +76,7 @@ public final class PigmeeClientIdentity {
         event.setCanceled(true);
         var poses = event.getPoseStack();
         poses.pushPose();
-        poses.mulPose(Axis.YP.rotationDegrees(180 - state.bodyRot));
+        poses.rotateDegrees(Axis.YP, 180 - state.bodyRot);
         var bounds = body.bounds();
         poses.scale((float) (state.boundingBoxWidth / bounds.getXsize()), (float) (state.boundingBoxHeight / bounds.getYsize()), (float) (state.boundingBoxWidth / bounds.getZsize()));
         poses.translate(-bounds.getCenter().x, -bounds.minY, -bounds.getCenter().z);

@@ -10,6 +10,7 @@ import com.moakiee.pigmeecraft.dimension.PigmeeDimensionPattern;
 
 import com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu;
 import com.moakiee.pigmeecraft.network.PigmeeDimensionActionPacket;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -293,9 +294,10 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         double x = event.x(), y = event.y(); int button = event.button();
         int cell = editing ? cellAt(x, y) : -1;
-        if (cell >= 0 && (button == 0 || button == 1)) {
-            if (button == 1) brush = Byte.toUnsignedInt(draft[cell]);
-            else {
+        if (cell >= 0 && (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT)) {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                brush = Byte.toUnsignedInt(draft[cell]);
+            } else {
                 paint(cell);
                 painting = true;
                 lastPainted = cell;
@@ -309,7 +311,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     @Override
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
         double x = event.x(), y = event.y(); int button = event.button();
-        if (editing && painting && button == 0) {
+        if (editing && painting && button == InputConstants.MOUSE_BUTTON_LEFT) {
             int cell = cellAt(x, y);
             if (cell >= 0) {
                 int from = lastPainted < 0 ? cell : lastPainted;
@@ -328,15 +330,20 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        double x = event.x(), y = event.y(); int button = event.button();
-        if (editing && painting && button == 0) { painting = false; lastPainted = -1; return true; }
+        if (editing && painting && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            painting = false;
+            lastPainted = -1;
+            return true;
+        }
         return super.mouseReleased(event);
     }
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        int key = event.key(), scanCode = event.scancode(), modifiers = event.modifiers();
-        if (editing && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { closeEditor(false); return true; }
+        if (editing && event.isEscape()) {
+            closeEditor(false);
+            return true;
+        }
         return super.keyPressed(event);
     }
 

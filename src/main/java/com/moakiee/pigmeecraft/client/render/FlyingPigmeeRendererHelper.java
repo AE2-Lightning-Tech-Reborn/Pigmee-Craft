@@ -21,7 +21,7 @@ public final class FlyingPigmeeRendererHelper {
         poses.pushPose();
         poses.translate(0, (.65F + Mth.sin(time * .1F) * .45F) / 16F, 0);
         poses.translate(.5F, .5F, .5F);
-        poses.mulPose(Axis.YP.rotationDegrees(rotationFor(state)));
+        poses.rotateDegrees(Axis.YP, rotationFor(state));
         poses.translate(-.5F, -.5F, -.5F);
         submitParts(16 + Mth.sin(time * .22F) * 18, poses, collector, light, overlay);
         poses.popPose();
@@ -47,7 +47,7 @@ public final class FlyingPigmeeRendererHelper {
             SubmitNodeCollector collector, int light, int overlay, boolean emissive) {
         poses.pushPose();
         poses.translate(x, 10.75F / 16, 8.4F / 16);
-        poses.mulPose(Axis.ZP.rotationDegrees(angle));
+        poses.rotateDegrees(Axis.ZP, angle);
         poses.translate(-x, -10.75F / 16, -8.4F / 16);
         submitPart(key, poses, collector, light, overlay, emissive);
         poses.popPose();

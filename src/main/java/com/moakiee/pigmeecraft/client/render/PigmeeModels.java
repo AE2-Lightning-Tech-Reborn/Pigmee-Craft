@@ -70,7 +70,8 @@ public final class PigmeeModels {
             for (var quad : group) {
                 var info = quad.materialInfo();
                 int color = info.isTinted() && info.tintIndex() < colors.length ? colors[info.tintIndex()] : -1;
-                float shade = emissive || !info.shade() ? 1 : switch (quad.direction()) {
+                var direction = info.shadeDirectionOverride() != null ? info.shadeDirectionOverride() : quad.direction();
+                float shade = emissive ? 1 : switch (direction) {
                     case DOWN -> .5F;
                     case UP -> 1F;
                     case NORTH, SOUTH -> .8F;

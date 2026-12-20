@@ -50,7 +50,7 @@ public final class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEnt
         poses.pushPose();
         if (state.spinning) {
             poses.translate(.5F, 0, .5F);
-            poses.mulPose(Axis.YP.rotationDegrees(state.angle));
+            poses.rotateDegrees(Axis.YP, state.angle);
             poses.translate(-.5F, 0, -.5F);
         }
         if (state.modelState.is(PigmeeFumos.FLYING_PIGMEE_FUMO.get())) {

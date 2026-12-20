@@ -43,7 +43,7 @@ public final class PigmeeMolecularAssemblerRenderer implements BlockEntityRender
             if (status.getTicksUntilParticles() <= 0) {
                 status.setTicksUntilParticles(4);
                 if (AEConfig.instance().isEnableEffects()) {
-                    var pos = entity.getBlockPos().getCenter();
+                    var pos = Vec3.atCenterOf(entity.getBlockPos());
                     for (int i = 0; i < (int) Math.ceil(status.getSpeed()/5D); i++) entity.getLevel().addParticle(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.CRAFTING, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(status.getIs())), pos.x, pos.y, pos.z, 0, 0, 0);
                 }
             }

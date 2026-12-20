@@ -9,6 +9,6 @@ public final class PigFriendshipClientInput {
 
     public static boolean isLocalRiderJumping(Player player) {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player == player && mc.screen == null && mc.options.keyJump.isDown();
+        return mc.player == player && mc.gui.screen() == null && mc.options.keyJump.isDown();
     }
 }

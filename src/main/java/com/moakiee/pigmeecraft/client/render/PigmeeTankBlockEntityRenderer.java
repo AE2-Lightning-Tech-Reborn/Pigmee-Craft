@@ -72,11 +72,16 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
     }
 
     @Override public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.fluid && state.sprite != null) collector.submitCustomGeometry(poses, Sheets.translucentBlockSheet(), (pose, vertices) -> fluidBox(state, pose, vertices));
+        if (state.fluid && state.sprite != null) {
+            collector.submitCustomGeometry(
+                    poses, Sheets.translucentBlockItemSheet(),
+                    (pose, vertices) -> fluidBox(state, pose, vertices)
+            );
+        }
         poses.pushPose();
         poses.translate(.5F, state.floatieY, .5F);
-        poses.mulPose(Axis.YP.rotationDegrees(state.yaw));
-        poses.mulPose(Axis.ZP.rotationDegrees(state.sway));
+        poses.rotateDegrees(Axis.YP, state.yaw);
+        poses.rotateDegrees(Axis.ZP, state.sway);
         poses.translate(-.5F, 0, -.5F);
         var body = PigmeeModels.get(FLOATIE_MODEL);
         if (body != null) PigmeeModels.submit(body.geometry().getAll(), poses, collector, state.fluidLight, 0, new int[0], false);
@@ -85,7 +90,7 @@ public final class PigmeeTankBlockEntityRenderer implements BlockEntityRenderer<
             if (leg == null) continue;
             poses.pushPose();
             poses.translate(LEG_X[i], .25F/16, LEG_Z[i]);
-            poses.mulPose(Axis.XP.rotationDegrees(state.stride * (i == 0 || i == 3 ? 28 : -28)));
+            poses.rotateDegrees(Axis.XP, state.stride * (i == 0 || i == 3 ? 28 : -28));
             poses.translate(-LEG_X[i], -.25F/16, -LEG_Z[i]);
             PigmeeModels.submit(leg.geometry().getAll(), poses, collector, state.fluidLight, 0, new int[0], false);
             poses.popPose();

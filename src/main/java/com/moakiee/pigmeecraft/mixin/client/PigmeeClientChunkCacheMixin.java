@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.mixin.client;
 
 import com.moakiee.pigmeecraft.client.workstation.PigmeeRemoteChunkAccess;
 import com.moakiee.pigmeecraft.client.workstation.PigmeeRemoteChunkCache;
-import java.util.function.Consumer;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.FriendlyByteBuf;
@@ -38,19 +37,32 @@ public abstract class PigmeeClientChunkCacheMixin implements PigmeeRemoteChunkAc
         }
     }
     @Inject(method = "replaceWithPacketData", at = @At("HEAD"), cancellable = true)
-    private void pigmeecraft$remoteData(int x, int z, FriendlyByteBuf buffer, java.util.Map<net.minecraft.world.level.levelgen.Heightmap.Types, long[]> heightmaps,
-            Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> entities, CallbackInfoReturnable<LevelChunk> cir) {
-        if ((Math.abs((long)x - pigmeecraft$bodyX) > pigmeecraft$bodyRadius || Math.abs((long)z - pigmeecraft$bodyZ) > pigmeecraft$bodyRadius) && pigmeecraft$remote.accepts(x, z)) {
-            cir.setReturnValue(pigmeecraft$remote.replace(x, z, buffer, heightmaps, entities));
+    private void pigmeecraft$remoteData(
+            int x,
+            int z,
+            ClientboundLevelChunkPacketData data,
+            CallbackInfoReturnable<LevelChunk> cir
+    ) {
+        if (pigmeecraft$outsideBody(x, z) && pigmeecraft$remote.accepts(x, z)) {
+            cir.setReturnValue(pigmeecraft$remote.replace(x, z, data));
         }
     }
+
+    @Unique
+    private boolean pigmeecraft$outsideBody(int x, int z) {
+        return Math.abs((long) x - pigmeecraft$bodyX) > pigmeecraft$bodyRadius
+                || Math.abs((long) z - pigmeecraft$bodyZ) > pigmeecraft$bodyRadius;
+    }
+
     @Inject(method = "replaceBiomes", at = @At("HEAD"), cancellable = true)
     private void pigmeecraft$remoteBiomes(int x, int z, FriendlyByteBuf buffer, CallbackInfo ci) {
         var chunk = pigmeecraft$remote.get(x, z);
-        if (chunk != null && (Math.abs((long)x - pigmeecraft$bodyX) > pigmeecraft$bodyRadius || Math.abs((long)z - pigmeecraft$bodyZ) > pigmeecraft$bodyRadius)) {
-            chunk.replaceBiomes(buffer); ci.cancel();
+        if (chunk != null && pigmeecraft$outsideBody(x, z)) {
+            chunk.replaceBiomes(buffer);
+            ci.cancel();
         }
     }
+
     @Inject(method = "drop", at = @At("HEAD"))
     private void pigmeecraft$remoteDrop(ChunkPos pos, CallbackInfo ci) { pigmeecraft$remote.drop(pos); }
     @Inject(method = "getLoadedChunksCount", at = @At("RETURN"), cancellable = true)

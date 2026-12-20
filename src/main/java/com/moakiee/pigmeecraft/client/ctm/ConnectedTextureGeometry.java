@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
 import org.jetbrains.annotations.Nullable;
 
-/** Unbaked 26.1 blockstate model for Pigmee Craft connected textures. */
+/** Unbaked blockstate model for Pigmee Craft connected textures. */
 public record ConnectedTextureGeometry(
         Identifier connection,
         Identifier base,

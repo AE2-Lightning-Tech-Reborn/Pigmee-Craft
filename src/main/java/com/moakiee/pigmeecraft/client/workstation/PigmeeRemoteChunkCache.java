@@ -5,11 +5,9 @@ import com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
@@ -30,12 +28,13 @@ public final class PigmeeRemoteChunkCache {
     }
     public LevelChunk get(int x, int z) { return chunks.get(ChunkPos.pack(x, z)); }
     public int count() { return chunks.size(); }
-    public LevelChunk replace(int x, int z, FriendlyByteBuf buffer, Map<net.minecraft.world.level.levelgen.Heightmap.Types, long[]> heightmaps,
-            Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities) {
-        if (!accepts(x, z)) return null;
+    public LevelChunk replace(int x, int z, ClientboundLevelChunkPacketData data) {
+        if (!accepts(x, z)) {
+            return null;
+        }
         var pos = new ChunkPos(x, z);
         var chunk = chunks.computeIfAbsent(pos.pack(), key -> new LevelChunk(level, pos));
-        chunk.replaceWithPacketData(buffer, heightmaps, blockEntities);
+        chunk.replaceWithPacketData(x, z, data);
         level.onChunkLoaded(pos);
         NeoForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, false));
         return chunk;

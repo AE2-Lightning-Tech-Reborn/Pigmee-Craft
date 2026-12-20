@@ -14,7 +14,7 @@ final class HyperdimensionalPigmeeTextureLayer {
         if (model == null) return;
         poses.pushPose();
         poses.translate(.5F, .5F, .5F);
-        poses.mulPose(Axis.YP.rotationDegrees(yaw));
+        poses.rotateDegrees(Axis.YP, yaw);
         poses.scale(1.008F, 1.008F, 1.008F);
         poses.translate(-.5F, -.5F, -.5F);
         PigmeeModels.submit(model.geometry().getAll(), poses, collector, 0, overlay, new int[0], true);
