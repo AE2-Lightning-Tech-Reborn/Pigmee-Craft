@@ -14,6 +14,8 @@ import com.moakiee.ae2lt.crafting.timewheel.TimeWheelCraftingCpuPoolHost;
 import com.moakiee.ae2lt.crafting.timewheel.TimeWheelCraftingCpuPoolProvider;
 import com.moakiee.ae2lt.logic.tianshu.CpuInternalCoreProfile;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2BlockEntities;
+import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
+import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -23,6 +25,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -81,6 +84,17 @@ public class PigmeeMentalmathUnitBlockEntity extends AENetworkBlockEntity
     @Override
     public TimeWheelCraftingCpuPool getTimeWheelCraftingCpuPool() {
         return cpuPool;
+    }
+
+    protected final boolean hasCreativePigmee() {
+        return !isRemoved() && getLevel() instanceof ServerLevel level
+                && level.getBlockState(getBlockPos().above()).is(PigmeeFumos.CREATIVE_PIGMEE_FUMO.get());
+    }
+
+    // Optional LT hook. The multidimensional unit already runs at these limits.
+    public CpuInternalCoreProfile temporaryCpuProfile() {
+        return getBlockState().is(Ae2Blocks.PIGMEE_MENTALMATH_UNIT.get()) && hasCreativePigmee()
+                ? BigPigmeeMentalmathUnitBlockEntity.BIG_PROFILE : null;
     }
 
     @Override
