@@ -7,31 +7,27 @@
         {
           "type": "minecraft:item",
           "name": "pigmeecraft:pigmee_odd_dimension",
-          "functions": [
-            {
-              "function": "minecraft:copy_custom_data",
-              "source": "block_entity",
-              "ops": [
-                {
-                  "source": "DimensionId",
-                  "target": "DimensionId",
-                  "op": "replace"
-                },
-                {
-                  "source": "Placer",
-                  "target": "Placer",
-                  "op": "replace"
-                }
-              ]
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:copy_custom_data",
+            "source": "block_entity",
+            "ops": [
+              {
+                "source": "DimensionId",
+                "target": "DimensionId",
+                "op": "replace"
+              },
+              {
+                "source": "Placer",
+                "target": "Placer",
+                "op": "replace"
+              }
+            ]
+          }
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

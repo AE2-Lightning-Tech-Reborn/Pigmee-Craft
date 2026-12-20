@@ -88,6 +88,6 @@ write(ROOT / "data/pigmeecraft/recipe/pigmee_running_wheel.json", {
 write(ROOT / "data/pigmeecraft/loot_table/blocks/pigmee_running_wheel.json", {
     "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "create"}],
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item",
-    "name": "pigmeecraft:pigmee_running_wheel"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    "name": "pigmeecraft:pigmee_running_wheel"}], "condition": {"type": "minecraft:survives_explosion"}}]})
 write(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"replace": False,
     "values": [{"id": "pigmeecraft:pigmee_running_wheel", "required": False}]})

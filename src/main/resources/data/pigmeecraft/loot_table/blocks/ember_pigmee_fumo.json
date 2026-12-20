@@ -7,26 +7,22 @@
         {
           "type": "minecraft:item",
           "name": "pigmeecraft:ember_pigmee_fumo",
-          "functions": [
-            {
-              "function": "minecraft:copy_components",
-              "source": "block_entity",
-              "include": [
-                "minecraft:custom_name",
-                "minecraft:custom_data",
-                "minecraft:lore",
-                "minecraft:enchantments",
-                "minecraft:repair_cost"
-              ]
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "source": "block_entity",
+            "include": [
+              "minecraft:custom_name",
+              "minecraft:custom_data",
+              "minecraft:lore",
+              "minecraft:enchantments",
+              "minecraft:repair_cost"
+            ]
+          }
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }
