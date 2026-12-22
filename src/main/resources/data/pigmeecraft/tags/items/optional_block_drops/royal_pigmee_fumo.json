@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "pigmeecraft:royal_pigmee_fumo",
+      "required": false
+    }
+  ]
+}

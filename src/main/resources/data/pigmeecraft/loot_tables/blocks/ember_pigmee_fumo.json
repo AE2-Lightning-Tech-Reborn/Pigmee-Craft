@@ -5,8 +5,9 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "pigmeecraft:ember_pigmee_fumo"
+          "type": "minecraft:tag",
+          "name": "pigmeecraft:optional_block_drops/ember_pigmee_fumo",
+          "expand": false
         }
       ],
       "conditions": [

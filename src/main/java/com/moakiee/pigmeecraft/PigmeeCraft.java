@@ -110,7 +110,7 @@ public final class PigmeeCraft {
         com.moakiee.pigmeecraft.network.PigmeeNetwork.register();
         com.moakiee.pigmeecraft.config.PigmeeConfigMigration.runIfNeeded();
         PigmeeFumos.register();
-        AnvilPigmees.register();
+        if (AnvilPigmees.loaded()) AnvilPigmees.register();
         if (PigmeeCompat.hasCreate())
             com.moakiee.pigmeecraft.integration.create.CreateIntegration.register(bus);
         if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.initialize(bus);

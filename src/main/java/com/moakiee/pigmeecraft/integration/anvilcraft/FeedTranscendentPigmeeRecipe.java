@@ -33,7 +33,7 @@ public final class FeedTranscendentPigmeeRecipe extends CustomRecipe {
         for (int slot = 0; slot < input.getContainerSize(); slot++) {
             ItemStack stack = input.getItem(slot);
             if (stack.isEmpty()) continue;
-            if (!carrot && stack.is(AnvilPigmees.ENCHANTED_GOLDEN_CARROT.get())) carrot = true;
+            if (!carrot && stack.is(AnvilPigmees.enchantedGoldenCarrot().get())) carrot = true;
             else if (pigmee.isEmpty() && PigmeeStackData.is(stack, Variant.TRANSCENDENT)) pigmee = stack;
             else return ItemStack.EMPTY;
         }

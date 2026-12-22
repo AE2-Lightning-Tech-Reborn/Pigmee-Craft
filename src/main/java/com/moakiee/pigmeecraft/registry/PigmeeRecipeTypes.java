@@ -1,6 +1,7 @@
 package com.moakiee.pigmeecraft.registry;
 
 import com.moakiee.pigmeecraft.integration.anvilcraft.FeedTranscendentPigmeeRecipe;
+import com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees;
 import com.moakiee.pigmeecraft.recipe.CreativePigmeeDuplicationRecipe;
 import com.moakiee.pigmeecraft.recipe.HyperdimensionalPigmeeConversionRecipe;
 import com.moakiee.pigmeecraft.recipe.PigmeeBuildingRecipe;
@@ -19,8 +20,8 @@ public final class PigmeeRecipeTypes {
                     Registries.RECIPE_SERIALIZER, com.moakiee.pigmeecraft.PigmeeCraft.MODID);
 
     public static final RegistryObject<RecipeSerializer<FeedTranscendentPigmeeRecipe>> FEED_TRANSCENDENT_PIGMEE =
-            RECIPE_SERIALIZERS.register("feed_transcendent_pigmee",
-                    () -> new SimpleCraftingRecipeSerializer<>(FeedTranscendentPigmeeRecipe::new));
+            AnvilPigmees.loaded() ? RECIPE_SERIALIZERS.register("feed_transcendent_pigmee",
+                    () -> new SimpleCraftingRecipeSerializer<>(FeedTranscendentPigmeeRecipe::new)) : null;
 
     public static final RegistryObject<
             RecipeSerializer<com.moakiee.pigmeecraft.recipe.PigmeeTankRecipe>> PIGMEE_TANK_SERIALIZER =

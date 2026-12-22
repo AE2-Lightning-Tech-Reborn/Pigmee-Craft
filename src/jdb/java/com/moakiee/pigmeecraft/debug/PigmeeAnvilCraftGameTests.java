@@ -44,6 +44,18 @@ public final class PigmeeAnvilCraftGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void recipesFollowAnvilCraftAvailability(GameTestHelper helper) {
+        boolean anvilCraft = AnvilPigmees.loaded();
+        for (String path : List.of("royal_pigmee_fumo", "ember_pigmee_fumo",
+                "frost_pigmee_fumo", "transcendent_pigmee_fumo")) {
+            helper.assertTrue(BuiltInRegistries.BLOCK.getOptional(PigmeeCraft.id(path)).isPresent() == anvilCraft,
+                    "Unexpected AnvilCraft Pigmee block registration: " + path);
+            helper.assertTrue(BuiltInRegistries.ITEM.getOptional(PigmeeCraft.id(path)).isPresent() == anvilCraft,
+                    "Unexpected AnvilCraft Pigmee item registration: " + path);
+        }
+        helper.assertTrue(BuiltInRegistries.ITEM.getOptional(PigmeeCraft.id("enchanted_golden_carrot")).isPresent() == anvilCraft,
+                "Unexpected AnvilCraft ingredient registration");
+        helper.assertTrue(BuiltInRegistries.RECIPE_SERIALIZER.getOptional(PigmeeCraft.id("feed_transcendent_pigmee")).isPresent() == anvilCraft,
+                "Unexpected AnvilCraft recipe serializer registration");
         var manager = helper.getLevel().getRecipeManager();
         for (String recipe : List.of("royal_pigmee", "ember_pigmee", "frost_pigmee", "transcendent_pigmee",
                 "enchanted_golden_carrot", "feed_transcendent_pigmee")) {
@@ -91,7 +103,7 @@ public final class PigmeeAnvilCraftGameTests {
         PigmeeStackData.setTemplate(start, new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE));
         PigmeeStackData.toggleMode(start);
         grid.setItem(0, start);
-        grid.setItem(3, new ItemStack(AnvilPigmees.ENCHANTED_GOLDEN_CARROT.get()));
+        grid.setItem(3, new ItemStack(AnvilPigmees.enchantedGoldenCarrot().get()));
         for (int chance : new int[]{30, 10, 0}) {
             helper.assertTrue(recipe.matches(grid, level), "Feeding below the cap matches the recipe");
             var next = recipe.assemble(grid, level.registryAccess());

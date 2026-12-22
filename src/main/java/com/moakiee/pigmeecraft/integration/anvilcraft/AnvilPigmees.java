@@ -30,13 +30,7 @@ public final class AnvilPigmees {
 
     private static final Map<Variant, RegistryObject<AnvilPigmeeBlock>> BLOCKS = new EnumMap<>(Variant.class);
     private static final Map<Variant, RegistryObject<AnvilPigmeeItem>> ITEMS = new EnumMap<>(Variant.class);
-    public static final RegistryObject<Item> ENCHANTED_GOLDEN_CARROT = PigmeeItems.ITEMS.register(
-            "enchanted_golden_carrot", () -> new Item(new Item.Properties().rarity(Rarity.RARE).food(Foods.GOLDEN_CARROT)) {
-                @Override
-                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
-                    return true;
-                }
-            });
+    private static RegistryObject<Item> enchantedGoldenCarrot;
 
     public static void register() {
         for (Variant variant : Variant.values()) {
@@ -45,6 +39,13 @@ public final class AnvilPigmees {
             ITEMS.put(variant, PigmeeItems.ITEMS.register(variant.id, () -> new AnvilPigmeeItem(
                     block.get(), itemProperties(variant), variant)));
         }
+        enchantedGoldenCarrot = PigmeeItems.ITEMS.register(
+                "enchanted_golden_carrot", () -> new Item(new Item.Properties().rarity(Rarity.RARE).food(Foods.GOLDEN_CARROT)) {
+                    @Override
+                    public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
+                        return true;
+                    }
+                });
     }
 
     private static Item.Properties itemProperties(Variant variant) {
@@ -64,6 +65,10 @@ public final class AnvilPigmees {
         return BLOCKS.get(variant).get();
     }
 
+    public static RegistryObject<Item> enchantedGoldenCarrot() {
+        return enchantedGoldenCarrot;
+    }
+
     public static void addBlocks(Collection<Block> blocks) {
         BLOCKS.values().forEach(holder -> blocks.add(holder.get()));
     }
@@ -71,7 +76,7 @@ public final class AnvilPigmees {
     public static void addCreativeItems(CreativeModeTab.Output output) {
         if (loaded()) {
             ITEMS.values().forEach(holder -> output.accept(holder.get()));
-            output.accept(ENCHANTED_GOLDEN_CARROT.get());
+            output.accept(enchantedGoldenCarrot.get());
         }
     }
 }
