@@ -22,7 +22,10 @@ import top.theillusivec4.curios.api.client.ICurioRenderer;
 public final class PigmeeCuriosClientBridge {
     private PigmeeCuriosClientBridge() {}
     public static void registerRenderers() {
-        for (AnvilPigmees.Variant variant : AnvilPigmees.Variant.values()) ICurioRenderer.register(AnvilPigmees.item(variant), PigmeeHeadRenderer::new);
+        if (AnvilPigmees.loaded()) {
+            for (AnvilPigmees.Variant variant : AnvilPigmees.Variant.values())
+                ICurioRenderer.register(AnvilPigmees.item(variant), PigmeeHeadRenderer::new);
+        }
         ICurioRenderer.register(PigmeeFumos.HAKIMI_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         ICurioRenderer.register(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         ICurioRenderer.register(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);

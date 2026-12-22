@@ -58,6 +58,22 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 public final class PigmeeAnvilCraftGameTests {
     public static void anvilsAndPigsPlusGateTheirRecipes(GameTestHelper h) {
+        boolean anvilCraft = AnvilPigmees.loaded();
+        for (String path : List.of("royal_pigmee_fumo", "ember_pigmee_fumo",
+                "frost_pigmee_fumo", "transcendent_pigmee_fumo")) {
+            h.assertTrue(
+                    BuiltInRegistries.BLOCK.getOptional(PigmeeCraft.id(path)).isPresent() == anvilCraft,
+                    "Unexpected AnvilCraft Pigmee block registration: " + path);
+            h.assertTrue(
+                    BuiltInRegistries.ITEM.getOptional(PigmeeCraft.id(path)).isPresent() == anvilCraft,
+                    "Unexpected AnvilCraft Pigmee item registration: " + path);
+        }
+        h.assertTrue(
+                BuiltInRegistries.ITEM.getOptional(PigmeeCraft.id("enchanted_golden_carrot")).isPresent() == anvilCraft,
+                "Unexpected AnvilCraft ingredient registration");
+        h.assertTrue(
+                BuiltInRegistries.RECIPE_SERIALIZER.getOptional(PigmeeCraft.id("feed_transcendent_pigmee")).isPresent() == anvilCraft,
+                "Unexpected AnvilCraft recipe serializer registration");
         for (String path : List.of("royal_pigmee", "ember_pigmee", "frost_pigmee", "transcendent_pigmee",
                 "enchanted_golden_carrot", "feed_transcendent_pigmee", "transcendium_ingots_from_pigmee",
                 "transcendence_deco_block", "transcendence_deco_outline")) {
@@ -81,6 +97,7 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     public static void frostAndEmberAffectTheWorldAndKeepTheirData(GameTestHelper h) {
+        if (skipWithoutAnvilCraft(h)) return;
         var level = h.getLevel();
         var pos = new BlockPos(3, 2, 3);
         var water = pos.east();
@@ -129,6 +146,7 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     public static void piglinApproachesAndWearsEmberPigmee(GameTestHelper h) {
+        if (skipWithoutAnvilCraft(h)) return;
         for (int x = 0; x <= 4; x++) {
             for (int z = 1; z <= 3; z++) {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
@@ -145,6 +163,7 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     public static void royalPigmeeDiscountsVillagerOffers(GameTestHelper h) {
+        if (skipWithoutAnvilCraft(h)) return;
         var villager = h.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 2));
         villager.setVillagerData(villager.getVillagerData().withProfession(h.getLevel().registryAccess(), VillagerProfession.LIBRARIAN));
         var offer = new MerchantOffer(new ItemCost(Items.EMERALD, 10), Items.BOOK.getDefaultInstance(), 4, 1, 0.0F);
@@ -163,6 +182,7 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     public static void royalPigmeeIncreasesRiptideDamage(GameTestHelper h) {
+        if (skipWithoutAnvilCraft(h)) return;
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(40.0);
         var trident = Items.TRIDENT.getDefaultInstance();
@@ -180,6 +200,7 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     public static void elementalPigmeesApplyBiomePenalties(GameTestHelper h) {
+        if (skipWithoutAnvilCraft(h)) return;
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var origin = h.absolutePos(new BlockPos(2, 2, 2));
         var pos = new BlockPos((origin.getX() & ~15) + 8, (origin.getY() & ~15) + 8, (origin.getZ() & ~15) + 8);
@@ -200,6 +221,7 @@ public final class PigmeeAnvilCraftGameTests {
     }
 
     public static void emberPigmeeBurnsItsCarrierInTheNether(GameTestHelper h) {
+        if (skipWithoutAnvilCraft(h)) return;
         var nether = h.getLevel().getServer().getLevel(Level.NETHER);
         var player = new Player(nether, new GameProfile(UUID.randomUUID(), "NetherPigmeeQA")) {
             @Override
@@ -225,6 +247,12 @@ public final class PigmeeAnvilCraftGameTests {
         player.hurtServer(nether, nether.damageSources().inFire(), 2.0F);
         h.assertTrue(player.getHealth() == before - 4.0F, "Ember Pigmee carrier must receive double fire damage");
         h.succeed();
+    }
+
+    private static boolean skipWithoutAnvilCraft(GameTestHelper h) {
+        if (AnvilPigmees.loaded()) return false;
+        h.succeed();
+        return true;
     }
 
     private static void withBiome(ServerLevel level, BlockPos pos, ResourceKey<Biome> key, Runnable test) {
