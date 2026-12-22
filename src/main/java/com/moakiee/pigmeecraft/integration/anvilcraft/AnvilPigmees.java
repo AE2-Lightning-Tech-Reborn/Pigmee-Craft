@@ -33,9 +33,7 @@ public final class AnvilPigmees {
 
     private static final Map<Variant, DeferredBlock<AnvilPigmeeBlock>> BLOCKS = new EnumMap<>(Variant.class);
     private static final Map<Variant, DeferredItem<AnvilPigmeeItem>> ITEMS = new EnumMap<>(Variant.class);
-    public static final DeferredItem<Item> ENCHANTED_GOLDEN_CARROT = PigmeeItems.ITEMS.register(
-            "enchanted_golden_carrot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)
-                    .food(Foods.GOLDEN_CARROT).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)));
+    private static DeferredItem<Item> enchantedGoldenCarrot;
 
     public static void register(IEventBus bus) {
         for (Variant variant : Variant.values()) {
@@ -44,7 +42,10 @@ public final class AnvilPigmees {
             ITEMS.put(variant, PigmeeItems.ITEMS.register(variant.id, () -> new AnvilPigmeeItem(
                     block.get(), new Item.Properties().rarity(variant.rarity).stacksTo(1), variant)));
         }
-        if (loaded()) bus.addListener(AnvilCraftRuntime::addEternalComponent);
+        enchantedGoldenCarrot = PigmeeItems.ITEMS.register(
+                "enchanted_golden_carrot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)
+                        .food(Foods.GOLDEN_CARROT).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)));
+        bus.addListener(AnvilCraftRuntime::addEternalComponent);
     }
 
     public static boolean loaded() {
@@ -59,6 +60,10 @@ public final class AnvilPigmees {
         return BLOCKS.get(variant).get();
     }
 
+    public static DeferredItem<Item> enchantedGoldenCarrot() {
+        return enchantedGoldenCarrot;
+    }
+
     public static void addBlocks(Collection<Block> blocks) {
         BLOCKS.values().forEach(holder -> blocks.add(holder.get()));
     }
@@ -66,7 +71,7 @@ public final class AnvilPigmees {
     public static void addCreativeItems(CreativeModeTab.Output output) {
         if (loaded()) {
             ITEMS.values().forEach(output::accept);
-            output.accept(ENCHANTED_GOLDEN_CARROT);
+            output.accept(enchantedGoldenCarrot);
         }
     }
 }

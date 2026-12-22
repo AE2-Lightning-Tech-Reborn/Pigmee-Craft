@@ -32,8 +32,10 @@ public final class PigmeeCuriosClientBridge {
     }
 
     public static void registerRenderers() {
-        for (AnvilPigmees.Variant variant : AnvilPigmees.Variant.values()) {
-            CuriosRendererRegistry.register(AnvilPigmees.item(variant), PigmeeHeadRenderer::new);
+        if (AnvilPigmees.loaded()) {
+            for (AnvilPigmees.Variant variant : AnvilPigmees.Variant.values()) {
+                CuriosRendererRegistry.register(AnvilPigmees.item(variant), PigmeeHeadRenderer::new);
+            }
         }
         CuriosRendererRegistry.register(PigmeeFumos.HAKIMI_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);

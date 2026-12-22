@@ -11,9 +11,21 @@
     "pigmeecraft:flying_pigmee_fumo",
     "pigmeecraft:winged_pigmee_fumo",
     "pigmeecraft:hakimi_fumo",
-    "pigmeecraft:royal_pigmee_fumo",
-    "pigmeecraft:ember_pigmee_fumo",
-    "pigmeecraft:frost_pigmee_fumo",
-    "pigmeecraft:transcendent_pigmee_fumo"
+    {
+      "id": "pigmeecraft:royal_pigmee_fumo",
+      "required": false
+    },
+    {
+      "id": "pigmeecraft:ember_pigmee_fumo",
+      "required": false
+    },
+    {
+      "id": "pigmeecraft:frost_pigmee_fumo",
+      "required": false
+    },
+    {
+      "id": "pigmeecraft:transcendent_pigmee_fumo",
+      "required": false
+    }
   ]
 }

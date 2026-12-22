@@ -4,6 +4,9 @@
       "id": "anvilcraft:transcendium_block",
       "required": false
     },
-    "pigmeecraft:transcendent_pigmee_fumo"
+    {
+      "id": "pigmeecraft:transcendent_pigmee_fumo",
+      "required": false
+    }
   ]
 }
