@@ -27,6 +27,7 @@
     "PigmeeWingActivationMixin",
     "LegacyFumoBlockEntityMixin",
     "PigmeeDimensionServerAccessor",
+    "PigmeeDimensionDaytimeMixin",
     "PigmeeDeathMessageMixin",
     "PigmeeShutdownDrainMixin",
     "PigmeePairingMixin",

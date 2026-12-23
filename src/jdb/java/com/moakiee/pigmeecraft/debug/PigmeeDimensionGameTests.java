@@ -275,4 +275,30 @@ public final class PigmeeDimensionGameTests {
         helper.assertTrue(player.getUUID().equals(restored.placer()), "placing dropped entrance restores original owner");
         helper.succeed();
     }
+
+    @GameTest(batch = "pigmee_dimension_environment", templateNamespace = "pigmeecraft", template = "pigmee_station_empty", timeoutTicks = 400)
+    public static void pigmeeDimensionCountsAsClearDaytimeDuringOverworldNightStorm(GameTestHelper helper) {
+        var player = owner(helper);
+        var overworld = player.server.overworld();
+        var level = PigmeeDimensions.getOrCreate(player.server, create(helper, player, false));
+        long savedDayTime = overworld.getDayTime();
+        overworld.setDayTime(18000L);
+        overworld.setWeatherParameters(0, 6000, true, true);
+        helper.runAfterDelay(30, () -> {
+            try {
+                helper.assertTrue(!overworld.isDay() && overworld.isRaining(), "overworld baseline is rainy night");
+                helper.assertTrue(level.isDay(), "pigmee dimension must report daytime despite fixed_time");
+                helper.assertTrue(!level.isNight(), "pigmee dimension must not report nighttime");
+                helper.assertTrue(level.canSeeSky(new BlockPos(4, 21, 4)), "pigmee surface must see sky");
+                helper.assertTrue(!level.isRaining() && !level.isThundering(), "pigmee dimension must stay clear during overworld storms");
+                helper.assertTrue(level.getDayTime() % 24000L == 6000L, "pigmee day time must stay at noon");
+                helper.succeed();
+            } finally {
+                overworld.setDayTime(savedDayTime);
+                overworld.setWeatherParameters(6000, 0, false, false);
+                overworld.setRainLevel(0.0F);
+                overworld.setThunderLevel(0.0F);
+            }
+        });
+    }
 }
