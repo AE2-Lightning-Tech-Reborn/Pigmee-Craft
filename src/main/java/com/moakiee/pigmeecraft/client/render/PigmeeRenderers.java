@@ -54,10 +54,12 @@ public final class PigmeeRenderers {
 
     @SubscribeEvent
     public static void wrapModels(ModelEvent.ModifyBakingResult event) {
-        for (var variant : AnvilPigmees.Variant.values()) {
-            var block = AnvilPigmees.block(variant);
-            wrapFumoBlockModels(event, block);
-            wrapFumoItemModel(event, BuiltInRegistries.BLOCK.getKey(block).getPath());
+        if (AnvilPigmees.loaded()) {
+            for (var variant : AnvilPigmees.Variant.values()) {
+                var block = AnvilPigmees.block(variant);
+                wrapFumoBlockModels(event, block);
+                wrapFumoItemModel(event, BuiltInRegistries.BLOCK.getKey(block).getPath());
+            }
         }
         wrapFumoItemModel(event, "pigmee_fumo");
         wrapFumoItemModel(event, "hakimi_fumo");
