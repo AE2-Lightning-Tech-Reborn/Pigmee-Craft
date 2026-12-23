@@ -17,7 +17,6 @@ import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.storage.DerivedLevelData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
@@ -28,6 +27,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @EventBusSubscriber(modid = PigmeeCraft.MODID)
 public final class PigmeeDimensions {
     public static final ResourceLocation TYPE = ResourceLocation.fromNamespaceAndPath("pigmeecraft", "pigmee");
+    public static final long FIXED_TIME = 6000L;
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, PigmeeCraft.MODID);
     static { GENERATORS.register("pigmee", () -> PigmeeChunkGenerator.CODEC); }
@@ -72,7 +72,7 @@ public final class PigmeeDimensions {
                 .getHolderOrThrow(ResourceKey.create(Registries.BIOME, TYPE));
         var generator = new PigmeeChunkGenerator(biome, entry.even(), entry.palette().frame(), entry.palette().center(), entry.palette().cells());
         var accessor = (PigmeeDimensionServerAccessor) server;
-        var levelData = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());
+        var levelData = new PigmeeDimensionLevelData(server.getWorldData(), server.getWorldData().overworldData());
         var level = new ServerLevel(server, accessor.pigmeecraft$pigmeeExecutor(), accessor.pigmeecraft$pigmeeStorageSource(),
                 levelData, key, new LevelStem(type, generator), QUIET_PROGRESS, false,
                 BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false,
