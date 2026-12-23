@@ -1638,6 +1638,19 @@
     "rotation": 0
   },
   {
+    "owner": "com.moakiee.pigmeecraft.debug.PigmeeDimensionGameTests",
+    "method": "pigmeeDimensionCountsAsClearDaytimeDuringOverworldNightStorm",
+    "id": "pigmeedimensiongametests.pigmeedimensioncountsascleardaytimeduringoverworldnightstorm",
+    "structure": "pigmeecraft:pigmee_station_empty",
+    "timeout": 400,
+    "setup": 0,
+    "required": true,
+    "sky": false,
+    "attempts": 1,
+    "successes": 1,
+    "rotation": 0
+  },
+  {
     "owner": "com.moakiee.pigmeecraft.debug.PigmeeFireworkGameTests",
     "method": "vanillaRecipeAcceptsPigmeeAndAllModifiers",
     "id": "pigmeefireworkgametests.vanillarecipeacceptspigmeeandallmodifiers",
