@@ -24,6 +24,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @EventBusSubscriber(modid = PigmeeCraft.MODID)
 public final class PigmeeDimensions {
     public static final Identifier TYPE = Identifier.fromNamespaceAndPath("pigmeecraft", "pigmee");
+    public static final long FIXED_TIME = 6000L;
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, PigmeeCraft.MODID);
     static { GENERATORS.register("pigmee", () -> PigmeeChunkGenerator.CODEC); }

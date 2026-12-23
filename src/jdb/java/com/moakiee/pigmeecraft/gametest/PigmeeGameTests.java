@@ -82,9 +82,13 @@ public final class PigmeeGameTests {
     @SubscribeEvent public static void registerTests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(PigmeeCraft.id("default"), new TestEnvironmentDefinition.AllOf());
         var reload = event.registerEnvironment(PigmeeCraft.id("harvest_reload"));
+        var dimensionEnvironment = event.registerEnvironment(PigmeeCraft.id("dimension_environment"));
         for (var test : TESTS) {
             var spec = test.spec();
-            var data = new TestData<>(spec.owner().endsWith(".CrystalHarvestReloadGameTests") ? reload : environment,
+            var testEnv = spec.owner().endsWith(".CrystalHarvestReloadGameTests") ? reload
+                    : spec.method().equals("pigmeeDimensionCountsAsClearDaytimeDuringOverworldNightStorm") ? dimensionEnvironment
+                            : environment;
+            var data = new TestData<>(testEnv,
                     Identifier.parse(spec.structure()), spec.timeout(), spec.setup(), spec.required(),
                     Rotation.values()[Math.floorMod(spec.rotation(), 4)], false, spec.attempts(), spec.successes(), spec.sky(), 0);
             event.registerTest(PigmeeCraft.id(spec.id()), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, PigmeeCraft.id(spec.id())), data));

@@ -260,4 +260,41 @@ public final class PigmeeDimensionGameTests {
         helper.assertTrue(((PigmeeDimensionBlockEntity) origin.getBlockEntity(replacement)).dimensionId() == entry.id(), "placing dropped entrance binds same dimension without consuming quota");
         helper.succeed();
     }
+
+    public static void pigmeeDimensionCountsAsClearDaytimeDuringOverworldNightStorm(GameTestHelper helper) {
+        var player = owner(helper);
+        var overworld = player.level().getServer().overworld();
+        var level = PigmeeDimensions.getOrCreate(player.level().getServer(), create(helper, player, false));
+        var clock = overworld.registryAccess().get(net.minecraft.world.clock.WorldClocks.OVERWORLD).orElseThrow();
+        long savedClock = overworld.clockManager().getTotalTicks(clock);
+        var weather = overworld.getWeatherData();
+        overworld.clockManager().setTotalTicks(clock, 18000L);
+        weather.setClearWeatherTime(0);
+        weather.setRainTime(6000);
+        weather.setThunderTime(6000);
+        weather.setRaining(true);
+        weather.setThundering(true);
+        helper.runAfterDelay(30, () -> {
+            try {
+                helper.assertTrue(!overworld.isBrightOutside() && overworld.isRaining(), "overworld baseline is rainy night");
+                helper.assertTrue(level.isBrightOutside(), "pigmee dimension must report daytime despite has_fixed_time");
+                helper.assertTrue(!level.isDarkOutside(), "pigmee dimension must not report nighttime");
+                helper.assertTrue(level.canSeeSky(new BlockPos(4, 21, 4)), "pigmee surface must see sky");
+                helper.assertTrue(!level.canHaveWeather() && !level.isRaining() && !level.isThundering(),
+                        "pigmee dimension must stay clear during overworld storms");
+                helper.assertTrue(level.getDefaultClockTime() % 24000L == PigmeeDimensions.FIXED_TIME,
+                        "pigmee clock time must stay at noon");
+                helper.succeed();
+            } finally {
+                overworld.clockManager().setTotalTicks(clock, savedClock);
+                weather.setClearWeatherTime(6000);
+                weather.setRainTime(0);
+                weather.setThunderTime(0);
+                weather.setRaining(false);
+                weather.setThundering(false);
+                overworld.setRainLevel(0.0F);
+                overworld.setThunderLevel(0.0F);
+            }
+        });
+    }
 }
