@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 import sys
 import uuid
 from mcp import ClientSession, StdioServerParameters
@@ -11,6 +12,19 @@ from mcp.client.stdio import stdio_client
 
 async def run():
     server_script = Path(__file__).resolve().parent.parent / "server.py"
+    sys.path.insert(0, str(server_script.parent))
+    from setup_mcp import check
+    await check(Path(sys.executable), os.environ["PIGMEE_GATEWAY_URL"], os.environ["PIGMEE_GATEWAY_TOKEN"])
+    port = urlsplit(os.environ["PIGMEE_GATEWAY_URL"]).port
+    demo = await asyncio.create_subprocess_exec(sys.executable, str(server_script.parent / "http_example.py"),
+                                                "--port", str(port), stdout=asyncio.subprocess.PIPE)
+    output, _ = await demo.communicate()
+    assert demo.returncode == 0 and os.environ["PIGMEE_LIVE_ACTOR"].encode() in output, output
+    demo = await asyncio.create_subprocess_exec(sys.executable, str(server_script.parent / "http_example.py"),
+                                                "--port", str(port), "--actor", os.environ["PIGMEE_LIVE_ACTOR"],
+                                                stdout=asyncio.subprocess.PIPE)
+    output, _ = await demo.communicate()
+    assert demo.returncode == 0 and b"Wait completed" in output, output
     parameters = StdioServerParameters(command=sys.executable, args=[str(server_script)], env=dict(os.environ))
     async with stdio_client(parameters) as (read, write):
         async with ClientSession(read, write) as session:

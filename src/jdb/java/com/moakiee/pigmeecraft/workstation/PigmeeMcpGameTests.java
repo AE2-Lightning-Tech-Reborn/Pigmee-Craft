@@ -13,6 +13,17 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("pigmeecraft_pigmee_mcp")
 @PrefixGameTestTemplate(false)
 public final class PigmeeMcpGameTests {
+    static String python(Path repo) {
+        String override = System.getenv("PIGMEE_MCP_PYTHON");
+        if (override != null && !override.isBlank()) return override;
+        String binary = java.io.File.separatorChar == '\\' ? "Scripts/python.exe" : "bin/python";
+        for (String env : new String[]{"tools/pigmee-mcp/.venv", "build/pigmee-mcp-env"}) {
+            Path interpreter = repo.resolve(env).resolve(binary);
+            if (java.nio.file.Files.isRegularFile(interpreter)) return interpreter.toString();
+        }
+        throw new IllegalStateException("Run python tools/pigmee-mcp/setup_mcp.py or set PIGMEE_MCP_PYTHON");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 1000000)
     public static void standardMcpControlsRealActorWithoutClient(GameTestHelper h) throws Exception {
         var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer()); var owner = UUID.randomUUID();
@@ -21,7 +32,7 @@ public final class PigmeeMcpGameTests {
         String token = "mcp-fixture-" + UUID.randomUUID();
         var endpoint = new PigmeeHttpEndpoint(0, Map.of(token, owner), manager.commandQueue()::submit);
         Path repo = Path.of(System.getProperty("pigmeecraft.pigmeeRepo"));
-        var builder = new ProcessBuilder(repo.resolve("build/pigmee-mcp-env/Scripts/python.exe").toString(), repo.resolve("tools/pigmee-mcp/tests/live_probe.py").toString());
+        var builder = new ProcessBuilder(python(repo), repo.resolve("tools/pigmee-mcp/tests/live_probe.py").toString());
         builder.redirectErrorStream(true); builder.environment().put("PIGMEE_GATEWAY_URL", "http://127.0.0.1:" + endpoint.port() + "/v1/command");
         builder.environment().put("PIGMEE_GATEWAY_TOKEN", token); builder.environment().put("PIGMEE_LIVE_ACTOR", actor.getUUID().toString());
         Process process;

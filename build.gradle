@@ -167,6 +167,23 @@ tasks.named('jar', Jar) {
     from('THIRD_PARTY_NOTICES.md') { into 'META-INF' }
 }
 
+def pigmeeMcpZip = tasks.register('pigmeeMcpZip', Zip) {
+    group = 'distribution'
+    description = 'Package the standalone Pigmee MCP adapter, setup helper and workstation guides.'
+    archiveFileName = "pigmee-mcp-${minecraft_version}-${project.version}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from('.') {
+        include 'LICENSE', 'THIRD_PARTY_NOTICES.md'
+        include 'docs/remote-workstation.md', 'docs/workstation-design-status.md', 'docs/workstation-validation.md'
+        include 'tools/pigmee-mcp/README.md', 'tools/pigmee-mcp/requirements.txt', 'tools/pigmee-mcp/server.py'
+        include 'tools/pigmee-mcp/contracts.py', 'tools/pigmee-mcp/setup_mcp.py', 'tools/pigmee-mcp/http_example.py'
+        include 'tools/pigmee-mcp/skills/pigmee-workstation/SKILL.md'
+    }
+}
+tasks.named('assemble') { dependsOn pigmeeMcpZip }
+
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     def replacements = [mod_version: project.version, lt_version: lt_version, guideme_version: guideme_version]
     inputs.properties replacements
