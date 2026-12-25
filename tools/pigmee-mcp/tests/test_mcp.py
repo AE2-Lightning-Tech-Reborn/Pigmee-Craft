@@ -56,6 +56,7 @@ class McpProtocolTest(unittest.TestCase):
     def test_stdio_tools_preserve_request_identity(self):
         receipts = {}
         executions = []
+        beats = []
         token = "mcp-test-only-credential-0000000000000000"
 
         class Handler(BaseHTTPRequestHandler):
@@ -71,6 +72,12 @@ class McpProtocolTest(unittest.TestCase):
                     return
                 if request["operation"] == "capabilities":
                     response = {"status": "COMPLETED", "server_id": "fixture-server", "offset": request.get("offset", 0)}
+                elif request["operation"] == "pigmee.acquire":
+                    executions.append(request)
+                    response = {"status": "COMPLETED", "session_id": "acquired", "generation": "acquired"}
+                elif request["operation"] == "pigmee.heartbeat":
+                    beats.append(request)
+                    response = {"status": "COMPLETED"}
                 elif request["operation"] == "pigmee.ui_inspect":
                     response = {"status": "COMPLETED", "actor_id": "fixture-actor", "screenshot": {"mime_type": "image/png", "width": 1, "height": 1, "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1sAAAAASUVORK5CYII="}}
                 else:
@@ -134,6 +141,23 @@ class McpProtocolTest(unittest.TestCase):
                         self.assertEqual(len(executions), 1)
                         self.assertEqual(executions[0]["request_id"], "lost-response-1")
                         self.assertEqual(executions[0]["operation"], "pigmee.select_slot")
+                        acquire = dict(server_id="fixture-server", actor_id="fixture-actor",
+                                       request_id="acquire", auto_renew_seconds=30)
+                        reply = await session.call_tool("pigmee.acquire", {"request": acquire})
+                        self.assertFalse(reply.isError)
+                        self.assertNotIn("auto_renew_seconds", executions[-1])
+                        for _ in range(60):
+                            if beats:
+                                break
+                            await asyncio.sleep(.1)
+                        self.assertTrue(beats)
+                        self.assertEqual(beats[0]["sequence"], 1)
+                        self.assertNotIn("request_id", beats[0])
+                        self.assertEqual(beats[0]["session_id"], "acquired")
+                        release = dict(server_id="fixture-server", actor_id="fixture-actor", request_id="release",
+                                       session_id="acquired", generation="acquired")
+                        reply = await session.call_tool("pigmee.release", {"request": release})
+                        self.assertFalse(reply.isError)
             try:
                 asyncio.run(run())
             finally:
