@@ -6,6 +6,7 @@ from typing import Any
 from http.client import HTTPConnection, HTTPException
 from urllib.parse import urlsplit
 
+from contracts import request_model
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, ImageContent, TextContent
 
@@ -74,9 +75,56 @@ async def capabilities(offset: int = 0) -> dict[str, Any]:
     return await asyncio.to_thread(call_http, "capabilities", {"offset": offset})
 
 
+_renewals: dict[str, asyncio.Task] = {}
+RENEW_INTERVAL = 3.0
+
+
+async def renew(control: dict[str, Any], seconds: int) -> None:
+    deadline = asyncio.get_running_loop().time() + seconds
+    sequence = 0
+    while True:
+        await asyncio.sleep(RENEW_INTERVAL)
+        if asyncio.get_running_loop().time() >= deadline:
+            return
+        sequence += 1
+        response = await asyncio.to_thread(call_http, "pigmee.heartbeat", dict(control, sequence=sequence))
+        if response["status"] != "COMPLETED":
+            return
+
+
+def track_lease(operation: str, request: dict, response: dict, seconds: int) -> None:
+    session = request.get("session_id")
+    completed = response.get("status") == "COMPLETED"
+    if response.get("status") in {"STALE_SESSION", "MANUAL_CONTROL", "SOURCE_DISCONNECTED"} or (
+            completed and operation in {"pigmee.release", "pigmee.transfer_control"}):
+        if isinstance(session, str) and (task := _renewals.pop(session, None)):
+            task.cancel()
+    if (completed and operation in {"pigmee.acquire", "pigmee.transfer_control"} and seconds
+            and isinstance(response.get("session_id"), str) and isinstance(response.get("generation"), str)):
+        session = response["session_id"]
+        if session in _renewals:
+            return
+        control = {key: request[key] for key in ("world_id", "server_id", "actor_id") if key in request}
+        control.update(session_id=session, generation=response["generation"])
+        task = asyncio.create_task(renew(control, seconds))
+        _renewals[session] = task
+
+        def finished(done):
+            if _renewals.get(session) is done:
+                del _renewals[session]
+
+        task.add_done_callback(finished)
+
+
 def register(operation: str) -> None:
-    async def invoke(request: dict[str, Any]) -> dict[str, Any]:
-        return await asyncio.to_thread(call_http, operation, request)
+    schema = request_model(operation)
+
+    async def invoke(request: schema) -> dict[str, Any]:
+        payload = request.model_dump(exclude_unset=True)
+        seconds = payload.pop("auto_renew_seconds", 0) if operation in {"pigmee.acquire", "pigmee.transfer_control"} else 0
+        response = await asyncio.to_thread(call_http, operation, payload)
+        track_lease(operation, payload, response, seconds)
+        return response
     invoke.__name__ = operation.replace(".", "_")
     invoke.__doc__ = (f"Execute {operation} using the documented Pigmee JSON parameters. "
                       "For mutations retain request_id and server_id, and include the current "
@@ -90,9 +138,9 @@ for operation in OPERATIONS:
 
 
 @mcp.tool(name="pigmee.ui_inspect")
-async def ui_inspect(request: dict[str, Any]) -> CallToolResult:
+async def ui_inspect(request: request_model("pigmee.ui_inspect")) -> CallToolResult:
     """Inspect the current authorized client proxy menu; optionally capture a bounded PNG image."""
-    result = await asyncio.to_thread(call_http, "pigmee.ui_inspect", request)
+    result = await asyncio.to_thread(call_http, "pigmee.ui_inspect", request.model_dump(exclude_unset=True))
     image = result.pop("screenshot", None)
     content = [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
     if isinstance(image, dict) and image.get("mime_type") == "image/png" and isinstance(image.get("data"), str):

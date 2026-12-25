@@ -27,6 +27,32 @@ class McpProtocolTest(unittest.TestCase):
                 self.assertEqual(server.call_http("capabilities", {})["status"], "CREDENTIAL_REQUIRED")
             connection.assert_not_called()
 
+    def test_bounded_renewal_stops_at_takeover_or_release(self):
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parent.parent), *sys.path]):
+            import server
+
+        async def run():
+            lease = dict(status="COMPLETED", session_id="lease", generation="gen")
+            context = dict(actor_id="actor", server_id="server", world_id="world")
+            with patch.object(server, "RENEW_INTERVAL", 0.005), patch.object(server, "call_http") as send:
+                send.side_effect = [{"status": "COMPLETED"}, {"status": "STALE_SESSION"}]
+                server.track_lease("pigmee.acquire", context, lease, 0)
+                self.assertFalse(server._renewals)
+                server.track_lease("pigmee.acquire", context, lease, 2)
+                task = server._renewals["lease"]
+                server.track_lease("pigmee.acquire", context, lease, 2)
+                self.assertIs(task, server._renewals["lease"])
+                await asyncio.wait_for(task, 1)
+                self.assertEqual([c.args[1]["sequence"] for c in send.call_args_list], [1, 2])
+                self.assertTrue(all(c.args[0] == "pigmee.heartbeat" for c in send.call_args_list))
+                self.assertFalse(server._renewals)
+                server.track_lease("pigmee.acquire", context, lease, 2)
+                server.track_lease("pigmee.release", lease, {"status": "COMPLETED"}, 0)
+                await asyncio.sleep(.02)
+                self.assertEqual(send.call_count, 2)
+                self.assertFalse(server._renewals)
+        asyncio.run(run())
+
     def test_stdio_tools_preserve_request_identity(self):
         receipts = {}
         executions = []
@@ -76,6 +102,13 @@ class McpProtocolTest(unittest.TestCase):
                         self.assertEqual(initialized.serverInfo.name, "Pigmee Workstation")
                         tools = await session.list_tools()
                         self.assertIn("pigmee.capabilities", {tool.name for tool in tools.tools})
+                        schemas = {t.name: t.inputSchema for t in tools.tools}
+                        self.assertIn("auto_renew_seconds", json.dumps(schemas["pigmee.acquire"]))
+                        self.assertIn("summary", json.dumps(schemas["pigmee.list"]))
+                        self.assertIn("maximum", json.dumps(schemas["pigmee.select_slot"]))
+                        invalid = await session.call_tool("pigmee.select_slot", {"request": {"slot": 10}})
+                        self.assertTrue(invalid.isError)
+                        self.assertFalse(executions)
                         self.assertIn("ae2.encode_pattern", {tool.name for tool in tools.tools})
                         self.assertIn("pigmee.inspect", {tool.name for tool in tools.tools})
                         self.assertIn("pigmee.configure", {tool.name for tool in tools.tools})
