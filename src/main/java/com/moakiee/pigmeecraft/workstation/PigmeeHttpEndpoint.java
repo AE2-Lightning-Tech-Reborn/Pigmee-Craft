@@ -138,7 +138,7 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
                 try { req.addProperty("offset", Integer.parseInt(query.get("offset"))); }
                 catch (NumberFormatException bad) { reply(exchange, 400, PigmeeCommandDispatcher.result("INVALID_REQUEST")); return; }
             }
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 1 && parts[0].equals("actors")) {
@@ -146,7 +146,20 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             var req = new JsonObject();
             req.addProperty("protocol_version", 1);
             req.addProperty("operation", "pigmee.list");
-            dispatchAsync(exchange, source, req, true);
+            try {
+                if (query.containsKey("offset")) req.addProperty("offset", Integer.parseInt(query.get("offset")));
+                if (query.containsKey("limit")) req.addProperty("limit", Integer.parseInt(query.get("limit")));
+                if (query.containsKey("state")) req.addProperty("state", query.get("state"));
+                if (query.containsKey("summary")) {
+                    String value = query.get("summary");
+                    if (!value.equals("true") && !value.equals("false")) throw new IllegalArgumentException();
+                    req.addProperty("summary", Boolean.parseBoolean(value));
+                }
+            } catch (IllegalArgumentException bad) {
+                reply(exchange, 400, PigmeeCommandDispatcher.result("INVALID_REQUEST"));
+                return;
+            }
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 2 && parts[0].equals("actors")) {
@@ -155,7 +168,7 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             req.addProperty("protocol_version", 1);
             req.addProperty("operation", "pigmee.status");
             req.addProperty("actor_id", parts[1]);
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 3 && parts[0].equals("actors") && parts[2].equals("sessions")) {
@@ -165,7 +178,7 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             if (!bindField(req, "actor_id", parts[1])) { reply(exchange, 400, PigmeeCommandDispatcher.result("INVALID_REQUEST")); return; }
             if (!req.has("protocol_version")) req.addProperty("protocol_version", 1);
             req.addProperty("operation", req.has("previous_controller_id") ? "pigmee.transfer_control" : "pigmee.acquire");
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 2 && parts[0].equals("sessions")) {
@@ -179,7 +192,7 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             if (!req.has("generation")) req.addProperty("generation", parts[1]);
             if (!req.has("protocol_version")) req.addProperty("protocol_version", 1);
             req.addProperty("operation", "pigmee.release");
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 3 && parts[0].equals("actors") && parts[2].equals("commands")) {
@@ -188,7 +201,7 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             if (req == null) return;
             if (!req.has("operation") || !bindField(req, "actor_id", parts[1])) { reply(exchange, 400, PigmeeCommandDispatcher.result("INVALID_REQUEST")); return; }
             if (!req.has("protocol_version")) req.addProperty("protocol_version", 1);
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 2 && parts[0].equals("requests")) {
@@ -198,7 +211,7 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             req.addProperty("operation", "pigmee.receipt");
             req.addProperty("original_request_id", parts[1]);
             if (query.containsKey("server_id")) req.addProperty("server_id", query.get("server_id"));
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 2 && parts[0].equals("tasks")) {
@@ -208,7 +221,7 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             req.addProperty("operation", "pigmee.task_status");
             req.addProperty("task_id", parts[1]);
             if (query.containsKey("actor_id")) req.addProperty("actor_id", query.get("actor_id"));
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         if (parts.length == 3 && parts[0].equals("tasks") && parts[2].equals("cancel")) {
@@ -228,10 +241,19 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
             } else {
                 req.addProperty("operation", "pigmee.cancel");
             }
-            dispatchAsync(exchange, source, req, true);
+            dispatchRest(exchange, source, req, query);
             return;
         }
         reply(exchange, 404, PigmeeCommandDispatcher.result("NOT_FOUND"));
+    }
+
+    private void dispatchRest(HttpExchange exchange, PigmeeCommandSource source, JsonObject request,
+            Map<String, String> query) throws IOException {
+        if (query.containsKey("world_id") && !bindField(request, "world_id", query.get("world_id"))) {
+            reply(exchange, 400, PigmeeCommandDispatcher.result("INVALID_REQUEST"));
+            return;
+        }
+        dispatchAsync(exchange, source, request, true);
     }
 
     private void handleEvents(HttpExchange exchange, PigmeeCommandSource source, Map<String, String> query) throws IOException {

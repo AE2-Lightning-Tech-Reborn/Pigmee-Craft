@@ -17,5 +17,11 @@ public record PigmeeCommandSource(UUID owner, UUID controller, String path, Set<
     static PigmeeCommandSource internal(UUID owner) { return new PigmeeCommandSource(owner, owner, "internal", Set.of(), Set.of(), true, () -> true); }
     static UUID clientController(Object connection) { synchronized (CLIENT_CONTROLLERS) { return CLIENT_CONTROLLERS.computeIfAbsent(connection, ignored -> UUID.randomUUID()); } }
     public boolean permits(UUID actor, String operation) { return (actor == null || actors.isEmpty() || actors.contains(actor)) && (operations.isEmpty() || operations.contains(operation)); }
-    UUID windowKey() { return path.equals("internal") ? owner : UUID.nameUUIDFromBytes((owner + ":" + controller).getBytes(StandardCharsets.UTF_8)); }
+    static UUID clientKey(UUID owner, UUID controller) {
+        return UUID.nameUUIDFromBytes(("client:" + owner + ":" + controller).getBytes(StandardCharsets.UTF_8));
+    }
+    UUID windowKey() {
+        if (path.equals("client")) return clientKey(owner, controller);
+        return path.equals("internal") ? owner : UUID.nameUUIDFromBytes((owner + ":" + controller).getBytes(StandardCharsets.UTF_8));
+    }
 }

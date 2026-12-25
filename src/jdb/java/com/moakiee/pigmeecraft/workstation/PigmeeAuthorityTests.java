@@ -95,4 +95,41 @@ public final class PigmeeAuthorityTests {
         var command = f.request("pigmee.acquire", null); f.expect(f.commands.execute(f.a, command), "STALE_SERVER");
         f.manager.deactivate(other.getUUID()); f.finish();
     }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void clientDisconnectRetiresWindowAndSequencedHeartbeatDoesNotFillIt(GameTestHelper h) {
+        var f = new Fixture(h);
+        f.commands.revoke(f.actor.getUUID());
+        f.commands.openClient(f.b);
+        var caps = f.commands.execute(f.b, f.request("capabilities", null));
+        var request = f.request("pigmee.acquire", null);
+        request.add("server_id", caps.get("server_id"));
+        var lease = f.commands.execute(f.b, request);
+        f.expect(lease, "COMPLETED");
+        var heartbeat = f.request("pigmee.heartbeat", lease);
+        heartbeat.add("server_id", caps.get("server_id"));
+        heartbeat.remove("request_id");
+        for (int i = 1; i <= 1050; i++) {
+            heartbeat.addProperty("sequence", i);
+            f.expect(f.commands.execute(f.b, heartbeat), "COMPLETED");
+        }
+        f.expect(f.commands.execute(f.b, heartbeat), "STALE_SEQUENCE");
+        var menu = f.request("pigmee.menu", lease);
+        menu.remove("request_id"); menu.remove("server_id");
+        f.expect(f.commands.execute(f.b, menu), "COMPLETED");
+        var after = f.commands.execute(f.b, f.request("capabilities", null));
+        h.assertTrue(after.get("receipts_remaining").getAsInt() == 1023, "only acquisition consumes a receipt");
+        f.commands.disconnectClient(f.owner, f.b.controller());
+        h.assertTrue(!f.commands.controlsActor(f.actor.getUUID()), "logout revokes the client lease");
+        var next = new PigmeeCommandSource(f.owner, UUID.randomUUID(), "client", Set.of(), Set.of(), false, () -> true);
+        f.commands.openClient(next);
+        f.expect(f.commands.execute(next, request), "STALE_SERVER");
+        var receipt = f.request("pigmee.receipt", null);
+        receipt.remove("server_id");
+        receipt.add("original_request_id", request.get("request_id"));
+        f.expect(f.commands.execute(next, receipt), "REQUEST_UNKNOWN");
+        request.add("server_id", f.commands.execute(next, f.request("capabilities", null)).get("server_id"));
+        f.expect(f.commands.execute(next, request), "COMPLETED");
+        f.finish();
+    }
 }

@@ -25,6 +25,7 @@ public record PigmeeCommandPacket(UUID correlation, String json) implements Cust
                     && owner.server.getPlayerList().getPlayer(owner.getUUID()) == owner && owner.connection.isAcceptingMessages();
             var controller = PigmeeCommandSource.clientController(owner.connection);
             var source = new PigmeeCommandSource(owner.getUUID(), controller, "client", java.util.Set.of(), java.util.Set.of(), false, connected);
+            manager.commands().openClient(source);
             manager.commandQueue().submit(source, request, connected)
                     .thenAccept(response -> { if (owner.server.isSameThread() && owner.server.isRunning() && owner.connection.isAcceptingMessages()) context.reply(new PigmeeCommandReplyPacket(packet.correlation, response.toString())); });
         });

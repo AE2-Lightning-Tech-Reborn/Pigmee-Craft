@@ -28,7 +28,15 @@ final class PigmeeOperationDescriptions {
         field(parameters, "server_id", "string", "current_server_window_uuid");
         field(parameters, "request_id", "string", "unique_within_owner_window; 1..256 characters");
         field(parameters, "session_id", "string", "current_control_uuid"); field(parameters, "generation", "string", "current_control_uuid");
-        if (operation.startsWith("pigmee.ui_")) {
+        if (operation.equals("pigmee.list")) {
+            parameters.remove("actor_id");
+            field(parameters, "offset", "integer", "0..4096");
+            field(parameters, "limit", "integer", "1..16");
+            field(parameters, "summary", "boolean", "true|false");
+            field(parameters, "state", "string", "ACTIVE|DORMANT|CARRIED|DEAD|QUARANTINED");
+        } else if (operation.equals("pigmee.heartbeat")) {
+            field(parameters, "sequence", "integer", "1..2147483647; strictly increasing per session instead of request_id");
+        } else if (operation.startsWith("pigmee.ui_")) {
             result.addProperty("execution", "client_thread"); result.addProperty("permission", "current_manual_proxy_menu");
             parameters.remove("server_id"); parameters.remove("generation"); result.addProperty("control_kind", "manual");
             field(parameters, "client_id", "string", "current_client_connection_uuid; ui_action"); field(parameters, "menu_id", "string", "current_manual_menu_uuid"); field(parameters, "revision", "integer", "current_native_menu_revision"); field(parameters, "layout_revision", "integer", "current_client_layout_revision");
@@ -44,7 +52,7 @@ final class PigmeeOperationDescriptions {
         } else if (operation.equals("pigmee.select_slot")) field(parameters, "slot", "integer", "0..8");
         else if (operation.equals("pigmee.input") || operation.equals("pigmee.interact")) {
             field(parameters, "yaw", "number", "-360..360"); field(parameters, "pitch", "number", "-90..90");
-            field(parameters, operation.equals("pigmee.input") ? "flags" : "action", "integer", operation.equals("pigmee.input") ? "0..127" : "1..11");
+            field(parameters, operation.equals("pigmee.input") ? "flags" : "action", "integer", operation.equals("pigmee.input") ? "0..127; forward=1 back=2 left=4 right=8 jump=16 sneak=32 sprint=64" : "1|2|3|4|5|6|9|10|11");
             field(parameters, "sneaking", "boolean", "true|false");
             if (operation.equals("pigmee.interact")) {
                 field(parameters, "kind", "string", "block|ae2_part|entity; optional explicit target instead of action/yaw/pitch"); field(parameters, "dimension", "string", "resource_location"); coordinates(parameters);

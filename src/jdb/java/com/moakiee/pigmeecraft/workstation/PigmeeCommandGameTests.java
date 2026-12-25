@@ -88,7 +88,18 @@ public final class PigmeeCommandGameTests {
         var invalid = controlled(dispatcher, "pigmee.select_slot", actor.getUUID(), lease); invalid.addProperty("slot", 1.5);
         h.assertTrue(status(dispatcher.execute(owner, invalid)).equals("INVALID_REQUEST") && actor.getInventory().selected == 0, "fractional slot rejected");
         for (int i = 0; i < 1022; i++) dispatcher.execute(owner, controlled(dispatcher, "pigmee.heartbeat", actor.getUUID(), lease));
-        h.assertTrue(status(dispatcher.execute(owner, controlled(dispatcher, "pigmee.stop", actor.getUUID(), lease))).equals("QUEUE_FULL"), "ledger full refuses new writes without evicting receipts");
+        var blocked = controlled(dispatcher, "pigmee.select_slot", actor.getUUID(), lease);
+        blocked.addProperty("slot", 2);
+        h.assertTrue(status(dispatcher.execute(owner, blocked)).equals("QUEUE_FULL"), "full window refuses ordinary writes");
+        h.assertTrue(status(dispatcher.execute(owner, controlled(dispatcher, "pigmee.stop", actor.getUUID(), lease))).equals("COMPLETED"), "stop uses the reserve");
+        var release = controlled(dispatcher, "pigmee.release", actor.getUUID(), lease);
+        var released = dispatcher.execute(owner, release);
+        h.assertTrue(status(released).equals("COMPLETED") && released.equals(dispatcher.execute(owner, release)), "release remains idempotent at capacity");
+        var other = UUID.randomUUID();
+        var otherBody = actor(h, other, 26432);
+        h.assertTrue(status(dispatcher.execute(other, request(dispatcher, "pigmee.acquire", otherBody.getUUID()))).equals("COMPLETED"), "another owner has a separate window");
+        dispatcher.revoke(otherBody.getUUID());
+        manager.deactivate(otherBody.getUUID());
         h.assertTrue(dispatcher.execute(owner, request(dispatcher, "pigmee.status", actor.getUUID())).get("state") != null, "status remains queryable at capacity");
         var rotate = request(dispatcher, "pigmee.new_window", null); var rotated = dispatcher.execute(owner, rotate);
         h.assertTrue(status(rotated).equals("COMPLETED") && !rotated.get("server_id").getAsString().equals(dispatcher.epoch().toString()), "owner can open a new bounded ledger window");
@@ -163,5 +174,43 @@ public final class PigmeeCommandGameTests {
             int diamonds = 0; for (int i = 0; i < 36; i++) if (actor.getInventory().getItem(i).is(Items.DIAMOND)) diamonds += actor.getInventory().getItem(i).getCount();
             h.assertTrue(diamonds == 11 && chest.getItem(0).isEmpty(), "cursor returns once to actor inventory"); manager.deactivate(actor.getUUID()); h.succeed();
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void actorPagesFilterBeforeCountingAndRemainBounded(GameTestHelper h) {
+        var manager = PigmeeWorkstationRuntime.manager(h.getLevel().getServer());
+        var dispatcher = manager.commands();
+        var owner = UUID.randomUUID();
+        var body = actor(h, owner, 26480);
+        var ids = new java.util.HashSet<UUID>();
+        var data = body.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        for (int i = 0; i < 64; i++) {
+            var id = UUID.randomUUID();
+            ids.add(id);
+            var copy = data.copy();
+            copy.putUUID("UUID", id);
+            manager.store.records.put(id, new PigmeeActorStore.Record(id, owner, PigmeeVariant.NORMAL, PigmeeActorStore.State.DORMANT, copy));
+        }
+        try {
+            var list = request(dispatcher, "pigmee.list", null);
+            list.addProperty("state", "DORMANT");
+            var found = new java.util.HashSet<UUID>();
+            for (int i = 0; i < 4; i++) {
+                var page = dispatcher.execute(owner, list);
+                h.assertTrue(status(page).equals("COMPLETED") && page.get("total").getAsInt() == 64, "filtered page");
+                for (var row : page.getAsJsonArray("actors")) found.add(UUID.fromString(row.getAsJsonObject().get("actor_id").getAsString()));
+                h.assertTrue(page.has("next_offset") == (i < 3), "last page has no cursor");
+                if (page.has("next_offset")) list.add("offset", page.get("next_offset"));
+            }
+            h.assertTrue(found.equals(ids), "64 unique identities listed");
+            list.addProperty("summary", true);
+            list.addProperty("limit", 1);
+            var small = dispatcher.execute(owner, list).getAsJsonArray("actors");
+            h.assertTrue(small.size() == 1 && !small.get(0).getAsJsonObject().has("abilities"), "summary omits details");
+        } finally {
+            ids.forEach(manager.store.records::remove);
+            manager.deactivate(body.getUUID());
+        }
+        h.succeed();
     }
 }

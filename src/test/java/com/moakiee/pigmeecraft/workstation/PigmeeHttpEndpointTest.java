@@ -52,6 +52,7 @@ class PigmeeHttpEndpointTest {
             String op = request.get("operation").getAsString();
             var result = new JsonObject();
             result.addProperty("echo_operation", op);
+            result.add("request", request);
             if (request.has("actor_id")) result.add("echo_actor", request.get("actor_id"));
             if (request.has("session_id")) result.add("echo_session", request.get("session_id"));
             if (request.has("task_id")) result.add("echo_task", request.get("task_id"));
@@ -70,6 +71,14 @@ class PigmeeHttpEndpointTest {
             assertEquals(200, actors.statusCode());
             assertEquals("pigmee.list", PigmeeHttpEndpoint.parse(actors.body()).get("echo_operation").getAsString());
 
+            var page = client.send(get(URI.create(base + "/actors?offset=16&limit=4&state=DORMANT&summary=true&world_id=test"), token), HttpResponse.BodyHandlers.ofString());
+            var query = PigmeeHttpEndpoint.parse(page.body()).getAsJsonObject("request");
+            assertEquals(16, query.get("offset").getAsInt());
+            assertEquals(4, query.get("limit").getAsInt());
+            assertEquals("DORMANT", query.get("state").getAsString());
+            assertTrue(query.get("summary").getAsBoolean());
+            assertEquals("test", query.get("world_id").getAsString());
+            assertEquals(400, client.send(get(URI.create(base + "/actors?summary=oops"), token), HttpResponse.BodyHandlers.ofString()).statusCode());
             var status = client.send(get(URI.create(base + "/actors/" + actor), token), HttpResponse.BodyHandlers.ofString());
             assertEquals(200, status.statusCode());
             assertEquals(actor.toString(), PigmeeHttpEndpoint.parse(status.body()).get("echo_actor").getAsString());

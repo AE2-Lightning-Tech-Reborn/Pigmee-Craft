@@ -101,7 +101,12 @@ public final class PigmeeWorkstationRuntime {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             var manager = MANAGERS.get(player.server);
-            if (manager != null) manager.controls().releaseOwner(player);
+            if (manager != null) {
+                manager.controls().releaseOwner(player);
+                if (!player.isFakePlayer() && player.connection != null) {
+                    manager.commands().disconnectClient(player.getUUID(), PigmeeCommandSource.clientController(player.connection));
+                }
+            }
         }
     }
 
