@@ -91,7 +91,9 @@
 
 工作站默认开启。放置猪咪玩偶，用猪咪核心右键激活，再右键未绑定的猪咪遥控器打开「工作站总览」。选中猪咪即可绑定、接管或停驻。每只猪咪都有独立的背包、装备和生命值，可在同维度 1024 格内或跨维度接管。安装 GuideME 后可在《猪咪工艺手册》中查看配方和操作说明。
 
-AI 网关默认关闭，可按需单独启用。详见[工作站操作与配置](docs/remote-workstation.md)、[AI 与 MCP 接入](tools/pigmee-mcp/README.md)和[验证记录](docs/workstation-validation.md)。
+AI 网关默认关闭。启用后可通过 HTTP 或 MCP 查询、操作自己的猪咪。使用 Python 3.10+，在 `tools/pigmee-mcp` 运行 `python setup_mcp.py` 安装，运行 `python setup_mcp.py --check` 检查连接。使用客户端网关时两条命令都加 `--client`。构建生成的独立适配器位于 `build/distributions/`。
+
+详见[工作站操作与配置](docs/remote-workstation.md)、[AI 与 MCP 接入](tools/pigmee-mcp/README.md)和[验证记录](docs/workstation-validation.md)。
 
 ## 可选模组联动
 

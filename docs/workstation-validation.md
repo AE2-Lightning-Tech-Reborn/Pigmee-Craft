@@ -973,6 +973,29 @@ Curios 读取原生可见开关和活动槽，外观槽覆盖功能槽用于显�
 
 2026-12-12 验证：完整构建与 **60/60 JUnit** 通过；默认关闭态核心 `runGameTestServer` **50/50** 通过（1,458 条配方，零工作站注册／零 Mixin）；`core-state`、`ae2-state`、`lt-state` 三环境 GameTest（3/3，含新增 `overviewSnapshotActionsAndOwnerIsolation`）全部通过；真实客户端 `core-vanilla-state` 探针通过并实拍校验 `pigmee-overview.png` 粉色储罐风布局无重叠无裁切。发布包 `build/libs/pigmee-craft-1.0.0-alpha.11.jar` 大小为 1,734,431 字节（455 个生产类，SHA-256 `88ba6d85b377e7a0a33893fdff5f968a66c207369a8d4385c07ca438d8437205`，不含测试探针及本地约定文件）。
 
+## 第六十八阶段　控制者回执隔离、事件同步与 MCP 接入
+
+2026-12-25 在 Minecraft 1.21.1、NeoForge 21.1.220 和 Java 21 下验证。配置默认值以当前 [使用说明](remote-workstation.md) 为准。
+
+| 入口 | 结果 | 核对内容 |
+| --- | --- | --- |
+| Gradle 构建和 JUnit | 62/62 | 网关配置、REST 查询参数与路径绑定、SSE 世界校验及订阅限制 |
+| 本体 GameTest | 28/28 | commands 7、authority 6、observation 4、gateway 5、mcp 1、state 5。涵盖回执写满后停止与释放、所有者隔离、1050 次顺序心跳、重连拒绝旧请求、64 只停驻猪咪分页 |
+| 联动环境 GameTest | 8/8 | AE2 19.2.17 和 LT 2.1.4-alpha.2 各通过 4 项 observation，覆盖操作发现与分页 |
+| 真实客户端 | 2/2 | gateway 核对客户端事件回放、服务端重查、手动接管。ui 核对截图、拖动、128 条回执用尽后更新 client_id 并拒绝旧操作 |
+| MCP 协议 | 3/3 | Python 3.14、MCP SDK 1.30.0。验证工具参数、重复请求、后台续约、失去控制时停止及无效配置 |
+| 新建 Python 环境 | 通过 | 安装脚本生成配置，诊断枚举 50 个工具。临时游戏世界中验证 HTTP 只读列表、指定猪咪等待与释放，以及 MCP 观察、查询配方、等待、操作去重和回执 |
+
+从仓库根目录运行以下命令。游戏探针优先使用 `PIGMEE_MCP_PYTHON` 指定的解释器，其次使用适配器的 `.venv`，最后兼容 `build/pigmee-mcp-env`。
+
+```powershell
+python tools/pigmee-mcp/setup_mcp.py
+./tools/pigmee-mcp/.venv/Scripts/python.exe -m unittest discover -s tools/pigmee-mcp/tests -v
+./scripts/verify-pigmee-workstation.ps1 -JavaHome $env:JAVA_HOME -LightningTechJar $lt -ThunderboltJar $tb -Modes core -Suites commands,authority,observation,gateway,mcp,state -Build
+```
+
+其中 `$lt`、`$tb` 为下文列出的本地依赖路径。构建生成的独立 ZIP 位于 `build/distributions/`，可通过 `pigmeeMcpZip` 任务单独生成。
+
 ## 运行方法
 
 使用 Java 21 和仓库 wrapper。未发布的开发依赖可用 `-PlightningTechJar=<对应 NeoForge jar>`、`-PthunderboltJar=<对应 NeoForge jar>` 指定本地构建。测试客户端默认最大堆为 1536 MiB，启用铁砧工艺时为 3 GiB；直接调用 Gradle 可用 `-PpigmeeClientHeap=<堆大小>` 调整。每组测试使用新的存档目录：

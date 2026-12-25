@@ -2,7 +2,18 @@
 
 适用 Minecraft 1.21.1 / NeoForge 21.1.220。MCP 适配器使用官方 Python SDK 的 stdio 传输，把工具调用转交给已配置的猪咪 HTTP 网关。服务端和客户端入口共用世界中的作业账本。工作站开关和游戏操作见 [使用说明](../../docs/remote-workstation.md)。
 
-## 启动
+## 快速接入
+
+准备 Python 3.10 或更高版本。从 [工作站分支](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/tree/feat/pigmee-workstation/tools/pigmee-mcp) 获取完整适配器目录，或解压与模组配套的 `pigmee-mcp-1.21.1-版本号.zip`。下文命令均在 `tools/pigmee-mcp` 目录运行。
+
+1. 激活一只猪咪，按下文配置一个网关。
+2. 使用服务端入口运行 `python setup_mcp.py`，使用客户端入口运行 `python setup_mcp.py --client`。
+3. 服务端启动或客户端进入世界后，加上 `--check` 运行同一命令，确认 MCP 可用并核对授权数量。
+4. 把安装时生成的配置填入 AI 客户端。首次调用先查能力与列表，确认身份后再申请控制。
+
+只使用 HTTP 时，可跳过 MCP 安装，直接阅读 [REST 示例](#直接使用-http)。
+
+## 选择网关
 
 工作站默认开启，两个 AI 网关默认关闭。只需选择一个入口。用本机游戏账号连接或操作遥控菜单，选客户端网关。要在服务器上单独限定玩家、猪咪和操作权限，选服务端网关。MCP 适配器和所选网关必须在同一台电脑上运行。
 
@@ -25,7 +36,7 @@ credentialsFile = "pigmeecraft-workstation-credentials.json"
 {"owners":[{"owner_id":"玩家的完整 UUID","token":"替换为本机生成的密钥","operations":["pigmee.list","pigmee.status"]}]}
 ```
 
-这个示例仅授权列表和状态查询。使用玩家在当前存档中的 UUID，可由管理员用 `/pigmee_workstation list` 查看 `owner=` 字段。需要 AI 操作时，为 `operations` 增加对应操作及 `pigmee.acquire`、`pigmee.heartbeat`、`pigmee.release` 和 `pigmee.receipt`。保存后重启服务端。单人游戏重新进入存档即可重启内置服务端。
+这个示例仅授权列表和状态查询。使用玩家在当前存档中的 UUID，可由管理员用 `/pigmee_workstation list` 查看 `owner=` 字段。需要 AI 操作时，为 `operations` 增加对应操作及 `pigmee.acquire`、`pigmee.heartbeat`、`pigmee.release` 和 `pigmee.receipt`。长期作业还需要 `pigmee.new_window`。保存后重启服务端。单人游戏重新进入存档即可重启内置服务端。
 
 客户端在 `config/pigmeecraft-client.toml` 的 `[workstation.api]` 启用（默认端口 `8766`）：
 
@@ -40,30 +51,46 @@ tokenFile = "pigmeecraft-workstation-client-token.txt"
 
 ### 方式二：JVM 参数与环境变量覆盖（用于脚本与自动化测试）
 
-- 服务端：`-Dpigmeecraft.pigmeeServerHttp=true`、`-Dpigmeecraft.pigmeeServerHttpPort=8765` 与环境变量 `PIGMEE_HTTP_CREDENTIALS`（优先级高于配置文件）。
+- 服务端：`-Dpigmeecraft.pigmeeServerHttp=true`、`-Dpigmeecraft.pigmeeServerHttpPort=8765` 与环境变量 `PIGMEE_HTTP_CREDENTIALS`（填写凭据 JSON 文件的绝对路径，优先级高于配置文件）。
 - 客户端：`-Dpigmeecraft.pigmeeClientHttp=true`、`-Dpigmeecraft.pigmeeClientHttpPort=8766` 与环境变量 `PIGMEE_CLIENT_HTTP_TOKEN`（优先级高于 token 文件）。
 
 每个服务端凭据只能访问对应玩家拥有的猪咪。可添加 `controller_id` 指定唯一控制者、`actor_ids` 限定猪咪 UUID、`operations` 限定操作；省略两个范围字段时允许该所有者的全部猪咪及已实现操作，显式空数组会被拒绝。默认根据凭据生成控制者 ID。端口冲突、凭据缺失或格式无效时，网关会停用并在日志中提示，游戏继续运行。
 
 服务端 API 默认要求所有者在线。无人在线作业需同时开启服务端配置 `workstation.allowOfflineTasks`，并为该凭据设置 `allow_offline: true`。离线读取授权状态仍可用；作业继续受租约、预算和停驻规则控制。HTTP 连接关闭保留已经完成的游戏结果，游戏客户端断线则撤销该连接的租约。客户端入口以当前游戏连接的真人身份发往服务端；离开世界或换服后，旧传输请求失效。
 
+管理员请注意，`serverHttpEnabled` 只控制服务端 HTTP 监听。工作站开启后，在线玩家仍可自选客户端入口操作自己名下的猪咪。服务端凭据的 `actor_ids` 和 `operations` 仅适用于对应凭据。
+
 ## 启动并验证 MCP
 
-在 `tools/pigmee-mcp` 目录运行以下命令。示例使用 Windows PowerShell。
+安装脚本在当前适配器目录创建 `.venv`。它会打印当前电脑的绝对路径和两份配置模板。选用其中一份，将 `REPLACE_WITH_LOCAL_TOKEN` 替换为本地密钥。配置只写到个人客户端设置，避免随项目共享。移动适配器后请重新安装并更新路径。
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+| 入口 | 安装并生成模板 | 只读检查 |
+| --- | --- | --- |
+| 服务端 8765 | `python setup_mcp.py` | `python setup_mcp.py --check` |
+| 客户端 8766 | `python setup_mcp.py --client` | `python setup_mcp.py --client --check` |
+
+自定义端口时给两条命令都加上 `--port 端口号`。只重新打印模板可用 `--config`。检查时优先读取 `PIGMEE_GATEWAY_TOKEN`，否则在终端隐藏输入。检查会启动真实 stdio 进程，列出工具，查询能力，并在获得列表权限时显示猪咪数量。
+
+- 采用 `mcpServers` 的 JSON 配置（如 Claude Desktop、Cursor）使用脚本第一段输出。已有其他服务时只合并 `pigmee` 项。
+- 采用 `[mcp_servers.pigmee]` 的 TOML 配置（如 Codex）使用第二段输出。已存在同名表时更新原表。
+- 手动配置时，命令填写虚拟环境 Python 的绝对路径，参数为 `server.py` 的绝对路径，设置 `PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command` 和 `PIGMEE_GATEWAY_TOKEN`。客户端端口改为 `8766`。
+
+重新加载 MCP 服务后，按下表调用。所有 ID 都从当前网关的实际返回值取得。每次新操作使用新的 `request_id`，重试保留原参数。示例中的 `S`、`A`、`L`、`G`、`T` 分别替换为 `server_id`、`actor_id`、`session_id`、`generation`、`task_id`。
+
+| 工具 | MCP 参数 | 核对结果 |
+| --- | --- | --- |
+| `pigmee.capabilities` | `{}` | `COMPLETED`、入口类型、可用操作与 S |
+| `pigmee.list` | `{"request":{"summary":true}}` | 选择空闲的 A，有 `next_offset` 时继续翻页 |
+| `pigmee.acquire` | `{"request":{"server_id":"S","request_id":"demo-1","actor_id":"A","auto_renew_seconds":60}}` | 获得 L、G |
+| `pigmee.wait` | `{"request":{"server_id":"S","request_id":"demo-2","actor_id":"A","session_id":"L","generation":"G","ticks":5}}` | `ACCEPTED` 与 T |
+| `pigmee.task_status` | `{"request":{"actor_id":"A","task_id":"T"}}` | `RUNNING` 时稍后再查，直至终态 |
+| `pigmee.release` | `{"request":{"server_id":"S","request_id":"demo-3","actor_id":"A","session_id":"L","generation":"G"}}` | 释放租约，结束本次作业 |
+
+以上等待示例需要为服务端凭据设置以下操作。列表与状态的只读示例只能完成前两步。
+
+```json
+["pigmee.list","pigmee.status","pigmee.acquire","pigmee.wait","pigmee.task_status","pigmee.heartbeat","pigmee.release","pigmee.receipt","pigmee.new_window"]
 ```
-
-在 AI 客户端添加 stdio 类型的 MCP 服务，将命令设为虚拟环境中 Python 的绝对路径，参数设为 `server.py` 的绝对路径。给该进程设置以下环境变量。
-
-```text
-PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
-PIGMEE_GATEWAY_TOKEN=对应入口的凭据
-```
-
-使用客户端入口时，将端口改为 `8766` 并重新进入世界。先调用 `pigmee.capabilities`，确认 `status` 为 `COMPLETED`，再用 `{"request":{}}` 调用 `pigmee.list`。若列表为空，检查当前世界的玩家 UUID 和授权范围。若收到 `UNAUTHORIZED`，核对入口和密钥。遇到 `RESPONSE_UNKNOWN`，先核对网关监听日志和原请求回执。
 
 在工作站总览中点击「终止 AI」可释放当前控制。要关闭后续接入，关闭对应的 HTTP 开关并重启服务端或重新进入世界。
 
@@ -71,11 +98,11 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 
 ### 客户端辅助菜单
 
-操作者使用遥控器接管猪咪并打开其菜单后，可从客户端入口调用 `pigmee.ui_inspect`，提交 `actor_id`。结果包含当前连接 `client_id`、手动会话 `session_id`、`menu_id`、服务端 `revision`、客户端 `layout_revision`、可见槽位和坐标、搜索框及分页按钮。`screenshot: true` 在实际界面绘制后捕获 PNG，最长边不超过 320、图片不超过 64 KiB；MCP 返回标准 image 内容和结构化界面状态。
+操作者使用遥控器接管猪咪并打开其菜单后，可从客户端入口调用 `pigmee.ui_inspect`，提交 `actor_id`。结果包含当前客户端回执窗口 `client_id`、手动会话 `session_id`、`menu_id`、服务端 `revision`、客户端 `layout_revision`、可见槽位和坐标、搜索框及分页按钮。`screenshot: true` 在实际界面绘制后捕获 PNG，最长边不超过 320、图片不超过 64 KiB；MCP 返回标准 image 内容和结构化界面状态。
 
 `pigmee.ui_action` 使用上述五个身份／版本字段、`actor_id` 和唯一 `request_id`。`kind: click` 指定可见 `slot` 或 GUI 坐标、原生 `button` 和可选 `click_type`；支持 PICKUP、QUICK_MOVE、SWAP、CLONE、THROW，资源与创造权限由服务端验证。`kind: drag` 提交 1–16 个唯一可见槽位和左／右键 0／1，按原生开始、选槽、结束序列操作，每步等待服务端确认，返回实际 `completed_clicks`。`kind: input` 的 `text` 写入搜索框，最多 128 字符；`kind: button` 使用 `previous_page`／`next_page`；`kind: key` 支持 `escape`／`page_up`／`page_down`。
 
-每次动作后读取新版本。分页、搜索或窗口尺寸变化会更新布局版本；菜单重开和游戏连接变化会更换身份。每连接保留最多 128 个辅助动作回执，相同请求返回原结果；未知结果不重新点击，换连接清空本地回执。接口操作当前猪咪代理菜单，第三方专用 GUI 按钮需要对应适配。服务端入口返回 `CLIENT_REQUIRED`，客户端没有相应遥控菜单时返回 `UI_UNAVAILABLE`。
+每次动作后读取新版本。分页、搜索或窗口尺寸变化会更新布局版本；菜单重开和游戏连接变化会更换身份。每个菜单回执窗口保留 128 个辅助动作回执，相同请求返回原结果。通过 `ui_receipts_remaining` 查看剩余额度。额度用完且动作全部结束后，下一次 `pigmee.ui_inspect` 会自动更换 `client_id` 并清空旧回执。先核对未确认的点击，再读新窗口。旧 ID 返回 `SOURCE_DISCONNECTED`。接口操作当前猪咪代理菜单，第三方专用 GUI 按钮需要对应适配。服务端入口返回 `CLIENT_REQUIRED`，客户端没有相应遥控菜单时返回 `UI_UNAVAILABLE`。
 
 ## 请求与控制
 
@@ -98,7 +125,11 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 }
 ```
 
-上例用于 `pigmee.select_slot`。同一所有者使用同一请求 ID 和相同内容重试会得到原回执；改变内容返回 `REQUEST_CONFLICT`。旧服务端或账本窗口 ID 返回 `STALE_SERVER`。账本最多保留 1024 个修改回执，额度耗尽返回 `QUEUE_FULL`，状态查询仍可用。可用 `pigmee.new_window` 结束自己的 AI 控制、清理自己的旧回执并取得新窗口 ID，继续后续作业。
+上例用于 `pigmee.select_slot`。同一所有者使用同一请求 ID 和相同内容重试会得到原回执；改变内容返回 `REQUEST_CONFLICT`。旧服务端或账本窗口 ID 返回 `STALE_SERVER`。每个控制者有 1024 条普通修改回执，能力查询返回 `receipts_remaining`。额度耗尽时返回 `QUEUE_FULL` 和 `reason: receipt_capacity`。停止、取消和释放控制有预留额度，菜单和状态查询不占回执。客户端退出服务器会回收其窗口，重连后需重新发现能力。可用 `pigmee.new_window` 结束自己的 AI 控制、清理自己的旧回执并取得新窗口 ID，继续后续作业。
+
+MCP 申请或转移租约时可选 `auto_renew_seconds: 0..600`，默认 0。启用时适配器每 3 秒按会话序号续约一次，在指定时限、失败、释放或失去控制时停止，不自动重新申请。到达时限后仍需主动释放租约，或等待租约到期。自动续约期间避免同时手动发送顺序心跳。
+
+直接使用 HTTP 时，`pigmee.heartbeat` 可使用普通 `request_id` 获取回执，也可省略 `request_id`，传入租约内严格递增的整数 `sequence`（1–2147483647）。顺序心跳仍要求 `server_id`、`actor_id`、`session_id` 和 `generation`，不占回执。重复或倒退的序号返回 `STALE_SEQUENCE`。
 
 每只猪咪每 tick 最多执行一个普通作业。AI 租约有效期 200 tick，使用 `pigmee.heartbeat` 续期；手动接管立即撤销 AI。`pigmee.release` 关闭原生菜单、结算光标并释放租约。输入超过 5 tick 未更新清空移动，输入租约超过 40 tick 失效。
 
@@ -108,13 +139,15 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 
 | 工具 | 附加参数与结果 |
 | --- | --- |
+| `pigmee.list` | 可选 `offset`、`limit: 1..16`、`summary: true` 和 `state: ACTIVE/DORMANT/CARRIED/DEAD/QUARANTINED`。先按权限和状态过滤，再分页。按返回的 `next_offset` 翻页，`total` 为匹配数 |
+| `pigmee.stop` | 停止移动、挖掘、持续使用和当前原生任务，保留租约 |
 | `pigmee.receipt` | `server_id` 与 `original_request_id`；查询原回执 |
 | `pigmee.new_window` | 当前 `server_id`；结束自己的 AI 会话并续开账本 |
 | `pigmee.observe` | 可选 `radius: 1..8`（默认 3）、`offset`、`entity_offset`；返回独立库存、32 个方块、16 个实体及环境。分别按 `next_offset`、`next_entity_offset` 翻页；实体含 UUID，掉落物含真实物品 |
 | `pigmee.inspect` | `dimension`、`kind: block/entity/ae2_part`；方块使用整数 `x/y/z`，实体使用 `entity_id`，AE2 部件另传 `face`（六个世界方向或 `center`）。读取 16 格内已加载目标，返回红石、流体、原生 NBT 或部件网络状态；`nbt_truncated` 标识有界截断 |
 | `pigmee.hazards` | Mekanism 环境下用 `actor_id` 查询活动身体。返回环境辐射率 `environment_sv_per_hour`、基线 `baseline_sv_per_hour`、可用时的身体剂量 `dose_sv` 及装备防护率 `equipment_shielding` |
 | `pigmee.select_slot` | `slot: 0..8` |
-| `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；有限原生输入 |
+| `pigmee.input` | `flags: 0..127`、`yaw: -360..360`、`pitch: -90..90`；标志位相加，前进 1、后退 2、左移 4、右移 8、跳跃 16、潜行 32、疾跑 64 |
 | `pigmee.move_to` | 同维度的 `dimension`、整数 `x/y/z`；64 格内的地面任务，返回 `task_id` |
 | `pigmee.task_status` | `task_id`；查询移动、挖掘、持续使用、等待或转移任务；返回状态、耗时、预算与实际结果。每只身体保存最近 8 条任务诊断，全服最多 1024 条 |
 | `pigmee.cancel` | 当前任务的 `task_id`；停止原生动作，转移任务按原生关闭流程结算光标，保留实际完成数量 |
@@ -128,7 +161,7 @@ PIGMEE_GATEWAY_TOKEN=对应入口的凭据
 | `pigmee.wait` | `ticks: 1..1200`；清空动作输入并等待游戏 tick，返回任务；身体、环境与机器继续原生更新 |
 | `pigmee.transfer` | `menu_id`、`window`、`revision`、`source_slot`、`destination_slot`、`amount: 1..64`；光标为空时启动实际槽位转移任务，每 tick 至多一次原生点击。完成后光标为空，余量返回来源；取消与失败报告 `details.transferred_amount` |
 | `pigmee.configure` | 提交版本化 `pack`；AE2 当前菜单设置、Mekanism 机器相对侧面均支持 1–8 步原生应用与读回。`configuration.apply` 使用同一配置包协议 |
-| `pigmee.menu` | 可选 `offset`；最多 256 个槽位，每页 32 个；返回 `inventory_index`、AE2 `semantic`、独立 `menu_id` 和修订号 |
+| `pigmee.menu` | 需要 `actor_id`、`session_id` 和 `generation`，可选 `offset`；最多 256 个槽位，每页 32 个；返回 `inventory_index`、AE2 `semantic`、独立 `menu_id` 和修订号 |
 | `pigmee.menu_click` | `menu_id`、`window`、`revision`、`slot`、`button: 0..1`；原生取放 |
 | `pigmee.menu_close` | 原生关闭菜单并归还光标 |
 | `recipes.query` | 可选 `filter` 与 `offset`；每页 16 条运行时配方 |
@@ -179,6 +212,28 @@ Mekanism 侧面配置遵循原生安全权限和 NeoForge 交互保护。机器�
 
 使用读取得到的 `expected_recipe_hash` 调用 `ae2.craft_manual` 或带 `recipe_id` 的 `ae2.encode_pattern`，配方或标签变化时在扣料前返回 `TARGET_CHANGED`。数据包重载更新配方代次，使尚未提交的 AE2 计划失效并保存诊断；重新观察后规划新任务。已经提交的订单继续按原链接查询实际结果，重载不会再次提交订单。
 
+## 直接使用 HTTP
+
+下列 Python 示例只使用标准库。第一条列出已授权的猪咪，第二条将申请你指定的空闲猪咪，等待 5 tick，查询任务结果并释放控制。停驻的猪咪会被唤醒。使用客户端入口时加 `--port 8766`。
+
+```powershell
+python http_example.py
+python http_example.py --actor (Read-Host "输入猪咪 UUID")
+```
+
+使用环境变量提供密钥时，也可用 PowerShell 查询能力与列表。请求体需要 `Content-Type: application/json`。HTTP 操作直接提交 JSON 对象，省略 MCP 外层的 `request`。
+
+```powershell
+$api = 'http://127.0.0.1:8765/api/v1'
+$headers = @{ Authorization = "Bearer $env:PIGMEE_GATEWAY_TOKEN" }
+$caps = Invoke-RestMethod -Uri "$api/capabilities" -Headers $headers
+Invoke-RestMethod -Uri "$api/actors?summary=true&world_id=$($caps.world_id)" -Headers $headers
+```
+
+```bash
+curl --noproxy '*' -H "Authorization: Bearer $PIGMEE_GATEWAY_TOKEN" http://127.0.0.1:8765/api/v1/capabilities
+```
+
 HTTP 入口除兼容 `POST /v1/command`（MCP 适配器默认使用）外，客户端与服务端网关均提供统一 `/api/v1` REST 路由与可选 SSE 事件流，均绑定回环地址、使用 `Authorization: Bearer ...` 鉴权并拒绝浏览器 `Origin`：
 
 | 方法与路径 | 语义 |
@@ -190,6 +245,17 @@ HTTP 入口除兼容 `POST /v1/command`（MCP 适配器默认使用）外，客�
 | `POST /api/v1/actors/{id}/commands` | 提交指定代理操作；异步受理（`ACCEPTED`／`RUNNING`）返回 HTTP `202` |
 | `GET /api/v1/requests/{id}` 与 `GET /api/v1/tasks/{id}` | 查询权威回执或任务进度／终态（支持按授权范围免 `actor_id` 查找） |
 | `POST /api/v1/tasks/{id}/cancel` | 请求取消运行中的原生、寻路或 AE2 任务 |
-| `GET /api/v1/events` | SSE 事件流，推送受权限过滤的 `lease`、`loading`、`task`、`death`（与广播共享同一 `event_id`）及客户端 `connection` 事件；支持 `Last-Event-ID` 在最近 256 条窗口内重连补取，过期返回 `resync_required`，每入口最多 8 个并发订阅 |
+| `GET /api/v1/events` | SSE 事件流，推送受权限过滤的 `lease`、`loading`、`task`、`death`（与广播共享同一 `event_id`）及客户端 `connection` 事件。以 `event_types` 为准，服务端凭据需有 `pigmee.status` 权限才能接收猪咪事件。客户端按当前连接独立编号，`server_event_sequence` 保存对应的服务端序号；支持 `Last-Event-ID` 在最近 256 条窗口内重连补取，过期返回 `resync_required`，每入口最多 8 个并发订阅 |
 
-请求可选携带 `world_id` 绑定当前世界，不匹配返回 `STALE_SERVER`。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。
+REST 查询参数或作业 JSON 可选携带 `world_id` 绑定当前世界，不匹配返回 `STALE_SERVER`。客户端游戏包与 MCP 请求限制为 8 KiB；服务端 HTTP 请求上限 32 KiB。每个入口最多排队 32 项，服务端每 tick 处理 8 项。超时返回 `RESPONSE_UNKNOWN`，应查询或重试原请求；已完成的世界操作保留在账本中。
+
+## 故障排查
+
+| 现象 | 处理 |
+| --- | --- |
+| `CREDENTIAL_REQUIRED` / `UNAUTHORIZED` | 检查密钥长度、入口端口及对应的凭据文件。客户端密钥与服务端凭据分别生效 |
+| `RESPONSE_UNKNOWN` | 检查日志中的 `HTTP listening on loopback port`。对已发送的修改请求查原回执，避免重复执行 |
+| `NO_CONTROL` / `OWNER_OFFLINE` | 检查当前世界的所有者 UUID、授权的猪咪与操作、在线情况和离线配置 |
+| `STALE_SERVER` / `STALE_SESSION` | 重查能力和控制状态。遇到人工接管时停止作业 |
+| `QUEUE_FULL` | 有 `receipt_capacity` 原因时先确认历史操作，再用原控制者调用 `pigmee.new_window`。菜单回执满时重新读取菜单。普通队列满时等待后重试 |
+| `CLIENT_REQUIRED` / `UI_UNAVAILABLE` | 选择客户端网关，并用遥控器接管对应猪咪、打开菜单 |

@@ -5,19 +5,19 @@ description: 通过猪咪工作站 MCP 或本地 HTTP/SSE 网关操控 Minecraft
 
 # 猪咪工作站作业指南
 
-使用本 skill 前，先按 [接口说明](../../README.md) 在 `config/pigmeecraft-common.toml` 或 `config/pigmeecraft-client.toml` 的 `[workstation.api]` 启用本机回环入口并准备独立凭据／Token 文件（或通过环境变量／JVM 参数配置），再接入 MCP 适配器。
+使用本 skill 前，先按安装包中的 `tools/pigmee-mcp/README.md` 在 `config/pigmeecraft-common.toml` 或 `config/pigmeecraft-client.toml` 的 `[workstation.api]` 启用本机回环入口并准备独立凭据／Token 文件（或通过环境变量／JVM 参数配置），再接入 MCP 适配器。
 
 ## 1. 标准作业闭环
 
 1. **发现能力与上下文**：先调用 `pigmee.capabilities`，读取 `server_id`、`world_id`、`entry_type`、`controller_id` 与 `supported_operations`；按 `next_offset` 翻页查看 `operation_descriptions` 的参数、资源、权限及验证字段。
-2. **定位目标身体**：调用 `pigmee.list` 与 `pigmee.status` 确认有权控制的 `actor_id`、生命周期 `state`、死亡记录及当前控制来源。需要减少轮询时，HTTP 调用方可订阅 `GET /api/v1/events`（用 `Last-Event-ID` 在有界窗口内补取事件；收到 `resync_required` 时重新查询权威状态）。
-3. **获取租约**：调用 `pigmee.acquire` 取得该身体的 `session_id` 和 `generation`；长作业期间定期调用 `pigmee.heartbeat` 续期。
+2. **定位目标身体**：用 `{"request":{"summary":true}}` 调用 `pigmee.list`，将 `next_offset` 作为下一页的 `offset`，保持筛选条件不变。用 `pigmee.status` 确认有权控制的 `actor_id`、生命周期 `state`、死亡记录及当前控制来源。需要减少轮询时，HTTP 调用方可订阅 `GET /api/v1/events`（用 `Last-Event-ID` 在有界窗口内补取事件；收到 `resync_required` 时重新查询权威状态）。
+3. **获取租约**：调用 `pigmee.acquire` 取得该身体的 `session_id` 和 `generation`；长作业可在 MCP 申请时设置 `auto_renew_seconds`（最多 600 秒），或手动发送 `pigmee.heartbeat`。手动顺序心跳用递增 `sequence` 代替 `request_id`，避免占用回执。续约时限结束后重新核对租约，作业完成立即释放。
 4. **先观察再执行**：先通过 `pigmee.observe` / `pigmee.inspect` / `pigmee.menu` / `recipes.inspect` 核对现场与版本，再提交带唯一 `request_id` 的动作或任务；异步任务用 `pigmee.task_status` 跟踪结果。
 5. **验收并清理**：完成后复查库存、方块/机器状态与产物，关闭打开的原生菜单并调用 `pigmee.release` 释放 AI 控制；完成阶段作业后可用 `pigmee.new_window` 释放自身 AI 控制并续开账本。
 
 ## 2. 租约、幂等与错误恢复
 
-- **请求幂等**：所有修改请求必须携带当前 `server_id` 与唯一 `request_id`。相同 `request_id` 与相同参数重试返回原回执；修改同一 `request_id` 的参数会被拒绝。
+- **请求幂等**：普通世界修改请求携带当前 `server_id` 与唯一 `request_id`，建议同时绑定 `world_id`。相同 `request_id` 与相同参数重试返回原回执；修改同一 `request_id` 的参数会被拒绝。
 - **单 tick 预算**：每只身体每 tick 仅一次普通作业预算；所有修改均以服务端权威结果为准。
 - **人工优先**：玩家通过遥控器人工接管始终立即抢占 AI 控制；遇人工接管立刻停止提交修改，不得反复抢租。
 - **重启诊断**：重启后可查询最近任务诊断；`INTERRUPTED` 保留重启前状态与已完成部分，`restored_diagnostic` 标识恢复记录。先读回现场和资源，再取新租约规划剩余步骤，保留旧请求用于诊断。
@@ -31,7 +31,7 @@ description: 通过猪咪工作站 MCP 或本地 HTTP/SSE 网关操控 Minecraft
 | `STALE_SESSION` / `MANUAL_CONTROL` | 租约失效、换代或已被真人玩家接管 | 立即停止提交修改，保留诊断记录；人工接管场景等待真人结束控制 |
 | `TARGET_CHANGED` | 目标方块／实体／配方哈希／菜单状态在执行前已变化 | 重新读取配方、菜单或现场目标后再构造新请求 |
 | `CLIENT_REQUIRED` / `UI_UNAVAILABLE` | 需要客户端入口或操作者尚未用遥控器打开该猪咪菜单 | 切换到客户端网关（8766），并确认操作者已打开对应猪咪的遥控菜单 |
-| `QUEUE_FULL` | 账本回执（1024）或队列达到上限 | 状态查询仍可用；使用 `pigmee.new_window` 续开账本或等待队列释放 |
+| `QUEUE_FULL` | 控制者回执或任务队列已满 | `reason: receipt_capacity` 时先核对本控制者的活动任务和回执，再用 `pigmee.new_window` 续开账本。队列忙时等待，UI 回执满时重新检查菜单 |
 
 ## 3. 观察、移动与原生现场作业
 
@@ -71,8 +71,8 @@ description: 通过猪咪工作站 MCP 或本地 HTTP/SSE 网关操控 Minecraft
 ## 6. 客户端辅助界面与跨入口切换
 
 - **客户端辅助菜单**：需要借助客户端界面操作时，先由操作者在当前游戏连接用遥控器打开同一猪咪菜单，再从客户端入口调用 `pigmee.ui_inspect`（按需传 `screenshot: true` 获取有界 PNG 截图），携带返回的 `client_id`、`session_id`、`menu_id`、`revision`、`layout_revision` 与唯一 `request_id` 提交 `pigmee.ui_action`。
-  - 点击限于可见原生槽位，拖动最多 16 个目标并逐步等待服务端确认；搜索、分页或窗口尺寸变化后须重新读取布局。
-  - 未知第三方 GUI 优先使用其显式适配能力，不盲目盲点。
+  - 点击限于可见原生槽位，拖动最多 16 个目标并逐步等待服务端确认。搜索、分页或窗口尺寸变化后须重新读取布局。检查 `ui_receipts_remaining`，额度用完且请求结算完毕后，重新调用 `pigmee.ui_inspect` 获取新的 `client_id`。
+  - 未知第三方 GUI 优先使用其显式适配能力，按已知按钮语义操作。
 - **跨入口控制转移**：同一所有者跨入口（如服务端 ↔ 客户端）时不能直接借用另一来源租约。先查询原请求结果，再从新入口携带旧 `session_id`、`generation` 与 `previous_controller_id` 显式调用 `pigmee.transfer_control`，成功后改用新代次。
 - **离线策略**：服务端无人在线作业须服务器配置 `workstation.allowOfflineTasks = true` 与该凭据 `allow_offline: true` 同时开启；客户端断线会立即撤销该连接的租约。
 

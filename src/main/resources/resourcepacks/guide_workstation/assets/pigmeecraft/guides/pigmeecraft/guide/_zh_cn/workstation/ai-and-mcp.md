@@ -72,17 +72,21 @@ tokenFile = "pigmeecraft-workstation-client-token.txt"
 
 ## 连接 MCP 适配器与 HTTP / SSE 能力
 
-从 [Pigmee Craft](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft) 获取 `tools/pigmee-mcp`，在该目录用 `python -m pip install -r requirements.txt` 安装依赖。在 AI 客户端添加 stdio 类型的 MCP 服务，用同一 Python 解释器启动 `server.py`，设置以下环境变量。
+从 [工作站分支](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/tree/feat/pigmee-workstation/tools/pigmee-mcp) 或配套 MCP 压缩包获取完整的 `tools/pigmee-mcp` 目录。使用 Python 3.10 及以上版本，在该目录运行：
 
 ```text
-PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
-PIGMEE_GATEWAY_TOKEN=与所选入口一致的密钥
+python setup_mcp.py
+python setup_mcp.py --check
 ```
 
-选择客户端入口时将端口改为 `8766`，重新进入世界。调用 `pigmee.capabilities` 确认返回 `COMPLETED`，再用 `{"request":{}}` 调用 `pigmee.list`，核对授权的猪咪。出现 `UNAUTHORIZED` 时检查密钥和端口。
+使用客户端网关时，重新进入世界并给两条命令都加上 `--client`。自定义端口可加 `--port 端口号`。
+
+安装脚本会生成 JSON 和 TOML 两份配置模板。按 AI 客户端的格式选择一份，将 `REPLACE_WITH_LOCAL_TOKEN` 替换为所选入口的密钥。检查命令只读取能力与授权列表。收到 `UNAUTHORIZED` 时核对密钥与端口。
+
+在 AI 客户端调用 `pigmee.capabilities` 确认返回 `COMPLETED`，再用 `{"request":{"summary":true}}` 调用 `pigmee.list`。有 `next_offset` 时继续翻页。申请控制时可选 `auto_renew_seconds`，最多自动续约 600 秒。结束工作后调用 `pigmee.release`。
 
 在总览中点击**终止 AI**可结束当前控制。要关闭接入，请关闭对应网关并重启服务端或重新进入世界。
 
 - **REST 接口（`/api/v1/*`）与命令入口（`POST /v1/command`）**：查询能力与状态、申请／续期／转移／释放租约、提交带 `request_id` 去重的世界交互与异步任务。
-- **实时事件流（`GET /api/v1/events`）**：服务端按授权范围推送 `lease`、`loading`、`task`、`death` 等 SSE 事件，支持 `Last-Event-ID` 断线补取。
+- **实时事件流（`GET /api/v1/events`）**：服务端按授权范围推送，客户端同步当前玩家的 `lease`、`loading`、`task`、`death` 等 SSE 事件，支持 `Last-Event-ID` 断线补取。
 - **核心工具范围**：环境与目标观察（`pigmee.observe` / `pigmee.inspect` / `pigmee.hazards`）、64 格有界寻路与施工（`pigmee.move_to` / `pigmee.place` / `pigmee.break` / `pigmee.interact`）、原生容器与运行时配方查询（`pigmee.menu` / `pigmee.transfer` / `recipes.query`）、AE2 终端／样板／合成与记忆卡配置、Mekanism 侧面配置，以及客户端菜单辅助（`pigmee.ui_inspect` / `pigmee.ui_action`）。

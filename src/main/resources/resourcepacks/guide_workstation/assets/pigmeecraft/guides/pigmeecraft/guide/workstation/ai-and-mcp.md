@@ -72,14 +72,16 @@ Write a single 32+ character secret token into `config/pigmeecraft-workstation-c
 
 ## Connecting the MCP Adapter & HTTP / SSE Overview
 
-Get `tools/pigmee-mcp` from [Pigmee Craft](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft) and run `python -m pip install -r requirements.txt` in that folder. Configure your AI client to start `server.py` as a stdio MCP server with the same Python interpreter and these environment variables.
+Get the complete `tools/pigmee-mcp` folder from the [workstation branch](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/tree/feat/pigmee-workstation/tools/pigmee-mcp) or the companion ZIP. Run these commands there with Python 3.10 or later.
 
 ```text
-PIGMEE_GATEWAY_URL=http://127.0.0.1:8765/v1/command
-PIGMEE_GATEWAY_TOKEN=matching-secret-token
+python setup_mcp.py
+python setup_mcp.py --check
 ```
 
-For the client gateway, use port `8766` and rejoin the world. Check that `pigmee.capabilities` returns `COMPLETED`. Call `pigmee.list` with `{"request":{}}` to see your authorized Pigmees. If you receive `UNAUTHORIZED`, check the port and token.
+For the client gateway, rejoin the world and add `--client` to both commands. Use `--port NUMBER` for a custom port. Choose the generated JSON or TOML template for your AI client and replace `REPLACE_WITH_LOCAL_TOKEN` with the gateway token. The check reads capabilities and authorized actors. For `UNAUTHORIZED`, verify the port and token.
+
+Call `pigmee.capabilities` and check for `COMPLETED`. Call `pigmee.list` with `{"request":{"summary":true}}` and follow `next_offset` until the last page. Set `auto_renew_seconds` on acquisition for up to 600 seconds of automatic renewal. Always call `pigmee.release` when finished.
 
 Choose **Stop AI** in the overview to end the current control session. To disable access, turn the gateway off and restart the server or rejoin the world.
 
