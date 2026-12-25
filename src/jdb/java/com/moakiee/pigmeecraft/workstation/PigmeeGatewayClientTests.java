@@ -30,7 +30,7 @@ public final class PigmeeGatewayClientTests {
     private static int ticks, phase, serverPort;
     private static boolean done;
     private static UUID actorId, ownerId;
-    private static String epoch;
+    private static String epoch, world;
     private static JsonObject lease, drop, dropReply;
     private static ListTag inventory;
     private static CompletableFuture<JsonObject> pending;
@@ -65,7 +65,7 @@ public final class PigmeeGatewayClientTests {
                     });
                 }
                 case 1 -> { expect(pending.join(), "COMPLETED"); pending = send(PigmeeClientHttpGateway.port(), basic("capabilities")); }
-                case 2 -> { var response = pending.join(); expect(response, "COMPLETED"); epoch = response.get("server_id").getAsString(); pending = send(PigmeeClientHttpGateway.port(), request("pigmee.acquire")); }
+                case 2 -> { var response = pending.join(); expect(response, "COMPLETED"); epoch = response.get("server_id").getAsString(); world = response.get("world_id").getAsString(); pending = send(PigmeeClientHttpGateway.port(), request("pigmee.acquire")); }
                 case 3 -> { lease = pending.join(); expect(lease, "COMPLETED"); var select = controlled("pigmee.select_slot"); select.addProperty("slot", 2); pending = send(PigmeeClientHttpGateway.port(), select); }
                 case 4 -> {
                     expect(pending.join(), "COMPLETED"); drop = controlled("pigmee.interact"); drop.addProperty("action", 11); drop.addProperty("yaw", 0); drop.addProperty("pitch", 0);
@@ -105,7 +105,33 @@ public final class PigmeeGatewayClientTests {
                         require(owner().getInventory().save(new ListTag()).equals(inventory), "real operator inventory remains independent"); return PigmeeCommandDispatcher.result("COMPLETED");
                     });
                 }
-                case 11 -> { expect(pending.join(), "COMPLETED"); finish(null); return; }
+                case 11 -> {
+                    expect(pending.join(), "COMPLETED");
+                    var uri = URI.create("http://127.0.0.1:" + PigmeeClientHttpGateway.port() + "/api/v1/events?last_event_id=0&world_id=" + world);
+                    var request = HttpRequest.newBuilder(uri).header("Authorization", "Bearer " + System.getenv("PIGMEE_CLIENT_HTTP_TOKEN")).GET().build();
+                    pending = HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofLines()).thenApplyAsync(response -> {
+                        require(response.statusCode() == 200, "client SSE accepts the current world");
+                        boolean connected = false, loaded = false;
+                        try (var lines = response.body()) {
+                            var iterator = lines.iterator();
+                            while (iterator.hasNext()) {
+                                String line = iterator.next();
+                                if (!line.startsWith("data: ")) continue;
+                                var data = PigmeeHttpEndpoint.parse(line.substring(6));
+                                if (data.has("actor_id")) require(data.get("actor_id").getAsString().equals(actorId.toString()), "owner event");
+                                String type = data.get("type").getAsString();
+                                if (type.equals("connection")) connected = true;
+                                if (type.equals("loading")) loaded = true;
+                                if (type.equals("lease") && data.get("mode").getAsString().equals("AI")) {
+                                    require(connected && loaded && data.has("server_event_sequence"), "connection and authoritative loading precede lease");
+                                    return PigmeeCommandDispatcher.result("COMPLETED");
+                                }
+                            }
+                        }
+                        throw new AssertionError("missing forwarded lease");
+                    }).orTimeout(8, java.util.concurrent.TimeUnit.SECONDS);
+                }
+                case 12 -> { expect(pending.join(), "COMPLETED"); finish(null); return; }
             }
             phase++;
         } catch (Throwable failure) { finish(failure); }

@@ -65,6 +65,7 @@ public final class PigmeeActorManager {
         Path root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
         worldId = UUID.nameUUIDFromBytes(("pigmee-world:" + root + ":" + server.overworld().getSeed())
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        events.bindWorld(worldId);
         commands = new PigmeeCommandDispatcher(server, this);
         Path data = server.getWorldPath(LevelResource.ROOT).resolve("data");
         savePath = data.resolve(PigmeeActorStore.KEY + ".dat");

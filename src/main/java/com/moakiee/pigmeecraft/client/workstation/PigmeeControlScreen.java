@@ -52,10 +52,6 @@ public final class PigmeeControlScreen extends Screen {
                 screen.onClose();
                 if ("actor_dead".equals(packet.actionResult())) {
                     if (mc.player != null) mc.player.displayClientMessage(Component.translatable("message.pigmeecraft.pigmee_control_exited_dead"), true);
-                    var data = new com.google.gson.JsonObject();
-                    data.addProperty("actor_id", packet.actor().toString());
-                    data.addProperty("reason", "actor_dead");
-                    PigmeeClientHttpGateway.publishClientEvent("death", packet.actor(), data);
                 }
             } else {
                 screen.state = packet.inventory().isEmpty() ? packet.withInventory(screen.state.inventory()) : packet;

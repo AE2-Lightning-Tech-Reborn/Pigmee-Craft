@@ -25,10 +25,25 @@ public final class PigmeeClientHttpGateway {
     private static UUID transportId = UUID.randomUUID();
     private static boolean attempted;
     public static int port() { return endpoint == null ? -1 : endpoint.port(); }
-    public static void publishClientEvent(String type, UUID actor, JsonObject data) {
-        var stream = events;
-        var player = Minecraft.getInstance().player;
-        if (stream != null && player != null) stream.publish(type, player.getUUID(), actor, data);
+    private static String worldId;
+    private static void receiveEvent(String json) {
+        var mc = Minecraft.getInstance();
+        if (events == null || mc.player == null || connection != mc.getConnection() || level != mc.level) return;
+        try {
+            var data = PigmeeHttpEndpoint.parse(json);
+            String type = data.get("type").getAsString();
+            if (type.equals("connection")) {
+                worldId = data.get("world_id").getAsString();
+                events.bindWorld(worldId);
+                data.addProperty("transport_id", transportId.toString());
+                data.addProperty("dimension", level.dimension().location().toString());
+            }
+            UUID actor = data.has("actor_id") ? UUID.fromString(data.get("actor_id").getAsString()) : null;
+            if (data.has("event_sequence")) data.add("server_event_sequence", data.get("event_sequence"));
+            events.publish(type, mc.player.getUUID(), actor, data);
+        } catch (RuntimeException invalid) {
+            events.publish("resync_required", mc.player.getUUID(), null, result("RESYNC_REQUIRED"));
+        }
     }
     private static JsonObject result(String status) { var result = new JsonObject(); result.addProperty("status", status); return result; }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
@@ -57,14 +72,11 @@ public final class PigmeeClientHttpGateway {
                 UUID currentTransport = transportId;
                 events = new com.moakiee.pigmeecraft.workstation.PigmeeEventStream();
                 endpoint = new PigmeeHttpEndpoint(settings.port(), Map.of(token, mc.player.getUUID()), (owner, request) -> submit(request, currentTransport), events);
-                var connected = new JsonObject();
-                connected.addProperty("state", "connected");
-                connected.addProperty("transport_id", currentTransport.toString());
-                connected.addProperty("dimension", mc.level.dimension().location().toString());
-                events.publish("connection", mc.player.getUUID(), null, connected);
+                PacketDistributor.sendToServer(new PigmeeCommandPacket(currentTransport, "{\"operation\":\"events.subscribe\"}"));
                 com.mojang.logging.LogUtils.getLogger().info("Pigmee client HTTP listening on loopback port {}", endpoint.port());
             }
         } catch (Exception failure) {
+            if (endpoint != null) { endpoint.close(); endpoint = null; }
             if (events != null) { events.close(); events = null; }
             com.mojang.logging.LogUtils.getLogger().error(
                     "Pigmee client HTTP disabled ({}). Check workstation.api port and token file, then rejoin.",
@@ -79,8 +91,13 @@ public final class PigmeeClientHttpGateway {
             if (!expectedTransport.equals(transportId) || endpoint == null || connection == null || connection != mc.getConnection() || mc.player == null) { future.complete(result("SOURCE_DISCONNECTED")); return; }
             if (copy.toString().length() > 8192) { future.complete(result("REQUEST_TOO_LARGE")); return; }
             String operation = copy.has("operation") && copy.get("operation").isJsonPrimitive() ? copy.get("operation").getAsString() : "";
+            if (operation.equals("events.subscribe")) { future.complete(result("UNSUPPORTED_OPERATION")); return; }
             if (operation.equals("pigmee.ui_inspect") || operation.equals("pigmee.ui_action")) {
-                PigmeeClientUi.execute(copy, transportId).whenComplete((response, failure) -> future.complete(!expectedTransport.equals(transportId)
+                if (copy.has("world_id") && (worldId == null || !new com.google.gson.JsonPrimitive(worldId).equals(copy.get("world_id")))) {
+                    future.complete(result("STALE_SERVER"));
+                    return;
+                }
+                PigmeeClientUi.execute(copy).whenComplete((response, failure) -> future.complete(!expectedTransport.equals(transportId)
                         ? result("SOURCE_DISCONNECTED") : failure == null ? response : result("RESPONSE_UNKNOWN"))); return;
             }
             if (pending.size() >= 32) { future.complete(result("QUEUE_FULL")); return; }
@@ -90,6 +107,7 @@ public final class PigmeeClientHttpGateway {
         return future;
     }
     public static void receive(PigmeeCommandReplyPacket packet) {
+        if (transportId.equals(packet.correlation())) { receiveEvent(packet.json()); return; }
         var request = pending.remove(packet.correlation());
         if (request != null && request.connection == Minecraft.getInstance().getConnection()) {
             try { request.future.complete(PigmeeHttpEndpoint.parse(packet.json())); }
@@ -99,6 +117,7 @@ public final class PigmeeClientHttpGateway {
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); connection = null; }
     private static void clear() {
         transportId = UUID.randomUUID();
+        worldId = null;
         PigmeeClientUi.clear();
         if (endpoint != null) endpoint.close(); endpoint = null;
         if (events != null) events.close(); events = null;

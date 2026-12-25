@@ -20,6 +20,23 @@ public record PigmeeCommandPacket(UUID correlation, String json) implements Cust
             com.google.gson.JsonObject request;
             try { request = PigmeeHttpEndpoint.parse(packet.json); }
             catch (RuntimeException invalid) { context.reply(new PigmeeCommandReplyPacket(packet.correlation, PigmeeCommandDispatcher.result("INVALID_REQUEST").toString())); return; }
+            // Use the gateway's transport UUID to separate event frames from ordinary request replies.
+            if (new com.google.gson.JsonPrimitive("events.subscribe").equals(request.get("operation"))) {
+                if (owner.server.getPlayerList().getPlayer(owner.getUUID()) != owner || !owner.connection.isAcceptingMessages()) return;
+                var connection = owner.connection;
+                manager.events().relayTo(owner.getUUID(), data -> {
+                    if (!connection.isAcceptingMessages()) return;
+                    String json = data.toString();
+                    if (json.length() > 30_000) json = "{\"type\":\"resync_required\",\"status\":\"RESYNC_REQUIRED\"}";
+                    connection.send(new PigmeeCommandReplyPacket(packet.correlation, json));
+                });
+                var ready = new com.google.gson.JsonObject();
+                ready.addProperty("type", "connection");
+                ready.addProperty("world_id", manager.worldId());
+                ready.addProperty("state", "connected");
+                context.reply(new PigmeeCommandReplyPacket(packet.correlation, ready.toString()));
+                return;
+            }
             var sourceLevel = owner.level();
             java.util.function.BooleanSupplier connected = () -> owner.level() == sourceLevel && owner.isAlive()
                     && owner.server.getPlayerList().getPlayer(owner.getUUID()) == owner && owner.connection.isAcceptingMessages();

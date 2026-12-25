@@ -104,6 +104,7 @@ public final class PigmeeWorkstationRuntime {
             if (manager != null) {
                 manager.controls().releaseOwner(player);
                 if (!player.isFakePlayer() && player.connection != null) {
+                    manager.events().removeRelay(player.getUUID());
                     manager.commands().disconnectClient(player.getUUID(), PigmeeCommandSource.clientController(player.connection));
                 }
             }

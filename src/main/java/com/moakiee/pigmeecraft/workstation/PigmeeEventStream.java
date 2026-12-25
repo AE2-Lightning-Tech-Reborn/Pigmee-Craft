@@ -21,6 +21,8 @@ public final class PigmeeEventStream implements AutoCloseable {
     private final Object lock = new Object();
     private final ArrayDeque<Event> history = new ArrayDeque<>(RETENTION_WINDOW);
     private final Set<Subscription> subscribers = ConcurrentHashMap.newKeySet();
+    private final java.util.Map<UUID, java.util.function.Consumer<JsonObject>> clientRelays = new ConcurrentHashMap<>();
+    private volatile String worldId;
     private long sequence;
     private long evictedUpTo;
     private volatile boolean closed;
@@ -79,6 +81,15 @@ public final class PigmeeEventStream implements AutoCloseable {
         }
     }
 
+    public void bindWorld(String id) { worldId = id; }
+    boolean matchesWorld(String id) { return id.equals(worldId); }
+
+    void relayTo(UUID owner, java.util.function.Consumer<JsonObject> send) {
+        clientRelays.put(owner, send);
+    }
+
+    void removeRelay(UUID owner) { clientRelays.remove(owner); }
+
     public long latestId() {
         synchronized (lock) {
             return sequence;
@@ -105,6 +116,14 @@ public final class PigmeeEventStream implements AutoCloseable {
                 if (subscriber.matches(owner, actor)) subscriber.offer(event);
             }
         }
+        var relay = owner == null ? null : clientRelays.get(owner);
+        if (relay != null) {
+            try {
+                relay.accept(copy.deepCopy());
+            } catch (RuntimeException disconnected) {
+                clientRelays.remove(owner, relay);
+            }
+        }
         return event;
     }
 
@@ -114,7 +133,7 @@ public final class PigmeeEventStream implements AutoCloseable {
             if (closed || subscribers.size() >= MAX_SUBSCRIBERS) return null;
             var subscription = new Subscription(this, source);
             if (lastEventId != null) {
-                if (lastEventId < 0 || (evictedUpTo > 0 && lastEventId < evictedUpTo)) {
+                if (lastEventId < 0 || lastEventId > sequence || (evictedUpTo > 0 && lastEventId < evictedUpTo)) {
                     var resync = new JsonObject();
                     resync.addProperty("status", "RESYNC_REQUIRED");
                     resync.addProperty("requested_last_event_id", lastEventId);
@@ -146,6 +165,7 @@ public final class PigmeeEventStream implements AutoCloseable {
                 subscriber.signalClosed();
             }
             subscribers.clear();
+            clientRelays.clear();
         }
     }
 }

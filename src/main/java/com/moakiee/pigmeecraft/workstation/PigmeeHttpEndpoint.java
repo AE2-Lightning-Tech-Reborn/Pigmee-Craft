@@ -258,6 +258,10 @@ public final class PigmeeHttpEndpoint implements AutoCloseable {
 
     private void handleEvents(HttpExchange exchange, PigmeeCommandSource source, Map<String, String> query) throws IOException {
         if (events == null) { reply(exchange, 404, PigmeeCommandDispatcher.result("UNSUPPORTED_OPERATION")); return; }
+        if (query.containsKey("world_id") && !events.matchesWorld(query.get("world_id"))) {
+            reply(exchange, 409, PigmeeCommandDispatcher.result("STALE_SERVER"));
+            return;
+        }
         Long lastEventId = null;
         String header = exchange.getRequestHeaders().getFirst("Last-Event-ID");
         if (header == null || header.isBlank()) header = query.get("last_event_id");

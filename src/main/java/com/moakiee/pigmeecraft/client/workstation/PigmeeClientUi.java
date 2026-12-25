@@ -20,9 +20,17 @@ final class PigmeeClientUi {
         if (!request.has(field) || !request.get(field).isJsonPrimitive() || !request.getAsJsonPrimitive(field).isNumber()) throw new IllegalArgumentException(field);
         int value = request.get(field).getAsBigDecimal().intValueExact(); if (value < min || value > max) throw new IllegalArgumentException(field); return value;
     }
-    static CompletableFuture<JsonObject> execute(JsonObject request, UUID client) {
+    private static UUID window = UUID.randomUUID();
+    static CompletableFuture<JsonObject> execute(JsonObject request) {
         try {
             integer(request, "protocol_version", 1, 1); String operation = text(request, "operation");
+            // Only inspection can start a new window. Delayed clicks still carry the retired client_id.
+            if (operation.equals("pigmee.ui_inspect") && receipts.size() >= 128
+                    && receipts.values().stream().allMatch(receipt -> receipt.result.isDone())) {
+                receipts.clear();
+                window = UUID.randomUUID();
+            }
+            UUID client = window;
             if (operation.equals("pigmee.ui_action")) {
                 if (!client.toString().equals(text(request, "client_id"))) return CompletableFuture.completedFuture(result("SOURCE_DISCONNECTED"));
                 String id = text(request, "request_id"); var previous = receipts.get(id);
@@ -38,6 +46,7 @@ final class PigmeeClientUi {
             }
             var screen = screen(request); if (screen == null) return CompletableFuture.completedFuture(result("UI_UNAVAILABLE"));
             var snapshot = screen.uiInspect(client);
+            snapshot.addProperty("ui_receipts_remaining", 128 - receipts.size());
             if (request.has("screenshot") && (!request.get("screenshot").isJsonPrimitive() || !request.getAsJsonPrimitive("screenshot").isBoolean())) throw new IllegalArgumentException("screenshot");
             if (!request.has("screenshot") || !request.get("screenshot").getAsBoolean() || !snapshot.get("status").getAsString().equals("COMPLETED")) return CompletableFuture.completedFuture(snapshot);
             return screen.uiScreenshot().thenApply(image -> { if (!image.get("status").getAsString().equals("COMPLETED")) return image; snapshot.add("screenshot", image.get("screenshot")); return snapshot; });
@@ -47,5 +56,5 @@ final class PigmeeClientUi {
         var mc = Minecraft.getInstance(); var state = PigmeeControlScreen.renderState();
         return state != null && state.actor().toString().equals(text(request, "actor_id")) && mc.screen instanceof PigmeeControlScreen screen ? screen : null;
     }
-    static void clear() { var old = java.util.List.copyOf(receipts.values()); receipts.clear(); for (var receipt : old) receipt.result.complete(result("SOURCE_DISCONNECTED")); }
+    static void clear() { window = UUID.randomUUID(); var old = java.util.List.copyOf(receipts.values()); receipts.clear(); for (var receipt : old) receipt.result.complete(result("SOURCE_DISCONNECTED")); }
 }

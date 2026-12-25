@@ -136,6 +136,11 @@ class PigmeeHttpEndpointTest {
 
             var client = HttpClient.newHttpClient();
             URI eventsUri = URI.create("http://127.0.0.1:" + endpoint.port() + "/api/v1/events");
+            stream.bindWorld("current");
+            var wrongWorld = client.send(get(URI.create(eventsUri + "?world_id=other"), token), HttpResponse.BodyHandlers.ofString());
+            assertEquals(409, wrongWorld.statusCode());
+            assertEquals("STALE_SERVER", PigmeeHttpEndpoint.parse(wrongWorld.body()).get("status").getAsString());
+            assertEquals(0, stream.subscriberCount());
             var replayReq = HttpRequest.newBuilder(eventsUri).timeout(Duration.ofSeconds(5))
                     .header("Authorization", "Bearer " + token).header("Last-Event-ID", String.valueOf(e1.id())).GET().build();
             var replayResp = client.send(replayReq, HttpResponse.BodyHandlers.ofInputStream());

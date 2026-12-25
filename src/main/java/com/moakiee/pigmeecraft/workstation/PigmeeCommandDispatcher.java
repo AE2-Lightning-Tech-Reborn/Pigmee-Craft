@@ -225,7 +225,13 @@ public final class PigmeeCommandDispatcher {
             response.addProperty("world_id", manager.worldId());
             response.addProperty("entry_type", source.path().equals("client") ? "client_http" : "server_http");
             response.addProperty("client_connected", source.path().equals("client") && source.connected().getAsBoolean());
-            response.addProperty("events_supported", true);
+            var types = new JsonArray();
+            if (source.permits(null, "pigmee.status")) {
+                for (String type : new String[]{"lease", "loading", "task", "death"}) types.add(type);
+            }
+            if (source.path().equals("client")) types.add("connection");
+            response.addProperty("events_supported", !types.isEmpty());
+            response.add("event_types", types);
             response.addProperty("controller_id", source.controller().toString()); response.addProperty("control_source", source.path()); response.addProperty("offline_allowed", source.allowOffline() && com.moakiee.pigmeecraft.config.PigmeeCommonConfig.allowOfflineWorkstationTasks());
             var window = windows.get(source.windowKey());
             response.addProperty("receipt_capacity", MAX_RECEIPTS);
