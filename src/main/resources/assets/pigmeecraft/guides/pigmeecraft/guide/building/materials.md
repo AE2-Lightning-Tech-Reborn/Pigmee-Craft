@@ -108,6 +108,7 @@ Place <ItemLink id="pigmeecraft:pigmee_building_block" /> in a Stonecutter to co
 ## Connected Textures & Variants
 
 - Adjacent blocks of the **same color and style** (plain with plain, framed with framed) automatically connect into seamless surfaces.
+- Panels and slabs use classic textures by default. For a brushed finish, enable **Pigmee Building Materials: Brushed Textures** under **Options → Resource Packs**.
 - Panels and slabs can also be recolored directly using a <ItemLink id="pigmeecraft:rainbow_pigmee_fumo" />.
 
 <ItemGrid>

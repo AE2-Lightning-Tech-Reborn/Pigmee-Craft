@@ -17,9 +17,9 @@ public final class PigmeeResourcePacks {
     @SubscribeEvent
     public static void addPacks(AddPackFindersEvent event) {
         event.addPackFinders(
-                PigmeeCraft.id("resourcepacks/classic_building_textures"),
+                PigmeeCraft.id("resourcepacks/brushed_building_textures"),
                 PackType.CLIENT_RESOURCES,
-                Component.translatable("pigmeecraft.pack.classic_building_textures"),
+                Component.translatable("pigmeecraft.pack.brushed_building_textures"),
                 PackSource.BUILT_IN,
                 false,
                 Pack.Position.TOP);
