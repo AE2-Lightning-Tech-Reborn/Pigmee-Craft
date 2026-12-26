@@ -20,6 +20,10 @@ public final class PigmeeFumoGiftHandler {
     private PigmeeFumoGiftHandler() {
     }
 
+    public static boolean receivedGift(Player player) {
+        return player.getPersistentData().getBoolean(GIFTED_TAG);
+    }
+
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof FakePlayer

@@ -1,0 +1,24 @@
+// Both probes use disposable worlds under build/, never the user's normal Minecraft saves.
+allprojects {
+    afterEvaluate {
+        def terrain = providers.gradleProperty('worldTerrain').getOrElse('false')
+        sourceSets.jdb.java.setIncludes(['**/PigmeeWorldGameTests.java', '**/PigmeeWorldClientProbe.java'])
+        pigmeeTest.server('world-review/server', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
+        pigmeeTest.client('world-review/client', ['pigmeecraft.worldProbe': 'true', 'pigmeecraft.worldTerrain': terrain])
+        tasks.named('runClient').configure {
+            def folder = project.layout.buildDirectory.dir('world-review/client').get().asFile
+            def report = new File(folder, terrain.toBoolean() ? 'pigmee-terrain-client-probe.txt' : 'pigmee-world-client-probe.txt')
+            doFirst {
+                folder.mkdirs()
+                def options = new File(folder, 'options.txt')
+                if (!options.exists()) options.text = 'lang:zh_cn\nrenderDistance:5\nonboardAccessibility:false\n'
+                report.text = 'RUNNING'
+            }
+            doLast {
+                if (!report.getText('UTF-8').startsWith('PASS ')) {
+                    throw new GradleException("World client probe did not pass: ${report.text}")
+                }
+            }
+        }
+    }
+}

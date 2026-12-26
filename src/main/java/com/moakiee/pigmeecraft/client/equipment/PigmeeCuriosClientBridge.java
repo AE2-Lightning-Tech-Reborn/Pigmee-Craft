@@ -38,6 +38,7 @@ public final class PigmeeCuriosClientBridge {
             }
         }
         CuriosRendererRegistry.register(PigmeeFumos.HAKIMI_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
+        CuriosRendererRegistry.register(PigmeeFumos.WORLD_PIGMEE_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         CuriosRendererRegistry.register(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);

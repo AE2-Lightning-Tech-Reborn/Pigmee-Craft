@@ -13,6 +13,9 @@ public final class PigmeeItems {
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(com.moakiee.pigmeecraft.PigmeeCraft.MODID);
 
+    public static final DeferredItem<com.moakiee.pigmeecraft.item.StoryBookItem> STORY_BOOK =
+            ITEMS.registerItem("pigmee_world", com.moakiee.pigmeecraft.item.StoryBookItem::new,
+                    new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> DYE_BASE = ITEMS.registerSimpleItem("dye_base");
 
     public static final DeferredItem<HoneyGlazedCarrotItem> HONEY_GLAZED_CARROT =

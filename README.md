@@ -30,6 +30,7 @@
 ## What does Pigmee Craft offer?
 
 * **Pigmee dolls:** Place them as decorations or wear them on your head. A Flying Pigmee lets you fly at low speed.
+* Use a book on a placed Pigmee to play Pigmee’s World. Grow a civilization and earn a World Pigmee that can locate biomes and structures.
 * **Colors and building:** Dye dolls, build with connected textures, and launch Pigmee-shaped fireworks.
 * **Items and fluids:** Store items in the Pigmee Bank and fluids in the Pigmee Tank.
 * **Storage and crafting:** Add AE2 for storage cells and autocrafting, or pair it with Lightning Tech to research Hyperdimensional Pigmee materials.

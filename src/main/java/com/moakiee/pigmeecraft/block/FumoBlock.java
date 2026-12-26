@@ -135,6 +135,14 @@ public class FumoBlock extends Block implements EntityBlock {
     protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,
             BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
             BlockHitResult hit) {
+        if (state.is(com.moakiee.pigmeecraft.registry.PigmeeFumos.PIGMEE_FUMO.get())
+                && stack.is(net.minecraft.world.item.Items.BOOK)) {
+            if (!level.isClientSide) {
+                var book = com.moakiee.pigmeecraft.registry.PigmeeItems.STORY_BOOK.get().getDefaultInstance();
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, book));
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!com.moakiee.pigmeecraft.workstation.PigmeeWorkstationRuntime.enabled()
                 || com.moakiee.pigmeecraft.workstation.PigmeeVariant.fromBlock(state) == null
                 || !isExperimentalActivationItem(stack)) {

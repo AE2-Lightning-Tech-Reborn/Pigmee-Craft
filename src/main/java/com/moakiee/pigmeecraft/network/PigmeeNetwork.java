@@ -9,6 +9,7 @@ public final class PigmeeNetwork {
     public static void register(
             net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
+        com.moakiee.pigmeecraft.story.StoryPackets.register(registrar);
         registrar.playToClient(PigmeeAccountSyncPacket.TYPE, PigmeeAccountSyncPacket.STREAM_CODEC,
                 PigmeeAccountSyncPacket::handle);
         registrar.playToServer(PigmeeDimensionActionPacket.TYPE, PigmeeDimensionActionPacket.STREAM_CODEC,

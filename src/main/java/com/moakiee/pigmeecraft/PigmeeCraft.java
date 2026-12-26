@@ -48,6 +48,7 @@ public final class PigmeeCraft {
                                                 if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+                                                output.accept(PigmeeItems.STORY_BOOK.get());
                                                 output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL);
                                                 output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());

@@ -1,0 +1,29 @@
+{
+  "parent": "pigmeecraft:main/root",
+  "display": {
+    "icon": {
+      "id": "pigmeecraft:world_pigmee_fumo"
+    },
+    "title": {
+      "translate": "advancements.pigmeecraft.it_was_you.title"
+    },
+    "description": {
+      "translate": "advancements.pigmeecraft.it_was_you.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "send": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "send"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

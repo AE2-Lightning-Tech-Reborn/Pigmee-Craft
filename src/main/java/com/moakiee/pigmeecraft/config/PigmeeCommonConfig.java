@@ -93,6 +93,12 @@ public final class PigmeeCommonConfig {
         return VALUES.pigmeeFumoGiftOnFirstJoin.get();
     }
 
+    public enum WorldMode { FULL, LOCATE_ONLY, DISABLED }
+
+    public static WorldMode worldMode() {
+        return VALUES.worldMode.get();
+    }
+
     public static long bankTimeScaleTicks() {
         return VALUES.bankTimeScaleTicks.get();
     }
@@ -126,7 +132,14 @@ public final class PigmeeCommonConfig {
         private final ModConfigSpec.IntValue bankTimeScaleTicks;
         private final ModConfigSpec.IntValue maxOwnedPigmeeDimensionsPerPlayer;
 
+        private final ModConfigSpec.EnumValue<WorldMode> worldMode;
+
         Values(ModConfigSpec.Builder builder) {
+            builder.push("worldPigmee");
+            worldMode = builder.comment("World Pigmee exploration: FULL = locate and teleport, LOCATE_ONLY = locate only, DISABLED = decoration only.",
+                            "世界猪咪：FULL 可定位和传送，LOCATE_ONLY 仅定位，DISABLED 两者均关闭。")
+                    .defineEnum("mode", WorldMode.FULL);
+            builder.pop();
             builder.push("pigmeeDimensions");
             maxOwnedPigmeeDimensionsPerPlayer = builder
                     .comment("Maximum Pigmee dimensions in which a player has OWNER access. Co-ownership also counts.")
