@@ -17,6 +17,7 @@ import appeng.api.networking.ticking.IGridTickable;
 import appeng.api.networking.ticking.TickRateModulation;
 import appeng.api.networking.ticking.TickingRequest;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.util.AECableType;
 import appeng.blockentity.crafting.IMolecularAssemblerSupportedPattern;
@@ -30,6 +31,7 @@ import appeng.util.inv.CombinedInternalInventory;
 import appeng.util.inv.FilteredInternalInventory;
 import appeng.util.inv.filter.IAEItemFilter;
 import com.moakiee.pigmeecraft.network.PigmeeAssemblerAnimationPacket;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -68,8 +70,15 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
 
     private final CraftingContainer craftingGrid =
             new TransientCraftingContainer(new AutoCraftingMenu(), 3, 3);
+    private boolean fillingGrid;
     private final AppEngInternalInventory itemInventory =
-            new AppEngInternalInventory(this, CRAFTING_SLOT_COUNT + 1, 1);
+            new AppEngInternalInventory(this, CRAFTING_SLOT_COUNT + 1, 1) {
+                @Override
+                protected boolean eventsEnabled() {
+                    // The complete grid gets one recipe check and one save at admission.
+                    return !fillingGrid && super.eventsEnabled();
+                }
+            };
     private final AppEngInternalInventory patternInventory =
             new AppEngInternalInventory(this, 1, 1);
     private final InternalInventory exposedInventory =
@@ -108,6 +117,8 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
                 List.of());
     }
 
+    private record BorrowedInput(KeyCounter slot, AEKey key, long amount) {}
+
     @Override
     public boolean pushPattern(
             IPatternDetails patternDetails,
@@ -119,22 +130,46 @@ public final class PigmeeMolecularAssemblerBlockEntity extends AENetworkedInvBlo
             return false;
         }
 
-        automaticJob = true;
-        activePattern = supportedPattern;
-        pushDirection = ejectionDirection;
-        supportedPattern.fillCraftingGrid(inputs, itemInventory::setItemDirect);
-
+        // Patterns debit the supplied counters while filling slots. Remember amounts,
+        // not map entries (AE2 can reuse entries), and keep the original selection order.
+        var borrowed = new ArrayList<BorrowedInput>(inputs.length);
         for (var input : inputs) {
-            input.removeZeros();
-            if (!input.isEmpty()) {
-                clearAutomaticJob();
-                itemInventory.clear();
-                throw new IllegalStateException(
-                        "Pigmee assembler could not place all supplied crafting inputs");
+            for (var entry : input) {
+                borrowed.add(new BorrowedInput(input, entry.getKey(), entry.getLongValue()));
             }
         }
 
-        updateSleepState();
+        automaticJob = true;
+        activePattern = supportedPattern;
+        pushDirection = ejectionDirection;
+        fillingGrid = true;
+        try {
+            supportedPattern.fillCraftingGrid(inputs.clone(), (slot, stack) -> {
+                if (slot < 0 || slot >= CRAFTING_SLOT_COUNT) {
+                    throw new IndexOutOfBoundsException("Invalid crafting slot " + slot);
+                }
+                itemInventory.setItemDirect(slot, stack);
+            });
+            for (var input : inputs) {
+                input.removeZeros();
+                if (!input.isEmpty()) {
+                    throw new IllegalStateException(
+                            "Pigmee assembler could not place all supplied crafting inputs");
+                }
+            }
+            reboot = true;
+            updateSleepState();
+        } catch (RuntimeException | Error failure) {
+            for (var input : inputs) input.clear();
+            for (var entry : borrowed) entry.slot().set(entry.key(), entry.amount());
+            clearAutomaticJob();
+            itemInventory.clear();
+            craftingGrid.clearContent();
+            updateSleepState();
+            throw failure;
+        } finally {
+            fillingGrid = false;
+        }
         saveChanges();
         return true;
     }

@@ -2,16 +2,22 @@ package com.moakiee.pigmeecraft.debug;
 
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
 
+import appeng.api.behaviors.ExternalStorageStrategy;
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
+import appeng.api.stacks.AEKeyType;
+import appeng.api.stacks.GenericStack;
+import appeng.api.storage.MEStorage;
 import appeng.core.network.serverbound.FillCraftingGridFromRecipePacket;
 import appeng.helpers.InventoryAction;
 import appeng.menu.SlotSemantics;
 import appeng.menu.slot.CraftingTermSlot;
 import appeng.parts.reporting.CraftingTerminalPart;
 import com.moakiee.pigmeecraft.blockentity.PigmeeSynthesisStationBlockEntity;
+import com.moakiee.pigmeecraft.logic.provider.PigmeePatternProviderReturnInventory;
 import com.moakiee.pigmeecraft.menu.PigmeeSynthesisStationMenu;
 import com.mojang.authlib.GameProfile;
 import java.util.EnumMap;
@@ -24,6 +30,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,6 +57,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public final class PigmeeAdjacentStorageGameTests {
     private static final BlockPos STATION = new BlockPos(2, 2, 2);
     private static final IActionSource ACTION = IActionSource.empty();
+    private static final Map<BlockPos, Integer> ITEM_PROBES = new HashMap<>();
     private static final Map<BlockPos, IItemHandler> ITEM_PORTS = new HashMap<>();
     private static final Map<BlockPos, IFluidHandler> FLUID_PORTS = new HashMap<>();
 
@@ -59,7 +67,10 @@ public final class PigmeeAdjacentStorageGameTests {
             return;
         }
         event.registerBlock(Capabilities.ItemHandler.BLOCK,
-                (level, pos, state, be, side) -> ITEM_PORTS.get(pos), Blocks.STRUCTURE_VOID);
+                (level, pos, state, be, side) -> {
+                    ITEM_PROBES.computeIfPresent(pos, (ignored, count) -> count + 1);
+                    return ITEM_PORTS.get(pos);
+                }, Blocks.STRUCTURE_VOID);
         event.registerBlock(Capabilities.FluidHandler.BLOCK,
                 (level, pos, state, be, side) -> FLUID_PORTS.get(pos), Blocks.STRUCTURE_VOID);
     }
@@ -216,6 +227,85 @@ public final class PigmeeAdjacentStorageGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void linkProbeStopsEarlyButStorageStillVisitsLaterFaces(GameTestHelper helper) {
+        var host = station(helper);
+        var first = Direction.values()[0];
+        var last = Direction.values()[5];
+        var lastPos = helper.absolutePos(STATION.relative(last));
+        var items = new ItemStackHandler(1);
+        items.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+        try {
+            port(helper, first, new ItemStackHandler(1), null);
+            port(helper, last, items, null);
+            ITEM_PROBES.put(lastPos, 0);
+            helper.assertTrue(host.getLinkStatus().connected(), "empty handler must establish a link");
+            helper.assertTrue(ITEM_PROBES.get(lastPos) == 0, "link probe visited a redundant face");
+            helper.assertTrue(host.getInventory().getAvailableStacks().get(AEItemKey.of(Items.IRON_INGOT)) == 3,
+                    "inventory enumeration skipped the last face");
+            ITEM_PORTS.remove(helper.absolutePos(STATION.relative(first)));
+            helper.assertTrue(host.getLinkStatus().connected(), "must discover the remaining live port");
+            ITEM_PORTS.remove(lastPos);
+            helper.assertTrue(!host.getLinkStatus().connected(), "cached a stale port");
+            helper.succeed();
+        } finally {
+            ITEM_PROBES.remove(lastPos);
+            clearPorts(helper);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void customAdaptersResolveBeforeIdentityAndAreNotRetained(GameTestHelper helper)
+            throws ReflectiveOperationException {
+        var inventory = station(helper).getInventory();
+        var side = Direction.NORTH;
+        var pos = helper.absolutePos(STATION.relative(side));
+        var item = AEItemKey.of(Items.IRON_INGOT);
+        var port = new ItemStackHandler(1);
+        port.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+        port(helper, side, port, null);
+        try {
+            inventory.getAvailableStacks();
+            // Install a fixture only on this station. The global AE2 strategy registry is shared
+            // with other GameTests, so replacing its item strategy would affect every test.
+            var neighbors = inventory.getClass().getDeclaredField("neighbors");
+            neighbors.setAccessible(true);
+            var sides = neighbors.getType().getDeclaredField("strategies");
+            sides.setAccessible(true);
+            var entries = ((Object[][]) sides.get(neighbors.get(inventory)))[side.ordinal()];
+            var entry = entries.getClass().getComponentType();
+            var constructor = entry.getDeclaredConstructor(AEKeyType.class, ExternalStorageStrategy.class);
+            constructor.setAccessible(true);
+            int[] calls = {0};
+            ExternalStorageStrategy custom = (extractOnly, listener) -> {
+                helper.assertTrue(ITEM_PROBES.get(pos) == 0, "Resolve custom wrapper before looking up a handler");
+                if (++calls[0] == 2) return null;
+                return appeng.me.storage.ExternalStorageFacade.of(port);
+            };
+            var type = entry.getDeclaredField("type");
+            type.setAccessible(true);
+            var adapter = constructor.newInstance(AEKeyType.items(), custom);
+            for (int i = 0; i < entries.length; i++) {
+                if (type.get(entries[i]) == AEKeyType.items()) entries[i] = adapter;
+            }
+            for (int n = 1; n <= 3; n++) {
+                ITEM_PROBES.put(pos, 0);
+                var amount = inventory.extract(item, 4, Actionable.SIMULATE, ACTION);
+                helper.assertTrue(calls[0] == n && amount == (n == 2 ? 0 : 3), "Live wrapper on each query");
+                helper.assertTrue(ITEM_PROBES.get(pos) == (n == 2 ? 0 : 1), "Only resolve a usable port");
+                for (String field : new String[] {"identity", "wrapper"}) {
+                    var cached = entry.getDeclaredField(field);
+                    cached.setAccessible(true);
+                    helper.assertTrue(cached.get(adapter) == null, "Do not retain third-party " + field);
+                }
+            }
+        } finally {
+            ITEM_PROBES.remove(pos);
+            clearPorts(helper);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void sharedHandlersCountAndSimulateOnce(GameTestHelper helper) {
         var host = station(helper);
         var storage = host.getInventory();
@@ -326,6 +416,125 @@ public final class PigmeeAdjacentStorageGameTests {
                 && storage.insert(iron, 1, Actionable.MODULATE, ACTION) == 0,
                 "Detached station must not access the old position's neighbours");
         helper.assertTrue(source.getItem(0).getCount() == 12, "Rejected access preserves physical stock");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void typedTransferSnapshotsAllPortsBeforeTheFirstMutation(GameTestHelper helper) {
+        var storage = station(helper).getInventory();
+        var iron = AEItemKey.of(Items.IRON_INGOT);
+        var first = Direction.values()[0];
+        var last = Direction.values()[5];
+        var lastPos = helper.absolutePos(STATION.relative(last));
+        class EqualHandler extends ItemStackHandler {
+            EqualHandler(int count) {
+                super(1);
+                setStackInSlot(0, new ItemStack(Items.IRON_INGOT, count));
+            }
+            @Override public boolean equals(Object other) { return other instanceof EqualHandler; }
+            @Override public int hashCode() { return 7; }
+        }
+        var original = new EqualHandler(3);
+        var replacement = new EqualHandler(11);
+        var swapper = new EqualHandler(2) {
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                if (!simulate) {
+                    ITEM_PORTS.put(lastPos, replacement);
+                    // AE2 may query again after a partial extraction from this slot.
+                    long expected = getStackInSlot(0).getCount() + replacement.getStackInSlot(0).getCount();
+                    long nested = storage.extract(iron, 20, Actionable.SIMULATE, ACTION);
+                    long visible = storage.getAvailableStacks().get(iron);
+                    helper.assertTrue(nested == expected, "Nested transfer must discover fresh ports");
+                    helper.assertTrue(visible == expected, "Nested enumeration must not alter the outer transfer snapshot");
+                }
+                return super.extractItem(slot, amount, simulate);
+            }
+        };
+        try {
+            port(helper, first, swapper, null);
+            port(helper, last, original, null);
+            helper.assertTrue(storage.extract(iron, 20, Actionable.MODULATE, ACTION) == 5
+                    && original.getStackInSlot(0).isEmpty() && replacement.getStackInSlot(0).getCount() == 11,
+                    "merged equal handlers or discovered a replacement mid-transfer");
+            helper.assertTrue(storage.extract(iron, 20, Actionable.SIMULATE, ACTION) == 11,
+                    "next transfer did not discover the replacement");
+            helper.succeed();
+        } finally {
+            clearPorts(helper);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void providerCannotOfferTheSameReturnDuringAnInsertionCallback(GameTestHelper helper) {
+        var inventory = new PigmeePatternProviderReturnInventory(() -> {});
+        var iron = AEItemKey.of(Items.IRON_INGOT);
+        var gold = AEItemKey.of(Items.GOLD_INGOT);
+        inventory.setStack(0, new GenericStack(iron, 10));
+        inventory.setStack(1, new GenericStack(gold, 2));
+        var interruption = new IllegalStateException("interrupted later slot");
+        var receiver = new MEStorage() {
+            int calls;
+            long received;
+
+            @Override
+            public long insert(AEKey key, long amount, Actionable mode, IActionSource source) {
+                if (++calls == 1) {
+                    helper.assertTrue(!inventory.drainInto(this, source), "nested drain accepted the same return twice");
+                    helper.assertTrue(!inventory.canInsert()
+                            && inventory.insert(0, iron, 1, mode) == 0, "nested drain reopened the inventory");
+                    received += 4;
+                    return 4;
+                }
+                if (calls == 2 && key.equals(gold)) throw interruption;
+                received += amount;
+                return amount;
+            }
+
+            @Override
+            public Component getDescription() {
+                return Component.literal("return receiver");
+            }
+        };
+        try {
+            inventory.drainInto(receiver, ACTION);
+            helper.fail("later slot did not interrupt the drain");
+        } catch (IllegalStateException expected) {
+            if (expected != interruption) throw expected;
+        }
+        helper.assertTrue(inventory.canInsert() && inventory.getAmount(0) == 6 && inventory.getAmount(1) == 2,
+                "failed callback changed the confirmed remainder or kept the guard set");
+        helper.assertTrue(inventory.drainInto(receiver, ACTION) && inventory.isEmpty()
+                && receiver.received == 12 && receiver.calls == 4, "retry must deliver exactly the remaining eight");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void failedTransferDoesNotLeakAPortIntoTheNextScan(GameTestHelper helper) {
+        var storage = station(helper).getInventory();
+        var iron = AEItemKey.of(Items.IRON_INGOT);
+        var side = Direction.DOWN;
+        var failure = new IllegalStateException("failed port");
+        var broken = new ItemStackHandler(1) {
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) { throw failure; }
+        };
+        broken.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 7));
+        try {
+            port(helper, side, broken, null);
+            try {
+                storage.extract(iron, 1, Actionable.SIMULATE, ACTION);
+                throw new AssertionError("Expected a failure from the test port");
+            } catch (IllegalStateException ex) {
+                if (ex != failure) throw ex;
+            }
+            var replacement = new ItemStackHandler(1);
+            replacement.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 4));
+            ITEM_PORTS.put(helper.absolutePos(STATION.below()), replacement);
+            helper.assertTrue(storage.getAvailableStacks().get(iron) == 4, "No stale stack after discovery");
+            helper.assertTrue(storage.extract(iron, 7, Actionable.MODULATE, ACTION) == 4, "Only the replacement is used");
+        } finally {
+            clearPorts(helper);
+        }
         helper.succeed();
     }
 

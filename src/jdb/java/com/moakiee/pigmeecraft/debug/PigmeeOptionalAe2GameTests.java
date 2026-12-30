@@ -205,9 +205,14 @@ public final class PigmeeOptionalAe2GameTests {
                     .toList();
             String path = BuiltInRegistries.ITEM.getKey(item).getPath();
             int lines = path.equals("pigmee_mentalmath_unit") ? 2 : 4;
-            var expected = java.util.stream.IntStream.rangeClosed(1, lines)
-                    .mapToObj(line -> "tooltip.pigmeecraft." + path + "." + line).toList();
-            h.assertTrue(keys.equals(expected), "Pigmee tooltip must stay fixed in every environment: " + path + " " + keys);
+            String prefix = "tooltip.pigmeecraft." + path + ".";
+            var expected = new java.util.ArrayList<String>();
+            for (int line = 1; line <= lines; line++) expected.add(prefix + line);
+            if (item == PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get() && PigmeeCompat.hasCreativePigmeeCrafting()) {
+                expected.add(prefix + "perch");
+                expected.add(prefix + "dream");
+            }
+            h.assertTrue(keys.equals(expected), "Unexpected Pigmee tooltip for " + path + ": " + keys);
         }
         h.succeed();
     }
