@@ -173,8 +173,6 @@ public final class PigmeeBuildingClientProbe {
             }
         }
         for (var dimBlock : java.util.List.of(
-                PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(),
-                PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get(),
                 PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get())) {
             var model = mc.getBlockRenderer().getBlockModel(dimBlock.defaultBlockState());
             require(!model.getParticleIcon().contents().name().toString().contains("missingno"), "dim sprite " + dimBlock);
@@ -182,11 +180,11 @@ public final class PigmeeBuildingClientProbe {
             require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 1) == DyeColor.WHITE.getTextureDiffuseColor(), "dim tint 1");
             require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 2) == DyeColor.PINK.getTextureDiffuseColor(), "dim tint 2");
         }
-        var customDim = PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get();
-        require(!mc.getBlockRenderer().getBlockModel(customDim.defaultBlockState()).getParticleIcon().contents().name().toString().contains("missingno"), "custom dim sprite");
-        require(mc.getBlockColors().getColor(customDim.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.PURPLE.getTextureDiffuseColor(), "custom dim tint 0");
-        require(mc.getBlockColors().getColor(customDim.defaultBlockState(), mc.level, BlockPos.ZERO, 3) == DyeColor.LIGHT_BLUE.getTextureDiffuseColor(), "custom dim tint 3");
-        require(mc.getItemColors().getColor(new ItemStack(customDim), 4) == DyeColor.YELLOW.getTextureDiffuseColor(), "custom dim item tint 4");
+        var entrance = PigmeeBlocks.PIGMEE_DIMENSION.get();
+        require(!mc.getBlockRenderer().getBlockModel(entrance.defaultBlockState()).getParticleIcon().contents().name().toString().contains("missingno"), "entrance sprite");
+        require(mc.getBlockColors().getColor(entrance.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.PURPLE.getTextureDiffuseColor(), "entrance tint 0");
+        require(mc.getBlockColors().getColor(entrance.defaultBlockState(), mc.level, BlockPos.ZERO, 3) == DyeColor.LIGHT_BLUE.getTextureDiffuseColor(), "entrance tint 3");
+        require(mc.getItemColors().getColor(new ItemStack(entrance), 4) == DyeColor.YELLOW.getTextureDiffuseColor(), "entrance item tint 4");
     }
 
     private static void checkConnections() {

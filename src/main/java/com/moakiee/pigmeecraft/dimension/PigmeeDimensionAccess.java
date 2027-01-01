@@ -73,6 +73,15 @@ public final class PigmeeDimensionAccess {
         public byte getId() { return (byte) ordinal(); }
     }
 
+    public record MemberView(UUID uuid, String name, AccessLevel level) {}
+
+    public java.util.List<MemberView> members() {
+        return members.values().stream()
+                .map(member -> new MemberView(member.uuid, member.name, member.level))
+                .sorted(java.util.Comparator.comparing(MemberView::level).thenComparing(MemberView::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     private static final class Member {
         private final UUID uuid;
         private final String name;

@@ -11,7 +11,8 @@ public final class PigmeeNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(PigmeeAccountSyncPacket.TYPE, PigmeeAccountSyncPacket.STREAM_CODEC,
                 PigmeeAccountSyncPacket::handle);
-        registrar.playToServer(PigmeeDimensionActionPacket.TYPE, PigmeeDimensionActionPacket.STREAM_CODEC,
+        event.registrar("pigmee-dimension-2").playToServer(PigmeeDimensionActionPacket.TYPE,
+                PigmeeDimensionActionPacket.STREAM_CODEC,
                 PigmeeDimensionActionPacket::handle);
         registrar.playToClient(com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.TYPE,
                 com.moakiee.pigmeecraft.workstation.PigmeeRemoteViewPacket.STREAM_CODEC,

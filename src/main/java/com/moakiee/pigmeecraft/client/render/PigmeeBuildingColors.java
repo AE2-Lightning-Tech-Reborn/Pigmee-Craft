@@ -27,7 +27,7 @@ public final class PigmeeBuildingColors {
         };
     }
 
-    private static int customDimensionColor(int tintIndex) {
+    private static int entranceColor(int tintIndex) {
         return switch (tintIndex) {
             case 0 -> dyeColor(DyeColor.PURPLE);
             case 1 -> dyeColor(DyeColor.WHITE);
@@ -52,12 +52,10 @@ public final class PigmeeBuildingColors {
         }
         event.register(
                 (state, level, pos, index) -> standardDimensionColor(index),
-                PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(),
-                PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get(),
                 PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get());
         event.register(
-                (state, level, pos, index) -> customDimensionColor(index),
-                PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get());
+                (state, level, pos, index) -> entranceColor(index),
+                PigmeeBlocks.PIGMEE_DIMENSION.get());
     }
 
     @SubscribeEvent
@@ -72,11 +70,7 @@ public final class PigmeeBuildingColors {
                     PigmeeBlocks.PIGMEE_FRAMED_BUILDING_SLABS.get(color).get());
         }
         event.register(
-                (stack, index) -> standardDimensionColor(index),
-                PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(),
-                PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get());
-        event.register(
-                (stack, index) -> customDimensionColor(index),
-                PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get());
+                (stack, index) -> entranceColor(index),
+                PigmeeBlocks.PIGMEE_DIMENSION.get());
     }
 }

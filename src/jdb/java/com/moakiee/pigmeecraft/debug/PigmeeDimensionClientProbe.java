@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -61,7 +62,7 @@ public final class PigmeeDimensionClientProbe {
                 }
                 return;
             }
-            if (mc.player == null || mc.getSingleplayerServer() == null || ++ticks % 60 != 0) return;
+            if (mc.player == null || mc.getSingleplayerServer() == null || ++ticks % 30 != 0) return;
             require(ticks < 2400, "client probe timed out");
             if (failure != null) throw new AssertionError("server acceptance", failure);
             if (reloading) {
@@ -77,16 +78,25 @@ public final class PigmeeDimensionClientProbe {
                         require(even.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK), "player building survived restart");
                         require(custom.getBlockState(MARKER).is(Blocks.EMERALD_BLOCK), "custom building survived restart");
                         verifyCustom(data.find(3).palette());
-                        require(((PigmeeDimensionBlockEntity) player.server.overworld().getBlockEntity(EVEN)).dimensionId() == 2, "entrance binding persisted");
+                        int expected = 0;
+                        for (var pos : java.util.List.of(ODD, EVEN, CUSTOM)) {
+                            require(player.server.overworld().getBlockState(pos).is(PigmeeBlocks.PIGMEE_DIMENSION.get()), "unified entrance");
+                            var entrance = (PigmeeDimensionBlockEntity) player.server.overworld().getBlockEntity(pos);
+                            require(entrance.dimensionId() == ++expected && player.getUUID().equals(entrance.placer()), "entrance data persisted");
+                        }
+                        boolean legacy = Files.exists(mc.gameDirectory.toPath().resolve("legacy-fixture"));
+                        require(data.find(1).palette().fill().equals(legacy ? PigmeeDimensionMaterials.floor()
+                                : PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.LIGHT_BLUE).get().defaultBlockState()), "fill persisted");
                         require(PigmeeDimensionTravel.leave(player), "persistent return point works after restart");
                         require(player.level().dimension() == Level.OVERWORLD && player.blockPosition().equals(new BlockPos(0, -59, 3)), "original return position restored");
                         PigmeeDimensionMenu.open(player, CUSTOM);
                         ready = true;
                     });
                     phase++;
-                } else if (ready && mc.level.dimension() == Level.OVERWORLD && mc.player.containerMenu instanceof PigmeeDimensionMenu restoredMenu && restoredMenu.custom()) {
-                    verifyCustom(restoredMenu.entries().getFirst().palette());
-                    report("PASS: gap borders; three dimension kinds; actual 16x16 grid clicks, drag, color picker, fill, cancel and resize; malformed grid rejection; custom generation; process restart, in-dimension login, persisted custom pattern, building and entrance binding");
+                } else if (ready && mc.level.dimension() == Level.OVERWORLD && mc.player.containerMenu instanceof PigmeeDimensionMenu restoredMenu && restoredMenu.bound() == 3) {
+                    require(restoredMenu.entries().size() == 3, "one menu lists all templates after restart");
+                    verifyCustom(restoredMenu.entries().getLast().palette());
+                    report("PASS: all three templates, fill, entrance bindings, buildings and custom cells survived restart and in-dimension login");
                     done = true;
                     mc.stop();
                 }
@@ -107,9 +117,9 @@ public final class PigmeeDimensionClientProbe {
                         level.setBlockAndUpdate(EVEN.below(), Blocks.STONE.defaultBlockState());
                         level.setBlockAndUpdate(CUSTOM.below(), Blocks.STONE.defaultBlockState());
                         level.setBlockAndUpdate(new BlockPos(0, -60, 3), Blocks.STONE.defaultBlockState());
-                        level.setBlockAndUpdate(ODD, PigmeeBlocks.PIGMEE_ODD_DIMENSION.get().defaultBlockState());
-                        level.setBlockAndUpdate(EVEN, PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get().defaultBlockState());
-                        level.setBlockAndUpdate(CUSTOM, PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get().defaultBlockState());
+                        level.setBlockAndUpdate(ODD, PigmeeBlocks.PIGMEE_DIMENSION.get().defaultBlockState());
+                        level.setBlockAndUpdate(EVEN, PigmeeBlocks.PIGMEE_DIMENSION.get().defaultBlockState());
+                        level.setBlockAndUpdate(CUSTOM, PigmeeBlocks.PIGMEE_DIMENSION.get().defaultBlockState());
                         ((PigmeeDimensionBlockEntity) level.getBlockEntity(ODD)).setPlacer(player.getUUID());
                         ((PigmeeDimensionBlockEntity) level.getBlockEntity(EVEN)).setPlacer(player.getUUID());
                         ((PigmeeDimensionBlockEntity) level.getBlockEntity(CUSTOM)).setPlacer(player.getUUID());
@@ -117,25 +127,58 @@ public final class PigmeeDimensionClientProbe {
                         PigmeeDimensionMenu.open(player, ODD);
                     });
                 }
-                case 1, 6 -> {
+                case 1 -> {
                     if (!(mc.screen instanceof PigmeeDimensionScreen)) return;
-                    send(PigmeeDimensionActionPacket.CREATE, 0, phase == 1 ? "奇数工厂" : "偶数工厂", 0);
-                    if (phase == 1) { mc.getWindow().setWindowed(640, 480); mc.resizeDisplay(); }
+                    capture("pigmee-create.png");
+                    press("center");
+                    choose(DyeColor.YELLOW);
+                    press("floor");
+                    choose(DyeColor.LIGHT_BLUE);
+                    setName("奇数工厂");
+                    mc.getWindow().setWindowed(640, 480);
+                    mc.resizeDisplay();
                 }
                 case 2 -> {
+                    capture("pigmee-odd-create.png");
+                    press("create");
+                }
+                case 3 -> {
                     require(menu().bound() == 1, "create and bind odd from client packet");
                     var screen = (PigmeeDimensionScreen) mc.screen;
                     require(screen.getGuiLeft() >= 0 && screen.getGuiTop() >= 0, "menu fits minimum 320x240 GUI");
+                    var odd = menu().entries().getFirst();
+                    require(odd.kind() == PigmeeDimensionKind.ODD && odd.access().getName().equals("奇数工厂")
+                            && odd.palette().center().is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.YELLOW).get())
+                            && odd.palette().fill().is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.LIGHT_BLUE).get())
+                            && odd.palette().frame().equals(PigmeeDimensionMaterials.defaultFrame()), "three independent materials after resize");
+                    press("settings");
+                }
+                case 4 -> {
                     capture("pigmee-odd-settings.png");
-                    send(PigmeeDimensionActionPacket.CONFIGURE, 1, "forged", 100);
+                    press("public_short");
+                    press("save");
                 }
-                case 3 -> {
+                case 5 -> {
+                    var odd = menu().entries().getFirst();
+                    require(odd.access().getSecurity() == PigmeeDimensionAccess.SecurityLevel.PUBLIC
+                            && odd.palette().fill().is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.LIGHT_BLUE).get()),
+                            "saving privacy retains the selected fill");
+                    press("members");
+                }
+                case 6 -> {
+                    capture("pigmee-members.png");
+                    press("list");
+                    invalidConfigure(100, PigmeeDimensionKind.ODD, 1);
+                    invalidConfigure(0, PigmeeDimensionKind.EVEN, 1);
+                    invalidConfigure(0, PigmeeDimensionKind.ODD, 255);
+                }
+                case 7 -> {
                     mc.getWindow().setWindowed(1000, 800); mc.resizeDisplay();
-                    onServer(() -> require(PigmeeDimensionData.get(player().server).find(1).access().getName().equals("奇数工厂"), "stale menu packet ignored"));
-                    send(PigmeeDimensionActionPacket.ENTER, 1, "", 0);
+                    onServer(() -> require(PigmeeDimensionData.get(player().server).find(1).access().getName().equals("奇数工厂"), "stale menus, invalid fill and changed template rejected"));
+                    press("enter");
                 }
-                case 4, 8, 16 -> {
-                    int id = phase == 4 ? 1 : phase == 8 ? 2 : 3;
+                case 8, 13, 25 -> {
+                    int id = phase == 8 ? 1 : phase == 13 ? 2 : 3;
                     if (!mc.level.dimension().equals(PigmeeDimensions.key(id))) return;
                     require(mc.level.effects() instanceof com.moakiee.pigmeecraft.client.PigmeeDimensionEffects, "custom visual lighting loaded");
                     var light = new org.joml.Vector3f();
@@ -147,15 +190,19 @@ public final class PigmeeDimensionClientProbe {
                         require(player.blockPosition().getY() == 21, "safe natural surface arrival");
                         player.setGameMode(GameType.SPECTATOR);
                         player.teleportTo(player.serverLevel(), 24, 93, 24, 180, 90);
+                        if (id == 1) {
+                            require(player.serverLevel().getBlockState(new BlockPos(2, 20, 2))
+                                    .is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.LIGHT_BLUE).get()), "fill generated");
+                        }
                         if (id >= 2) player.serverLevel().setBlockAndUpdate(MARKER, Blocks.EMERALD_BLOCK.defaultBlockState());
                         if (id == 3) {
                             verifyCustom(PigmeeDimensionData.get(player.server).find(3).palette());
                             require(player.serverLevel().getBlockState(new BlockPos(-14, 20, -14))
-                                    .is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(net.minecraft.world.item.DyeColor.LIME).get()), "custom pattern repeats in negative chunks");
+                                    .is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.LIME).get()), "custom pattern repeats in negative chunks");
                         }
                     });
                 }
-                case 5 -> {
+                case 9 -> {
                     capture("pigmee-odd-world.png");
                     mc.options.hideGui = false;
                     onServer(() -> {
@@ -165,12 +212,25 @@ public final class PigmeeDimensionClientProbe {
                         PigmeeDimensionMenu.open(player, EVEN);
                     });
                 }
-                case 7 -> {
-                    require(menu().bound() == 2, "create and bind even from client packet");
-                    capture("pigmee-even-settings.png");
-                    send(PigmeeDimensionActionPacket.ENTER, 2, "", 0);
+                case 10 -> {
+                    if (!(mc.screen instanceof PigmeeDimensionScreen)) return;
+                    press("new");
+                    press("even");
+                    press("frame");
+                    choose(DyeColor.PURPLE);
+                    setName("偶数工厂");
                 }
-                case 9 -> {
+                case 11 -> {
+                    capture("pigmee-even-create.png");
+                    press("create");
+                }
+                case 12 -> {
+                    require(menu().bound() == 2, "create and bind even from client packet");
+                    require(menu().entries().size() == 2 && menu().entries().getLast().kind() == PigmeeDimensionKind.EVEN
+                            && menu().entries().getLast().palette().frame().is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.PURPLE).get()), "even frame selected");
+                    press("enter");
+                }
+                case 14 -> {
                     capture("pigmee-even-world.png");
                     mc.options.hideGui = false;
                     onServer(() -> {
@@ -179,63 +239,81 @@ public final class PigmeeDimensionClientProbe {
                         PigmeeDimensionMenu.open(player(), CUSTOM);
                     });
                 }
-                case 10 -> {
-                    if (!(mc.screen instanceof PigmeeDimensionScreen) || !menu().custom()) return;
+                case 15 -> {
+                    if (!(mc.screen instanceof PigmeeDimensionScreen)) return;
+                    press("new");
+                    press("custom");
                     press("edit_pattern");
                     mc.getWindow().setWindowed(640, 480); mc.resizeDisplay();
                 }
-                case 11 -> {
+                case 16 -> {
                     var screen = (PigmeeDimensionScreen) mc.screen;
                     require(screen.getGuiLeft() >= 0 && screen.getGuiTop() >= 0, "custom editor fits minimum GUI");
                     require(screen.children().stream().filter(widget -> widget instanceof net.minecraft.client.gui.components.AbstractButton button && button.visible).count() == 294,
                             "256 grid buttons + 33 material buttons + 5 editor actions visible");
-                    choose(net.minecraft.world.item.DyeColor.WHITE);
+                    choose(DyeColor.WHITE);
                     press("fill");
-                    choose(net.minecraft.world.item.DyeColor.CYAN);
+                    choose(DyeColor.CYAN);
                     stroke(0, 0, 15, 0); stroke(15, 0, 15, 15); stroke(15, 15, 0, 15); stroke(0, 15, 0, 0);
-                    choose(net.minecraft.world.item.DyeColor.PINK);
+                    choose(DyeColor.PINK);
                     String[] heart = {"........", ".PP..PP.", "PPPPPPPP", "PPPPPPPP", ".PPPPPP.", "..PPPP..", "...PP...", "........"};
                     for (int z = 0; z < 8; z++) for (int x = 0; x < 8; x++) if (heart[z].charAt(x) == 'P') stroke(x + 4, z + 4, x + 4, z + 4);
                     screen.mouseClicked(screen.getGuiLeft() + 13, screen.getGuiTop() + 47, 1);
                     screen.mouseReleased(screen.getGuiLeft() + 13, screen.getGuiTop() + 47, 1);
                     stroke(1, 2, 1, 2);
-                    choose(net.minecraft.world.item.DyeColor.LIME); stroke(2, 2, 2, 2);
+                    choose(DyeColor.LIME); stroke(2, 2, 2, 2);
                 }
-                case 12 -> {
+                case 17 -> {
                     capture("pigmee-custom-editor.png");
                     press("done");
                     press("edit_pattern");
-                    choose(net.minecraft.world.item.DyeColor.RED); stroke(3, 3, 3, 3);
+                    choose(DyeColor.RED); stroke(3, 3, 3, 3);
                     press("cancel");
                 }
-                case 13 -> {
-                    ((PigmeeDimensionScreen) mc.screen).children().stream()
-                            .filter(widget -> widget instanceof net.minecraft.client.gui.components.EditBox box
-                                    && box.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("gui.pigmeecraft.pigmee_dimension.name").getString()))
-                            .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow().setValue("自定义工厂");
+                case 18 -> {
+                    capture("pigmee-custom-create.png");
+                    setName("自定义工厂");
                     press("create");
                 }
-                case 14 -> {
+                case 19 -> {
                     require(menu().bound() == 3, "custom created through actual editor controls");
-                    verifyCustom(menu().entries().getFirst().palette());
-                    var pattern = PigmeeDimensionPattern.encode(menu().entries().getFirst().palette().cells());
+                    verifyCustom(menu().entries().getLast().palette());
+                    var pattern = PigmeeDimensionPattern.encode(menu().entries().getLast().palette().cells());
                     PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu().containerId, PigmeeDimensionActionPacket.CONFIGURE,
-                            3, "forged-grid", 0, 0, false, "", (byte) 0, new byte[255]));
+                            3, "forged-grid", PigmeeDimensionKind.CUSTOM, 0, 0, 1, false, "", (byte) 0, new byte[255]));
                     pattern[255] = (byte) 255;
                     PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu().containerId, PigmeeDimensionActionPacket.CONFIGURE,
-                            3, "forged-grid", 0, 0, false, "", (byte) 0, pattern));
+                            3, "forged-grid", PigmeeDimensionKind.CUSTOM, 0, 0, 1, false, "", (byte) 0, pattern));
                 }
-                case 15 -> {
+                case 20 -> {
                     onServer(() -> {
                         var entry = PigmeeDimensionData.get(player().server).find(3);
                         require(entry.access().getName().equals("自定义工厂"), "malformed grid requests cannot mutate metadata");
                         verifyCustom(entry.palette());
                     });
+                    capture("pigmee-list.png");
+                    press("settings");
+                }
+                case 21 -> {
                     capture("pigmee-custom-settings.png");
+                    press("list");
+                    pressLabel("#1  奇数工厂");
+                }
+                case 22 -> {
+                    capture("pigmee-bind.png");
+                    press("bind");
+                }
+                case 23 -> {
+                    require(menu().bound() == 1, "custom entrance rebinds to odd");
+                    pressLabel("#3  自定义工厂");
+                    press("bind");
+                }
+                case 24 -> {
+                    require(menu().bound() == 3, "entrance rebinds to custom");
                     mc.getWindow().setWindowed(1000, 800); mc.resizeDisplay();
                     press("enter");
                 }
-                case 17 -> {
+                case 26 -> {
                     capture("pigmee-custom-world.png");
                     Files.writeString(mc.gameDirectory.toPath().resolve("pigmee-dimension-stage1.txt"), "PASS: stage one; restart required\n");
                     done = true;
@@ -255,15 +333,23 @@ public final class PigmeeDimensionClientProbe {
 
     private static void verifyCustom(PigmeeChunkGenerator.Palette palette) {
         require(palette.custom() && palette.cells().size() == 256, "custom surface has 256 cells");
-        require(palette.cells().get(2 * 16 + 2).is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(net.minecraft.world.item.DyeColor.LIME).get()), "selected cell color retained");
-        require(palette.cells().get(2 * 16 + 1).is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(net.minecraft.world.item.DyeColor.CYAN).get()), "right click picked the existing color");
+        require(palette.cells().get(2 * 16 + 2).is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.LIME).get()), "selected cell color retained");
+        require(palette.cells().get(2 * 16 + 1).is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.CYAN).get()), "right click picked the existing color");
         require(palette.cells().get(3 * 16 + 3).equals(PigmeeDimensionMaterials.floor()), "cancel discards unconfirmed edits");
-        for (int x = 0; x < 16; x++) require(palette.cells().get(x).is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(net.minecraft.world.item.DyeColor.CYAN).get()), "drag covers every cell along the stroke");
+        for (int x = 0; x < 16; x++) require(palette.cells().get(x).is(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.CYAN).get()), "drag covers every cell along the stroke");
+    }
+
+    private static void setName(String value) {
+        Minecraft.getInstance().screen.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow().setValue(value);
     }
 
     private static void press(String key) {
+        pressLabel(net.minecraft.network.chat.Component.translatable("gui.pigmeecraft.pigmee_dimension." + key).getString());
+    }
+
+    private static void pressLabel(String label) {
         var mc = Minecraft.getInstance();
-        String label = net.minecraft.network.chat.Component.translatable("gui.pigmeecraft.pigmee_dimension." + key).getString();
         var button = mc.screen.children().stream().filter(widget -> widget instanceof net.minecraft.client.gui.components.AbstractButton b
                 && b.visible && b.active && b.getMessage().getString().equals(label))
                 .map(net.minecraft.client.gui.components.AbstractButton.class::cast).findFirst().orElseThrow();
@@ -271,11 +357,8 @@ public final class PigmeeDimensionClientProbe {
         mc.screen.mouseReleased(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0, 0);
     }
 
-    private static void choose(net.minecraft.world.item.DyeColor color) {
-        var screen = (PigmeeDimensionScreen) Minecraft.getInstance().screen;
-        int index = PigmeeDimensionMaterials.all().indexOf(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(color).get());
-        double x = screen.getGuiLeft() + 190 + index % 6 * 20, y = screen.getGuiTop() + 82 + index / 6 * 20;
-        screen.mouseClicked(x, y, 0); screen.mouseReleased(x, y, 0);
+    private static void choose(DyeColor color) {
+        pressLabel(PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(color).get().getName().getString());
     }
 
     private static void stroke(int x0, int z0, int x1, int z1) {
@@ -289,11 +372,9 @@ public final class PigmeeDimensionClientProbe {
         var mc = Minecraft.getInstance();
         return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
     }
-    private static void send(int action, int id, String name, int offset) {
-        var materials = PigmeeDimensionMaterials.all();
-        PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu().containerId + offset, action, id, name,
-                materials.indexOf(PigmeeDimensionMaterials.defaultFrame().getBlock()),
-                materials.indexOf(PigmeeDimensionMaterials.defaultCenter().getBlock()), false, "", (byte) 0));
+    private static void invalidConfigure(int offset, PigmeeDimensionKind kind, int fill) {
+        PacketDistributor.sendToServer(new PigmeeDimensionActionPacket(menu().containerId + offset, PigmeeDimensionActionPacket.CONFIGURE,
+                1, "forged", kind, 0, 0, fill, false, "", (byte) 0, new byte[0]));
     }
     private static void onServer(Runnable action) {
         Minecraft.getInstance().getSingleplayerServer().execute(() -> { try { action.run(); } catch (Throwable error) { failure = error; } });
