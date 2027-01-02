@@ -63,6 +63,7 @@ public final class PigmeeRenderers {
         }
         wrapFumoItemModel(event, "pigmee_fumo");
         wrapFumoItemModel(event, "hakimi_fumo");
+        wrapFumoItemModel(event, "world_pigmee_fumo");
         wrapFumoItemModel(event, "flying_pigmee_fumo");
         wrapFumoItemModel(event, "winged_pigmee_fumo");
         wrapFumoItemModel(event, "rainbow_pigmee_fumo");

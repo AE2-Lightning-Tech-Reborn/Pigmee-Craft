@@ -20,6 +20,7 @@ public final class PigmeeEquipment {
         return stack.getItem() instanceof AnvilPigmeeItem
                 || stack.is(PigmeeFumos.PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.HAKIMI_FUMO_ITEM.get())
+                || stack.is(PigmeeFumos.WORLD_PIGMEE_ITEM.get())
                 || stack.is(PigmeeFumos.RAINBOW_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get())
                 || stack.is(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get())

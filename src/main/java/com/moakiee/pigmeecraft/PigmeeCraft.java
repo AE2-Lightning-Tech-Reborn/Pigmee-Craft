@@ -50,6 +50,8 @@ public final class PigmeeCraft {
                                                 if (net.minecraftforge.fml.ModList.get().isLoaded("guideme"))
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+                                                output.accept(PigmeeItems.STORY_BOOK.get());
+                                                output.accept(PigmeeFumos.WORLD_PIGMEE_ITEM.get());
                                                 output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL.get());
                                                 output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
@@ -66,11 +68,10 @@ public final class PigmeeCraft {
                                                                 .get());
 
                                                 output.accept(PigmeeFumos.HYPERDIMENSIONAL_PIGMEE_FUMO_ITEM.get());
+                                                com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.addCreativeItems(output);
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK.get());
-                                                output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION.get());
-                                                output.accept(PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get());
-                                                output.accept(PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get());
+                                                output.accept(PigmeeBlocks.PIGMEE_DIMENSION.get());
                                                 if (PigmeeCompat.hasCreate())
                                                     output.accept(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ITEM.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get());
@@ -115,6 +116,7 @@ public final class PigmeeCraft {
             com.moakiee.pigmeecraft.integration.create.CreateIntegration.register(bus);
         if (PigmeeCompat.hasAe2()) com.moakiee.pigmeecraft.integration.ae2.Ae2Integration.initialize(bus);
         com.moakiee.pigmeecraft.migration.LegacyPigmeeIds.registerMissingMappingHandler();
+        bus.addListener(com.moakiee.pigmeecraft.migration.LegacyPigmeeIds::registerDimensionAliases);
         PigmeeBlocks.BLOCKS.register(bus);
         PigmeeItems.ITEMS.register(bus);
         PigmeeBlockEntities.BLOCK_ENTITY_TYPES.register(bus);

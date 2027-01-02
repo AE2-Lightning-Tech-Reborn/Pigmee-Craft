@@ -2,7 +2,6 @@ package com.moakiee.pigmeecraft.block;
 
 import com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity;
 import com.moakiee.pigmeecraft.dimension.PigmeeDimensionTravel;
-import com.moakiee.pigmeecraft.dimension.PigmeeDimensionKind;
 import com.moakiee.pigmeecraft.menu.PigmeeDimensionMenu;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -26,16 +25,10 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class PigmeeDimensionBlock extends Block implements EntityBlock {
-    private final PigmeeDimensionKind kind;
-    public PigmeeDimensionBlock(boolean even) {
-        this(even ? PigmeeDimensionKind.EVEN : PigmeeDimensionKind.ODD);
-    }
-    public PigmeeDimensionBlock(PigmeeDimensionKind kind) {
+    public PigmeeDimensionBlock() {
         super(Properties.of().mapColor(MapColor.COLOR_PINK).strength(3.0F, 6.0F));
-        this.kind = kind;
     }
-    public PigmeeDimensionKind kind() { return kind; }
-    public boolean even() { return kind == PigmeeDimensionKind.EVEN; }
+
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new PigmeeDimensionBlockEntity(pos, state); }
 
     @Override

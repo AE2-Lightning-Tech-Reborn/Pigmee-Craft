@@ -51,6 +51,7 @@ public final class PigmeeDimensionData extends SavedData {
             tag.putBoolean("Even", even());
             tag.putString("Frame", PigmeeDimensionMaterials.id(palette.frame()).toString());
             tag.putString("Center", PigmeeDimensionMaterials.id(palette.center()).toString());
+            tag.putString("Fill", PigmeeDimensionMaterials.id(palette.fill()).toString());
             if (palette.custom()) {
                 if (forMenu) tag.putByteArray("CellIndices", PigmeeDimensionPattern.encode(palette.cells()));
                 else {
@@ -70,6 +71,7 @@ public final class PigmeeDimensionData extends SavedData {
             var kind = PigmeeDimensionKind.load(tag.getString("Kind"), tag.getBoolean("Even"));
             var frame = PigmeeDimensionMaterials.resolve(tag.getString("Frame"), PigmeeDimensionMaterials.defaultFrame());
             var center = PigmeeDimensionMaterials.resolve(tag.getString("Center"), PigmeeDimensionMaterials.defaultCenter());
+            var fill = PigmeeDimensionMaterials.resolve(tag.getString("Fill"), PigmeeDimensionMaterials.floor());
             java.util.List<net.minecraft.world.level.block.state.BlockState> cells = java.util.List.of();
             if (kind == PigmeeDimensionKind.CUSTOM) {
                 if (tag.contains("CellIndices", Tag.TAG_BYTE_ARRAY)) cells = PigmeeDimensionPattern.decode(tag.getByteArray("CellIndices"));
@@ -77,10 +79,10 @@ public final class PigmeeDimensionData extends SavedData {
                     var saved = tag.getList("Cells", Tag.TAG_STRING);
                     cells = saved.size() == PigmeeDimensionPattern.CELL_COUNT
                             ? saved.stream().map(value -> PigmeeDimensionMaterials.resolve(value.getAsString(), PigmeeDimensionMaterials.floor())).toList()
-                            : PigmeeDimensionPattern.template(false, frame, center);
+                            : PigmeeDimensionPattern.template(false, frame, center, fill);
                 }
             }
-            var entry = new Entry(access, kind, new PigmeeChunkGenerator.Palette(frame, center, cells));
+            var entry = new Entry(access, kind, new PigmeeChunkGenerator.Palette(frame, center, fill, cells));
             entry.generated = tag.getBoolean("Generated");
             return entry;
         }

@@ -27,15 +27,8 @@ public final class PigmeeBlocks {
     public static final RegistryObject<com.moakiee.pigmeecraft.block.PigmeeTankBlock> PIGMEE_TANK =
             registerBlock("pigmee_tank", com.moakiee.pigmeecraft.block.PigmeeTankBlock::new);
 
-    public static final RegistryObject<com.moakiee.pigmeecraft.block.PigmeeDimensionBlock> PIGMEE_ODD_DIMENSION =
-            registerBlock("pigmee_odd_dimension", () -> new com.moakiee.pigmeecraft.block.PigmeeDimensionBlock(false));
-
-    public static final RegistryObject<com.moakiee.pigmeecraft.block.PigmeeDimensionBlock> PIGMEE_EVEN_DIMENSION =
-            registerBlock("pigmee_even_dimension", () -> new com.moakiee.pigmeecraft.block.PigmeeDimensionBlock(true));
-
-    public static final RegistryObject<com.moakiee.pigmeecraft.block.PigmeeDimensionBlock> PIGMEE_CUSTOM_DIMENSION =
-            registerBlock("pigmee_custom_dimension", () -> new com.moakiee.pigmeecraft.block.PigmeeDimensionBlock(
-                    com.moakiee.pigmeecraft.dimension.PigmeeDimensionKind.CUSTOM));
+    public static final RegistryObject<com.moakiee.pigmeecraft.block.PigmeeDimensionBlock> PIGMEE_DIMENSION =
+            registerBlock("pigmee_dimension", com.moakiee.pigmeecraft.block.PigmeeDimensionBlock::new);
 
     public static final RegistryObject<com.moakiee.pigmeecraft.block.PigmeeDimensionReturnBlock> PIGMEE_DIMENSION_RETURN =
             BLOCKS.register("pigmee_dimension_return", com.moakiee.pigmeecraft.block.PigmeeDimensionReturnBlock::new);

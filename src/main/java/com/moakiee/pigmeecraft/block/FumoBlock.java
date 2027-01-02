@@ -150,6 +150,17 @@ public class FumoBlock extends Block implements EntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
             net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         ItemStack stack = player.getItemInHand(hand);
+        if (state.is(com.moakiee.pigmeecraft.registry.PigmeeFumos.PIGMEE_FUMO.get())
+                && stack.is(net.minecraft.world.item.Items.BOOK)) {
+            if (!level.isClientSide) {
+                var book = com.moakiee.pigmeecraft.registry.PigmeeItems.STORY_BOOK.get().getDefaultInstance();
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, book));
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 1.05F);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         if (!com.moakiee.pigmeecraft.workstation.PigmeeWorkstationRuntime.enabled()
                 || com.moakiee.pigmeecraft.workstation.PigmeeVariant.fromBlock(state) == null
                 || !isExperimentalActivationItem(stack)) {

@@ -48,12 +48,29 @@ public final class LegacyPigmeeIds {
         MinecraftForge.EVENT_BUS.addListener(LegacyPigmeeIds::remapMissingMappings);
     }
 
+    public static void registerDimensionAliases(net.minecraftforge.registries.RegisterEvent event) {
+        if (!event.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)
+                && !event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM)) return;
+        if (event.getForgeRegistry() instanceof net.minecraftforge.registries.ForgeRegistry<?> registry) {
+            var target = new ResourceLocation(PigmeeCraft.MODID, "pigmee_dimension");
+            for (String name : List.of("pigmee_odd_dimension", "pigmee_even_dimension", "pigmee_custom_dimension")) {
+                registry.addAlias(new ResourceLocation(PigmeeCraft.MODID, name), target);
+            }
+        }
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void remapMissingMappings(MissingMappingsEvent event) {
         ResourceKey registryKey = event.getRegistry().getRegistryKey();
         for (Object value : event.getAllMappings(registryKey)) {
             MissingMappingsEvent.Mapping<?> mapping = (MissingMappingsEvent.Mapping<?>) value;
             ResourceLocation oldId = mapping.getKey();
+            if ((oldId.getNamespace().equals(PigmeeCraft.MODID) || oldId.getNamespace().equals("ae2lt"))
+                    && List.of("pigmee_odd_dimension", "pigmee_even_dimension", "pigmee_custom_dimension").contains(oldId.getPath())) {
+                var dimensionId = new ResourceLocation(PigmeeCraft.MODID, "pigmee_dimension");
+                if (event.getRegistry().containsKey(dimensionId)) remap(mapping, event.getRegistry().getValue(dimensionId));
+                continue;
+            }
             if (!oldId.getNamespace().equals("ae2lt")
                     || !PATHS.get("registry_paths").contains(oldId.getPath())) continue;
             var newId = new ResourceLocation(PigmeeCraft.MODID, oldId.getPath());
@@ -69,6 +86,10 @@ public final class LegacyPigmeeIds {
     }
 
     public static ResourceLocation registryId(ResourceLocation id) {
+        if ((id.getNamespace().equals(PigmeeCraft.MODID) || id.getNamespace().equals("ae2lt"))
+                && List.of("pigmee_odd_dimension", "pigmee_even_dimension", "pigmee_custom_dimension").contains(id.getPath())) {
+            return new ResourceLocation(PigmeeCraft.MODID, "pigmee_dimension");
+        }
         return remap(id, PATHS.get("registry_paths"));
     }
 

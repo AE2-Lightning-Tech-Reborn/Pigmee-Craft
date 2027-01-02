@@ -22,13 +22,13 @@ public final class PigmeeDimensionPattern {
                 && cells.stream().allMatch(state -> PigmeeDimensionMaterials.accepts(state.getBlock()));
     }
 
-    public static List<BlockState> template(boolean even, BlockState frame, BlockState center) {
+    public static List<BlockState> template(boolean even, BlockState frame, BlockState center, BlockState fill) {
         var cells = new ArrayList<BlockState>(CELL_COUNT);
         for (int z = 0; z < SIZE; z++) for (int x = 0; x < SIZE; x++) {
             cells.add(switch (PigmeeDimensionLayout.cell(even, x, z)) {
                 case FRAME -> frame;
                 case CENTER -> center;
-                case FLOOR -> PigmeeDimensionMaterials.floor();
+                case FLOOR -> fill;
             });
         }
         return List.copyOf(cells);

@@ -17,7 +17,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class PigmeeNetwork {
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             PigmeeCraft.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static boolean registered;
@@ -27,7 +27,7 @@ public final class PigmeeNetwork {
     public static void register() {
         if (registered) return;
         registered = true;
-        int id = 0;
+        int id = com.moakiee.pigmeecraft.story.StoryPackets.register(CHANNEL, 0);
         CHANNEL.registerMessage(id++, PigmeeAccountSyncPacket.class, PigmeeAccountSyncPacket::encode,
                 PigmeeAccountSyncPacket::decode, PigmeeAccountSyncPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));

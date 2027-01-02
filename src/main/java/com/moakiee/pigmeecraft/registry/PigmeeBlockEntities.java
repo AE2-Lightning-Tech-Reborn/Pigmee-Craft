@@ -27,6 +27,7 @@ public final class PigmeeBlockEntities {
                 var blocks = new java.util.ArrayList<net.minecraft.world.level.block.Block>();
                 blocks.add(PigmeeFumos.PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.HAKIMI_FUMO.get());
+                blocks.add(PigmeeFumos.WORLD_PIGMEE.get());
                 blocks.add(PigmeeFumos.RAINBOW_PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.CREATIVE_PIGMEE_FUMO.get());
                 blocks.add(PigmeeFumos.FLYING_PIGMEE_FUMO.get());
@@ -41,8 +42,6 @@ public final class PigmeeBlockEntities {
             BlockEntityType<com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity>> PIGMEE_DIMENSION =
             BLOCK_ENTITY_TYPES.register("pigmee_dimension", () -> BlockEntityType.Builder.of(
                     com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity::new,
-                    PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(),
-                    PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get(),
-                    PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get()).build(null));
+                    PigmeeBlocks.PIGMEE_DIMENSION.get()).build(null));
 
 }

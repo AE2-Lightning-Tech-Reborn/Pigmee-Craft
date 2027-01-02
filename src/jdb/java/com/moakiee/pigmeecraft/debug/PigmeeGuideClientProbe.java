@@ -112,6 +112,10 @@ public final class PigmeeGuideClientProbe {
         var rainbowPage = PigmeeCraft.id("pigmees/rainbow.md");
         validateFlyingPigmeeModels();
         var itemIndex = guide.getIndex(ItemIndex.class);
+        for (String item : java.util.List.of("pigmee_world", "world_pigmee_fumo")) {
+            var anchor = itemIndex.get(PigmeeCraft.id(item));
+            require(anchor != null && anchor.pageId().equals(PigmeeCraft.id("pigmees/world.md")), "World guide link " + item);
+        }
         var transcendent = itemIndex.get(PigmeeCraft.id("transcendent_pigmee_fumo"));
         require((transcendent != null) == mods.isLoaded("anvilcraft"), "Transcendent Pigmee item index");
         if (transcendent != null) {

@@ -17,6 +17,9 @@ public final class PigmeeItems {
     public static final RegistryObject<HoneyGlazedCarrotItem> HONEY_GLAZED_CARROT =
             ITEMS.register("honey_glazed_carrot", () -> new HoneyGlazedCarrotItem(new Item.Properties()));
 
+    public static final RegistryObject<com.moakiee.pigmeecraft.item.StoryBookItem> STORY_BOOK =
+            ITEMS.register("pigmee_world", () -> new com.moakiee.pigmeecraft.item.StoryBookItem(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<Item> DYE_BASE =
             ITEMS.register("dye_base", () -> new Item(new Item.Properties()));
 

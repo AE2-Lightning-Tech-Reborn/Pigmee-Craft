@@ -1,0 +1,32 @@
+// Isolated client run for visual and geometry inspection of PigmeeDimensionScreen and PigmeeDimensionBlock.
+allprojects {
+    layout.buildDirectory.set(file('build/dimension-ui-probe'))
+    afterEvaluate {
+        sourceSets.jdb.java.setIncludes(['**/PigmeeDimensionUiProbe.java'])
+        pigmeeTest.retainRuntime(true)
+        pigmeeTest.client('client', [
+                'pigmeecraft.pigmeeDimensionUiProbe': 'true',
+                'pigmeecraft.pigmeeDimensionUiProbe.blocksOnly': project.findProperty('pigmeeBlocksOnly') ?: 'false'
+        ])
+        def config = layout.buildDirectory.file('client/config/pigmeecraft-common.toml')
+        def options = layout.buildDirectory.file('client/options.txt')
+        def report = layout.buildDirectory.file('client/pigmee-ui-audit.txt')
+        tasks.matching { it.name == 'runClient' }.configureEach {
+            doFirst {
+                def cfg = config.get().asFile
+                cfg.parentFile.mkdirs()
+                cfg.text = '[pigmeeDimensions]\nmaxOwnedPerPlayer = 8\n'
+                def opt = options.get().asFile
+                if (!opt.exists()) {
+                    opt.text = 'lang:zh_cn\n'
+                }
+                report.get().asFile.text = 'RUNNING'
+            }
+            doLast {
+                if (!(report.get().asFile.getText('UTF-8') =~ /(?m)^RESULT: PASS:/).find()) {
+                    throw new GradleException("Dimension UI probe did not pass: ${report.get().asFile}")
+                }
+            }
+        }
+    }
+}
