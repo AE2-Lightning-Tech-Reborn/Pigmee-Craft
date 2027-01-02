@@ -40,6 +40,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     private enum Page { LIST, CREATE, SETTINGS, MEMBERS }
     private static final int ROWS = 5, MEMBER_ROWS = 3, FOOTER = 207;
     private static final int SELECTED = 0xff984867, PAPER = 0xfff1dfe5, HOVER = 0xffffedf2;
+    private static final int DISABLED_TEXT = 0xff7f6370, BADGE_BG = 0xffe6ccd5;
     private static final DyeColor[] COLORS = {
             DyeColor.WHITE, DyeColor.LIGHT_GRAY, DyeColor.GRAY, DyeColor.BLACK,
             DyeColor.BROWN, DyeColor.RED, DyeColor.ORANGE, DyeColor.YELLOW,
@@ -51,6 +52,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
     private final List<Block> materials = PigmeeDimensionMaterials.all();
     private final PigmeeMaterialPreview preview = new PigmeeMaterialPreview();
     private final List<MaterialButton> cells = new ArrayList<>();
+    private final List<Runnable> partTooltipUpdaters = new ArrayList<>();
     private final Form creation = new Form(null);
     private Form settings;
     private Entry selected;
@@ -147,6 +149,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         setFocused((GuiEventListener) null);
         clearWidgets();
         cells.clear();
+        partTooltipUpdaters.clear();
         imageWidth = editing ? 318 : 288;
         imageHeight = editing ? 238 : 236;
         leftPos = (width - imageWidth) / 2;
@@ -175,9 +178,27 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         ItemStack icon = new ItemStack(item);
         return addRenderableWidget(new Choice(8 + children().size() * 69, 0, 65, 22, text(key),
                 () -> page == destination, () -> { page = destination; layout(); }) {
-            @Override void drawContent(GuiGraphics g, int color) {
-                g.renderItem(icon, getX() + 4, getY() + 3);
-                centered(g, getMessage(), getX() + 21, getY() + 7, 42, color);
+            @Override
+            protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+                boolean picked = page == destination, hot = active && isHoveredOrFocused();
+                int x = getX(), y = getY(), w = width, h = height;
+                if (picked) {
+                    // Seamless folder tab fused into the window header below (y+22..y+24).
+                    g.fill(x, y, x + w, y + h + 1, PigmeeUi.BORDER);
+                    g.fill(x + 1, y + 1, x + w - 1, y + h + 2, PigmeeUi.LIGHT);
+                    g.fill(x + 2, y + 2, x + w - 1, y + h + 2, PigmeeUi.HEADER);
+                    g.renderItem(icon, x + 4, y + 4);
+                    centered(g, getMessage(), x + 21, y + 8, 42, 0xffffffff);
+                } else {
+                    int ty = y + 2, th = h - 2;
+                    g.fill(x, ty, x + w, ty + th, PigmeeUi.BORDER);
+                    g.fill(x + 1, ty + 1, x + w - 1, ty + th, PigmeeUi.LIGHT);
+                    g.fill(x + 2, ty + 2, x + w - 1, ty + th, hot ? HOVER : active ? PAPER : PigmeeUi.PANEL);
+                    g.fill(x + 1, ty + th - 1, x + w - 1, ty + th, PigmeeUi.SLOT_TOP);
+                    if (hot) g.fill(x + 1, ty + 1, x + w - 1, ty + 2, PigmeeUi.HEADER);
+                    g.renderItem(icon, x + 4, ty + 2);
+                    centered(g, getMessage(), x + 21, ty + 6, 42, active ? PigmeeUi.TEXT : DISABLED_TEXT);
+                }
             }
         });
     }
@@ -204,8 +225,14 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
                     int x = getX(), y = getY() + 9;
                     fitted(g, name, x + 7, y, 129, color);
                     centered(g, kindLabel(entry.kind()), x + 138, y, 45, color);
-                    centered(g, access, x + 184, y, 44, color);
-                    if (entry.id() == menu.bound()) centered(g, text("bound"), x + 229, y, 37, color);
+                    centered(g, access, x + 184, y, 40, color);
+                    if (entry.id() == menu.bound()) {
+                        boolean picked = selected == entry;
+                        int bx = x + 225, by = getY() + 5, bw = 39, bh = 15;
+                        g.fill(bx, by, bx + bw, by + bh, picked ? PAPER : PigmeeUi.HEADER);
+                        g.fill(bx + 1, by + 1, bx + bw - 1, by + bh - 1, picked ? PAPER : BADGE_BG);
+                        centered(g, text("bound"), bx + 1, by + 4, bw - 2, picked ? SELECTED : PigmeeUi.ACCENT_TEXT);
+                    }
                 }
             });
             row.setTooltip(Tooltip.create(name.copy().append("\n").append(privacy)));
@@ -245,7 +272,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             }
         }
         if (form.kind == PigmeeDimensionKind.CUSTOM) {
-            button(10, 163, 146, text("edit_pattern"), () -> {
+            button(10, 175, 160, text("edit_pattern"), () -> {
                 draft = form.pattern.clone();
                 brush = form.frame;
                 editing = true;
@@ -267,14 +294,17 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
 
     private void partButton(Cell part, String key, int y) {
         Form form = form();
-        addRenderableWidget(new Choice(10, y, 190, 20, text(key), () -> form.part == part, () -> form.part = part) {
+        var choice = addRenderableWidget(new Choice(10, y, 196, 20, text(key), () -> form.part == part, () -> form.part = part) {
             @Override void drawContent(GuiGraphics g, int color) {
                 var block = materials.get(form.material(part));
                 g.drawString(font, getMessage(), getX() + 6, getY() + 6, color, false);
-                preview.draw(g, block, getX() + 45, getY() + 3, 14);
-                fitted(g, block.getName(), getX() + 65, getY() + 6, 121, color);
+                preview.draw(g, block, getX() + 42, getY() + 3, 14);
+                fitted(g, block.getName(), getX() + 60, getY() + 6, 132, color);
             }
         });
+        Runnable syncTip = () -> choice.setTooltip(Tooltip.create(materials.get(form.material(part)).getName()));
+        syncTip.run();
+        partTooltipUpdaters.add(syncTip);
     }
 
     private void palette() {
@@ -283,18 +313,19 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             for (int row = 0; row < 2; row++) {
                 var panels = row == 0 ? PigmeeBlocks.PIGMEE_BUILDING_PANELS : PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS;
                 int index = materials.indexOf(panels.get(COLORS[i]).get());
-                int x = editing ? 178 + i % 8 * 16 : 48 + i * 13;
+                int x = editing ? 178 + i % 8 * 16 : 50 + i * 13;
                 int y = editing ? 85 + row * 58 + i / 8 * 16 : 170 + row * 15;
                 addRenderableWidget(new MaterialButton(leftPos + x, topPos + y, editing ? 16 : 13, index, true));
             }
         }
-        addRenderableWidget(new MaterialButton(leftPos + (editing ? 178 : 260), topPos + (editing ? 182 : 175),
-                18, materials.indexOf(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get()), true));
+        addRenderableWidget(new MaterialButton(leftPos + (editing ? 178 : 261), topPos + (editing ? 182 : 175),
+                editing ? 18 : 17, materials.indexOf(PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get()), true));
     }
 
     private void buildMembers() {
         members = selected.access().members();
         var member = addRenderableWidget(PigmeeUi.styledEditBox(font, leftPos + 10, topPos + 154, 268, 36, text("member")));
+        member.setHint(text("member").copy().withColor(0xffb79aa8));
         member.setValue(target);
         for (int i = 0; i < MEMBER_ROWS && memberPage * MEMBER_ROWS + i < members.size(); i++) {
             var entry = members.get(memberPage * MEMBER_ROWS + i);
@@ -309,11 +340,14 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             row.setTooltip(Tooltip.create(Component.literal(uuid)));
         }
         boolean owner = selected.access().getPlayerAccess(menu.viewer()).isOwner();
-        int width = owner ? 67 : 134;
+        int step = owner ? 67 : 135;
         for (byte i = 0; i < 4; i++) {
             if (!owner && i != PigmeeDimensionAccess.MEMBERSHIP_SET_USER && i != PigmeeDimensionAccess.MEMBERSHIP_CANCEL) continue;
             byte operation = i;
-            var choice = addRenderableWidget(new Choice(10 + (owner ? i : i / 2) * width, 178, width - 1, 19,
+            int slot = owner ? i : i / 2;
+            int bx = 10 + slot * step;
+            int bw = owner ? (i == 3 ? 67 : 66) : 133;
+            var choice = addRenderableWidget(new Choice(bx, 178, bw, 19,
                     text("role_" + i), () -> role == operation, () -> role = operation));
             choice.setTooltip(Tooltip.create(choice.getMessage()));
         }
@@ -341,20 +375,27 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         if (editing) {
             PigmeeUi.drawWindow(g, x, y, imageWidth, imageHeight);
             PigmeeUi.drawWell(g, x + 8, y + 42, 160, 160, PigmeeUi.SLOT);
+            // Current brush material swatch next to brush name.
+            g.fill(x + 178, y + 42, x + 194, y + 58, PigmeeUi.TEXT);
+            g.fill(x + 179, y + 43, x + 193, y + 57, 0xffffffff);
+            preview.draw(g, materials.get(brush), x + 180, y + 44, 12);
             return;
         }
         PigmeeUi.drawWindow(g, x, y + 22, imageWidth, imageHeight - 22);
         g.fill(x + 9, y + 202, x + 279, y + 203, PigmeeUi.SLOT_TOP);
         g.fill(x + 9, y + 203, x + 279, y + 204, PigmeeUi.LIGHT);
         if (page == Page.LIST) {
-            PigmeeUi.drawWell(g, x + 10, y + 61, 268, 133, PigmeeUi.SLOT);
+            PigmeeUi.drawWell(g, x + 9, y + 60, 270, 135, PigmeeUi.SLOT);
         } else if (page == Page.MEMBERS) {
-            PigmeeUi.drawWell(g, x + 10, y + 67, 268, 64, PigmeeUi.SLOT);
+            PigmeeUi.drawWell(g, x + 9, y + 66, 270, 66, PigmeeUi.SLOT);
             PigmeeUi.drawWell(g, x + 10, y + 154, 268, 18, PigmeeUi.WELL);
         } else {
             PigmeeUi.drawWell(g, x + 48, y + 48, 132, 18, PigmeeUi.WELL);
             Form form = form();
             boolean custom = form.kind == PigmeeDimensionKind.CUSTOM;
+            if (custom) {
+                PigmeeUi.drawWell(g, x + 10, y + 98, 160, 69, PAPER);
+            }
             int size = custom ? 6 : 4;
             int px = x + 276 - size * 16, py = y + 98;
             PigmeeUi.drawWell(g, px, py, size * 16, size * 16, PigmeeUi.WELL);
@@ -371,7 +412,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         if (editing) {
             g.drawString(font, text("editor_title"), 8, 6, 0xffffffff, false);
             g.drawString(font, text("paint_help"), 8, 24, PigmeeUi.MUTED, false);
-            g.drawWordWrap(font, materials.get(brush).getName(), 178, 42, 130, PigmeeUi.TEXT);
+            g.drawWordWrap(font, materials.get(brush).getName(), 199, 42, 111, PigmeeUi.TEXT);
             g.drawString(font, text("plain"), 178, 72, PigmeeUi.MUTED, false);
             g.drawString(font, text("framed"), 178, 130, PigmeeUi.MUTED, false);
             fitted(g, PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get().getName(), 201, 187, 110, PigmeeUi.MUTED);
@@ -384,14 +425,17 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         if (page == Page.LIST) {
             g.drawString(font, text("name"), 17, 48, PigmeeUi.MUTED, false);
             centered(g, text("template"), 148, 48, 45, PigmeeUi.MUTED);
-            centered(g, text("role"), 194, 48, 44, PigmeeUi.MUTED);
+            centered(g, text("role"), 194, 48, 40, PigmeeUi.MUTED);
             if (entries.isEmpty()) {
                 centered(g, text("empty"), 10, 119, 268, PigmeeUi.TEXT);
                 if (!canCreate()) centered(g, text(menu.mayBind() ? "limit" : "no_bind"), 10, 213, 268, PigmeeUi.MUTED);
             }
             pageLabel(g, listPage, entries.size(), ROWS);
         } else if (page == Page.MEMBERS) {
-            fitted(g, Component.literal("#" + selected.id() + "  " + selected.access().getName()), 10, 50, 268, PigmeeUi.TEXT);
+            var count = text("members").copy().append(": " + members.size());
+            int countX = 278 - font.width(count);
+            fitted(g, Component.literal("#" + selected.id() + "  " + selected.access().getName()), 10, 50, countX - 18, PigmeeUi.TEXT);
+            g.drawString(font, count, countX, 50, PigmeeUi.MUTED, false);
             g.drawString(font, text("member"), 10, 140, PigmeeUi.TEXT, false);
             pageLabel(g, memberPage, members.size(), MEMBER_ROWS);
         } else {
@@ -399,14 +443,20 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
             g.drawString(font, text("name"), 10, 53, PigmeeUi.TEXT, false);
             g.drawString(font, text("template"), 10, 77, PigmeeUi.TEXT, false);
             if (page == Page.SETTINGS) {
-                g.drawString(font, kindLabel(form.kind), 49, 77, PigmeeUi.ACCENT_TEXT, false);
-                fitted(g, sizeLabel(form.kind), 104, 77, 174, PigmeeUi.MUTED);
+                var kindText = kindLabel(form.kind);
+                int badgeW = font.width(kindText) + 12;
+                g.fill(48, 74, 48 + badgeW, 88, PigmeeUi.SLOT_TOP);
+                g.fill(49, 75, 47 + badgeW, 87, PAPER);
+                g.drawString(font, kindText, 54, 77, PigmeeUi.ACCENT_TEXT, false);
+                int sizeX = 48 + badgeW + 8;
+                fitted(g, sizeLabel(form.kind), sizeX, 77, 278 - sizeX, PigmeeUi.MUTED);
             }
             if (form.kind == PigmeeDimensionKind.CUSTOM) {
-                g.drawWordWrap(font, text("custom_help"), 10, 111, 149, PigmeeUi.MUTED);
+                g.drawWordWrap(font, text("custom_help"), 16, 105, 148, PigmeeUi.TEXT);
+                g.drawWordWrap(font, text("paint_help"), 16, 136, 148, PigmeeUi.MUTED);
             } else {
-                g.drawString(font, text("plain"), 10, 173, PigmeeUi.MUTED, false);
-                g.drawString(font, text("framed"), 10, 188, PigmeeUi.MUTED, false);
+                g.drawString(font, text("plain"), 10, 172, PigmeeUi.MUTED, false);
+                g.drawString(font, text("framed"), 10, 187, PigmeeUi.MUTED, false);
             }
             fitted(g, page == Page.CREATE ? sizeLabel(form.kind) : text("new_chunks"), 10, 213, 177, PigmeeUi.MUTED);
         }
@@ -578,14 +628,18 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         @Override public void onPress() {
             if (!selector) paint(index);
             else if (editing) brush = index;
-            else form().choose(index);
+            else {
+                form().choose(index);
+                partTooltipUpdaters.forEach(Runnable::run);
+            }
         }
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             boolean picked = selector && (editing ? brush : form().material(form().part)) == index;
             int x = getX(), y = getY();
-            int rim = picked ? PigmeeUi.TEXT : isHoveredOrFocused() ? PigmeeUi.LIGHT : PigmeeUi.SHADOW;
+            int rim = picked ? PigmeeUi.TEXT : isHoveredOrFocused()
+                    ? (selector ? PigmeeUi.LIGHT : PigmeeUi.ACCENT_TEXT) : PigmeeUi.SHADOW;
             graphics.fill(x, y, x + width, y + height, rim);
             int inset = 1;
             if (picked) {

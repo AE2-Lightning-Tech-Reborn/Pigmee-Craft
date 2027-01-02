@@ -172,19 +172,18 @@ public final class PigmeeBuildingClientProbe {
                 }
             }
         }
-        for (var dimBlock : java.util.List.of(
-                PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get())) {
-            var model = mc.getBlockRenderer().getBlockModel(dimBlock.defaultBlockState());
-            require(!model.getParticleIcon().contents().name().toString().contains("missingno"), "dim sprite " + dimBlock);
-            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.CYAN.getTextureDiffuseColor(), "dim tint 0");
-            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 1) == DyeColor.WHITE.getTextureDiffuseColor(), "dim tint 1");
-            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 2) == DyeColor.PINK.getTextureDiffuseColor(), "dim tint 2");
-        }
+        var returnPoint = PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get();
+        var returnSprite = mc.getBlockRenderer().getBlockModel(returnPoint.defaultBlockState())
+                .getParticleIcon().contents().name().toString();
+        require(returnSprite.endsWith("block/pigmee_dimension_return_side") && !returnSprite.contains("missingno"),
+                "return sprite " + returnSprite);
         var entrance = PigmeeBlocks.PIGMEE_DIMENSION.get();
-        require(!mc.getBlockRenderer().getBlockModel(entrance.defaultBlockState()).getParticleIcon().contents().name().toString().contains("missingno"), "entrance sprite");
-        require(mc.getBlockColors().getColor(entrance.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.PURPLE.getTextureDiffuseColor(), "entrance tint 0");
-        require(mc.getBlockColors().getColor(entrance.defaultBlockState(), mc.level, BlockPos.ZERO, 3) == DyeColor.LIGHT_BLUE.getTextureDiffuseColor(), "entrance tint 3");
-        require(mc.getItemColors().getColor(new ItemStack(entrance), 4) == DyeColor.YELLOW.getTextureDiffuseColor(), "entrance item tint 4");
+        var entranceModel = mc.getBlockRenderer().getBlockModel(entrance.defaultBlockState());
+        var entranceSprite = entranceModel.getParticleIcon().contents().name().toString();
+        require(entranceSprite.endsWith("block/pigmee_dimension_side") && !entranceSprite.contains("missingno"), "entrance sprite " + entranceSprite);
+        var entranceItem = mc.getItemRenderer().getModel(new ItemStack(entrance), mc.level, mc.player, 0);
+        var entranceItemSprite = entranceItem.getParticleIcon().contents().name().toString();
+        require(entranceItemSprite.endsWith("block/pigmee_dimension_side") && !entranceItemSprite.contains("missingno"), "entrance item sprite " + entranceItemSprite);
     }
 
     private static void checkConnections() {

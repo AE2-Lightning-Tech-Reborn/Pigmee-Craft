@@ -8,7 +8,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
-/** Registers vanilla DyeColor tinting for colored Pigmee building panels, slabs, and dimension blocks. */
+/** Registers vanilla DyeColor tinting for colored Pigmee building panels and slabs. */
 @EventBusSubscriber(modid = PigmeeCraft.MODID, value = Dist.CLIENT)
 public final class PigmeeBuildingColors {
     private PigmeeBuildingColors() {
@@ -16,27 +16,6 @@ public final class PigmeeBuildingColors {
 
     private static int dyeColor(DyeColor color) {
         return color.getTextureDiffuseColor();
-    }
-
-    private static int standardDimensionColor(int tintIndex) {
-        return switch (tintIndex) {
-            case 0 -> dyeColor(DyeColor.CYAN);
-            case 1 -> dyeColor(DyeColor.WHITE);
-            case 2 -> dyeColor(DyeColor.PINK);
-            default -> -1;
-        };
-    }
-
-    private static int entranceColor(int tintIndex) {
-        return switch (tintIndex) {
-            case 0 -> dyeColor(DyeColor.PURPLE);
-            case 1 -> dyeColor(DyeColor.WHITE);
-            case 2 -> dyeColor(DyeColor.PINK);
-            case 3 -> dyeColor(DyeColor.LIGHT_BLUE);
-            case 4 -> dyeColor(DyeColor.YELLOW);
-            case 5 -> dyeColor(DyeColor.LIME);
-            default -> -1;
-        };
     }
 
     @SubscribeEvent
@@ -50,12 +29,6 @@ public final class PigmeeBuildingColors {
                     PigmeeBlocks.PIGMEE_BUILDING_SLABS.get(color).get(),
                     PigmeeBlocks.PIGMEE_FRAMED_BUILDING_SLABS.get(color).get());
         }
-        event.register(
-                (state, level, pos, index) -> standardDimensionColor(index),
-                PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get());
-        event.register(
-                (state, level, pos, index) -> entranceColor(index),
-                PigmeeBlocks.PIGMEE_DIMENSION.get());
     }
 
     @SubscribeEvent
@@ -69,8 +42,5 @@ public final class PigmeeBuildingColors {
                     PigmeeBlocks.PIGMEE_BUILDING_SLABS.get(color).get(),
                     PigmeeBlocks.PIGMEE_FRAMED_BUILDING_SLABS.get(color).get());
         }
-        event.register(
-                (stack, index) -> entranceColor(index),
-                PigmeeBlocks.PIGMEE_DIMENSION.get());
     }
 }
