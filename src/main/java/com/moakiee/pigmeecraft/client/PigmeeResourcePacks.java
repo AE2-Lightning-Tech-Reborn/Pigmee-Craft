@@ -20,12 +20,12 @@ public final class PigmeeResourcePacks {
     public static void addPacks(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
 
-        String directory = "classic_building_textures";
+        String directory = "brushed_building_textures";
         String packId = "mod/" + PigmeeCraft.MODID + ":resourcepacks/" + directory;
         var modFile = ModList.get().getModFileById(PigmeeCraft.MODID).getFile();
         var packPath = modFile.findResource("resourcepacks", directory);
         event.addRepositorySource(packs -> {
-            Pack pack = Pack.readMetaAndCreate(packId, Component.translatable("pigmeecraft.pack.classic_building_textures"),
+            Pack pack = Pack.readMetaAndCreate(packId, Component.translatable("pigmeecraft.pack.brushed_building_textures"),
                     false, name -> new PathPackResources(name, true, packPath),
                     PackType.CLIENT_RESOURCES, Pack.Position.TOP, PackSource.BUILT_IN);
             if (pack != null) packs.accept(pack);
