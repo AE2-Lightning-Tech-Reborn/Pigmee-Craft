@@ -82,7 +82,7 @@ public final class PigmeeGuideClientProbe {
                 }
                 case 7 -> {
                     screenshot(mc, "zh-bank");
-                    open(mc, "integrations/index.md");
+                    open(mc, guide().pageExists(PigmeeCraft.id("integrations/index.md")) ? "integrations/index.md" : "pigmees/world.md");
                 }
                 case 8 -> {
                     screenshot(mc, "zh-integrations");
@@ -124,7 +124,14 @@ public final class PigmeeGuideClientProbe {
 
     private static void validate(Minecraft mc, String language) throws Exception {
         var guide = guide();
-        require(guide.getNavigationTree().getRootNodes().size() == 4, "Expected four navigation groups");
+        boolean integrations = loaded("ae2") || loaded("ae2lt") || loaded("create") || loaded("productivebees")
+                || loaded("curios") || loaded("anvilcraft");
+        require(guide.pageExists(PigmeeCraft.id("integrations/index.md")) == integrations, "Integration group visibility");
+        require(guide.getNavigationTree().getRootNodes().size() == (integrations ? 4 : 3), "Unexpected navigation groups");
+        for (String item : List.of("pigmee_world", "world_pigmee_fumo")) {
+            var link = guide.getIndex(ItemIndex.class).get(PigmeeCraft.id(item));
+            require(link != null && link.pageId().equals(PigmeeCraft.id("pigmees/world.md")), "World guide link " + item);
+        }
         for (var page : guide.getPages()) {
             require(page.getLanguage().equals(language), "Missing translation: " + page.getId());
             var navigation = page.getFrontmatter().navigationEntry();

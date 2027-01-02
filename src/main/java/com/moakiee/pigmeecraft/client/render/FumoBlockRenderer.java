@@ -103,6 +103,24 @@ public class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEntity> {
             }
         }
 
+        if (level != null && state.is(PigmeeFumos.WORLD_PIGMEE.get())) {
+            float angle = ((level.getGameTime() % 240L) + partialTick) * 1.5F;
+            poseStack.translate(.5, .56, .5);
+            for (int i = 0; i < 3; i++) {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.YP.rotationDegrees(angle + 120 * i));
+                poseStack.translate(.54, .10 * Math.sin(Math.toRadians(angle * 2 + i * 120)), 0);
+                poseStack.scale(.105F, .105F, .105F);
+                poseStack.translate(-.5, -.5, -.5);
+                var satellite = switch (i) {
+                    case 0 -> net.minecraft.world.level.block.Blocks.PINK_CONCRETE;
+                    case 1 -> net.minecraft.world.level.block.Blocks.LIGHT_BLUE_CONCRETE;
+                    default -> net.minecraft.world.level.block.Blocks.GOLD_BLOCK;
+                };
+                dispatcher.renderSingleBlock(satellite.defaultBlockState(), poseStack, buffer, packedLight, packedOverlay);
+                poseStack.popPose();
+            }
+        }
         poseStack.popPose();
     }
 
