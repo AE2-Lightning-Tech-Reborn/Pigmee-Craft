@@ -32,6 +32,8 @@ public final class PigmeePatternProviderReturnInventory extends GenericStackInv 
     }
 
     public boolean drainInto(MEStorage storage, IActionSource source) {
+        // A storage callback can reenter us before the current slot has been debited.
+        if (draining) return false;
         boolean changed = false;
         draining = true;
         try {
