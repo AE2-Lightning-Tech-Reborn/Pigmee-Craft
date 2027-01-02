@@ -18,9 +18,5 @@ public final class PigmeeBuildingColors {
         for (DyeColor color : DyeColor.values()) event.register(List.of(BlockTintSources.constant(color.getTextureDiffuseColor())),
                 PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(color).get(), PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS.get(color).get(),
                 PigmeeBlocks.PIGMEE_BUILDING_SLABS.get(color).get(), PigmeeBlocks.PIGMEE_FRAMED_BUILDING_SLABS.get(color).get());
-        event.register(List.of(BlockTintSources.constant(DyeColor.CYAN.getTextureDiffuseColor()), BlockTintSources.constant(DyeColor.WHITE.getTextureDiffuseColor()), BlockTintSources.constant(DyeColor.PINK.getTextureDiffuseColor())),
-                PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(), PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get(), PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get());
-        event.register(List.of(BlockTintSources.constant(DyeColor.PURPLE.getTextureDiffuseColor()), BlockTintSources.constant(DyeColor.WHITE.getTextureDiffuseColor()), BlockTintSources.constant(DyeColor.PINK.getTextureDiffuseColor()),
-                BlockTintSources.constant(DyeColor.LIGHT_BLUE.getTextureDiffuseColor()), BlockTintSources.constant(DyeColor.YELLOW.getTextureDiffuseColor()), BlockTintSources.constant(DyeColor.LIME.getTextureDiffuseColor())), PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get());
     }
 }

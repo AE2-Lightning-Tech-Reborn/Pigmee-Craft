@@ -61,7 +61,7 @@ public final class PigmeeDimensions {
                 .getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, TYPE));
         var biome = registries.lookupOrThrow(Registries.BIOME)
                 .getOrThrow(ResourceKey.create(Registries.BIOME, TYPE));
-        var generator = new PigmeeChunkGenerator(biome, entry.even(), entry.palette().frame(), entry.palette().center(), entry.palette().cells());
+        var generator = new PigmeeChunkGenerator(biome, entry.even(), entry.palette());
         var accessor = (PigmeeDimensionServerAccessor) server;
         var levelData = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());
         var level = new ServerLevel(server, accessor.pigmeecraft$pigmeeExecutor(), accessor.pigmeecraft$pigmeeStorageSource(),

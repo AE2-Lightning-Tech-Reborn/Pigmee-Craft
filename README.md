@@ -32,6 +32,7 @@ This branch targets Minecraft **26.3**, NeoForge **26.3.0.119** and Java **25**.
 ## What does Pigmee Craft offer?
 
 * **Pigmee dolls:** Place them as decorations or wear them on your head. A Flying Pigmee lets you fly at low speed.
+* **Pigmee’s World:** Use a book on a placed Pigmee to play the in-book incremental game and earn a World Pigmee that locates biomes and structures.
 * **Colors and building:** Dye dolls, build with connected textures, and launch Pigmee-shaped fireworks.
 * **Items and fluids:** Store items in the Pigmee Bank and fluids in the Pigmee Tank.
 * **Storage and crafting:** Add AE2 for storage cells and autocrafting, or pair it with Lightning Tech to research Hyperdimensional Pigmee materials.

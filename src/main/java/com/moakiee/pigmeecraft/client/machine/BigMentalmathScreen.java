@@ -45,7 +45,9 @@ public final class BigMentalmathScreen extends AbstractContainerScreen<BigMental
     }
 
     @Override protected void extractLabels(GuiGraphicsExtractor graphics, int x, int y) {
-        graphics.text(font, title, titleLabelX, titleLabelY, 0xff404040, false);
+        String titleText = title.getString();
+        if (font.width(titleText) > 88) titleText = font.plainSubstrByWidth(titleText, 88 - font.width("…")) + "…";
+        graphics.text(font, titleText, titleLabelX, titleLabelY, 0x404040, false);
         String page = (menu.page() + 1) + "/" + menu.pages();
         graphics.text(font, page, 134 - font.width(page) / 2, 8, 0xff404040, false);
         graphics.text(font, Component.translatable("gui.pigmeecraft.bi.retrieve"), 8, 105, 0xff404040, false);

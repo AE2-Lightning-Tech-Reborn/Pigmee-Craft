@@ -19,7 +19,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
+
 
 /** Opt-in disposable-world render acceptance; no probe classes are packaged in the mod. */
 @EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
@@ -39,13 +39,13 @@ public final class PigmeeBuildingClientProbe {
             if (serverFailure != null) throw new AssertionError("Server fixture", serverFailure);
             switch (phase) {
                 case 0 -> {
-                    mc.options.hideGui = true;
+                    if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
                     mc.options.fov().set(60);
                     mc.options.gamma().set(1.0);
                     mc.options.renderDistance().set(12);
                     mc.options.entityDistanceScaling().set(1.0);
                     mc.getWindow().setWindowed(900, 900);
-                    mc.resizeDisplay();
+                    mc.resizeGui();
                     onServer(PigmeeBuildingClientProbe::buildFixture);
                 }
                 case 1 -> {
@@ -92,10 +92,10 @@ public final class PigmeeBuildingClientProbe {
         var mc = Minecraft.getInstance();
         var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
         var level = player.level();
-        level.setDayTime(6000);
-        level.setWeatherParameters(0, 6000, false, false);
-        level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, mc.getSingleplayerServer());
-        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, mc.getSingleplayerServer());
+        level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 6000);
+        level.getServer().getWeatherData().setRaining(false);
+        level.getGameRules().set(GameRules.ADVANCE_TIME, false, mc.getSingleplayerServer());
+        level.getGameRules().set(GameRules.SPAWN_MOBS, false, mc.getSingleplayerServer());
         player.setGameMode(GameType.SPECTATOR);
         for (DyeColor color : DyeColor.values()) {
             int ox = color.getId() % 4 * 20, oz = color.getId() / 4 * 20;
@@ -122,7 +122,7 @@ public final class PigmeeBuildingClientProbe {
         level.setBlockAndUpdate(pos, PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS.get(DyeColor.WHITE).get().defaultBlockState());
         level.setBlockAndUpdate(pos.east(), PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS.get(DyeColor.BLACK).get().defaultBlockState());
         level.setBlockAndUpdate(pos.west(), PigmeeBlocks.PIGMEE_BUILDING_PANELS.get(DyeColor.WHITE).get().defaultBlockState());
-        player.teleportTo(level, 38.5, 175, 38.5, Set.of(), 180, 90);
+        player.teleportTo(level, 38.5, 175, 38.5, Set.of(), 180, 90, true);
         fixtureReady = true;
     }
 
@@ -136,11 +136,11 @@ public final class PigmeeBuildingClientProbe {
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         for (int edge = 0; edge < 4; edge++) {
             level.setBlockAndUpdate(pos.relative(CtmFaceGeometry.neighborDir(face, edge)),
-                    (edges & (1 << edge)) != 0 ? block.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState());
+                    (edges & (1 << edge)) != 0 ? block.defaultBlockState() : Blocks.CONCRETE.pick(DyeColor.WHITE).defaultBlockState());
         }
         for (var q : CtmTileSelector.Quadrant.values()) {
             level.setBlockAndUpdate(CtmFaceGeometry.cornerPos(pos, face, q),
-                    (corners & (1 << q.ordinal())) != 0 ? block.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState());
+                    (corners & (1 << q.ordinal())) != 0 ? block.defaultBlockState() : Blocks.CONCRETE.pick(DyeColor.WHITE).defaultBlockState());
         }
     }
 
@@ -155,38 +155,27 @@ public final class PigmeeBuildingClientProbe {
             for (var color : DyeColor.values()) {
                 int expectedColor = color.getTextureDiffuseColor();
                 for (var block : java.util.List.of(panels.get(color).get(), slabs.get(color).get())) {
-                    var model = mc.getBlockRenderer().getBlockModel(block.defaultBlockState());
+                    var model = mc.getModelManager().getBlockStateModelSet().get(block.defaultBlockState());
                     require(model instanceof ConnectedTextureBakedModel, "CTM loader for " + block);
-                    var name = model.getParticleIcon().contents().name().toString();
+                    var name = model.particleMaterial(mc.level, BlockPos.ZERO, block.defaultBlockState()).sprite().contents().name().toString();
                     require(name.endsWith(expectedSprite) && !name.contains("missingno"), "world sprite " + name);
-                    var item = mc.getItemRenderer().getModel(new ItemStack(block), mc.level, mc.player, 0);
-                    require(!item.getParticleIcon().contents().name().toString().contains("missingno"), "item sprite " + block);
-                    require(item.getTransforms().gui.scale.lengthSquared() > 0
-                                    && item.getTransforms().gui.rotation.lengthSquared() > 0, "native cube GUI transforms " + block);
-                    var itemQuads = item.getQuads(null, Direction.NORTH, RandomSource.create(0), ModelData.EMPTY, null);
-                    require(!itemQuads.isEmpty() && itemQuads.getFirst().getTintIndex() == 0, "item quad tint index " + block);
-                    require(mc.getBlockColors().getColor(block.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == expectedColor,
-                            "block color " + color + " for " + block);
-                    require(mc.getItemColors().getColor(new ItemStack(block), 0) == expectedColor,
-                            "item color " + color + " for " + block);
+                    var quads = com.moakiee.pigmeecraft.client.render.PigmeeModels.block(block.defaultBlockState(), mc.level, BlockPos.ZERO);
+                    require(!quads.isEmpty() && quads.getFirst().materialInfo().tintIndex() == 0, "block quad tint " + block);
+                    require((com.moakiee.pigmeecraft.client.render.PigmeeModels.colors(block.defaultBlockState(), mc.level, BlockPos.ZERO)[0] & 0xffffff) == expectedColor, "block color " + color);
+                    require(mc.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("pigmeecraft:items/" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath() + ".json")).isPresent(), "item definition " + block);
                 }
             }
         }
-        for (var dimBlock : java.util.List.of(
-                PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(),
-                PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get(),
-                PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get())) {
-            var model = mc.getBlockRenderer().getBlockModel(dimBlock.defaultBlockState());
-            require(!model.getParticleIcon().contents().name().toString().contains("missingno"), "dim sprite " + dimBlock);
-            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.CYAN.getTextureDiffuseColor(), "dim tint 0");
-            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 1) == DyeColor.WHITE.getTextureDiffuseColor(), "dim tint 1");
-            require(mc.getBlockColors().getColor(dimBlock.defaultBlockState(), mc.level, BlockPos.ZERO, 2) == DyeColor.PINK.getTextureDiffuseColor(), "dim tint 2");
-        }
-        var customDim = PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get();
-        require(!mc.getBlockRenderer().getBlockModel(customDim.defaultBlockState()).getParticleIcon().contents().name().toString().contains("missingno"), "custom dim sprite");
-        require(mc.getBlockColors().getColor(customDim.defaultBlockState(), mc.level, BlockPos.ZERO, 0) == DyeColor.PURPLE.getTextureDiffuseColor(), "custom dim tint 0");
-        require(mc.getBlockColors().getColor(customDim.defaultBlockState(), mc.level, BlockPos.ZERO, 3) == DyeColor.LIGHT_BLUE.getTextureDiffuseColor(), "custom dim tint 3");
-        require(mc.getItemColors().getColor(new ItemStack(customDim), 4) == DyeColor.YELLOW.getTextureDiffuseColor(), "custom dim item tint 4");
+        var returnPoint = PigmeeBlocks.PIGMEE_DIMENSION_RETURN.get();
+        var returnSprite = mc.getModelManager().getBlockStateModelSet().get(returnPoint.defaultBlockState())
+                .particleMaterial(mc.level, BlockPos.ZERO, returnPoint.defaultBlockState()).sprite().contents().name().toString();
+        require(returnSprite.endsWith("block/pigmee_dimension_return_side") && !returnSprite.contains("missingno"),
+                "return sprite " + returnSprite);
+        var entrance = PigmeeBlocks.PIGMEE_DIMENSION.get();
+        var entranceModel = mc.getModelManager().getBlockStateModelSet().get(entrance.defaultBlockState());
+        var entranceSprite = entranceModel.particleMaterial(mc.level, BlockPos.ZERO, entrance.defaultBlockState()).sprite().contents().name().toString();
+        require(entranceSprite.endsWith("block/pigmee_dimension_side") && !entranceSprite.contains("missingno"), "entrance sprite " + entranceSprite);
+        require(mc.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("pigmeecraft:items/pigmee_dimension.json")).isPresent(), "entrance item definition");
     }
 
     private static void checkConnections() {
@@ -195,34 +184,33 @@ public final class PigmeeBuildingClientProbe {
             var pos = fixture(face, kind);
             var state = mc.level.getBlockState(pos);
             require(state.is(PigmeeBlocks.PIGMEE_FRAMED_BUILDING_PANELS.get(DyeColor.BLACK).get()), "fixture loaded " + pos);
-            var model = (ConnectedTextureBakedModel) mc.getBlockRenderer().getBlockModel(state);
-            var data = model.getModelData(mc.level, pos, state, ModelData.EMPTY);
-            var connection = data.get(ConnectedTextureBakedModel.CONNECTION);
+            var model = (ConnectedTextureBakedModel) mc.getModelManager().getBlockStateModelSet().get(state);
+            var connection = CtmNeighborhood.sample(model.predicate, mc.level, pos, state);
             int edges = kind == 0 ? 0 : kind == 1 ? 14 : 15;
             int corners = kind == 2 ? 15 : 0;
             require(connection != null && connection.edges(face) == edges && connection.corners(face) == corners,
                     "live " + face + " case " + kind + " neighbor masks");
-            var quads = model.getQuads(state, face, RandomSource.create(0), data, null);
+            var quads = model.faceQuads(connection, face, null);
             require(quads.size() == 4, "four connected face quadrants");
             for (int sq = 0; sq < 2; sq++) for (int tq = 0; tq < 2; tq++) {
                 var tile = CtmTileSelector.select(CtmTileSelector.quadrant(sq, tq), edges, corners);
                 var quad = quads.get(sq * 2 + tq);
-                var sprite = quad.getSprite();
+                var sprite = quad.materialInfo().sprite();
                 require(sprite.contents().width() == (kind == 0 ? 16 : 32), "base/CTM atlas selection");
-                var vertices = quad.getVertices();
+                var uv = quad.packedUV0();
                 float step = 1f / tile.source().gridSize();
                 float u = sprite.getU((tile.x() + (face == Direction.UP ? 1 : 0)) * step);
                 float v = sprite.getV((tile.y() + (face == Direction.UP ? 1 : 0)) * step);
-                require(Math.abs(Float.intBitsToFloat(vertices[4]) - u) < .00001
-                                && Math.abs(Float.intBitsToFloat(vertices[5]) - v) < .00001,
+                require(Math.abs(net.minecraft.client.model.geom.builders.UVPair.unpackU(uv) - u) < .00001
+                                && Math.abs(net.minecraft.client.model.geom.builders.UVPair.unpackV(uv) - v) < .00001,
                         "actual baked quadrant UV for " + face + " case " + kind);
             }
         }
         var pos = new BlockPos(85, 100, 85);
         var state = mc.level.getBlockState(pos);
-        var model = (ConnectedTextureBakedModel) mc.getBlockRenderer().getBlockModel(state);
-        var data = model.getModelData(mc.level, pos, state, ModelData.EMPTY);
-        require(data.get(ConnectedTextureBakedModel.CONNECTION).edges(Direction.UP) == 0,
+        var model = (ConnectedTextureBakedModel) mc.getModelManager().getBlockStateModelSet().get(state);
+        var connection = CtmNeighborhood.sample(model.predicate, mc.level, pos, state);
+        require(connection.edges(Direction.UP) == 0,
                 "different colors and different styles must remain disconnected");
     }
 
@@ -230,7 +218,7 @@ public final class PigmeeBuildingClientProbe {
         onServer(() -> {
             var mc = Minecraft.getInstance();
             var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
-            player.teleportTo(player.level(), x, y, z, Set.of(), yaw, pitch);
+            player.teleportTo(player.level(), x, y, z, Set.of(), yaw, pitch, true);
         });
     }
 
@@ -242,7 +230,7 @@ public final class PigmeeBuildingClientProbe {
 
     private static void capture(String name) {
         var mc = Minecraft.getInstance();
-        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), text -> {});
+        Screenshot.grab(mc.gameDirectory, name, mc.gameRenderer.mainRenderTarget(), 1, text -> {});
     }
 
     private static void require(boolean condition, String message) {

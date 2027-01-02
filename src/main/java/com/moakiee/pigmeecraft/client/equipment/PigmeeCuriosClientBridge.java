@@ -27,6 +27,7 @@ public final class PigmeeCuriosClientBridge {
                 ICurioRenderer.register(AnvilPigmees.item(variant), PigmeeHeadRenderer::new);
         }
         ICurioRenderer.register(PigmeeFumos.HAKIMI_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
+        ICurioRenderer.register(PigmeeFumos.WORLD_PIGMEE_ITEM.get(), PigmeeHeadRenderer::new);
         ICurioRenderer.register(PigmeeFumos.FLYING_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         ICurioRenderer.register(PigmeeFumos.WINGED_PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);
         ICurioRenderer.register(PigmeeFumos.PIGMEE_FUMO_ITEM.get(), PigmeeHeadRenderer::new);

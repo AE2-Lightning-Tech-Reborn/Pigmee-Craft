@@ -26,6 +26,9 @@ public class FumoBlockItem extends BlockItem {
         tooltipComponents.accept(Component.translatable(tooltipKey + ".2").withStyle(ChatFormatting.GRAY));
         tooltipComponents.accept(Component.translatable(tooltipKey + ".3").withStyle(ChatFormatting.GRAY));
         tooltipComponents.accept(Component.translatable(tooltipKey + ".4").withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (this == PigmeeFumos.PIGMEE_FUMO_ITEM.get()) {
+            tooltipComponents.accept(Component.translatable("story.pigmeecraft.hint").withStyle(ChatFormatting.AQUA));
+        }
         if (this == PigmeeFumos.CREATIVE_PIGMEE_FUMO_ITEM.get() && PigmeeCompat.hasCreativePigmeeCrafting()) {
             tooltipComponents.accept(Component.translatable(tooltipKey + ".perch").withStyle(ChatFormatting.GRAY));
             tooltipComponents.accept(Component.translatable(tooltipKey + ".dream")

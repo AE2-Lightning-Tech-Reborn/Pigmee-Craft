@@ -44,6 +44,12 @@ public final class LegacyPigmeeIds {
     }
 
     public static void registerAliases() {
+        // The template now belongs to the dimension. All entrances retain the same block entity and item data.
+        for (String path : List.of("pigmee_odd_dimension", "pigmee_even_dimension", "pigmee_custom_dimension")) {
+            var oldId = Identifier.fromNamespaceAndPath(PigmeeCraft.MODID, path);
+            PigmeeBlocks.BLOCKS.addAlias(oldId, PigmeeBlocks.PIGMEE_DIMENSION.getId());
+            PigmeeItems.ITEMS.addAlias(oldId, PigmeeBlocks.PIGMEE_DIMENSION.getId());
+        }
         alias(PigmeeBlocks.BLOCKS);
         alias(PigmeeItems.ITEMS);
         alias(PigmeeBlockEntities.BLOCK_ENTITY_TYPES);

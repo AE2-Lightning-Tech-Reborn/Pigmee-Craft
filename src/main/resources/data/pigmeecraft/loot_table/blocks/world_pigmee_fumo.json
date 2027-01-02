@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "pigmeecraft:world_pigmee_fumo",
+          "modifier": {
+            "source": "block_entity",
+            "include": [
+              "minecraft:custom_name",
+              "minecraft:custom_data"
+            ],
+            "type": "minecraft:copy_components"
+          }
+        }
+      ],
+      "rolls": 1.0,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
+    }
+  ]
+}

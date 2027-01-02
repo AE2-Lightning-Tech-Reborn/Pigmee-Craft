@@ -26,6 +26,8 @@ public final class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEnt
         float angle;
         public float time;
         boolean spinning;
+        List<List<BakedQuad>> satellites = List.of();
+        List<int[]> satelliteColors = List.of();
     }
 
     public FumoBlockRenderer(BlockEntityRendererProvider.Context context) {}
@@ -42,6 +44,16 @@ public final class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEnt
         var level = entity.getLevel() instanceof BlockAndTintGetter getter ? getter : BlockAndTintGetter.EMPTY;
         state.quads = PigmeeModels.block(state.modelState, level, state.blockPos);
         state.colors = PigmeeModels.colors(state.modelState, level, state.blockPos);
+        if (state.modelState.is(PigmeeFumos.WORLD_PIGMEE.get())) {
+            var satellites = List.of(net.minecraft.world.level.block.Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.PINK).defaultBlockState(),
+                    net.minecraft.world.level.block.Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE).defaultBlockState(),
+                    net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState());
+            state.satellites = satellites.stream().map(block -> PigmeeModels.block(block, BlockAndTintGetter.EMPTY, state.blockPos)).toList();
+            state.satelliteColors = satellites.stream().map(block -> PigmeeModels.colors(block, BlockAndTintGetter.EMPTY, state.blockPos)).toList();
+        } else {
+            state.satellites = List.of();
+            state.satelliteColors = List.of();
+        }
         state.time = entity.getLevel() == null ? 0 : entity.getLevel().getGameTime() + partialTick;
     }
 
@@ -62,6 +74,19 @@ public final class FumoBlockRenderer implements BlockEntityRenderer<FumoBlockEnt
             else HyperdimensionalPigmeePortalLayer.submit(state.quads, poses, collector);
             HyperdimensionalPigmeeTextureLayer.submit(FlyingPigmeeRendererHelper.rotationFor(state.modelState), poses, collector, 0);
         } else PigmeeModels.submit(state.quads, poses, collector, state.lightCoords, 0, state.colors, false);
+        if (state.modelState.is(PigmeeFumos.WORLD_PIGMEE.get())) {
+            float angle = state.time * 1.1F;
+            for (int i = 0; i < state.satellites.size(); i++) {
+                poses.pushPose();
+                poses.translate(.5, .18, .5);
+                poses.rotateDegrees(Axis.YP, angle + i * 120);
+                poses.translate(.49, .045 * Math.sin(Math.toRadians(angle * 2 + i * 120)), 0);
+                poses.scale(.105F, .105F, .105F);
+                poses.translate(-.5, -.5, -.5);
+                PigmeeModels.submit(state.satellites.get(i), poses, collector, state.lightCoords, 0, state.satelliteColors.get(i), false);
+                poses.popPose();
+            }
+        }
         poses.popPose();
     }
 }

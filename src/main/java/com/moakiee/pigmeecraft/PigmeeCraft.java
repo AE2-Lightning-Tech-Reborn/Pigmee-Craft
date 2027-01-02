@@ -48,6 +48,8 @@ public final class PigmeeCraft {
                                                 if (net.neoforged.fml.ModList.get().isLoaded("guideme"))
                                                     output.accept(com.moakiee.pigmeecraft.integration.guideme.PigmeeGuideIntegration.createGuideItem());
                                                 output.accept(PigmeeFumos.PIGMEE_FUMO_ITEM.get());
+                                                output.accept(PigmeeItems.STORY_BOOK.get());
+                                                output.accept(PigmeeFumos.WORLD_PIGMEE_ITEM.get());
                                                 output.accept(PigmeeItems.PIGMEE_REMOTE_CONTROL);
                                                 output.accept(PigmeeItems.HONEY_GLAZED_CARROT.get());
                                                 output.accept(PigmeeFumos.HAKIMI_FUMO_ITEM.get());
@@ -66,9 +68,7 @@ public final class PigmeeCraft {
                                                 com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.addCreativeItems(output);
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK);
-                                                output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION);
-                                                output.accept(PigmeeBlocks.PIGMEE_EVEN_DIMENSION);
-                                                output.accept(PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION);
+                                                output.accept(PigmeeBlocks.PIGMEE_DIMENSION);
                                                 output.accept(PigmeeBlocks.PIGMEE_BUILDING_BLOCK);
                                                 output.accept(PigmeeBlocks.PIGMEE_BUILDING_SLAB);
                                                 for (var color :

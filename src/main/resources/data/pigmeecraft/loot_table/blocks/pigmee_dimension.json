@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "pigmeecraft:pigmee_dimension",
+          "modifier": {
+            "source": "block_entity",
+            "ops": [
+              {
+                "source": "DimensionId",
+                "target": "DimensionId",
+                "op": "replace"
+              },
+              {
+                "source": "Placer",
+                "target": "Placer",
+                "op": "replace"
+              }
+            ],
+            "type": "minecraft:copy_custom_data"
+          }
+        }
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
+    }
+  ]
+}

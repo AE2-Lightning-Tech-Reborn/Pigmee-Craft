@@ -39,15 +39,21 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
             com.mojang.serialization.Codec.BOOL.fieldOf("even").forGetter(generator -> generator.even),
             BlockState.CODEC.fieldOf("frame").forGetter(generator -> generator.palette.frame()),
             BlockState.CODEC.fieldOf("center").forGetter(generator -> generator.palette.center()),
+            BlockState.CODEC.optionalFieldOf("fill").forGetter(generator -> java.util.Optional.of(generator.palette.fill())),
             PigmeeDimensionPattern.CODEC.optionalFieldOf("cells", List.of()).forGetter(generator -> generator.palette.cells())
-    ).apply(instance, PigmeeChunkGenerator::new));
+    ).apply(instance, (biome, even, frame, center, fill, cells) -> new PigmeeChunkGenerator(biome, even,
+            new Palette(frame, center, fill.orElseGet(PigmeeDimensionMaterials::floor), cells))));
 
-    public record Palette(BlockState frame, BlockState center, List<BlockState> cells) {
-        public Palette(BlockState frame, BlockState center) { this(frame, center, List.of()); }
+    public record Palette(BlockState frame, BlockState center, BlockState fill, List<BlockState> cells) {
+        public Palette(BlockState frame, BlockState center) { this(frame, center, PigmeeDimensionMaterials.floor(), List.of()); }
+        public Palette(BlockState frame, BlockState center, List<BlockState> cells) {
+            this(frame, center, PigmeeDimensionMaterials.floor(), cells);
+        }
 
         public Palette {
             if (!PigmeeDimensionMaterials.accepts(frame.getBlock())
-                    || !PigmeeDimensionMaterials.accepts(center.getBlock()) || !PigmeeDimensionPattern.valid(cells)) {
+                    || !PigmeeDimensionMaterials.accepts(center.getBlock())
+                    || !PigmeeDimensionMaterials.accepts(fill.getBlock()) || !PigmeeDimensionPattern.valid(cells)) {
                 throw new IllegalArgumentException("Pigmee dimensions require Pigmee building materials");
             }
             cells = List.copyOf(cells);
@@ -60,15 +66,11 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
     private final boolean even;
     private volatile Palette palette;
 
-    public PigmeeChunkGenerator(Holder<Biome> biome, boolean even, BlockState frame, BlockState center) {
-        this(biome, even, frame, center, List.of());
-    }
-
-    public PigmeeChunkGenerator(Holder<Biome> biome, boolean even, BlockState frame, BlockState center, List<BlockState> cells) {
+    public PigmeeChunkGenerator(Holder<Biome> biome, boolean even, Palette palette) {
         super(new FixedBiomeSource(biome));
         this.biome = biome;
         this.even = even;
-        this.palette = new Palette(frame, center, cells);
+        this.palette = palette;
     }
 
     public boolean even() { return even; }
@@ -89,7 +91,7 @@ public final class PigmeeChunkGenerator extends ChunkGenerator {
         return switch (PigmeeDimensionLayout.cell(even, x, z)) {
             case FRAME -> snapshot.frame();
             case CENTER -> snapshot.center();
-            case FLOOR -> PigmeeDimensionMaterials.floor();
+            case FLOOR -> snapshot.fill();
         };
     }
 

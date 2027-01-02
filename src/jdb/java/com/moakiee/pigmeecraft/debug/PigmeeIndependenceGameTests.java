@@ -1,5 +1,12 @@
 package com.moakiee.pigmeecraft.debug;
 
+import appeng.api.stacks.GenericStack;
+import appeng.api.stacks.KeyCounter;
+import appeng.blockentity.crafting.IMolecularAssemblerSupportedPattern;
+import com.moakiee.pigmeecraft.blockentity.PigmeeMolecularAssemblerBlockEntity;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
 import com.moakiee.pigmeecraft.gametest.TestStacks;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Items;
 import com.moakiee.pigmeecraft.integration.ae2.Ae2Blocks;
@@ -209,6 +216,98 @@ public final class PigmeeIndependenceGameTests {
                     h.assertTrue(storage.extract(AEItemKey.of(Items.OAK_LOG),1,Actionable.SIMULATE,source)==0,"one log consumed exactly");
                 });
             });
+        }
+
+        private static final class GridProbe implements IMolecularAssemblerSupportedPattern {
+            private final AEItemKey log = AEItemKey.of(Items.OAK_LOG);
+            private final IllegalStateException failure = new IllegalStateException("interrupted grid fill");
+            private boolean interrupt;
+            private boolean failCheck;
+            private int checks;
+
+            @Override public AEItemKey getDefinition() { return log; }
+            @Override public IInput[] getInputs() { return new IInput[0]; }
+            @Override public List<GenericStack> getOutputs() { return List.of(new GenericStack(log, 1)); }
+            @Override public boolean isItemValid(int slot, AEItemKey key, Level level) { return log.equals(key); }
+            @Override public boolean isSlotEnabled(int slot) { return slot < 2; }
+
+            @Override
+            public void fillCraftingGrid(KeyCounter[] inputs, CraftingGridAccessor grid) {
+                for (int i = 0; i < 2; i++) {
+                    grid.set(i, log.toStack());
+                    inputs[0].remove(log, 1);
+                    if (interrupt) throw failure;
+                }
+            }
+
+            @Override
+            public ItemStack assemble(CraftingInput input, Level level) {
+                checks++;
+                if (failCheck) throw failure;
+                return input.ingredientCount() == 2 ? log.toStack() : ItemStack.EMPTY;
+            }
+        }
+        public static void interruptedFillCanBeRetriedOnSameAssembler(GameTestHelper h) {
+            h.setBlock(POS, Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
+            PigmeeMolecularAssemblerBlockEntity machine = h.getBlockEntity(POS, PigmeeMolecularAssemblerBlockEntity.class);
+            var pattern = new GridProbe();
+            var input = new KeyCounter();
+            input.add(pattern.log, 2);
+            var inputs = new KeyCounter[]{input};
+            pattern.interrupt = true;
+            try {
+                machine.pushPattern(pattern, inputs, Direction.WEST);
+                h.fail("Expected the adapter exception");
+            } catch (IllegalStateException ex) {
+                h.assertTrue(ex == pattern.failure, "Preserve the original adapter exception");
+            }
+            h.assertTrue(machine.getCurrentPattern() == null && machine.getInternalInventory().isEmpty(),
+                    "No partial grid or automatic job after an exception");
+            h.assertTrue(input.get(pattern.log) == 2, "Return all borrowed inputs to their original counter");
+            pattern.interrupt = false;
+            pattern.failCheck = true;
+            try {
+                machine.pushPattern(pattern, inputs, Direction.SOUTH);
+                h.fail("Expected the recipe check exception");
+            } catch (IllegalStateException ex) {
+                h.assertTrue(ex == pattern.failure, "Preserve the original recipe exception");
+            }
+            h.assertTrue(input.get(pattern.log) == 2 && machine.getCurrentPattern() == null
+                    && machine.getInternalInventory().isEmpty(), "A failed final check is also reversible");
+            pattern.failCheck = false;
+            h.assertTrue(machine.pushPattern(pattern, inputs, Direction.EAST) && input.isEmpty(),
+                    "Retry consumes the original inputs exactly once");
+            h.succeed();
+        }
+        public static void rejectedFillRestoresAllInputVariants(GameTestHelper h) {
+            h.setBlock(POS, Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
+            PigmeeMolecularAssemblerBlockEntity machine = h.getBlockEntity(POS, PigmeeMolecularAssemblerBlockEntity.class);
+            var pattern = new GridProbe();
+            var input = new KeyCounter();
+            var other = AEItemKey.of(Items.OAK_PLANKS);
+            input.add(pattern.log, 2);
+            input.add(other, 3);
+            try {
+                machine.pushPattern(pattern, new KeyCounter[]{input}, Direction.NORTH);
+                h.fail("A leftover input must fail admission");
+            } catch (IllegalStateException expected) {
+                h.assertTrue(input.get(pattern.log) == 2 && input.get(other) == 3,
+                        "Do not consume only the variants that fit");
+            }
+            h.assertTrue(machine.getCurrentPattern() == null && machine.getInternalInventory().isEmpty(),
+                    "Rejected job must leave the entire machine empty");
+            h.assertTrue(pattern.checks == 0, "Never assemble a rejected job");
+            h.succeed();
+        }
+        public static void automaticFillChecksOnlyTheCompleteGrid(GameTestHelper h) {
+            h.setBlock(POS, Ae2Blocks.PIGMEE_MOLECULAR_ASSEMBLER.get());
+            PigmeeMolecularAssemblerBlockEntity machine = h.getBlockEntity(POS, PigmeeMolecularAssemblerBlockEntity.class);
+            var pattern = new GridProbe();
+            var input = new KeyCounter();
+            input.add(pattern.log, 2);
+            h.assertTrue(machine.pushPattern(pattern, new KeyCounter[]{input}, Direction.NORTH), "Job accepted");
+            h.assertTrue(pattern.checks == 1, "Only one check after both slots are ready, got " + pattern.checks);
+            h.succeed();
         }
     }
 }
