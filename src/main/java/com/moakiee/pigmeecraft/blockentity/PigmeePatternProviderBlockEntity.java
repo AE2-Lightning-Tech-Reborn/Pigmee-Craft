@@ -249,6 +249,7 @@ public final class PigmeePatternProviderBlockEntity extends AENetworkBlockEntity
     }
 
     private void returnItemsToNetwork() {
+        if (returnInventory.isEmpty()) return;
         var grid = getMainNode().getGrid();
         if (grid != null) {
             returnInventory.drainInto(grid.getStorageService().getInventory(), actionSource);
