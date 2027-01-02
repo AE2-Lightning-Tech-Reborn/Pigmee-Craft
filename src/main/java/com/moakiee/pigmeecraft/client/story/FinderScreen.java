@@ -21,16 +21,20 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import static com.moakiee.pigmeecraft.client.story.BookScreen.text;
 
 public final class FinderScreen extends Screen {
+    private static final int W = 310, H = 234;
+    private static final int LIST_BG = 0xffd0b8c0, STATUS_BG = 0xfffaf0ec;
+
     private record Entry(String id, String label) {}
     private final List<Entry> biomes, structures;
     private final boolean teleport;
     private final PigmeeButton[] rows = new PigmeeButton[5];
-    private int x, y, page;
+    private int x, y, page, pages = 1;
     private boolean biome = true, pending;
     private EditBox input;
     private PigmeeButton previous, next, go, biomeTab, structureTab;
     private Component status;
     private String selected = "";
+    private List<Entry> matches = List.of();
 
     FinderScreen(CompoundTag tag) {
         super(text("explore"));
@@ -55,11 +59,22 @@ public final class FinderScreen extends Screen {
     void result(CompoundTag data) {
         pending = false;
         String key = data.getString("Status");
+        if (key.equals("arrived")) {
+            onClose();
+            return;
+        }
+        if (data.contains("TargetId")) {
+            selected = data.getString("TargetId");
+        }
         if (data.contains("Pos")) {
             BlockPos pos = BlockPos.of(data.getLong("Pos"));
-            status = key.equals("structureFound") ? text(key, pos.getX(), pos.getZ())
-                    : text(key, pos.getX(), pos.getY(), pos.getZ());
-        } else status = text(key);
+            int dist = data.getInt("Dist");
+            status = key.equals("structureFound")
+                    ? text("structureFound", pos.getX(), pos.getZ(), dist)
+                    : text("found", pos.getX(), pos.getY(), pos.getZ(), dist);
+        } else {
+            status = text(key);
+        }
         go.active = data.getBoolean("Teleport") && teleport;
         refresh();
     }
@@ -70,31 +85,38 @@ public final class FinderScreen extends Screen {
         if (!minecraft.player.isHolding(PigmeeFumos.WORLD_PIGMEE_ITEM.get())) onClose();
     }
 
+    private PigmeeButton button(int left, int top, int width, int height, Component label, Runnable run) {
+        return addRenderableWidget(new PigmeeButton(x + left, y + top, width, height, label, b -> run.run()));
+    }
+
     private PigmeeButton button(int left, int top, int width, Component label, Runnable run) {
-        return addRenderableWidget(new PigmeeButton(x + left, y + top, width, 18, label, b -> run.run()));
+        return button(left, top, width, 18, label, run);
     }
 
     @Override protected void init() {
-        x = (width - 306) / 2;
-        y = (height - 232) / 2;
+        x = (width - W) / 2;
+        y = (height - H) / 2;
         String filter = input == null ? "" : input.getValue();
         boolean ready = go != null && go.active;
-        biomeTab = button(8, 23, 142, text("biomes"), () -> category(true));
-        structureTab = button(156, 23, 142, text("structures"), () -> category(false));
-        button(281, 2, 18, Component.literal("×"), this::onClose);
-        input = addRenderableWidget(new EditBox(font, x + 9, y + 45, 288, 17, text("search")));
-        input.setMaxLength(256);
-        input.setHint(text("search"));
+
+        button(W - 19, 3, 15, 15, Component.literal("×"), this::onClose);
+        biomeTab = button(8, 23, 144, text("biomes"), () -> category(true));
+        structureTab = button(158, 23, 144, text("structures"), () -> category(false));
+
+        input = addRenderableWidget(PigmeeUi.styledEditBox(font, x + 8, y + 45, 294, 256, text("search")));
+        input.setHint(text("search").copy().withStyle(style -> style.withColor(0xffd9c2cb)));
         input.setValue(filter);
         input.setResponder(v -> { page = 0; refresh(); });
+
         for (int i = 0; i < rows.length; i++) {
             int n = i;
-            rows[i] = button(8, 65 + i * 19, 290, Component.empty(),
+            rows[i] = button(11, 69 + i * 18, 288, 17, Component.empty(),
                     () -> request(biome ? Search.BIOME : Search.STRUCTURE, matches.get(page * 5 + n).id));
         }
-        previous = button(8, 161, 43, Component.literal("<"), () -> { page--; refresh(); });
-        next = button(255, 161, 43, Component.literal(">"), () -> { page++; refresh(); });
-        go = button(8, 207, 290, text(teleport ? "go" : "only"), () -> request(Search.TELEPORT, ""));
+
+        previous = button(8, 164, 40, 16, Component.literal("<"), () -> { page--; refresh(); });
+        next = button(262, 164, 40, 16, Component.literal(">"), () -> { page++; refresh(); });
+        go = button(8, 210, 294, 18, text(teleport ? "go" : "only"), () -> request(Search.TELEPORT, ""));
         go.active = ready;
         refresh();
     }
@@ -119,7 +141,19 @@ public final class FinderScreen extends Screen {
         refresh();
     }
 
-    private int pages;
+    @Override
+    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+        if (scrollY != 0 && pages > 1) {
+            int target = Math.clamp(page + (scrollY < 0 ? 1 : -1), 0, pages - 1);
+            if (target != page) {
+                page = target;
+                refresh();
+                return true;
+            }
+        }
+        return super.mouseScrolled(mx, my, scrollX, scrollY);
+    }
+
     private void refresh() {
         biomeTab.setHighlighted(biome);
         structureTab.setHighlighted(!biome);
@@ -131,6 +165,7 @@ public final class FinderScreen extends Screen {
         page = Math.clamp(page, 0, pages - 1);
         previous.active = page > 0;
         next.active = page + 1 < pages;
+        go.setHighlighted(go.active);
         for (int i = 0; i < rows.length; i++) {
             int j = page * 5 + i;
             var row = rows[i];
@@ -146,17 +181,35 @@ public final class FinderScreen extends Screen {
         matches = filtered;
     }
 
-    private List<Entry> matches = List.of();
-
     @Override public void render(GuiGraphics g, int mx, int my, float tick) {
         super.renderBackground(g, mx, my, tick);
-        PigmeeUi.drawWindow(g, x, y, 306, 232);
-        g.drawString(font, title, x + 9, y + 7, 0xffffffff, false);
-        if (matches.isEmpty()) g.drawString(font, text("empty"), x + 10, y + 85, PigmeeUi.TEXT, false);
-        String count = (page + 1) + " / " + pages;
-        g.drawString(font, count, x + (306 - font.width(count)) / 2, y + 166, PigmeeUi.TEXT, false);
-        g.drawString(font, font.plainSubstrByWidth(selected, 288), x + 10, y + 182, PigmeeUi.MUTED, false);
-        g.drawString(font, status, x + 10, y + 194, PigmeeUi.ACCENT_TEXT, false);
+        PigmeeUi.drawWindow(g, x, y, W, H);
+        g.drawString(font, title, x + 9, y + 6, 0xffffffff, false);
+
+        PigmeeUi.drawWell(g, x + 8, y + 45, 294, 18, PigmeeUi.WELL);
+        PigmeeUi.drawWell(g, x + 8, y + 67, 294, 93, LIST_BG);
+
+        if (matches.isEmpty()) {
+            var empty = text("empty");
+            g.drawString(font, empty, x + (W - font.width(empty)) / 2, y + 110, PigmeeUi.TEXT, false);
+        }
+
+        String count = (page + 1) + " / " + pages + "  (" + matches.size() + ")";
+        g.drawString(font, count, x + (W - font.width(count)) / 2, y + 168, PigmeeUi.TEXT, false);
+
+        g.fill(x + 8, y + 184, x + W - 8, y + 206, PigmeeUi.SHADOW);
+        g.fill(x + 9, y + 185, x + W - 9, y + 205, STATUS_BG);
+        String bottomLine = status.getString();
+        if (font.width(bottomLine) > 282) bottomLine = font.plainSubstrByWidth(bottomLine, 276) + "…";
+        if (selected.isEmpty()) {
+            g.drawString(font, bottomLine, x + 14, y + 191, PigmeeUi.ACCENT_TEXT, false);
+        } else {
+            String topLine = selected;
+            if (font.width(topLine) > 282) topLine = font.plainSubstrByWidth(topLine, 276) + "…";
+            g.drawString(font, topLine, x + 14, y + 186, PigmeeUi.MUTED, false);
+            g.drawString(font, bottomLine, x + 14, y + 196, PigmeeUi.ACCENT_TEXT, false);
+        }
+
         super.render(g, mx, my, tick);
     }
 

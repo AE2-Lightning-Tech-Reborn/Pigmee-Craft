@@ -27,6 +27,6 @@ item_ids:
 
 <BlockImage id="pigmeecraft:world_pigmee_fumo" scale="3" />
 
-手持 <ItemLink id="pigmeecraft:world_pigmee_fumo" /> 右键，按名称或注册 ID 搜索当前维度的生物群系或结构。点击结果定位，服务器允许时可在 60 秒内点击传送。定位有 5 秒冷却。找不到落点时会取消传送。海洋目标可能落在水面。
+手持 <ItemLink id="pigmeecraft:world_pigmee_fumo" /> 右键，按名称或注册 ID 搜索当前维度的生物群系或结构。点击结果定位并在聊天栏显示坐标，服务器允许时可在 60 秒内点击传送。定位有 5 秒冷却。找不到落点时会取消传送。海洋目标可能落在水面。
 
 潜行右键可摆放玩偶，也可以戴在头上。服务器可单独关闭传送，也可将定位和传送一并关闭。

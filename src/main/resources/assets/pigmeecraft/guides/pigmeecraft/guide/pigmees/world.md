@@ -27,6 +27,6 @@ Production uses only resources inside the book. It continues while the book is c
 
 <BlockImage id="pigmeecraft:world_pigmee_fumo" scale="3" />
 
-Use the <ItemLink id="pigmeecraft:world_pigmee_fumo" /> to search the current dimension for biomes and structures by name or registry ID. Click a result to locate it. If travel is enabled, click the teleport button within 60 seconds. Searches have a five-second cooldown. Travel is cancelled if there is no safe landing. Ocean destinations may land on the water surface.
+Use the <ItemLink id="pigmeecraft:world_pigmee_fumo" /> to search the current dimension for biomes and structures by name or registry ID. Click a result to locate it and post coordinates in chat. If travel is enabled, click teleport within 60 seconds. Searches have a five-second cooldown. Travel is cancelled if there is no safe landing. Ocean destinations may land on the water surface.
 
 Sneak-use to place the doll or wear it on your head. Server owners can disable travel alone or turn off both abilities.

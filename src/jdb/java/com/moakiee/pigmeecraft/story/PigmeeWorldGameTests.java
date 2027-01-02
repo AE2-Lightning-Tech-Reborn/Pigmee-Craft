@@ -83,12 +83,19 @@ public final class PigmeeWorldGameTests {
     @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
     public static void avoidUnsafeGroundAndUnknownTargets(GameTestHelper h) {
         var level = h.getLevel();
-        var pos = h.absolutePos(POS);
-        h.setBlock(POS, Blocks.MAGMA_BLOCK);
-        h.setBlock(POS.east(), Blocks.STONE);
-        var found = WorldFinder.landing(level, pos.above(), null);
-        h.assertTrue(found != null && !found.equals(pos.above()) && level.getBlockState(found).isAir()
-                && level.getBlockState(found.above()).isAir(), "avoid magma and solid blocks");
+        var center = new BlockPos(2, 1, 2);
+        var pos = h.absolutePos(center);
+        var biome = level.getBiome(pos).unwrapKey().orElseThrow().location();
+        h.setBlock(center, Blocks.MAGMA_BLOCK);
+        h.setBlock(center.east(), Blocks.STONE);
+        h.setBlock(center.east().above(), Blocks.SNOW);
+        h.setBlock(center.west(), Blocks.STONE);
+        h.setBlock(center.west().above(), Blocks.FIRE);
+        var found = WorldFinder.landing(level, pos.above(), biome);
+        h.assertTrue(found != null && !found.equals(pos.above()) && !found.equals(pos.west().above())
+                && !level.getBlockState(found).is(Blocks.FIRE), "avoid magma and fire while allowing snow cover");
+        var onSnow = WorldFinder.landing(level, pos.east().above(), biome);
+        h.assertTrue(pos.east().above().equals(onSnow), "allow standing on single snow layer, got " + onSnow);
         for (var kind : StoryPackets.Search.values()) {
             h.assertTrue(WorldFinder.locate(level, pos, kind, ResourceLocation.parse("pigmeecraft:missing")) == null,
                     "unknown targets must not substitute other destinations");

@@ -140,6 +140,8 @@ public class FumoBlock extends Block implements EntityBlock {
             if (!level.isClientSide) {
                 var book = com.moakiee.pigmeecraft.registry.PigmeeItems.STORY_BOOK.get().getDefaultInstance();
                 player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, book));
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 1.05F);
             }
             return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

@@ -85,8 +85,36 @@ class StoryTest {
         s.savedAt = restored.savedAt;
         s.advance(14400);
         assertEquals(s.save(), restored.save());
-        restored.catchUp(restored.savedAt);
+        assertEquals(0, restored.catchUp(restored.savedAt));
         assertEquals(s.save(), restored.save());
+    }
+
+    @Test void rateFormattingMilestonesAndJobBalance() {
+        Story s = new Story();
+        assertEquals("1", Story.formatRate(s.rate()));
+        s.bought[1] = 1;
+        assertEquals("1.3", Story.formatRate(s.rate()));
+        assertEquals(1, s.facilityMultiplier(1));
+        assertEquals(10, s.nextMilestone(1));
+        s.bought[1] = 25;
+        assertEquals(4, s.facilityMultiplier(1));
+        assertEquals(50, s.nextMilestone(1));
+        s.bought[1] = 100;
+        assertEquals(16, s.facilityMultiplier(1));
+        assertEquals(0, s.nextMilestone(1));
+
+        s.population = 20;
+        s.act(JOB, 0, 0);
+        for (int w : s.jobs) assertEquals(2, w);
+
+        var tag = s.save();
+        tag.putDouble("Population", -5);
+        tag.putInt("Worlds", 999);
+        tag.putDouble("Tiles", 500);
+        Story clamped = Story.load(tag);
+        assertEquals(1, clamped.population);
+        assertEquals(100, clamped.worlds);
+        assertEquals(Story.ALL, clamped.tiles);
     }
 
     @Test void turnPreservesAutomationAndPermanentProgress() {

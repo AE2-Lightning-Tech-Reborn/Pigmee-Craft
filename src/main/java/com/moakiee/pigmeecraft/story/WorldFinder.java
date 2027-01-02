@@ -4,8 +4,10 @@ import com.moakiee.pigmeecraft.config.PigmeeCommonConfig;
 import com.moakiee.pigmeecraft.config.PigmeeCommonConfig.WorldMode;
 import com.moakiee.pigmeecraft.registry.PigmeeFumos;
 import com.moakiee.pigmeecraft.story.StoryPackets.Search;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
@@ -18,8 +20,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -27,18 +32,39 @@ import org.jetbrains.annotations.Nullable;
 
 public final class WorldFinder {
     private record Target(ResourceKey<Level> dimension, BlockPos pos, int expires, Search kind, ResourceLocation id) {}
-    private static final Map<ServerPlayer, Target> TARGETS = new WeakHashMap<>();
-    private static final Map<ServerPlayer, Integer> NEXT_SEARCH = new WeakHashMap<>();
+    private static final Map<UUID, Target> TARGETS = new HashMap<>();
+    private static final Map<UUID, Integer> NEXT_SEARCH = new HashMap<>();
     private WorldFinder() {}
+
+    static void onLogout(UUID playerId) {
+        TARGETS.remove(playerId);
+    }
 
     private static boolean holding(ServerPlayer p) {
         return !(p instanceof FakePlayer) && p.isAlive() && !p.isSpectator()
                 && p.isHolding(PigmeeFumos.WORLD_PIGMEE_ITEM.get());
     }
 
+    private static boolean hasValidTarget(ServerPlayer p, int now) {
+        var target = TARGETS.get(p.getUUID());
+        return target != null && target.expires >= now
+                && target.dimension.equals(p.serverLevel().dimension())
+                && p.serverLevel().getWorldBorder().isWithinBounds(target.pos);
+    }
+
+    private static Component targetLabel(Search kind, ResourceLocation id) {
+        if (kind == Search.BIOME) {
+            return Component.translatableWithFallback(id.toLanguageKey("biome"), id.toString());
+        }
+        if ("minecraft".equals(id.getNamespace())) {
+            return Component.translatableWithFallback("story.pigmeecraft.structure." + id.getPath(), id.toString());
+        }
+        return Component.translatableWithFallback(id.toLanguageKey("structure"), id.toString());
+    }
+
     public static void open(ServerPlayer p) {
         if (!holding(p)) return;
-        TARGETS.remove(p);
+        TARGETS.remove(p.getUUID());
         var mode = PigmeeCommonConfig.worldMode();
         if (mode == WorldMode.DISABLED) {
             StoryPackets.send(p, StoryPackets.View.FIREWORK, new CompoundTag());
@@ -66,53 +92,73 @@ public final class WorldFinder {
 
     static void handle(ServerPlayer p, StoryPackets.Request req) {
         if (!holding(p)) return;
+        UUID uid = p.getUUID();
+        int now = p.server.getTickCount();
         var mode = PigmeeCommonConfig.worldMode();
-        var target = TARGETS.remove(p);
         if (mode == WorldMode.DISABLED) {
-            report(p, "disabled", null);
+            TARGETS.remove(uid);
+            report(p, "disabled", null, -1, false);
             return;
         }
         ServerLevel level = p.serverLevel();
         if (req.search() == Search.TELEPORT) {
-            if (mode != WorldMode.FULL || target == null || target.expires < p.tickCount
+            var target = TARGETS.remove(uid);
+            if (mode != WorldMode.FULL || target == null || target.expires < now
                     || !target.dimension.equals(level.dimension()) || !level.getWorldBorder().isWithinBounds(target.pos)
                     || p.isPassenger() || p.isSleeping()) {
-                report(p, "expired", null);
+                report(p, "expired", null, -1, false);
                 return;
             }
             BlockPos feet = target.kind == Search.BIOME ? landing(level, target.pos, target.id)
                     : structureLanding(level, target.pos, target.id);
             if (feet == null) {
-                report(p, "unsafe", null);
+                report(p, "unsafe", null, -1, false);
                 return;
             }
             p.teleportTo(level, feet.getX() + .5, feet.getY(), feet.getZ() + .5, p.getYRot(), p.getXRot());
             p.fallDistance = 0;
-            report(p, "arrived", feet);
+            level.playSound(null, feet, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.85F, 1.05F);
+            p.displayClientMessage(Component.translatable("story.pigmeecraft.chatArrived",
+                    targetLabel(target.kind, target.id), feet.getX(), feet.getY(), feet.getZ())
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), false);
+            report(p, "arrived", feet, 0, false);
             return;
         }
-        if (p.tickCount < NEXT_SEARCH.getOrDefault(p, 0)) {
-            report(p, "cooldown", null);
+        if (now < NEXT_SEARCH.getOrDefault(uid, 0)) {
+            boolean keepTeleport = mode == WorldMode.FULL && hasValidTarget(p, now);
+            report(p, "cooldown", null, -1, keepTeleport);
             return;
         }
-        NEXT_SEARCH.put(p, p.tickCount + 100);
+        NEXT_SEARCH.put(uid, now + 100);
+        TARGETS.remove(uid);
         var id = ResourceLocation.tryParse(req.id());
         BlockPos result = id == null ? null : locate(level, p.blockPosition(), req.search(), id);
         if (result == null || !level.getWorldBorder().isWithinBounds(result)) {
-            report(p, "missing", null);
+            report(p, "missing", null, -1, false);
             return;
         }
+        int dist = (int) Math.round(Math.hypot(result.getX() - p.getX(), result.getZ() - p.getZ()));
         if (mode == WorldMode.FULL) {
-            TARGETS.put(p, new Target(level.dimension(), result.immutable(), p.tickCount + 1200, req.search(), id));
+            TARGETS.put(uid, new Target(level.dimension(), result.immutable(), now + 1200, req.search(), id));
         }
-        report(p, req.search() == Search.STRUCTURE ? "structureFound" : "found", result);
+        Component label = targetLabel(req.search(), id);
+        Component chat = req.search() == Search.STRUCTURE
+                ? Component.translatable("story.pigmeecraft.chatStructure", label, result.getX(), result.getZ(), dist)
+                : Component.translatable("story.pigmeecraft.chatBiome", label, result.getX(), result.getY(), result.getZ(), dist);
+        p.displayClientMessage(chat.copy().withStyle(ChatFormatting.AQUA), false);
+        report(p, req.search() == Search.STRUCTURE ? "structureFound" : "found", result, dist, mode == WorldMode.FULL);
     }
 
-    private static void report(ServerPlayer p, String key, @Nullable BlockPos position) {
+    private static void report(ServerPlayer p, String key, @Nullable BlockPos position, int dist, boolean canTeleport) {
         var tag = new CompoundTag();
         tag.putString("Status", key);
         if (position != null) tag.putLong("Pos", position.asLong());
-        tag.putBoolean("Teleport", TARGETS.containsKey(p));
+        if (dist >= 0) tag.putInt("Dist", dist);
+        tag.putBoolean("Teleport", canTeleport);
+        if (canTeleport) {
+            var target = TARGETS.get(p.getUUID());
+            if (target != null) tag.putString("TargetId", target.id.toString());
+        }
         StoryPackets.send(p, StoryPackets.View.RESULT, tag);
     }
 
@@ -158,6 +204,24 @@ public final class WorldFinder {
         return landing(level, target, biome, level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - 2);
     }
 
+    private static boolean isSafeSpace(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.isAir()) return true;
+        if (!state.getFluidState().isEmpty()) return false;
+        if (!state.getCollisionShape(level, pos).isEmpty()) return false;
+        return !state.is(Blocks.FIRE) && !state.is(Blocks.SOUL_FIRE)
+                && !state.is(Blocks.SWEET_BERRY_BUSH) && !state.is(Blocks.WITHER_ROSE)
+                && !state.is(Blocks.COBWEB) && !state.is(Blocks.POWDER_SNOW)
+                && !state.is(Blocks.POINTED_DRIPSTONE) && !state.is(Blocks.CACTUS)
+                && !state.is(Blocks.NETHER_PORTAL) && !state.is(Blocks.END_PORTAL);
+    }
+
+    private static boolean isSafeFloor(ServerLevel level, BlockPos floor, BlockState block) {
+        return block.isFaceSturdy(level, floor, Direction.UP) && block.getFluidState().isEmpty()
+                && !block.is(Blocks.MAGMA_BLOCK) && !block.is(Blocks.CAMPFIRE) && !block.is(Blocks.SOUL_CAMPFIRE)
+                && !block.is(Blocks.CACTUS) && !block.is(Blocks.POWDER_SNOW)
+                && !block.is(Blocks.POINTED_DRIPSTONE) && !block.is(Blocks.WITHER_ROSE);
+    }
+
     @Nullable
     private static BlockPos landing(ServerLevel level, BlockPos target, @Nullable ResourceLocation biome,
             int minY, int maxY) {
@@ -183,7 +247,9 @@ public final class WorldFinder {
                 var feet = new BlockPos(column.getX(), y, column.getZ());
                 var floor = feet.below();
                 var block = chunk.getBlockState(floor);
-                if (block.isAir() || !chunk.getBlockState(feet).isAir() || !chunk.getBlockState(feet.above()).isAir()) continue;
+                if (block.isAir()
+                        || !isSafeSpace(level, feet, chunk.getBlockState(feet))
+                        || !isSafeSpace(level, feet.above(), chunk.getBlockState(feet.above()))) continue;
                 if (key != null && !level.getBiome(feet).is(key)) continue;
                 var box = new AABB(feet.getX() + .2, y, feet.getZ() + .2, feet.getX() + .8, y + 1.8, feet.getZ() + .8);
                 if (!level.noCollision(box)) continue;
@@ -191,9 +257,7 @@ public final class WorldFinder {
                     if (surfaceWater == null) surfaceWater = feet;
                     break;
                 }
-                if (block.isFaceSturdy(level, floor, Direction.UP) && block.getFluidState().isEmpty()
-                        && !block.is(Blocks.MAGMA_BLOCK) && !block.is(Blocks.CAMPFIRE) && !block.is(Blocks.SOUL_CAMPFIRE)
-                        && !block.is(Blocks.CACTUS) && !block.is(Blocks.POWDER_SNOW)) return feet;
+                if (isSafeFloor(level, floor, block)) return feet;
             }
         }
         return surfaceWater;

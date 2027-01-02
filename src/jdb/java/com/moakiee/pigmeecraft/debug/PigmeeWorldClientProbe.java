@@ -151,6 +151,14 @@ public final class PigmeeWorldClientProbe {
                     });
                 }
                 case 14 -> {
+                    press("album");
+                }
+                case 15 -> {
+                    capture("album-endless.png");
+                    press("reviewEnding");
+                }
+                case 16 -> {
+                    press("backAlbum");
                     mc.screen.onClose();
                     onServer(() -> {
                         var p = player();
@@ -163,38 +171,51 @@ public final class PigmeeWorldClientProbe {
                         p.getMainHandItem().use(p.level(), p, InteractionHand.MAIN_HAND);
                     });
                 }
-                case 15 -> {
+                case 17 -> {
                     require(mc.screen instanceof FinderScreen, "finder");
                     click("minecraft:plains");
                 }
-                case 16 -> { capture("biome.png"); press("go"); }
-                case 17 -> { press("structures"); capture("arrival.png"); }
-                case 18 -> capture("structures.png");
-                case 19 -> click("village_plains");
-                case 20 -> { capture("village.png"); press("go"); }
-                case 21 -> capture("arrived.png");
-                case 22 -> onServer(() -> {
-                    var p = player();
-                    require(p.blockPosition().distSqr(before) > 16 && p.level().getBlockState(p.blockPosition()).isAir(), "structure travel " + before + " -> " + p.blockPosition());
-                    require(PigmeeCommonConfig.worldMode() == PigmeeCommonConfig.WorldMode.FULL, "default config");
-                });
-                case 23 -> {
-                    mc.screen.onClose();
+                case 18 -> { capture("biome.png"); press("go"); }
+                case 19 -> {
+                    require(mc.screen == null, "finder closed after biome travel");
+                    capture("arrival.png");
+                    onServer(() -> WorldFinder.open(player()));
+                }
+                case 20 -> {
+                    require(mc.screen instanceof FinderScreen, "finder reopened");
+                    press("structures");
+                }
+                case 21 -> { capture("structures.png"); click("village_plains"); }
+                case 22 -> {
+                    capture("village.png");
+                    // Clicking another target within the 5 s cooldown must keep the located village ready to travel.
+                    click("stronghold");
+                }
+                case 23 -> press("go");
+                case 24 -> {
+                    require(mc.screen == null, "finder closed after structure travel");
+                    capture("arrived.png");
                     onServer(() -> {
                         var p = player();
-                        before = p.blockPosition();
-                        mode(PigmeeCommonConfig.WorldMode.LOCATE_ONLY);
-                        WorldFinder.open(p);
+                        require(p.blockPosition().distSqr(before) > 16 && p.level().getBlockState(p.blockPosition()).isAir(),
+                                "structure travel " + before + " -> " + p.blockPosition());
+                        require(PigmeeCommonConfig.worldMode() == PigmeeCommonConfig.WorldMode.FULL, "default config");
                     });
                 }
-                case 24 -> click("minecraft:plains");
-                case 25 -> {
+                case 25 -> onServer(() -> {
+                    var p = player();
+                    before = p.blockPosition();
+                    mode(PigmeeCommonConfig.WorldMode.LOCATE_ONLY);
+                    WorldFinder.open(p);
+                });
+                case 26 -> click("minecraft:plains");
+                case 27 -> {
                     capture("only.png");
                     require(mc.screen.children().stream().anyMatch(w -> w instanceof AbstractButton b && !b.active &&
                             b.getMessage().getString().equals(Component.translatable("story.pigmeecraft.only").getString())), "locate only");
                     PacketDistributor.sendToServer(new StoryPackets.Request(StoryPackets.Search.TELEPORT, ""));
                 }
-                case 26 -> {
+                case 28 -> {
                     mc.screen.onClose();
                     onServer(() -> {
                         var p = player();
@@ -203,26 +224,26 @@ public final class PigmeeWorldClientProbe {
                         WorldFinder.open(p);
                     });
                 }
-                case 27 -> {
+                case 29 -> {
                     require(!(mc.screen instanceof FinderScreen), "disabled");
                     PacketDistributor.sendToServer(new StoryPackets.Request(StoryPackets.Search.STRUCTURE, "minecraft:village_plains"));
                     PacketDistributor.sendToServer(new StoryPackets.Request(StoryPackets.Search.TELEPORT, ""));
                 }
-                case 28 -> onServer(() -> {
+                case 30 -> onServer(() -> {
                     require(player().blockPosition().equals(before), "disabled did not travel");
                     mode(PigmeeCommonConfig.WorldMode.FULL);
                 });
-                case 29 -> onServer(() -> {
+                case 31 -> onServer(() -> {
                     var p = player();
                     p.teleportTo(p.serverLevel(), 3.5, -60, 6.5, 0, 26);
                     var doll = new BlockPos(3, -60, 9);
                     p.serverLevel().setBlockAndUpdate(doll, PigmeeFumos.WORLD_PIGMEE.get().defaultBlockState());
                     p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 });
-                case 30 -> capture("world-doll.png");
-                case 31 -> {
+                case 32 -> capture("world-doll.png");
+                case 33 -> {
                     Files.writeString(mc.gameDirectory.toPath().resolve("saves/" + WORLD + "/verified-order.txt"), "sent");
-                    report("PASS book, buttons, full inventory retry, one reward, endless, biome and structure locate/travel, locate-only and disabled");
+                    report("PASS book, buttons, full inventory retry, one reward, endless, review, biome/structure locate+cooldown+travel, locate-only and disabled");
                     done = true;
                     mc.stop();
                 }
@@ -246,23 +267,39 @@ public final class PigmeeWorldClientProbe {
                 WorldFinder.open(p);
             });
             case 1 -> choose("minecraft:desert");
-            case 2 -> { capture("desert.png"); press("go"); }
-            case 3 -> capture("desert-arrival.png");
-            case 4 -> {
-                onServer(() -> {
-                    var p = player();
-                    System.out.println("PIGMEE_TERRAIN " + before + " -> " + p.blockPosition() + " "
-                            + p.level().getBiome(p.blockPosition()).getRegisteredName());
-                    require(p.blockPosition().distSqr(before) > 256
-                            && p.level().getBiome(p.blockPosition()).is(net.minecraft.world.level.biome.Biomes.DESERT),
-                            "desert destination");
-                });
+            case 2 -> {
+                if (!ready("go")) { phase--; return; }
+                capture("desert.png");
+                press("go");
+            }
+            case 3 -> {
+                if (mc.screen != null) { phase--; return; }
+                capture("desert-arrival.png");
+            }
+            case 4 -> onServer(() -> {
+                var p = player();
+                System.out.println("PIGMEE_TERRAIN " + before + " -> " + p.blockPosition() + " "
+                        + p.level().getBiome(p.blockPosition()).getRegisteredName());
+                require(p.blockPosition().distSqr(before) > 256
+                        && p.level().getBiome(p.blockPosition()).is(net.minecraft.world.level.biome.Biomes.DESERT),
+                        "desert destination");
+                WorldFinder.open(p);
+            });
+            case 5 -> {
+                require(mc.screen instanceof FinderScreen, "finder reopened for stronghold");
                 press("structures");
             }
-            case 5 -> choose("minecraft:stronghold");
-            case 6 -> { capture("stronghold.png"); press("go"); }
-            case 7 -> capture("stronghold-arrival.png");
-            case 8 -> onServer(() -> {
+            case 6 -> choose("minecraft:stronghold");
+            case 7 -> {
+                if (!ready("go")) { phase--; return; }
+                capture("stronghold.png");
+                press("go");
+            }
+            case 8 -> {
+                if (mc.screen != null) { phase--; return; }
+                capture("stronghold-arrival.png");
+            }
+            case 9 -> onServer(() -> {
                 var p = player();
                 var pos = p.blockPosition();
                 System.out.println("PIGMEE_TERRAIN stronghold " + pos);
@@ -272,7 +309,7 @@ public final class PigmeeWorldClientProbe {
                 require(level.structureManager().getStructureAt(pos, stronghold).isValid()
                         && level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir(), "stronghold interior");
             });
-            case 9 -> {
+            case 10 -> {
                 report("PASS normal terrain desert and stronghold");
                 done = true;
                 mc.stop();
@@ -295,6 +332,12 @@ public final class PigmeeWorldClientProbe {
 
     private static Story story() {
         return Story.load(player().getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound("pigmeecraft:story"));
+    }
+    private static boolean ready(String key) {
+        var screen = Minecraft.getInstance().screen;
+        String label = Component.translatable("story.pigmeecraft." + key).getString();
+        return screen != null && screen.children().stream().anyMatch(w -> w instanceof AbstractButton b
+                && b.visible && b.active && b.getMessage().getString().contains(label));
     }
     private static void press(String key) { click(Component.translatable("story.pigmeecraft." + key).getString()); }
     private static void click(String label) {

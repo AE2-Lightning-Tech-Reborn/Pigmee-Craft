@@ -40,6 +40,14 @@ public final class Story {
         return mantissa >= 10 ? "1e" + (exp + 1) : mantissa + "e" + exp;
     }
 
+    public static String formatRate(double log) {
+        if (log < 2) {
+            double v = Math.round(Math.pow(10, log) * 10) / 10.0;
+            return Math.abs(v - Math.rint(v)) < 1e-6 ? Long.toString(Math.round(v)) : Double.toString(v);
+        }
+        return format(log);
+    }
+
     private static double add(double a, double b) {
         if (a == ZERO || b == ZERO) return Math.max(a, b);
         return Math.max(a, b) + Math.log10(1 + Math.pow(10, -Math.abs(a - b)));
@@ -49,9 +57,18 @@ public final class Story {
         return balance <= price + 1e-12 ? ZERO : balance + Math.log10(1 - Math.pow(10, price - balance));
     }
 
-    private double facility(int i) {
+    public int facilityMultiplier(int i) {
         int n = bought[i];
-        return n * (n >= 100 ? 16.0 : n >= 50 ? 8.0 : n >= 25 ? 4.0 : n >= 10 ? 2.0 : 1);
+        return n >= 100 ? 16 : n >= 50 ? 8 : n >= 25 ? 4 : n >= 10 ? 2 : 1;
+    }
+
+    public int nextMilestone(int i) {
+        int n = bought[i];
+        return n < 10 ? 10 : n < 25 ? 25 : n < 50 ? 50 : n < 100 ? 100 : 0;
+    }
+
+    private double facility(int i) {
+        return bought[i] * (double) facilityMultiplier(i);
     }
 
     public double cost(int i, int amount) {
@@ -129,9 +146,14 @@ public final class Story {
         return 1 + Math.log10(1 + worldCount()) + (laws >= 3 ? Math.log10(1 + memories) : 0);
     }
 
-    public void catchUp(long now) {
-        if (savedAt > 0 && now > savedAt) advance((int) (Math.min(28_800_000L, now - savedAt) / 2000));
+    public int catchUp(long now) {
+        int credited = 0;
+        if (savedAt > 0 && now > savedAt) {
+            credited = (int) (Math.min(28_800_000L, now - savedAt) / 2000);
+            advance(credited);
+        }
         savedAt = now;
+        return credited;
     }
 
     public double tileRate() {
@@ -151,7 +173,9 @@ public final class Story {
             }
             case BUY -> { if (value >= 0 && value < BATCH.length) buy(i, BATCH[value]); }
             case JOB -> {
-                if (village() && Math.abs(value) == 1) jobs[i] = Math.clamp(jobs[i] + value, 0, 20);
+                if (!village()) return;
+                if (value == 0) Arrays.fill(jobs, 2);
+                else if (Math.abs(value) == 1) jobs[i] = Math.clamp(jobs[i] + value, 0, 20);
             }
             case STUDY -> study();
             case COLOR -> {
@@ -305,20 +329,20 @@ public final class Story {
         restore(data.getIntArray("Perks"), s.perks, 5);
         s.carrots = Math.max(ZERO, data.getDouble("Carrots"));
         s.wisdom = Math.max(ZERO, data.getDouble("Wisdom"));
-        s.population = data.getDouble("Population");
-        s.homes = data.getDouble("Homes");
-        s.memories = data.getDouble("Memories");
-        s.replicas = data.getDouble("Replicas");
-        s.tiles = data.getDouble("Tiles");
-        s.pages = data.getInt("Pages");
+        s.population = Math.max(1, data.getDouble("Population"));
+        s.homes = Math.max(0, data.getDouble("Homes"));
+        s.memories = Math.max(0, data.getDouble("Memories"));
+        s.replicas = Math.max(0, data.getDouble("Replicas"));
+        s.tiles = Math.clamp(data.getDouble("Tiles"), 0, ALL);
+        s.pages = Math.max(0, data.getInt("Pages"));
         s.tech = Math.clamp(data.getInt("Tech"), 0, RESEARCH.length);
         s.colors = Math.clamp(data.getInt("Colors"), 0, 16);
-        s.worlds = data.getInt("Worlds");
-        s.universes = data.getInt("Universes");
+        s.worlds = Math.clamp(data.getInt("Worlds"), 0, 100);
+        s.universes = Math.clamp(data.getInt("Universes"), 0, 100);
         s.laws = Math.clamp(data.getInt("Laws"), 0, LAWS.length);
         s.badges = data.getInt("Badges");
-        s.seconds = data.getInt("Seconds");
-        s.strike = data.getInt("Strike");
+        s.seconds = Math.max(0, data.getInt("Seconds"));
+        s.strike = Math.clamp(data.getInt("Strike"), 0, 10);
         s.picked = data.getBoolean("Picked");
         s.automation = data.getBoolean("Automation");
         s.pausedAuto = data.getBoolean("PausedAuto");
