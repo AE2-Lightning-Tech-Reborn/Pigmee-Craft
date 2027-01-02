@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "pigmeecraft:pigmee_even_dimension",
+          "name": "pigmeecraft:pigmee_dimension",
           "functions": [
             {
               "function": "minecraft:copy_custom_data",

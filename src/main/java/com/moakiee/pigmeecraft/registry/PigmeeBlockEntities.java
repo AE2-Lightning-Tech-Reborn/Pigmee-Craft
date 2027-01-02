@@ -41,8 +41,6 @@ public final class PigmeeBlockEntities {
             BlockEntityType<com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity>> PIGMEE_DIMENSION =
             BLOCK_ENTITY_TYPES.register("pigmee_dimension", () -> BlockEntityType.Builder.of(
                     com.moakiee.pigmeecraft.blockentity.PigmeeDimensionBlockEntity::new,
-                    PigmeeBlocks.PIGMEE_ODD_DIMENSION.get(),
-                    PigmeeBlocks.PIGMEE_EVEN_DIMENSION.get(),
-                    PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION.get()).build(null));
+                    PigmeeBlocks.PIGMEE_DIMENSION.get()).build(null));
 
 }

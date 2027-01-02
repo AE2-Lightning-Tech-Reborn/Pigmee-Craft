@@ -66,9 +66,7 @@ public final class PigmeeCraft {
                                                 com.moakiee.pigmeecraft.integration.anvilcraft.AnvilPigmees.addCreativeItems(output);
                                                 output.accept(PigmeeBlocks.PIGMEE_BANK);
                                                 output.accept(PigmeeBlocks.PIGMEE_TANK);
-                                                output.accept(PigmeeBlocks.PIGMEE_ODD_DIMENSION);
-                                                output.accept(PigmeeBlocks.PIGMEE_EVEN_DIMENSION);
-                                                output.accept(PigmeeBlocks.PIGMEE_CUSTOM_DIMENSION);
+                                                output.accept(PigmeeBlocks.PIGMEE_DIMENSION);
                                                 if (PigmeeCompat.hasCreate())
                                                     output.accept(com.moakiee.pigmeecraft.integration.create.CreateIntegration.RUNNING_WHEEL_ITEM.get());
                                                 output.accept(PigmeeBlocks.PIGMEE_BUILDING_BLOCK);
