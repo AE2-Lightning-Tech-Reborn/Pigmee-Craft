@@ -110,8 +110,8 @@ public final class PigmeeControlScreen extends Screen {
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_keys"), width / 2, 20, 0xFFFFFF);
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_health", state.health(), state.food(), minecraft.player == null ? 0 : minecraft.player.getHealth()), width / 2, 33, 0xFFDD88);
         graphics.drawCenteredString(font, Component.translatable("screen.pigmeecraft.pigmee_control_actions"), width / 2, 46, 0xFFFFFF);
-        int left = width / 2 - 90, bottom = height - 25;
-        graphics.fill(left - 6, bottom - 21, left + 186, height, 0xE0000000);
+        int left = width / 2 - 88, bottom = height - 25;
+        graphics.fill(left - 6, bottom - 21, left + 182, height, 0xE0000000);
         String actionKey = switch (state.actionResult()) {
             case "selected", "released", "attacked", "used" -> "ready";
             default -> state.actionResult();

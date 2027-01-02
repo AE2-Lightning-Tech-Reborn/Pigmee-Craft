@@ -412,7 +412,7 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         if (editing) {
             g.drawString(font, text("editor_title"), 8, 6, 0xffffffff, false);
             g.drawString(font, text("paint_help"), 8, 24, PigmeeUi.MUTED, false);
-            g.drawWordWrap(font, materials.get(brush).getName(), 199, 42, 111, PigmeeUi.TEXT);
+            wrap(g, materials.get(brush).getName(), 199, 42, 111, PigmeeUi.TEXT);
             g.drawString(font, text("plain"), 178, 72, PigmeeUi.MUTED, false);
             g.drawString(font, text("framed"), 178, 130, PigmeeUi.MUTED, false);
             fitted(g, PigmeeBlocks.PIGMEE_BUILDING_BLOCK.get().getName(), 201, 187, 110, PigmeeUi.MUTED);
@@ -452,8 +452,8 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
                 fitted(g, sizeLabel(form.kind), sizeX, 77, 278 - sizeX, PigmeeUi.MUTED);
             }
             if (form.kind == PigmeeDimensionKind.CUSTOM) {
-                g.drawWordWrap(font, text("custom_help"), 16, 105, 148, PigmeeUi.TEXT);
-                g.drawWordWrap(font, text("paint_help"), 16, 136, 148, PigmeeUi.MUTED);
+                int nextY = wrap(g, text("custom_help"), 16, 104, 148, PigmeeUi.TEXT);
+                wrap(g, text("paint_help"), 16, nextY + 5, 148, PigmeeUi.MUTED);
             } else {
                 g.drawString(font, text("plain"), 10, 172, PigmeeUi.MUTED, false);
                 g.drawString(font, text("framed"), 10, 187, PigmeeUi.MUTED, false);
@@ -471,6 +471,15 @@ public final class PigmeeDimensionScreen extends AbstractContainerScreen<PigmeeD
         String label = message.getString();
         if (font.width(label) > width) label = font.plainSubstrByWidth(label, width - font.width("…")) + "…";
         g.drawString(font, label, x, y, color, false);
+    }
+
+    private int wrap(GuiGraphics g, Component message, int x, int y, int width, int color) {
+        int curY = y;
+        for (var line : font.split(message, width)) {
+            g.drawString(font, line, x, curY, color, false);
+            curY += 11;
+        }
+        return curY;
     }
 
     private void centered(GuiGraphics g, Component message, int x, int y, int width, int color) {
