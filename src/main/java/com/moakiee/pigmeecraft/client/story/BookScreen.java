@@ -26,7 +26,7 @@ import static com.moakiee.pigmeecraft.story.Story.Action.*;
 import static com.moakiee.pigmeecraft.story.Story.*;
 
 public final class BookScreen extends Screen {
-    private static final int W = 320, H = 234;
+    private static final int W = 320, H = 234, LINE = 11, PARA_GAP = 6;
     private static final int INK = 0xff543544, ROSE = 0xff993b5b, PAPER = 0xfffff5e6;
     private static final int FRAME = 0xffb99ea7, PLATE_BORDER = 0xffcbb4ba, RULE = 0xffe6d4ca;
     private static final int CARD_BG = 0xfff5e8df, BAR_BG = 0xffe9d8cf, BAR_FILL = 0xffc66c8e;
@@ -168,7 +168,7 @@ public final class BookScreen extends Screen {
         button(W - 19, 3, 15, 15, Component.literal("×"), this::onClose);
 
         if (showingEnding()) {
-            endingBtn = button(147, 182, 162, Component.empty(), () -> {
+            endingBtn = button(147, 180, 162, Component.empty(), () -> {
                 if (reviewingEnding) {
                     reviewingEnding = false;
                     rebuildWidgets();
@@ -195,8 +195,8 @@ public final class BookScreen extends Screen {
                 int n = i;
                 farmBtns[i] = button(147, 46 + i * 22, 162, Component.empty(), () -> move(BUY, n));
             }
-            pickBtn = button(147, 182, 98, text("pick"), () -> move(PICK, 0));
-            batchBtn = button(249, 182, 60, Component.empty(), () -> {
+            pickBtn = button(147, 180, 98, text("pick"), () -> move(PICK, 0));
+            batchBtn = button(249, 180, 60, Component.empty(), () -> {
                 batch = (batch + 1) % BATCH.length;
                 refreshWidgets();
             });
@@ -208,7 +208,7 @@ public final class BookScreen extends Screen {
                 jobPlus[i] = button(291, 46 + i * 22, 18, Component.literal("+"),
                         () -> PacketDistributor.sendToServer(new StoryPackets.Move(JOB, n, 1)));
             }
-            balanceBtn = button(263, 182, 46, text("balance"),
+            balanceBtn = button(263, 180, 46, text("balance"),
                     () -> PacketDistributor.sendToServer(new StoryPackets.Move(JOB, 0, 0)));
             balanceBtn.setTooltip(Tooltip.create(text("balanceTip")));
         } else if (tab == 2) {
@@ -223,17 +223,17 @@ public final class BookScreen extends Screen {
                     int n = i;
                     perkBtns[i] = button(147, 46 + i * 21, 162, Component.empty(), () -> move(PERK, n));
                 }
-                turnBtn = button(147, 182, 162, Component.empty(), () -> {
+                turnBtn = button(147, 180, 162, Component.empty(), () -> {
                     confirming = true;
                     rebuildWidgets();
                 });
             } else {
-                confirmTurnBtn = button(147, 158, 162, Component.empty(), () -> {
+                confirmTurnBtn = button(147, 156, 162, Component.empty(), () -> {
                     confirming = false;
                     tab = 0;
                     move(TURN, 0);
                 });
-                cancelTurnBtn = button(147, 182, 162, text("cancel"), () -> {
+                cancelTurnBtn = button(147, 180, 162, text("cancel"), () -> {
                     confirming = false;
                     rebuildWidgets();
                 });
@@ -245,7 +245,7 @@ public final class BookScreen extends Screen {
                 lawBtn = button(147, 108, 162, Component.empty(), () -> move(LAW, 0));
             }
         } else if (tab == 5 && s.sent && s.endless) {
-            reviewBtn = button(147, 182, 162, text("reviewEnding"), () -> {
+            reviewBtn = button(147, 180, 162, text("reviewEnding"), () -> {
                 reviewingEnding = true;
                 rebuildWidgets();
             });
@@ -257,6 +257,7 @@ public final class BookScreen extends Screen {
         if (showingEnding()) {
             if (endingBtn != null) {
                 endingBtn.setMessage(reviewingEnding ? text("backAlbum") : text(s.sent ? "endless" : "send"));
+                endingBtn.setSecondary(null);
                 endingBtn.setHighlighted(!s.sent || reviewingEnding);
                 endingBtn.active = true;
             }
@@ -283,24 +284,31 @@ public final class BookScreen extends Screen {
                 if (b == null) continue;
                 int count = s.affordable(i, BATCH[batch]);
                 boolean unlocked = i != 5 || s.village();
-                var price = s.price(i, count);
-                var label = unlocked
-                        ? text("buy", text("facility" + i), s.bought[i], Math.max(1, count), price)
-                        : text("lock1");
-                b.setMessage(label);
-                b.active = unlocked && count > 0;
-                var tip = label.copy().append("\n").append(text("effect" + i));
                 if (unlocked) {
+                    var left = text("facility" + i).copy().append(" " + s.bought[i]);
+                    var price = s.price(i, count);
+                    var right = s.bought[i] >= 10000
+                            ? Component.literal("MAX")
+                            : Component.literal("+" + Math.max(1, count) + " / " + price);
+                    b.setMessage(left);
+                    b.setSecondary(right);
+                    b.active = count > 0;
                     int mult = s.facilityMultiplier(i);
                     int next = s.nextMilestone(i);
-                    tip.append("\n").append(next > 0
-                            ? text("milestone", mult, next)
-                            : text("milestoneMax", mult));
+                    var tip = left.copy().append("  ").append(right)
+                            .append("\n").append(text("effect" + i))
+                            .append("\n").append(next > 0 ? text("milestone", mult, next) : text("milestoneMax", mult));
+                    b.setTooltip(Tooltip.create(tip));
+                } else {
+                    b.setMessage(text("lock1"));
+                    b.setSecondary(null);
+                    b.active = false;
+                    b.setTooltip(Tooltip.create(text("lock1").copy().append("\n").append(text("effect" + i))));
                 }
-                b.setTooltip(Tooltip.create(tip));
             }
             if (batchBtn != null) {
                 batchBtn.setMessage(Component.literal(batch < 3 ? "×" + BATCH[batch] : "MAX"));
+                batchBtn.setTooltip(Tooltip.create(text("batchTip")));
             }
         } else if (tab == 1) {
             for (int i = 0; i < 6; i++) {
@@ -317,23 +325,34 @@ public final class BookScreen extends Screen {
         } else if (tab == 2) {
             if (studyBtn != null && s.tech < RESEARCH.length) {
                 int price = RESEARCH[s.tech];
-                var label = text("study", text("research" + s.tech), price);
-                studyBtn.setMessage(label);
+                var left = text("research" + s.tech);
+                var right = text("costWisdom", price);
+                studyBtn.setMessage(left);
+                studyBtn.setSecondary(right);
                 studyBtn.active = s.wisdom >= price;
                 studyBtn.setHighlighted(studyBtn.active);
-                studyBtn.setTooltip(Tooltip.create(label.copy().append("\n").append(text("studyTip" + s.tech))));
+                studyBtn.setTooltip(Tooltip.create(left.copy().append(" · ").append(right)
+                        .append("\n").append(text("studyTip" + s.tech))));
             }
             if (colorsBtn != null) {
-                Component label = s.tech < 5
-                        ? text("colorsLocked")
-                        : text("colors", s.colors, s.colors == 16 ? "MAX" : "1e" + s.colorPrice());
-                colorsBtn.setMessage(label);
-                colorsBtn.active = s.tech >= 5 && s.colors < 16 && s.wisdom >= s.colorPrice();
-                colorsBtn.setTooltip(Tooltip.create(label.copy().append("\n").append(text("colorTip"))));
+                if (s.tech < 5) {
+                    colorsBtn.setMessage(text("colorsLocked"));
+                    colorsBtn.setSecondary(null);
+                    colorsBtn.active = false;
+                    colorsBtn.setTooltip(Tooltip.create(text("colorsLocked").copy().append("\n").append(text("colorTip"))));
+                } else {
+                    var left = text("colorsLabel", s.colors);
+                    var right = s.colors == 16 ? Component.literal("MAX") : text("costWisdom", s.colorPrice());
+                    colorsBtn.setMessage(left);
+                    colorsBtn.setSecondary(right);
+                    colorsBtn.active = s.colors < 16 && s.wisdom >= s.colorPrice();
+                    colorsBtn.setTooltip(Tooltip.create(left.copy().append(" · ").append(right)
+                            .append("\n").append(text("colorTip"))));
+                }
             }
             if (autoBtn != null) {
-                var label = text(s.pausedAuto ? "resume" : "pause");
-                autoBtn.setMessage(label);
+                autoBtn.setMessage(text(s.pausedAuto ? "resume" : "pause"));
+                autoBtn.setSecondary(null);
                 autoBtn.active = s.automation;
                 int interval = 6 - s.perks[2];
                 int step = 1 + s.perks[2] * 2;
@@ -346,47 +365,61 @@ public final class BookScreen extends Screen {
                 for (int i = 0; i < 6; i++) {
                     var b = perkBtns[i];
                     if (b == null) continue;
-                    var label = text("perk", text("perk" + i), s.perks[i],
-                            s.perks[i] == 5 ? "MAX" : number(s.perkPrice(i)));
-                    b.setMessage(label);
+                    var left = text("perk" + i).copy().append(" " + s.perks[i] + "/5");
+                    var right = s.perks[i] == 5 ? Component.literal("MAX") : text("costMemory", number(s.perkPrice(i)));
+                    b.setMessage(left);
+                    b.setSecondary(right);
                     b.active = s.perks[i] < 5 && s.memories >= s.perkPrice(i);
-                    b.setTooltip(Tooltip.create(label.copy().append("\n").append(text("perkTip" + i))));
+                    b.setTooltip(Tooltip.create(left.copy().append(" · ").append(right)
+                            .append("\n").append(text("perkTip" + i))));
                 }
                 if (turnBtn != null) {
-                    var label = s.canTurn() ? text("turn", number(s.memoryGain())) : text("turnLock");
-                    turnBtn.setMessage(label);
+                    if (s.canTurn()) {
+                        turnBtn.setMessage(text("turnLabel"));
+                        turnBtn.setSecondary(text("gainMemory", number(s.memoryGain())));
+                    } else {
+                        turnBtn.setMessage(text("turnLock"));
+                        turnBtn.setSecondary(null);
+                    }
                     turnBtn.active = s.canTurn();
                     turnBtn.setHighlighted(s.canTurn());
                     turnBtn.setTooltip(Tooltip.create(text("reset")));
                 }
             } else if (confirmTurnBtn != null) {
-                confirmTurnBtn.setMessage(text("turn", number(s.memoryGain())));
+                confirmTurnBtn.setMessage(text("turnLabel"));
+                confirmTurnBtn.setSecondary(text("gainMemory", number(s.memoryGain())));
                 confirmTurnBtn.active = s.canTurn();
                 confirmTurnBtn.setHighlighted(s.canTurn());
             }
         } else if (tab == 4) {
             if (worldBtn != null) {
-                var cost = s.worlds >= 100 ? "MAX" : number(s.worldPrice());
-                var label = text("world", number(s.worldCount()), cost);
-                worldBtn.setMessage(label);
+                var left = text("worldLabel", number(s.worldCount()));
+                var right = s.worlds >= 100 ? Component.literal("MAX") : text("costMemory", number(s.worldPrice()));
+                worldBtn.setMessage(left);
+                worldBtn.setSecondary(right);
                 worldBtn.active = s.worlds < 100 && s.memories >= s.worldPrice();
                 var tip = text("worldTip").copy().append("\n")
                         .append(text("worldDetail", s.worlds, number(s.replicas)));
                 worldBtn.setTooltip(Tooltip.create(tip));
             }
             if (universeBtn != null) {
-                var cost = s.universes >= 100 ? "MAX" : number(s.universePrice());
-                var label = text("universe", s.universes, cost);
-                universeBtn.setMessage(label);
+                var left = text("universeLabel", s.universes);
+                var right = s.universes >= 100 ? Component.literal("MAX") : text("costMemory", number(s.universePrice()));
+                universeBtn.setMessage(left);
+                universeBtn.setSecondary(right);
                 universeBtn.active = s.universes < 100 && s.memories >= s.universePrice();
-                universeBtn.setTooltip(Tooltip.create(label.copy().append("\n").append(text("universeTip"))));
+                universeBtn.setTooltip(Tooltip.create(left.copy().append(" · ").append(right)
+                        .append("\n").append(text("universeTip"))));
             }
             if (lawBtn != null && s.laws < LAWS.length) {
-                var label = text("law", text("law" + s.laws), LAWS[s.laws]);
-                lawBtn.setMessage(label);
+                var left = text("law" + s.laws);
+                var right = text("costMemory", LAWS[s.laws]);
+                lawBtn.setMessage(left);
+                lawBtn.setSecondary(right);
                 lawBtn.active = s.memories >= LAWS[s.laws];
                 lawBtn.setHighlighted(lawBtn.active);
-                lawBtn.setTooltip(Tooltip.create(label.copy().append("\n").append(text("lawTip" + s.laws))));
+                lawBtn.setTooltip(Tooltip.create(left.copy().append(" · ").append(right)
+                        .append("\n").append(text("lawTip" + s.laws))));
             }
         }
     }
@@ -395,6 +428,32 @@ public final class BookScreen extends Screen {
         String str = label.getString();
         if (font.width(str) > max) str = font.plainSubstrByWidth(str, Math.max(4, max - font.width("…"))) + "…";
         g.drawString(font, str, x + left, y + top, color, false);
+    }
+
+    private void pair(GuiGraphics g, int left, int rightEdge, int top, Component label, String value, int labelColor, int valueColor) {
+        int valW = font.width(value);
+        int maxLeft = Math.max(8, rightEdge - left - valW - 4);
+        String str = label.getString();
+        if (font.width(str) > maxLeft) str = font.plainSubstrByWidth(str, Math.max(4, maxLeft - font.width("…"))) + "…";
+        g.drawString(font, str, x + left, y + top, labelColor, false);
+        g.drawString(font, value, x + rightEdge - valW, y + top, valueColor, false);
+    }
+
+    private void wrap(GuiGraphics g, Component text, int left, int top, int maxWidth, int color) {
+        int curY = y + top;
+        for (var line : font.split(text, maxWidth)) {
+            if (font.width(line) == 0) {
+                curY += PARA_GAP;
+                continue;
+            }
+            g.drawString(font, line, x + left, curY, color, false);
+            curY += LINE;
+        }
+    }
+
+    private void card(GuiGraphics g, int left, int top, int right, int bottom) {
+        g.fill(x + left, y + top, x + right, y + bottom, PLATE_BORDER);
+        g.fill(x + left + 1, y + top + 1, x + right - 1, y + bottom - 1, CARD_BG);
     }
 
     private void progressBar(GuiGraphics g, int left, int top, int width, int height, double ratio) {
@@ -406,23 +465,23 @@ public final class BookScreen extends Screen {
     }
 
     private void landscape(GuiGraphics g) {
-        g.fill(x + 12, y + 29, x + 132, y + 93, PLATE_BORDER);
-        int a = x + 13, b = y + 30;
-        g.fillGradient(a, b, a + 118, b + 62, 0xff8fc8db, 0xffffe4bd);
+        g.fill(x + 12, y + 28, x + 132, y + 90, PLATE_BORDER);
+        int a = x + 13, b = y + 29;
+        g.fillGradient(a, b, a + 118, b + 60, 0xff8fc8db, 0xffffe4bd);
         g.fill(a + 94, b + 7, a + 107, b + 20, 0xffffefb0);
-        g.fill(a + 10, b + 13, a + 34, b + 17, 0xfffff5ed);
-        g.fill(a + 16, b + 10, a + 28, b + 15, 0xfffff5ed);
+        g.fill(a + 10, b + 12, a + 34, b + 16, 0xfffff5ed);
+        g.fill(a + 16, b + 9, a + 28, b + 14, 0xfffff5ed);
         for (int i = 0; i < 29; i++) {
             int h = (int) (5 * Math.cos(i * .33));
-            g.fill(a + i * 4, b + 39 + h, a + i * 4 + 4, b + 57, 0xff8db68c);
+            g.fill(a + i * 4, b + 37 + h, a + i * 4 + 4, b + 55, 0xff8db68c);
         }
-        g.fill(a + 116, b + 39, a + 118, b + 57, 0xff8db68c);
-        g.fill(a, b + 49, a + 118, b + 62, 0xffabc774);
-        if (s.homes > 0) cottage(g, a + 4, b + 30, false);
-        if (s.village()) g.renderItem(new ItemStack(Items.OAK_SAPLING), a + 99, b + 34);
-        if (s.science()) cottage(g, a + 81, b + 24, true);
+        g.fill(a + 116, b + 37, a + 118, b + 55, 0xff8db68c);
+        g.fill(a, b + 47, a + 118, b + 60, 0xffabc774);
+        if (s.homes > 0) cottage(g, a + 4, b + 28, false);
+        if (s.village()) g.renderItem(new ItemStack(Items.OAK_SAPLING), a + 99, b + 32);
+        if (s.science()) cottage(g, a + 81, b + 22, true);
         g.pose().pushPose();
-        g.pose().translate(a + (s.population >= 2 ? 21 : 43), b + 22, 0);
+        g.pose().translate(a + (s.population >= 2 ? 21 : 43), b + 20, 0);
         g.pose().scale(2, 2, 1);
         g.renderItem(PigmeeFumos.PIGMEE_FUMO_ITEM.get().getDefaultInstance(), 0, 0);
         if (s.population >= 2) {
@@ -445,8 +504,7 @@ public final class BookScreen extends Screen {
     }
 
     private void mosaic(GuiGraphics g) {
-        g.fill(x + 23, y + 29, x + 122, y + 128, PLATE_BORDER);
-        g.fill(x + 24, y + 30, x + 121, y + 127, 0xfff7eadc);
+        g.fill(x + 24, y + 27, x + 121, y + 124, PLATE_BORDER);
         int lit = Math.min(ALL, (int) s.tiles);
         for (int i = 0; i < 256; i++) {
             int u = i % 16, v = i / 16;
@@ -455,7 +513,7 @@ public final class BookScreen extends Screen {
             if (v >= 6 && v <= 7 && (u == 4 || u == 11)) c = INK;
             if (u >= 5 && u <= 10 && v >= 8 && v <= 11) c = 0xffed8b93;
             if (v >= 9 && v <= 10 && (u == 6 || u == 9)) c = ROSE;
-            int a = x + 25 + u * 6, b = y + 31 + v * 6;
+            int a = x + 25 + u * 6, b = y + 28 + v * 6;
             g.fill(a, b, a + 5, b + 5, ((i * 73) & 255) < lit ? c : 0xffdfd0cb);
         }
     }
@@ -481,20 +539,19 @@ public final class BookScreen extends Screen {
         if (map) mosaic(g);
         else landscape(g);
 
-        int start = map ? 132 : 98;
-        int step = map ? 11 : 12;
-        line(g, 12, start, 121, text("carrots", format(s.carrots)), INK);
-        line(g, 12, start + step, 121,
-                text("rate", s.waiting() ? "0" : formatRate(s.rate() + Math.log10(s.speed()))), ROSE);
-        line(g, 12, start + step * 2, 121, text("population", number(s.population)), INK);
+        int start = map ? 128 : 96;
+        String rateValue = text("rate", s.waiting() ? "0" : formatRate(s.rate() + Math.log10(s.speed()))).getString();
+        pair(g, 12, 132, start, text("statCarrots"), format(s.carrots), INK, INK);
+        pair(g, 12, 132, start + LINE, text("statRate"), rateValue, PigmeeUi.MUTED, ROSE);
+        pair(g, 12, 132, start + LINE * 2, text("statPop"), number(s.population), INK, INK);
         if (!map) {
-            line(g, 12, start + step * 3, 121, text("homes", number(s.homes)), INK);
-            if (s.science()) line(g, 12, start + step * 4, 121, text("wisdom", format(s.wisdom)), INK);
+            pair(g, 12, 132, start + LINE * 3, text("statHomes"), number(s.homes), INK, INK);
+            if (s.science()) pair(g, 12, 132, start + LINE * 4, text("statWisdom"), format(s.wisdom), INK, INK);
         }
 
-        g.fill(x + 12, y + 166, x + 132, y + 167, RULE);
+        g.fill(x + 12, y + 162, x + 132, y + 163, RULE);
         Component bottomNote = noticeTicks > 0 ? noticeText : s.waiting() ? text("map", 256) : goal();
-        g.drawWordWrap(font, bottomNote, x + 12, y + 171, 121, ROSE);
+        wrap(g, bottomNote, 12, 168, 120, ROSE);
 
         Component hoverTip = null;
 
@@ -502,13 +559,11 @@ public final class BookScreen extends Screen {
             boolean orderPending = !s.sent && s.waiting();
             line(g, 147, 30, 162, text(orderPending ? "order" : "itWasYou"), ROSE);
             g.fill(x + 147, y + 41, x + 309, y + 42, RULE);
-            g.drawWordWrap(font, text(orderPending ? "letter" : gifted ? "ending" : "alternate"),
-                    x + 147, y + 48, 162, INK);
+            wrap(g, text(orderPending ? "letter" : gifted ? "ending" : "alternate"), 147, 48, 162, INK);
             if (!orderPending) {
-                g.fill(x + 206, y + 126, x + 250, y + 170, PLATE_BORDER);
-                g.fill(x + 207, y + 127, x + 249, y + 169, CARD_BG);
+                card(g, 206, 124, 250, 168);
                 g.pose().pushPose();
-                g.pose().translate(x + 212, y + 132, 0);
+                g.pose().translate(x + 212, y + 130, 0);
                 g.pose().scale(2, 2, 1);
                 g.renderItem(PigmeeFumos.WORLD_PIGMEE_ITEM.get().getDefaultInstance(), 0, 0);
                 g.pose().popPose();
@@ -516,14 +571,16 @@ public final class BookScreen extends Screen {
             var footer = text("epilogueFooter");
             g.drawString(font, footer, x + (W - font.width(footer)) / 2, y + 215, PigmeeUi.MUTED, false);
         } else {
-            Component heading = switch (tab) {
-                case 1 -> text(s.strike > 0 ? "strike" : "weights");
-                case 2 -> text("wisdom", format(s.wisdom));
-                case 3, 4 -> text("memories", number(s.memories));
-                case 5 -> text("badges", Integer.bitCount(s.badges));
-                default -> text("prices");
-            };
-            line(g, 147, 30, 162, heading, ROSE);
+            switch (tab) {
+                case 0 -> pair(g, 147, 309, 30, text("pricesLeft"), text("pricesRight").getString(), ROSE, PigmeeUi.MUTED);
+                case 1 -> {
+                    if (s.strike > 0) line(g, 147, 30, 162, text("strike"), ROSE);
+                    else pair(g, 147, 309, 30, text("weightsLeft"), text("weightsRight").getString(), ROSE, PigmeeUi.MUTED);
+                }
+                case 2 -> pair(g, 147, 309, 30, text("statWisdom"), format(s.wisdom), ROSE, ROSE);
+                case 3, 4 -> pair(g, 147, 309, 30, text("statMemories"), number(s.memories), ROSE, ROSE);
+                case 5 -> pair(g, 147, 309, 30, text("badgesLabel"), Integer.bitCount(s.badges) + " / 10", ROSE, ROSE);
+            }
             g.fill(x + 147, y + 41, x + 309, y + 42, RULE);
 
             if (tab == 1) {
@@ -545,48 +602,48 @@ public final class BookScreen extends Screen {
                         hoverTip = text("job" + i).copy().append("  " + stat + "\n").append(text("jobTip" + i));
                     }
                 }
-                line(g, 147, 187, 112, text("jobHelp"), PigmeeUi.MUTED);
+                line(g, 147, 185, 112, text("jobHelp"), PigmeeUi.MUTED);
             } else if (tab == 2) {
-                int descTop = s.tech < RESEARCH.length ? 69 : 50;
-                g.drawWordWrap(font, text(s.tech == RESEARCH.length ? "complete" : "studyTip" + s.tech),
-                        x + 147, y + descTop, 162, INK);
-                g.fill(x + 147, y + 124, x + 309, y + 136, PLATE_BORDER);
-                g.fill(x + 148, y + 125, x + 308, y + 135, CARD_BG);
+                if (s.tech < RESEARCH.length) {
+                    card(g, 147, 68, 309, 96);
+                    wrap(g, text("studyTip" + s.tech), 153, 72, 150, INK);
+                } else {
+                    card(g, 147, 46, 309, 96);
+                    wrap(g, text("complete"), 153, 55, 150, INK);
+                }
+                card(g, 147, 124, 309, 136);
                 for (int i = 0; i < 16; i++) {
                     int color = i < s.colors ? DyeColor.byId(i).getTextureDiffuseColor() | 0xff000000 : 0xffe6d6d0;
                     g.fill(x + 149 + 10 * i, y + 126, x + 158 + 10 * i, y + 134, color);
                 }
-                line(g, 147, 174, 162, text("progress", s.tech), INK);
+                pair(g, 147, 309, 174, text("progress", s.tech), Math.round(100.0 * s.tech / RESEARCH.length) + "%", INK, PigmeeUi.MUTED);
                 progressBar(g, 147, 188, 162, 8, s.tech / (double) RESEARCH.length);
             } else if (tab == 3 && confirming) {
-                g.fill(x + 147, y + 48, x + 309, y + 148, PLATE_BORDER);
-                g.fill(x + 148, y + 49, x + 308, y + 147, CARD_BG);
-                g.drawWordWrap(font, text("reset"), x + 154, y + 56, 150, INK);
+                card(g, 147, 46, 309, 148);
+                wrap(g, text("reset"), 153, 54, 150, INK);
             } else if (tab == 4) {
                 String income = s.memoryRate() < 1e5
                         ? Double.toString(Math.round(100 * s.memoryRate()) / 100.0)
                         : number(s.memoryRate());
-                line(g, 147, 92, 162, text("income", income), INK);
+                pair(g, 147, 309, 92, text("statMemRate"), text("rate", income).getString(), INK, ROSE);
                 if (s.laws < LAWS.length) {
-                    g.drawWordWrap(font, text("lawTip" + s.laws), x + 147, y + 132, 162, INK);
+                    card(g, 147, 130, 309, 166);
+                    wrap(g, text("lawTip" + s.laws), 153, 136, 150, INK);
                 } else {
-                    g.fill(x + 147, y + 108, x + 309, y + 160, PLATE_BORDER);
-                    g.fill(x + 148, y + 109, x + 308, y + 159, CARD_BG);
-                    g.drawWordWrap(font, text(s.sent ? "lawTipDone" : "lawTip4"), x + 154, y + 116, 150, INK);
+                    card(g, 147, 108, 309, 166);
+                    wrap(g, text(s.sent ? "lawTipDone" : "lawTip4"), 153, 116, 150, INK);
                 }
                 int tiles = Math.min(ALL, (int) s.tiles);
-                line(g, 147, 174, 118, text("map", tiles), ROSE);
-                String pct = Math.round(100.0 * tiles / ALL) + "%";
-                g.drawString(font, pct, x + 309 - font.width(pct), y + 174, PigmeeUi.MUTED, false);
+                pair(g, 147, 309, 174, text("map", tiles), Math.round(100.0 * tiles / ALL) + "%", ROSE, PigmeeUi.MUTED);
                 progressBar(g, 147, 188, 162, 8, s.tiles / ALL);
             } else if (tab == 5) {
                 for (int i = 0; i < 10; i++) {
-                    int rowY = y + 45 + i * 12;
+                    int rowY = y + 46 + i * 12;
                     boolean unlocked = s.badge(i);
                     boolean hovered = mx >= x + 147 && mx < x + 309 && my >= rowY && my < rowY + 12;
                     if (hovered) g.fill(x + 147, rowY, x + 309, rowY + 12, CARD_BG);
                     g.fill(x + 150, rowY + 3, x + 155, rowY + 8, unlocked ? ROSE : 0xffccb7b9);
-                    line(g, 159, 47 + i * 12, 148,
+                    line(g, 159, 48 + i * 12, 148,
                             unlocked ? text("badge" + i) : Component.literal("???"),
                             unlocked ? INK : 0xffa58d91);
                     if (hovered && unlocked) {
@@ -595,9 +652,7 @@ public final class BookScreen extends Screen {
                 }
                 if (!(s.sent && s.endless)) {
                     int tiles = Math.min(ALL, (int) s.tiles);
-                    line(g, 147, 174, 118, text("map", tiles), ROSE);
-                    String pct = Math.round(100.0 * tiles / ALL) + "%";
-                    g.drawString(font, pct, x + 309 - font.width(pct), y + 174, PigmeeUi.MUTED, false);
+                    pair(g, 147, 309, 174, text("map", tiles), Math.round(100.0 * tiles / ALL) + "%", ROSE, PigmeeUi.MUTED);
                     progressBar(g, 147, 188, 162, 8, s.tiles / ALL);
                 }
             }

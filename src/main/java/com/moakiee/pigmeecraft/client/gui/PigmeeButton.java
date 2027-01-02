@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 /** Flat button drawn in the shared pink bevel style of Pigmee GUIs. */
 public final class PigmeeButton extends Button {
     private boolean highlighted;
+    private Component secondary;
 
     public PigmeeButton(int x, int y, int width, int height, Component label, OnPress onPress) {
         super(x, y, width, height, label, onPress, DEFAULT_NARRATION);
@@ -15,6 +16,10 @@ public final class PigmeeButton extends Button {
 
     public void setHighlighted(boolean highlighted) {
         this.highlighted = highlighted;
+    }
+
+    public void setSecondary(Component secondary) {
+        this.secondary = secondary;
     }
 
     @Override
@@ -33,12 +38,23 @@ public final class PigmeeButton extends Button {
         }
         var font = Minecraft.getInstance().font;
         int color = highlighted && active ? 0xffffffff : active ? (hot ? PigmeeUi.TEXT_HOVER : PigmeeUi.TEXT) : PigmeeUi.SHADOW;
+        int textY = y0 + (height - 8) / 2;
         String label = getMessage().getString();
+        if (secondary != null) {
+            String right = secondary.getString();
+            int rightW = font.width(right);
+            int maxLeft = Math.max(8, width - 14 - rightW);
+            if (font.width(label) > maxLeft) {
+                label = font.plainSubstrByWidth(label, Math.max(4, maxLeft - font.width("…"))) + "…";
+            }
+            graphics.drawString(font, label, x0 + 6, textY, color, false);
+            graphics.drawString(font, right, x1 - 6 - rightW, textY, color, false);
+            return;
+        }
         int maxText = Math.max(8, width - 6);
         if (font.width(label) > maxText) {
             label = font.plainSubstrByWidth(label, Math.max(4, maxText - font.width("…"))) + "…";
         }
-        graphics.drawString(font, label, x0 + (width - font.width(label)) / 2,
-                y0 + (height - 8) / 2, color, false);
+        graphics.drawString(font, label, x0 + (width - font.width(label)) / 2, textY, color, false);
     }
 }

@@ -197,16 +197,16 @@ public final class FinderScreen extends Screen {
         String count = (page + 1) + " / " + pages + "  (" + matches.size() + ")";
         g.drawString(font, count, x + (W - font.width(count)) / 2, y + 168, PigmeeUi.TEXT, false);
 
-        g.fill(x + 8, y + 184, x + W - 8, y + 206, PigmeeUi.SHADOW);
-        g.fill(x + 9, y + 185, x + W - 9, y + 205, STATUS_BG);
+        g.fill(x + 8, y + 183, x + W - 8, y + 206, PigmeeUi.SHADOW);
+        g.fill(x + 9, y + 184, x + W - 9, y + 205, STATUS_BG);
         String bottomLine = status.getString();
         if (font.width(bottomLine) > 282) bottomLine = font.plainSubstrByWidth(bottomLine, 276) + "…";
         if (selected.isEmpty()) {
-            g.drawString(font, bottomLine, x + 14, y + 191, PigmeeUi.ACCENT_TEXT, false);
+            g.drawString(font, bottomLine, x + 14, y + 190, PigmeeUi.ACCENT_TEXT, false);
         } else {
             String topLine = selected;
             if (font.width(topLine) > 282) topLine = font.plainSubstrByWidth(topLine, 276) + "…";
-            g.drawString(font, topLine, x + 14, y + 186, PigmeeUi.MUTED, false);
+            g.drawString(font, topLine, x + 14, y + 185, PigmeeUi.MUTED, false);
             g.drawString(font, bottomLine, x + 14, y + 196, PigmeeUi.ACCENT_TEXT, false);
         }
 
