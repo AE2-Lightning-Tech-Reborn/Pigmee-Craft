@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -77,6 +78,19 @@ public final class PigmeeWorldGameTests {
         var drops = Block.getDrops(h.getBlockState(placed), h.getLevel(), h.absolutePos(placed), h.getBlockEntity(placed));
         h.assertTrue(drops.size() == 1 && drops.getFirst().is(PigmeeFumos.WORLD_PIGMEE_ITEM.get())
                 && name.equals(drops.getFirst().get(DataComponents.CUSTOM_NAME)), "keep winner in loot");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = "pigmeecraft", template = "pigmee_station_empty")
+    public static void searchCooldownEndsWithServerNotLogout(GameTestHelper h) {
+        var playerId = UUID.randomUUID();
+        h.assertTrue(WorldFinder.tryStartSearch(playerId, 10_000), "first search");
+        WorldFinder.onLogout(playerId);
+        h.assertTrue(!WorldFinder.tryStartSearch(playerId, 10_099), "reconnect must not bypass cooldown");
+        h.assertTrue(WorldFinder.tryStartSearch(playerId, 10_100), "cooldown ends after 100 ticks");
+        WorldFinder.onLogout(playerId);
+        StoryServer.stopped(new ServerStoppedEvent(h.getLevel().getServer()));
+        h.assertTrue(WorldFinder.tryStartSearch(playerId, 1), "new server starts with a fresh tick clock");
         h.succeed();
     }
 

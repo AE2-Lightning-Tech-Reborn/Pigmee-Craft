@@ -21,6 +21,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = PigmeeCraft.MODID)
@@ -71,6 +72,11 @@ public final class StoryServer {
             PENDING_OFFLINE.remove(p.getUUID());
             WorldFinder.onLogout(p.getUUID());
         }
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        WorldFinder.onServerStopped();
     }
 
     @SubscribeEvent

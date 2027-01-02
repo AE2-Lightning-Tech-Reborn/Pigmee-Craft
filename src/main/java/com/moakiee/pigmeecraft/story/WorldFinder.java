@@ -40,6 +40,18 @@ public final class WorldFinder {
         TARGETS.remove(playerId);
     }
 
+    static void onServerStopped() {
+        TARGETS.clear();
+        NEXT_SEARCH.clear();
+    }
+
+    // Keep the cooldown across reconnects to the same server. Its tick clock ends at shutdown.
+    static boolean tryStartSearch(UUID playerId, int now) {
+        if (now < NEXT_SEARCH.getOrDefault(playerId, 0)) return false;
+        NEXT_SEARCH.put(playerId, now + 100);
+        return true;
+    }
+
     private static boolean holding(ServerPlayer p) {
         return !(p instanceof FakePlayer) && p.isAlive() && !p.isSpectator()
                 && p.isHolding(PigmeeFumos.WORLD_PIGMEE_ITEM.get());
@@ -124,12 +136,11 @@ public final class WorldFinder {
             report(p, "arrived", feet, 0, false);
             return;
         }
-        if (now < NEXT_SEARCH.getOrDefault(uid, 0)) {
+        if (!tryStartSearch(uid, now)) {
             boolean keepTeleport = mode == WorldMode.FULL && hasValidTarget(p, now);
             report(p, "cooldown", null, -1, keepTeleport);
             return;
         }
-        NEXT_SEARCH.put(uid, now + 100);
         TARGETS.remove(uid);
         var id = ResourceLocation.tryParse(req.id());
         BlockPos result = id == null ? null : locate(level, p.blockPosition(), req.search(), id);
