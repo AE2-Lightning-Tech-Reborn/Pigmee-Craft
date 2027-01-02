@@ -38,7 +38,7 @@ public final class PigmeeGuideClientProbe {
         if (!Boolean.getBoolean("pigmee.guideClientProbe") || done) return;
         var mc = Minecraft.getInstance();
         mc.options.pauseOnLostFocus = false;
-        mc.getToasts().clear();
+        mc.getToastManager().clear();
         if (mc.player == null || mc.level == null || reloading || mc.getOverlay() != null || ++ticks % 20 != 0) return;
         try {
             require(ticks < 1400, "Timeout at phase " + phase);
@@ -47,7 +47,7 @@ public final class PigmeeGuideClientProbe {
                 case 0 -> {
                     mc.getWindow().setWindowed(1200, 900);
                     mc.options.guiScale().set(3);
-                    mc.resizeDisplay();
+                    mc.resizeGui();
                     language(mc, "en_us");
                 }
                 case 1 -> {
@@ -82,7 +82,7 @@ public final class PigmeeGuideClientProbe {
                 }
                 case 7 -> {
                     screenshot(mc, "zh-bank");
-                    open(mc, "integrations/index.md");
+                    open(mc, guide().pageExists(PigmeeCraft.id("integrations/index.md")) ? "integrations/index.md" : "pigmees/world.md");
                 }
                 case 8 -> {
                     screenshot(mc, "zh-integrations");
@@ -124,7 +124,14 @@ public final class PigmeeGuideClientProbe {
 
     private static void validate(Minecraft mc, String language) throws Exception {
         var guide = guide();
-        require(guide.getNavigationTree().getRootNodes().size() == 4, "Expected four navigation groups");
+        boolean integrations = loaded("ae2") || loaded("ae2lt") || loaded("create") || loaded("productivebees")
+                || loaded("curios") || loaded("anvilcraft");
+        require(guide.pageExists(PigmeeCraft.id("integrations/index.md")) == integrations, "Integration group visibility");
+        require(guide.getNavigationTree().getRootNodes().size() == (integrations ? 4 : 3), "Unexpected navigation groups");
+        for (String item : List.of("pigmee_world", "world_pigmee_fumo")) {
+            var link = guide.getIndex(ItemIndex.class).get(PigmeeCraft.id(item));
+            require(link != null && link.pageId().equals(PigmeeCraft.id("pigmees/world.md")), "World guide link " + item);
+        }
         for (var page : guide.getPages()) {
             require(page.getLanguage().equals(language), "Missing translation: " + page.getId());
             var navigation = page.getFrontmatter().navigationEntry();
@@ -212,10 +219,10 @@ public final class PigmeeGuideClientProbe {
             }
         }
 
-        var recipe = mc.level.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_guide"))).orElseThrow();
+        var recipe = mc.getSingleplayerServer().overworld().recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, PigmeeCraft.id("pigmee_guide"))).orElseThrow();
         var input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.BOOK), new ItemStack(Items.PINK_DYE)));
         require(((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).matches(input, mc.level), "Book recipe input");
-        var result = ((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).assemble(input, mc.level.registryAccess());
+        var result = ((net.minecraft.world.item.crafting.CraftingRecipe) recipe.value()).assemble(input);
         require(ItemStack.isSameItemSameComponents(result, PigmeeGuideIntegration.createGuideItem()), "Book guide ID component");
         require(result.getHoverName().getString().equals(language.equals("zh_cn") ? "猪咪工艺手册" : "Pigmee Craft Guide"), "Book title localization");
     }
@@ -248,7 +255,7 @@ public final class PigmeeGuideClientProbe {
     }
 
     private static void screenshot(Minecraft mc, String name) {
-        Screenshot.grab(mc.gameDirectory, "pigmee-guide-" + name + ".png", mc.getMainRenderTarget(), ignored -> {});
+        Screenshot.grab(mc.gameDirectory, "pigmee-guide-" + name + ".png", mc.getMainRenderTarget(), 1, ignored -> {});
     }
 
     private static void require(boolean condition, String message) {

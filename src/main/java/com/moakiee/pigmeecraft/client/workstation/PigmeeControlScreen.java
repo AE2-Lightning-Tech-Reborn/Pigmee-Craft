@@ -108,12 +108,12 @@ public final class PigmeeControlScreen extends Screen {
     }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, width, 61, 0xC0000000);
-        graphics.centeredText(font, title, width / 2, 7, 0xffFFFFFF);
-        graphics.centeredText(font, Component.translatable("screen.pigmeecraft.pigmee_control_keys"), width / 2, 20, 0xffFFFFFF);
-        graphics.centeredText(font, Component.translatable("screen.pigmeecraft.pigmee_control_health", state.health(), state.food(), minecraft.player == null ? 0 : minecraft.player.getHealth()), width / 2, 33, 0xffFFDD88);
-        graphics.centeredText(font, Component.translatable("screen.pigmeecraft.pigmee_control_actions"), width / 2, 46, 0xffFFFFFF);
-        int left = width / 2 - 90, bottom = height - 25;
-        graphics.fill(left - 6, bottom - 21, left + 186, height, 0xE0000000);
+        graphics.centeredText(font, title, width / 2, 7, 0xFFFFFF);
+        graphics.centeredText(font, Component.translatable("screen.pigmeecraft.pigmee_control_keys"), width / 2, 20, 0xFFFFFF);
+        graphics.centeredText(font, Component.translatable("screen.pigmeecraft.pigmee_control_health", state.health(), state.food(), minecraft.player == null ? 0 : minecraft.player.getHealth()), width / 2, 33, 0xFFDD88);
+        graphics.centeredText(font, Component.translatable("screen.pigmeecraft.pigmee_control_actions"), width / 2, 46, 0xFFFFFF);
+        int left = width / 2 - 88, bottom = height - 25;
+        graphics.fill(left - 6, bottom - 21, left + 182, height, 0xE0000000);
         String actionKey = switch (state.actionResult()) {
             case "selected", "released", "attacked", "used" -> "ready";
             default -> state.actionResult();

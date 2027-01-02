@@ -44,9 +44,7 @@ public final class PigmeeDimensionMenu extends AbstractContainerMenu {
         this.snapshot = snapshot == null ? new CompoundTag() : snapshot;
     }
 
-    public boolean even() { return snapshot.getBooleanOr("Even", false); }
-    public PigmeeDimensionKind kind() { return PigmeeDimensionKind.load(snapshot.getStringOr("Kind", ""), even()); }
-    public boolean custom() { return kind() == PigmeeDimensionKind.CUSTOM; }
+    public int selected() { return snapshot.getIntOr("Selected", 0); }
     public int owned() { return snapshot.getIntOr("Owned", 0); }
     public int limit() { return snapshot.getIntOr("Limit", 0); }
     public boolean mayBind() { return snapshot.getBooleanOr("MayBind", false); }
@@ -59,13 +57,16 @@ public final class PigmeeDimensionMenu extends AbstractContainerMenu {
     }
 
     public static void open(ServerPlayer player, BlockPos pos) {
+        open(player, pos, 0);
+    }
+
+    private static void open(ServerPlayer player, BlockPos pos, int selected) {
         var state = player.level().getBlockState(pos);
-        if (!(state.getBlock() instanceof PigmeeDimensionBlock block)
+        if (!(state.getBlock() instanceof PigmeeDimensionBlock)
                 || !(player.level().getBlockEntity(pos) instanceof PigmeeDimensionBlockEntity be)) return;
         var data = PigmeeDimensionData.get(player.level().getServer());
         var snapshot = new CompoundTag();
-        snapshot.putBoolean("Even", block.even());
-        snapshot.putString("Kind", block.kind().name());
+        snapshot.putInt("Selected", selected > 0 ? selected : be.dimensionId());
         snapshot.putInt("Owned", (int) data.countOwned(player.getUUID()));
         snapshot.putInt("Limit", PigmeeCommonConfig.maxOwnedPigmeeDimensionsPerPlayer());
         snapshot.putInt("Bound", be.dimensionId());
@@ -73,7 +74,7 @@ public final class PigmeeDimensionMenu extends AbstractContainerMenu {
         snapshot.store("Viewer", net.minecraft.core.UUIDUtil.CODEC, player.getUUID());
         var list = new ListTag();
         for (var entry : data.entries()) {
-            if (entry.kind() == block.kind() && entry.access().getPlayerAccess(player).canUse()) list.add(entry.saveForMenu());
+            if (entry.access().getPlayerAccess(player).canUse()) list.add(entry.saveForMenu());
         }
         snapshot.put("Entries", list);
         player.openMenu(new SimpleMenuProvider(
@@ -87,51 +88,53 @@ public final class PigmeeDimensionMenu extends AbstractContainerMenu {
         var entry = data.find(packet.dimensionId());
         var materials = PigmeeDimensionMaterials.all();
         if (packet.frame() < 0 || packet.frame() >= materials.size()
-                || packet.center() < 0 || packet.center() >= materials.size()) return;
+                || packet.center() < 0 || packet.center() >= materials.size()
+                || packet.fill() < 0 || packet.fill() >= materials.size()) return;
+        boolean custom = packet.kind() == PigmeeDimensionKind.CUSTOM;
         PigmeeChunkGenerator.Palette palette;
         try {
-            var cells = custom() ? PigmeeDimensionPattern.decode(packet.pattern()) : List.<net.minecraft.world.level.block.state.BlockState>of();
-            if (!custom() && packet.pattern().length != 0) return;
+            var cells = custom ? PigmeeDimensionPattern.decode(packet.pattern()) : List.<net.minecraft.world.level.block.state.BlockState>of();
+            if (!custom && packet.pattern().length != 0) return;
             palette = new PigmeeChunkGenerator.Palette(materials.get(packet.frame()).defaultBlockState(),
-                    materials.get(packet.center()).defaultBlockState(), cells);
+                    materials.get(packet.center()).defaultBlockState(), materials.get(packet.fill()).defaultBlockState(), cells);
         } catch (IllegalArgumentException ignored) { return; }
-        boolean sameKind = entry != null && entry.kind() == kind();
+        // Only creation can choose a template. Existing dimensions keep their generation rules.
+        if (packet.action() != PigmeeDimensionActionPacket.CREATE
+                && (entry == null || entry.kind() != packet.kind())) return;
         boolean mayBind = player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER) || player.getUUID().equals(host.placer())
                 || host.placer() == null;
         boolean changed = false;
         switch (packet.action()) {
             case PigmeeDimensionActionPacket.CREATE -> {
                 if (mayBind) {
-                    var created = data.create(player, packet.name(), kind(), palette, packet.shared());
+                    var created = data.create(player, packet.name(), packet.kind(), palette, packet.shared());
                     if (created != null) { host.bind(created.id()); changed = true; }
                 }
             }
             case PigmeeDimensionActionPacket.BIND -> {
-                if (mayBind && sameKind && entry.access().getPlayerAccess(player).canUse()) {
+                if (mayBind && entry.access().getPlayerAccess(player).canUse()) {
                     host.bind(entry.id()); changed = true;
                 }
             }
             case PigmeeDimensionActionPacket.ENTER -> {
-                if (sameKind) PigmeeDimensionTravel.enter(player, entry.id());
+                PigmeeDimensionTravel.enter(player, entry.id());
                 return;
             }
             case PigmeeDimensionActionPacket.CONFIGURE -> {
-                if (sameKind) changed = data.configure(player, entry.id(), packet.name(), palette, packet.shared());
+                changed = data.configure(player, entry.id(), packet.name(), palette, packet.shared());
             }
             case PigmeeDimensionActionPacket.MEMBER -> {
-                if (sameKind) {
-                    try {
-                        changed = data.changeMember(player, entry.id(), UUID.fromString(packet.target()), packet.role());
-                    } catch (IllegalArgumentException ignored) {
-                        var target = player.level().getServer().getPlayerList().getPlayerByName(packet.target());
-                        if (target != null) changed = data.changeMember(player, entry.id(), target.getUUID(), packet.role());
-                    }
+                try {
+                    changed = data.changeMember(player, entry.id(), UUID.fromString(packet.target()), packet.role());
+                } catch (IllegalArgumentException ignored) {
+                    var target = player.level().getServer().getPlayerList().getPlayerByName(packet.target());
+                    if (target != null) changed = data.changeMember(player, entry.id(), target.getUUID(), packet.role());
                 }
             }
             default -> { return; }
         }
         PigmeeDimensionTravel.message(player, changed ? "saved" : "rejected");
-        open(player, pos);
+        open(player, pos, packet.action() == PigmeeDimensionActionPacket.CREATE ? host.dimensionId() : packet.dimensionId());
     }
 
     @Override

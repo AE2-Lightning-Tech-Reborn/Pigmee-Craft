@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 
 @EventBusSubscriber(modid = "pigmeecraft", value = Dist.CLIENT)
 public final class PigmeeRenderers {
-    private static final List<String> ITEMS = List.of("pigmee_fumo", "hakimi_fumo", "flying_pigmee_fumo", "winged_pigmee_fumo",
+    private static final List<String> ITEMS = List.of("pigmee_fumo", "hakimi_fumo", "world_pigmee_fumo", "flying_pigmee_fumo", "winged_pigmee_fumo",
             "rainbow_pigmee_fumo", "creative_pigmee_fumo", "hyperdimensional_pigmee_fumo",
             "royal_pigmee_fumo", "ember_pigmee_fumo", "frost_pigmee_fumo", "transcendent_pigmee_fumo");
 

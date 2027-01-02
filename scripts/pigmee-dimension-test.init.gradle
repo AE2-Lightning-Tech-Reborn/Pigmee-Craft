@@ -2,9 +2,21 @@
 allprojects {
     layout.buildDirectory.set(file('build/dimension-validation'))
     afterEvaluate {
-        sourceSets.jdb.java.setIncludes(['**/PigmeeDimensionGameTests.java', '**/PigmeeDimensionClientProbe.java'])
+        sourceSets.jdb.java.setIncludes(['**/PigmeeDimensionProbeAccess.java', '**/PigmeeDimensionGameTests.java'])
+        if (gradle.startParameter.taskNames.any { it.endsWith('runClient') }) sourceSets.jdb.java.include('**/PigmeeDimensionClientProbe.java')
         pigmeeTest.retainRuntime(true)
         pigmeeTest.server('gametest', ['neoforge.enabledGameTestNamespaces': 'pigmeecraft'])
         pigmeeTest.client('client', ['pigmeecraft.pigmeeDimensionClientProbe': 'true'])
+        // The client fixture creates all three templates as the same owner. Leave the GameTest quota at two.
+        def config = layout.buildDirectory.file('client/config/pigmeecraft-common.toml')
+        tasks.named('runClient') {
+            doFirst {
+                def file = config.get().asFile
+                if (!file.exists()) {
+                    file.parentFile.mkdirs()
+                    file.text = '[pigmeeDimensions]\nmaxOwnedPerPlayer = 3\n'
+                }
+            }
+        }
     }
 }

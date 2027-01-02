@@ -23,7 +23,11 @@ concurrency:
 
 jobs:
   verify:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.event.release.tag_name, 'v') ||
+      (contains(github.event.release.tag_name, '-alpha.') &&
+      (endsWith(github.event.release.tag_name, '+1.21.1') || endsWith(github.event.release.tag_name, '+1.20.1') || endsWith(github.event.release.tag_name, '+26.1.2') || endsWith(github.event.release.tag_name, '+26.3')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -35,15 +39,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)\+mc(1\.20\.1-forge|1\.21\.1-neoforge)$ ]]; then
-            echo "Expected v<version>+mc1.20.1-forge or v<version>+mc1.21.1-neoforge" >&2
+          if [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)\+mc(1\.20\.1-forge|1\.21\.1-neoforge)$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+            VARIANT="${BASH_REMATCH[2]}"
+            ASSET="pigmee-craft-$VERSION+mc$VARIANT.jar"
+            TYPE=release
+          elif [[ "$TAG" =~ ^([0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+)\+1\.21\.1$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+            VARIANT=1.21.1-neoforge
+            ASSET="pigmee-craft-$TAG.jar"
+            TYPE=alpha
+          elif [[ "$TAG" =~ ^([0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+)\+1\.20\.1$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+            VARIANT=1.20.1-forge
+            ASSET="pigmee-craft-$TAG.jar"
+            TYPE=alpha
+          elif [[ "$TAG" =~ ^([0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+)\+(26\.1\.2|26\.3)$ ]]; then
+            VERSION="$TAG"
+            VARIANT="${BASH_REMATCH[2]}-neoforge"
+            ASSET="pigmee-craft-$TAG.jar"
+            TYPE=alpha
+          else
+            echo "Expected a stable Forge/NeoForge tag or <version>-alpha.<number>+(1.20.1|1.21.1|26.1.2|26.3)" >&2
             exit 1
           fi
-          export VERSION="${BASH_REMATCH[1]}" VARIANT="${BASH_REMATCH[2]}"
-          export GAME="${VARIANT%-*}" LOADER="${VARIANT##*-}" ASSET="pigmee-craft-$VERSION+mc$VARIANT.jar"
-          if [[ "$LOADER" == forge ]]; then export JAVA_VERSION=17; else export JAVA_VERSION=21; fi
+          export VERSION ASSET GAME="${VARIANT%-*}" LOADER="${VARIANT##*-}"
+          if [[ "$LOADER" == forge ]]; then export JAVA_VERSION=17; elif [[ "$GAME" == 26.* ]]; then export JAVA_VERSION=25; else export JAVA_VERSION=21; fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,body > release.json
-          jq -e '(.isDraft or .isPrerelease) | not' release.json >/dev/null
+          jq -e --arg kind "$TYPE" '(.isDraft == false) and (.isPrerelease == ($kind == "alpha"))' release.json >/dev/null
           jq -r '.body // ""' release.json > release-notes.md
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --pattern SHA256SUMS
           python3 - <<'PY'
@@ -67,8 +90,8 @@ jobs:
                   raise SystemExit('Tag does not match the mod version')
               required = {dep['modId']: dep for dep in metadata['dependencies']['pigmeecraft']
                           if dep.get('mandatory') or dep.get('type') == 'required'}
-              if loader not in required or not required.get('minecraft', {}).get('versionRange', '').startswith(
-                      f'[{os.environ["GAME"]},'):
+              if loader not in required or not (required.get('minecraft', {}).get('versionRange', '').startswith(
+                      f'[{os.environ["GAME"]},') or required.get('minecraft', {}).get('versionRange') == f'[{os.environ["GAME"]}]'):
                   raise SystemExit('Tag does not match the loader or game version')
               classes = [name for name in jar.namelist() if name.startswith('com/moakiee/pigmeecraft/')
                          and name.endswith('.class')]
@@ -79,6 +102,7 @@ jobs:
           PY
           {
             echo "version=$VERSION"
+            echo "type=$TYPE"
             echo "game=$GAME"
             echo "loader=$LOADER"
             echo "java=$JAVA_VERSION"
@@ -94,7 +118,7 @@ jobs:
           files: ${{ steps.release.outputs.asset }}
           name: Pigmee Craft ${{ steps.release.outputs.version }} (${{ steps.release.outputs.game }}, ${{ steps.release.outputs.loader }})
           version: ${{ steps.release.outputs.version }}
-          version-type: release
+          version-type: ${{ steps.release.outputs.type }}
           loaders: ${{ steps.release.outputs.loader }}
           game-versions: ${{ steps.release.outputs.game }}
           java: ${{ steps.release.outputs.java }}

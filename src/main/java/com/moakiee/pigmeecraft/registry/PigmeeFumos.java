@@ -24,7 +24,13 @@ public final class PigmeeFumos {
     public static DeferredItem<FumoBlockItem> FLYING_PIGMEE_FUMO_ITEM;
     public static DeferredItem<FumoBlockItem> WINGED_PIGMEE_FUMO_ITEM;
 
+    public static DeferredBlock<FumoBlock> WORLD_PIGMEE;
+    public static DeferredItem<com.moakiee.pigmeecraft.item.WorldPigmeeItem> WORLD_PIGMEE_ITEM;
+
     public static void register() {
+        WORLD_PIGMEE = PigmeeBlocks.registerBareBlock("world_pigmee_fumo", FumoBlock::new);
+        WORLD_PIGMEE_ITEM = PigmeeItems.ITEMS.register("world_pigmee_fumo",
+                () -> new com.moakiee.pigmeecraft.item.WorldPigmeeItem(WORLD_PIGMEE.get()));
         PIGMEE_FUMO = PigmeeBlocks.registerBareBlock("pigmee_fumo", FumoBlock::new);
         PIGMEE_FUMO_ITEM = PigmeeItems.ITEMS.register("pigmee_fumo",
                 id -> new FumoBlockItem(PIGMEE_FUMO.get(),
